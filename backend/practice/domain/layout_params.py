@@ -41,6 +41,7 @@ _FIELDS = (
     "medium_height",
     "large_height",
     "item_gap",
+    "box_top_gap",
 )
 
 
@@ -70,6 +71,7 @@ class LayoutParams:
     medium_height: float
     large_height: float
     item_gap: float
+    box_top_gap: float
 
 
 @dataclass(frozen=True)
@@ -142,6 +144,7 @@ def load_layout(path: Path | None = None) -> LayoutParams | LayoutError:
         medium_height=values["medium_height"],
         large_height=values["large_height"],
         item_gap=values["item_gap"],
+        box_top_gap=values["box_top_gap"],
     )
     return params
 

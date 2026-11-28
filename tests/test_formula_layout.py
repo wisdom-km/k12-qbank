@@ -19,6 +19,7 @@ from backend.practice.application.render_paper import page_faces
 from backend.practice.domain.flow_layout import FlowQuestion, FormulaStop, ItemTooLong, dump_layout, flow_place
 from backend.practice.domain.formula import (
     FormulaFault,
+    _advance,
     layout_math,
     layout_question,
     place_lines,
@@ -480,6 +481,192 @@ class FormulaLayoutTest(unittest.TestCase):
         self.assertIsNone(revised.value.option_parts)
         self.assertEqual(approvals.read_snapshot("qv-synth-rev").stem_parts, current.stem_parts)  # type: ignore[union-attr]
 
+    def test_choice_columns_follow_width_and_keep_the_fraction_row(self) -> None:
+        size = 11.0
+        width = 499.0
+        short = tuple((key, (("math", r"\frac{1}{3}"),)) for key in "ABCD")
+        rows = layout_question("1. ", (("text", "synth"),), short, size=size, first_width=width, width=width)
+        self.assertEqual(len(rows), 2)
+        option = rows[1]
+        letters = [glyph for glyph in option.glyphs if glyph.text in "ABCD" and glyph.y == 0.0]
+        self.assertEqual([glyph.text for glyph in letters], list("ABCD"))
+        self.assertEqual([glyph.x for glyph in letters], sorted(glyph.x for glyph in letters))
+        self.assertEqual(len({glyph.x for glyph in letters}), 4)
+        _assert_column_gap(self, option)
+        frac = layout_math(r"\frac{1}{3}", size)
+        self.assertGreaterEqual(option.ascent, frac.ascent)
+        self.assertGreaterEqual(option.descent, frac.descent)
+
+        gap = max(10.0, 12.0)
+        narrow = 400.0
+        col4 = (narrow - 3 * gap) / 4
+        col2 = (narrow - gap) / 2
+        prefix = sum(_advance(char, 10.0) for char in "A. ")
+        unit = _advance("m", 10.0)
+        medium = int((col4 - prefix) // unit) + 1
+        self.assertGreater(prefix + medium * unit, col4)
+        self.assertLessEqual(prefix + medium * unit, col2)
+        middle = tuple((key, (("text", "m" * medium),)) for key in "ABCD")
+        packed = layout_question("", (("text", "q"),), middle, size=10.0, first_width=narrow, width=narrow)
+        self.assertEqual(len(packed), 3)
+        self.assertEqual(_choice_letters(packed[1]), ["A", "B"])
+        self.assertEqual(_choice_letters(packed[2]), ["C", "D"])
+        forced_two = layout_question(
+            "", (("text", "q"),), middle, size=10.0, first_width=narrow, width=narrow, option_cols="4"
+        )
+        self.assertEqual(len(forced_two), 3)
+        self.assertEqual(_choice_letters(forced_two[1]), ["A", "B"])
+
+        long_n = int((narrow - prefix) // unit) + 1
+        long_opts = tuple((key, (("text", "m" * long_n),)) for key in "ABCD")
+        long_rows = layout_question(
+            "", (("text", "q"),), long_opts, size=10.0, first_width=narrow, width=narrow
+        )
+        self.assertGreater(len(long_rows), 5)
+        for row in long_rows[1:]:
+            self.assertLessEqual(len(_choice_letters(row)), 1)
+
+        single = layout_question(
+            "", (("text", "q"),), short, size=size, first_width=width, width=width, option_cols="1"
+        )
+        self.assertEqual(len(single), 5)
+        for row in single[1:]:
+            self.assertEqual(len(_choice_letters(row)), 1)
+
+        broken = (
+            ("A", (("text", "2\n2"),)),
+            ("B", (("text", "3"),)),
+            ("C", (("text", "4"),)),
+            ("D", (("text", "5"),)),
+        )
+        split = layout_question("", (("text", "q"),), broken, size=size, first_width=width, width=width)
+        for row in split[1:]:
+            self.assertLessEqual(len(_choice_letters(row)), 1)
+
+    def test_fullwidth_symbols_do_not_overlap_the_next_glyph(self) -> None:
+        size = 12.0
+        text = layout_question(
+            "", (("text", "250 g ± 5 g"),), (), size=size, first_width=400, width=400
+        )
+        _assert_symbol_clear(self, text[0].glyphs, "±", size)
+        five = _glyph_after(text[0].glyphs, "±", "5")
+        pm = _glyph(text[0], "±")
+        self.assertGreaterEqual(five.x, pm.x + size * 0.95)  # type: ignore[attr-defined]
+        math = layout_math(r"250\pm 5", size)
+        _assert_symbol_clear(self, math.glyphs, "±", size)
+        self.assertGreaterEqual(_glyph_after(math.glyphs, "±", "5").x, _glyph(math, "±").x + size * 0.95)  # type: ignore[attr-defined]
+        samples = (
+            (("text", "2×3"), "×"),
+            (("text", "8÷2"), "÷"),
+            (("text", "2πr"), "π"),
+        )
+        for part, symbol in samples:
+            row = layout_question("", (part,), (), size=size, first_width=200, width=200)[0]
+            _assert_symbol_clear(self, row.glyphs, symbol, size)
+        for source, symbol in ((r"2\times 3", "×"), (r"8\div 2", "÷"), (r"2\pi r", "π")):
+            box = layout_math(source, size)
+            _assert_symbol_clear(self, box.glyphs, symbol, size)
+        circled = layout_math(r"\textcircled{1}2", size)
+        _assert_symbol_clear(self, circled.glyphs, "\u2460", size)
+
+    def test_a_mixed_synthetic_paper_renders_a_pdf(self) -> None:
+        params = load_layout()
+        choice_parts = (("text", "synth"),)
+        choice_options = tuple((key, (("text", "2"),)) for key in "ABCD")
+        plus_parts = (("text", "250 g ± 5 g"),)
+        work_parts = (("text", "synth-work"),)
+        questions = (
+            FlowQuestion(
+                1,
+                "qv-synth-l1a",
+                "synth",
+                ("A. 2", "B. 3", "C. 4", "D. 5"),
+                "letter",
+                1,
+                stem_parts=choice_parts,
+                option_parts=choice_options,
+            ),
+            FlowQuestion(
+                2,
+                "qv-synth-l1b",
+                "250 g ± 5 g",
+                (),
+                "blanks",
+                1,
+                stem_parts=plus_parts,
+                option_parts=(),
+            ),
+            FlowQuestion(
+                3,
+                "qv-synth-l1c",
+                "synth-work",
+                (),
+                "large",
+                1,
+                stem_parts=work_parts,
+                option_parts=(),
+            ),
+        )
+        placed = flow_place(questions, params)
+        self.assertNotIsInstance(placed, ItemTooLong)
+        self.assertNotIsInstance(placed, FormulaStop)
+        assert not isinstance(placed, ItemTooLong)
+        assert not isinstance(placed, FormulaStop)
+        frozen = freeze_paper(
+            paper_id="paper-synth-l1",
+            teacher_id="teacher-synth",
+            student_id="student-synth",
+            subject_id="math",
+            question_version_id="qv-synth-l1a",
+            answer_version_id="av-synth-l1a",
+            asset_ids=(),
+            layout_template_id="",
+            review_version_id="rev-synth",
+            item_order=("sq-1", "sq-2", "sq-3"),
+            slots_per_page=1,
+            layout_kind="flow",
+            layout_params=dump_layout(params),
+            printed_external_id="synth-0001",
+        )
+        assert not isinstance(frozen, Err)
+        parts = (choice_parts, plus_parts, work_parts)
+        options = (choice_options, (), ())
+        items = []
+        for question, drawn, stem_parts, option_parts in zip(questions, placed, parts, options):
+            assert drawn.draw is not None
+            self.assertTrue(all(ord(char) >= 32 for op in drawn.draw if op[0] == "g" for char in str(op[1])))
+            items.append(
+                PracticeItem(
+                    paper_id=frozen.paper_id,
+                    order_no=question.order_no,
+                    question_version_id=question.question_version_id,
+                    answer_version_id="av-" + question.question_version_id,
+                    stem_text=question.stem,
+                    page_no=drawn.page_no,
+                    boxes=tuple(
+                        ItemBox(box.box_no, box.page_no, box.x, box.y, box.w, box.h, box.kind)
+                        for box in drawn.boxes
+                    ),
+                    stem_parts=stem_parts,
+                    option_parts=option_parts,
+                    formula_draw=drawn.draw,
+                )
+            )
+        faces = page_faces(frozen, tuple(items))
+        pdf = StdPdf().render_document(faces)
+        if isinstance(pdf, Err) and pdf.code == "pdf_font_missing":
+            latin = tuple(
+                replace(
+                    face,
+                    flow_lines=tuple(row for row in face.flow_lines if not _row_needs_face(row)),
+                )
+                for face in faces
+            )
+            pdf = StdPdf().render_document(latin)
+        self.assertIsInstance(pdf, bytes)
+        assert isinstance(pdf, bytes)
+        self.assertTrue(pdf.startswith(b"%PDF-"))
+
 
 def _bars(rules: tuple[object, ...]) -> list[object]:
     return [rule for rule in rules if rule.y1 == rule.y2]  # type: ignore[attr-defined]
@@ -500,6 +687,34 @@ def _row_needs_face(row: tuple[object, ...]) -> bool:
     if len(row) > 4 and row[4] == "cjk":
         return True
     return any("\u4e00" <= char <= "\u9fff" for char in str(row[0]))
+
+
+def _choice_letters(row: object) -> list[str]:
+    return [glyph.text for glyph in row.glyphs if glyph.text in "ABCD" and glyph.y == 0.0]  # type: ignore[attr-defined]
+
+
+def _assert_column_gap(case: unittest.TestCase, line: object) -> None:
+    letters = [glyph for glyph in line.glyphs if glyph.text in "ABCD" and glyph.y == 0.0]  # type: ignore[attr-defined]
+    letters.sort(key=lambda glyph: glyph.x)
+    bounds = [glyph.x for glyph in letters] + [10**9]
+    for start, stop in zip(bounds, bounds[1:]):
+        glyphs = [glyph for glyph in line.glyphs if start <= glyph.x < stop]  # type: ignore[attr-defined]
+        rules = [rule for rule in line.rules if start <= rule.x1 < stop]  # type: ignore[attr-defined]
+        edge = max(_advance(glyph.text, glyph.size) + glyph.x for glyph in glyphs)
+        if rules:
+            edge = max(edge, max(rule.x2 for rule in rules))
+        case.assertLessEqual(edge, stop)
+
+
+def _assert_symbol_clear(case: unittest.TestCase, glyphs: tuple[object, ...], symbol: str, size: float) -> None:
+    index = next(i for i, glyph in enumerate(glyphs) if glyph.text == symbol)  # type: ignore[attr-defined]
+    nxt = glyphs[index + 1]
+    case.assertGreaterEqual(nxt.x, glyphs[index].x + size * 0.95)  # type: ignore[attr-defined]
+
+
+def _glyph_after(glyphs: tuple[object, ...], symbol: str, text: str) -> object:
+    index = next(i for i, glyph in enumerate(glyphs) if glyph.text == symbol)  # type: ignore[attr-defined]
+    return next(glyph for glyph in glyphs[index + 1 :] if glyph.text == text)  # type: ignore[attr-defined]
 
 
 def _glyph(box: object, text: str) -> object:

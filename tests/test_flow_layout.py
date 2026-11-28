@@ -25,6 +25,9 @@ from backend.practice.application.render_paper import page_faces
 from backend.practice.domain.flow_layout import (
     FlowQuestion,
     ItemTooLong,
+    _content,
+    _needed,
+    _text_height,
     _wrap,
     blank_count,
     dump_layout,
@@ -51,6 +54,12 @@ def _params():
     if isinstance(loaded, LayoutError):
         raise AssertionError(loaded.message)
     return loaded
+
+
+def _assert_plain_gaps(case: unittest.TestCase, row: list[object], unit: float) -> None:
+    ordered = sorted(row, key=lambda line: line.x)  # type: ignore[attr-defined]
+    for left, right in zip(ordered, ordered[1:]):
+        case.assertLessEqual(left.x + len(left.text) * unit, right.x)  # type: ignore[attr-defined]
 
 
 def _choice(order_no: int, stem: str, options: tuple[str, ...] = ("A. 2",)) -> FlowQuestion:
@@ -95,8 +104,12 @@ class FlowLayoutTest(unittest.TestCase):
         assert not isinstance(placed, ItemTooLong)
         self.assertEqual(len(placed[0].boxes), 2)
         self.assertEqual([box.kind for box in placed[0].boxes], ["blanks", "blanks"])
-        self.assertEqual([box.w for box in placed[0].boxes], [36.0, 36.0])
-        self.assertEqual([box.h for box in placed[0].boxes], [20.0, 20.0])
+        params = _params()
+        self.assertEqual(params.box_top_gap, 6)
+        self.assertEqual(params.blank_width, 156)
+        self.assertEqual(params.blank_height, 24)
+        self.assertEqual([box.w for box in placed[0].boxes], [params.blank_width, params.blank_width])
+        self.assertEqual([box.h for box in placed[0].boxes], [params.blank_height, params.blank_height])
         joined = "".join(line.text for line in placed[0].lines)
         self.assertIn(stem, joined)
 
@@ -169,6 +182,110 @@ class FlowLayoutTest(unittest.TestCase):
         lines = slot_lines(1, "one\r\ntwo\tend", ("A. 1\nB. 2",))
         self.assertEqual(lines, ("1. one", "two end", "A. 1", "B. 2"))
         self.assertTrue(all(ord(char) >= 32 for line in lines for char in line))
+
+    def test_box_top_gap_must_be_a_non_negative_number(self) -> None:
+        raw = json.loads(bundled_layout_path().read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as folder:
+            missing = dict(raw)
+            del missing["box_top_gap"]
+            path = Path(folder) / "missing.json"
+            path.write_text(json.dumps(missing), encoding="utf-8")
+            loaded = load_layout(path)
+            self.assertIsInstance(loaded, LayoutError)
+            assert isinstance(loaded, LayoutError)
+            self.assertEqual(loaded.field, "box_top_gap")
+            self.assertIn("缺少", loaded.message)
+            for value, needle in ((-1, "小于下限"), (True, "不是数字")):
+                broken = dict(raw)
+                broken["box_top_gap"] = value
+                path = Path(folder) / "bad.json"
+                path.write_text(json.dumps(broken), encoding="utf-8")
+                loaded = load_layout(path)
+                self.assertIsInstance(loaded, LayoutError)
+                assert isinstance(loaded, LayoutError)
+                self.assertEqual(loaded.field, "box_top_gap")
+                self.assertIn(needle, loaded.message)
+
+    def test_answer_boxes_keep_a_gap_under_the_stem_and_full_stops_at_the_margin(self) -> None:
+        params = _params()
+        questions = (
+            FlowQuestion(1, "qv-synth-gap-b", "synth ____ ____", (), "blanks", 2),
+            FlowQuestion(1, "qv-synth-gap-m", "synth", (), "medium", 1),
+            FlowQuestion(1, "qv-synth-gap-l", "synth", (), "large", 1),
+            FlowQuestion(1, "qv-synth-gap-f", "synth", (), "full", 1),
+        )
+        for question in questions:
+            placed = flow_place((question,), params)
+            self.assertNotIsInstance(placed, ItemTooLong)
+            assert not isinstance(placed, ItemTooLong)
+            item = placed[0]
+            stem_bottom = min(line.y for line in item.lines) - 4
+            top_edge = max(box.y + box.h for box in item.boxes)
+            self.assertAlmostEqual(stem_bottom - top_edge, params.box_top_gap)
+            self.assertLess(top_edge, stem_bottom)
+            if question.space == "full":
+                self.assertEqual(item.boxes[0].y, params.margin_bottom)
+
+    def test_plain_choices_pack_into_columns_without_sharing_one_row_height(self) -> None:
+        params = _params()
+        area = _content(params)
+        width = area.right - area.left
+        unit = params.font_size / 2
+        gap = max(params.font_size, 12.0)
+        four = (width - 3 * gap) / 4
+        two = (width - gap) / 2
+        medium_count = int(four // unit) + 1
+        long_count = int(width // unit) + 1
+        self.assertGreater((3 + medium_count) * unit, four)
+        self.assertLessEqual((3 + medium_count) * unit, two)
+        self.assertGreater((3 + long_count) * unit, width)
+
+        def place(options: tuple[str, ...], cols: str = "auto"):
+            question = FlowQuestion(
+                1, "qv-synth-cols", "synth", options, "letter", 1, option_cols=cols
+            )
+            placed = flow_place((question,), params)
+            self.assertNotIsInstance(placed, ItemTooLong)
+            assert not isinstance(placed, ItemTooLong)
+            text_h = _text_height(question, params, area)
+            needed = _needed(question, params, area, area.top)
+            assert not isinstance(needed, ItemTooLong)
+            self.assertAlmostEqual(needed.used, text_h + params.item_gap)
+            self.assertNotEqual(len(placed[0].lines) * params.line_height, text_h)
+            return placed[0]
+
+        def choices(body: str) -> tuple[str, ...]:
+            return tuple(f"{key}. {body}" for key in "ABCD")
+
+        short = place(("A. 2", "B. 3", "C. 4", "D. 5"))
+        opts = [line for line in short.lines if line.text[:2] in {"A.", "B.", "C.", "D."}]
+        self.assertEqual(len({line.y for line in opts}), 1)
+        self.assertEqual([line.x for line in opts], sorted(line.x for line in opts))
+        self.assertEqual(len({line.x for line in opts}), 4)
+        _assert_plain_gaps(self, opts, unit)
+
+        packed = place(choices("m" * medium_count))
+        opts = [line for line in packed.lines if line.text[:2] in {"A.", "B.", "C.", "D."}]
+        ys = sorted({line.y for line in opts}, reverse=True)
+        self.assertEqual(len(ys), 2)
+        for y in ys:
+            row = [line for line in opts if line.y == y]
+            self.assertEqual(len(row), 2)
+            self.assertLess(row[0].x, row[1].x)
+            _assert_plain_gaps(self, row, unit)
+
+        wrapped = place(choices("w" * long_count))
+        opts = [line for line in wrapped.lines if not line.text.startswith("1. ")]
+        self.assertGreater(len(opts), 4)
+        self.assertEqual(len({line.x for line in opts}), 1)
+        self.assertGreater(len({line.y for line in opts}), 4)
+        joined = "".join(line.text for line in opts)
+        self.assertIn("w" * long_count, joined.replace(" ", ""))
+
+        forced = place(("A. 2", "B. 3", "C. 4", "D. 5"), "1")
+        opts = [line for line in forced.lines if line.text[:2] in {"A.", "B.", "C.", "D."}]
+        self.assertEqual(len({line.y for line in opts}), 4)
+        self.assertEqual(len({line.x for line in opts}), 1)
 
     def test_header_prints_the_external_id_and_the_page_label(self) -> None:
         text = header_text("synth-0001", 2, 3)
