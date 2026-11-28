@@ -16,11 +16,12 @@
   "mark_inset": 16,
   "letter_width": 36,
   "letter_height": 24,
-  "blank_width": 36,
-  "blank_height": 20,
-  "blank_gap": 8,
+  "blank_width": 156,
+  "blank_height": 24,
+  "blank_gap": 10,
   "small_height": 80,
   "medium_height": 160,
-  "large_height": 300,
-  "item_gap": 12
+  "large_height": 240,
+  "item_gap": 12,
+  "box_top_gap": 6
 }

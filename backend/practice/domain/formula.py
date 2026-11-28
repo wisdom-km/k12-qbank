@@ -142,12 +142,120 @@ def layout_question(
     size: float,
     first_width: float,
     width: float,
+    option_cols: str = "auto",
 ) -> tuple[LineBox, ...]:
-    """Wrap text and keep each formula on one line. A wide formula is formula_too_wide."""
+    """Wrap text and keep each formula on one line. A wide formula is formula_too_wide.
+
+    option_cols is auto, 4, 2, or 1. auto measures each option and tries one row,
+    then two columns, then one column. A column that cannot hold an option drops
+    to fewer columns. The value is not a paper_layout.json field.
+    """
     rows = _wrap_pieces(_pieces(prefix, parts), size, first_width, width)
-    for key, content in options:
-        rows.extend(_wrap_pieces(_pieces(f"{key}. ", content), size, width, width))
+    rows.extend(_layout_options(options, size, width, option_cols))
     return tuple(rows) or (LineBox((), (), size * 0.8, size * 0.2),)
+
+
+def _column_trials(count: int, option_cols: str) -> tuple[int, ...]:
+    """Widest column count first. Fewer than 2 or more than 4 options stay one column."""
+    if count < 2 or count > 4:
+        return (1,)
+    if option_cols == "1":
+        return (1,)
+    if option_cols == "2":
+        return (2, 1)
+    if option_cols == "4":
+        return (4, 2, 1)
+    trials = [count]
+    if count >= 3:
+        trials.append(2)
+    trials.append(1)
+    return tuple(dict.fromkeys(trials))
+
+
+def _layout_options(
+    options: tuple[tuple[str, tuple[tuple[str, str], ...]], ...],
+    size: float,
+    width: float,
+    option_cols: str,
+) -> list[LineBox]:
+    spans = [_option_span(key, content, size) for key, content in options]
+    gap = max(size, 12.0)
+    for cols in _column_trials(len(options), option_cols):
+        if cols == 1:
+            return _stack_options(options, size, width)
+        col_w = (width - (cols - 1) * gap) / cols
+        if col_w <= 0 or any(broken or span > col_w for span, broken in spans):
+            continue
+        placed = _place_option_columns(options, cols, col_w, gap, size)
+        if placed is not None:
+            return placed
+    return _stack_options(options, size, width)
+
+
+def _stack_options(
+    options: tuple[tuple[str, tuple[tuple[str, str], ...]], ...],
+    size: float,
+    width: float,
+) -> list[LineBox]:
+    rows: list[LineBox] = []
+    for key, content in options:
+        rows.extend(_wrap_pieces(_option_pieces(key, content), size, width, width))
+    return rows
+
+
+def _place_option_columns(
+    options: tuple[tuple[str, tuple[tuple[str, str], ...]], ...],
+    cols: int,
+    col_w: float,
+    gap: float,
+    size: float,
+) -> list[LineBox] | None:
+    """One LineBox per visual row. Column c is shifted by c * (col_w + gap)."""
+    lines: list[LineBox] = []
+    step = col_w + gap
+    for start in range(0, len(options), cols):
+        glyphs: list[Glyph] = []
+        rules: list[Rule] = []
+        ascent = size * 0.8
+        descent = size * 0.2
+        for index, (key, content) in enumerate(options[start : start + cols]):
+            wrapped = _wrap_pieces(_option_pieces(key, content), size, col_w, col_w)
+            if len(wrapped) != 1:
+                return None
+            line = wrapped[0]
+            shift = index * step
+            glyphs.extend(
+                Glyph(glyph.text, glyph.x + shift, glyph.y, glyph.size, glyph.font, glyph.scale_y)
+                for glyph in line.glyphs
+            )
+            rules.extend(Rule(rule.x1 + shift, rule.y1, rule.x2 + shift, rule.y2) for rule in line.rules)
+            ascent = max(ascent, line.ascent)
+            descent = max(descent, line.descent)
+        lines.append(LineBox(tuple(glyphs), tuple(rules), ascent, descent))
+    return lines
+
+
+def _option_pieces(key: str, content: tuple[tuple[str, str], ...]) -> tuple[object, ...]:
+    return _pieces(f"{key}. ", content)
+
+
+def _option_span(key: str, content: tuple[tuple[str, str], ...], size: float) -> tuple[float, bool]:
+    """Unwrapped width, and whether an explicit newline forbids a shared row."""
+    has_break = False
+    used = 0.0
+    widest = 0.0
+    for kind, value in _option_pieces(key, content):
+        if kind == "t":
+            char = str(value)
+            if char == "\n":
+                has_break = True
+                widest = max(widest, used)
+                used = 0.0
+                continue
+            used += _advance(char, size)
+            continue
+        used += layout_math(str(value), size).width
+    return max(widest, used), has_break
 
 
 def place_lines(
@@ -285,7 +393,7 @@ def _wrap_pieces(
                 else:
                     limit = width
                 continue
-            advance = size if ord(char) > 0x2E80 else size / 2
+            advance = _advance(char, size)
             if glyphs and used + advance > limit:
                 flush()
             glyphs.append(Glyph(char, used, 0.0, size, _font(char), 1.0))
@@ -317,14 +425,19 @@ def _font(char: str) -> str:
 
 
 def _advance(char: str, size: float) -> float:
+    """ASCII letters are half an em. Operators are 0.6. Every non-ASCII glyph is one em.
+
+    Noto Sans CJK draws ±, ×, ÷, π, and circled numbers at about one em.
+    A 0.6 em advance overlaps the next glyph.
+    """
     if char in ".,":
         return size * 0.28
     if char in "()[]|":
         return size * 0.4
-    if _font(char) == "cjk" and ord(char) > 0x2E80:
-        return size
-    if _font(char) == "cjk":
+    if char in _OPERATORS:
         return size * 0.6
+    if ord(char) > 0x7F:
+        return size
     return size * 0.5
 
 
