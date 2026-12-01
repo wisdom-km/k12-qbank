@@ -34,6 +34,8 @@
 
 2026-11-27：0041 文末追加 R10 修订。收卷照片在全卷确认满 N 天，或被替换满 N 天后，先加密归档并核对 SHA-256，再删除在线字节。V020 给 `intake_page` 增加可空的 `archived_at`，无外键、不回填。已归档后读取或发起识别返回 410 `intake_archived`。不改 0041 上文。
 
+2026-11-29：0051 为 proposed。三层分离的动态版式：题库内容只读，卷面模板和单题覆写分开存，发卷时冻结坐标。不改 0001–0050 的正文。待 R6a 实测完成、进入 L2 建迁移 V021 时再改为 accepted。
+
 | 编号 | 标题 | 状态 | 切片 |
 | --- | --- | --- | --- |
 | [0001](0001-long-lived-tier.md) | 按长期项目做 | accepted | 全库 |
@@ -86,3 +88,4 @@
 | [0048](0048-book-volumes-and-lessons.md) | 题目册、答案册和目录 | accepted | catalog, practice |
 | [0049](0049-follow-up-paper.md) | 从已确认批改再出一份练习 | accepted | practice |
 | [0050](0050-trial-docker-and-backup.md) | 单机试用的容器、HTTPS 和联合备份 | accepted | 全库 |
+| [0051](0051-three-layer-paper-layout.md) | 三层分离的卷面版式 | proposed | catalog, practice |
