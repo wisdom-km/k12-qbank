@@ -160,6 +160,7 @@ describe("admin layout override", () => {
       }
       if (path === "/api/admin/layout/preview" && options.method === "POST") {
         expect(options.headers["X-K12-CSRF"]).toBe("csrf-admin");
+        expect(options.credentials).toBe("same-origin");
         const body = JSON.parse(options.body);
         expect(body.question_version_ids).toEqual(["qv-synth-l2"]);
         expect(body.draft_overrides["qv-synth-l2"]).toEqual({
@@ -222,6 +223,44 @@ describe("admin layout override", () => {
     cleanup();
     cleanup = () => {};
     expect(URL.revokeObjectURL).toHaveBeenCalled();
+  });
+
+  it("drops the previous blob preview when another question is selected", async () => {
+    const other = { ...question, question_version_id: "qv-synth-l2-b", lesson_title: "另一课时" };
+    installFetch((path, options) => {
+      if (path === "/api/catalog") return jsonResponse(200, { items: [question, other] });
+      const listed = adminGets(path);
+      if (listed) return listed;
+      if (path.startsWith("/api/admin/layout/questions/") && (!options.method || options.method === "GET")) {
+        return jsonResponse(200, emptyView);
+      }
+      if (path === "/api/admin/layout/preview" && options.method === "POST") return pdfResponse();
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("select[name=layout-question] option[value='qv-synth-l2-b']"));
+    const select = document.querySelector("select[name=layout-question]");
+    await act(async () => {
+      select.value = "qv-synth-l2";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle(() => document.querySelector("select[name=layout-space]"));
+    await act(async () => {
+      button("预览 PDF").click();
+    });
+    await settle(() => document.querySelector("iframe") && document.querySelector("iframe").getAttribute("src") === "blob:preview-synth");
+    URL.revokeObjectURL.mockClear();
+    await act(async () => {
+      select.value = "qv-synth-l2-b";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle(() => document.querySelector("iframe") === null);
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(document.body.textContent).not.toContain("预览未保存");
+    expect(URL.revokeObjectURL).toHaveBeenCalled();
+    cleanup();
+    cleanup = () => {};
   });
 });
 

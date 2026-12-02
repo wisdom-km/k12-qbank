@@ -60,7 +60,17 @@ class ValidateOverrideTest(unittest.TestCase):
         self.assertEqual(_check(params, box_height=23).code, "validation_failed")  # type: ignore[union-attr]
         self.assertEqual(_check(params, box_height=limit + 0.1).code, "validation_failed")  # type: ignore[union-attr]
         self.assertEqual(_check(params, box_height=40, answer_space="letter").code, "validation_failed")  # type: ignore[union-attr]
+        self.assertEqual(_check(params, box_height=40, answer_space="blanks").code, "validation_failed")  # type: ignore[union-attr]
         self.assertEqual(_check(params, box_height=40, answer_space="full").code, "validation_failed")  # type: ignore[union-attr]
+        blanks = validate_override(
+            QuestionLayoutOverride("qv-synth-l2", box_height=40),
+            params,
+            effective_space="blanks",
+        )
+        self.assertIsInstance(blanks, Err)
+        assert isinstance(blanks, Err)
+        self.assertEqual(blanks.code, "validation_failed")
+        self.assertIn("small", blanks.message)
         blocked = validate_override(
             QuestionLayoutOverride("qv-synth-l2", box_height=40),
             params,
@@ -269,6 +279,21 @@ class LayoutHttpTest(unittest.TestCase):
             )
             self.assertEqual(bad.status_code, 400)
             self.assertEqual(bad.json()["code"], "validation_failed")
+            app.state.loop.approvals.put(_snapshot("qv-synth-l2-blanks", "fill_blank"))
+            by_type = admin.put(
+                "/api/admin/layout/questions/qv-synth-l2-blanks",
+                json={"box_height": 40},
+                headers={"X-K12-CSRF": token},
+            )
+            self.assertEqual(by_type.status_code, 400)
+            self.assertEqual(by_type.json()["code"], "validation_failed")
+            by_space = admin.put(
+                "/api/admin/layout/questions/qv-synth-l2",
+                json={"answer_space": "blanks", "box_height": 40},
+                headers={"X-K12-CSRF": token},
+            )
+            self.assertEqual(by_space.status_code, 400)
+            self.assertEqual(by_space.json()["code"], "validation_failed")
             naked = admin.post("/api/admin/layout/preview", json={"question_version_ids": ["qv-synth-l2"]})
             self.assertEqual(naked.status_code, 403)
             self.assertEqual(naked.json()["code"], "csrf")

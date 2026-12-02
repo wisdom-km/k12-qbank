@@ -46,7 +46,16 @@ export function LayoutOverridePanel() {
     };
   }, []);
 
+  function replacePreview(next) {
+    setPreviewUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return next;
+    });
+  }
+
   useEffect(() => {
+    replacePreview("");
+    setNotice("");
     if (!selected) {
       setView(null);
       return undefined;
@@ -77,13 +86,6 @@ export function LayoutOverridePanel() {
     };
   }, [previewUrl]);
 
-  function replacePreview(next) {
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return next;
-    });
-  }
-
   async function reload() {
     const body = await call("/api/admin/layout/questions/" + selected);
     setView(body);
@@ -105,6 +107,7 @@ export function LayoutOverridePanel() {
       if (session && session.csrf_token) headers["X-K12-CSRF"] = session.csrf_token;
       const response = await fetch("/api/admin/layout/preview", {
         method: "POST",
+        credentials: "same-origin",
         headers,
         body: JSON.stringify({
           question_version_ids: [selected],

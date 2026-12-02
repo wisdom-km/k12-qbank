@@ -12,7 +12,7 @@ from backend.practice.domain.layout_params import LayoutParams
 
 _SPACES = frozenset({"letter", "blanks", "small", "medium", "large", "full"})
 _COLS = frozenset({"auto", "4", "2", "1"})
-_NO_BOX = frozenset({"letter", "full"})
+_NO_BOX = frozenset({"letter", "blanks", "full"})
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,7 @@ def validate_override(
     """Reject a shape the layout engine must not draw.
 
     effective_space is the question default used when answer_space is empty.
-    letter and full never take a custom box height.
+    box_height is only allowed for small, medium, or large.
     """
     if override.answer_space is not None and override.answer_space not in _SPACES:
         return Err("validation_failed", "answer_space is not one of the allowed sizes")
@@ -85,7 +85,7 @@ def _height(
         return Err("validation_failed", "box_height must be a finite number in range")
     space = override.answer_space if override.answer_space is not None else effective_space
     if space in _NO_BOX:
-        return Err("validation_failed", "box_height is not allowed when the answer space is letter or full")
+        return Err("validation_failed", "box_height is only allowed for small, medium, or large")
     limit = content_height - params.line_height - params.box_top_gap
     height = float(override.box_height)  # type: ignore[arg-type]
     if height < 24 or height > limit:
