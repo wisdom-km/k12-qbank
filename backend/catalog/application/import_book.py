@@ -14,6 +14,7 @@ from typing import Protocol
 from backend.catalog.application.answer_text import answer_plain
 from backend.catalog.application.book_toc import TocResult, lesson_order_for, lessons_changed, parse_toc
 from backend.catalog.application.import_space import parse_answer_space
+from backend.catalog.application.question_stem import question_stem_plain
 from backend.catalog.application.stage_review import _plain, _version_id, stage_review, subject_accepted
 from backend.catalog.domain.answer import AnswerDraft, parse_answer_draft
 from backend.catalog.domain.book_key import namespace_reason, namespaced_key
@@ -631,7 +632,7 @@ def _formula_names(question: QuestionDraft) -> tuple[str, ...]:
 
 def _same_question(question: QuestionDraft, stored: QuestionDraft) -> bool:
     return (
-        _plain(question.stem) == _plain(stored.stem)
+        question_stem_plain(question) == question_stem_plain(stored)
         and _option_text(question) == _option_text(stored)
         and question.type == stored.type
     )
@@ -639,7 +640,7 @@ def _same_question(question: QuestionDraft, stored: QuestionDraft) -> bool:
 
 def _same_snapshot(question: QuestionDraft, answer: AnswerDraft, snapshot: ApprovalSnapshot) -> bool:
     return (
-        _plain(question.stem) == snapshot.stem
+        question_stem_plain(question) == snapshot.stem
         and _option_text(question) == snapshot.options
         and answer_plain(answer) == snapshot.answer_text
         and question.type == snapshot.type

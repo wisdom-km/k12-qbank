@@ -8,7 +8,9 @@ from dataclasses import replace
 
 from backend.catalog.adapters.memory import MemoryApprovals
 from backend.catalog.application.publish_version import revise_text
+from backend.catalog.application.question_stem import question_stem_parts, question_stem_plain
 from backend.catalog.domain.snapshot import ApprovalSnapshot
+from backend.catalog.domain.validate import MathPart, QuestionDraft, SubQuestion, TextPart
 from backend.kernel.log_event import LogEvent
 from backend.kernel.result import Err, Ok
 from backend.practice.adapters.pdf_font import load_system_face
@@ -412,6 +414,109 @@ class FormulaLayoutTest(unittest.TestCase):
         self.assertTrue(pdf.startswith(b"%PDF-"))
         self.assertNotIsInstance(pdf, Err)
 
+    def test_subquestion_lines_render_a_pdf(self) -> None:
+        question = QuestionDraft(
+            key="synth-sub",
+            section="1",
+            number="7",
+            type="solution",
+            structure="worked",
+            status="confirmed",
+            stem=(TextPart("synth-lead"),),
+            options=(),
+            subquestions=(
+                SubQuestion("1", (TextPart("synth-a "), MathPart(r"\frac{1}{2}"))),
+                SubQuestion("(2)", (TextPart("synth-b "), MathPart("+3"))),
+                SubQuestion("（3）", (TextPart("synth-c "), MathPart("-2"))),
+            ),
+            assets=(),
+            geometry=None,
+        )
+        parts = question_stem_parts(question)
+        self.assertIn(("math", r"\frac{1}{2}"), parts)
+        self.assertIn(("math", "+3"), parts)
+        self.assertIn(("math", "-2"), parts)
+        self.assertIn(("text", "\n"), parts)
+        stem = question_stem_plain(question)
+        self.assertIn("\n(1) ", stem)
+        self.assertIn("\n(2) ", stem)
+        self.assertIn("\n（3） ", stem)
+        self.assertNotIn("((2))", stem)
+        params = load_layout()
+        placed = flow_place(
+            (
+                FlowQuestion(
+                    1,
+                    "qv-synth-sub",
+                    stem,
+                    (),
+                    "large",
+                    1,
+                    stem_parts=parts,
+                    option_parts=(),
+                ),
+            ),
+            params,
+        )
+        self.assertNotIsInstance(placed, ItemTooLong)
+        self.assertNotIsInstance(placed, FormulaStop)
+        assert not isinstance(placed, ItemTooLong)
+        assert not isinstance(placed, FormulaStop)
+        drawn = placed[0]
+        assert drawn.draw is not None
+        self.assertTrue(all(ord(char) >= 32 for op in drawn.draw if op[0] == "g" for char in str(op[1])))
+        rows = _glyph_rows(drawn.draw)
+        first = next(index for index, row in enumerate(rows) if "(1)" in row)
+        second = next(index for index, row in enumerate(rows) if "(2)" in row)
+        third = next(index for index, row in enumerate(rows) if "（3）" in row)
+        self.assertLess(first, second)
+        self.assertLess(second, third)
+        self.assertTrue(any(op[0] == "r" for op in drawn.draw))
+        frozen = freeze_paper(
+            paper_id="paper-synth-sub",
+            teacher_id="teacher-synth",
+            student_id="student-synth",
+            subject_id="math",
+            question_version_id="qv-synth-sub",
+            answer_version_id="av-synth-sub",
+            asset_ids=(),
+            layout_template_id="",
+            review_version_id="rev-synth",
+            item_order=("7",),
+            slots_per_page=1,
+            layout_kind="flow",
+            layout_params=dump_layout(params),
+            printed_external_id="synth-0001",
+        )
+        assert not isinstance(frozen, Err)
+        item = PracticeItem(
+            paper_id=frozen.paper_id,
+            order_no=1,
+            question_version_id="qv-synth-sub",
+            answer_version_id="av-synth-sub",
+            stem_text=stem,
+            answer_text="synth-hidden",
+            page_no=drawn.page_no,
+            placed_lines=(),
+            boxes=tuple(
+                ItemBox(box.box_no, box.page_no, box.x, box.y, box.w, box.h, box.kind) for box in drawn.boxes
+            ),
+            stem_parts=parts,
+            option_parts=(),
+            formula_draw=drawn.draw,
+        )
+        faces = page_faces(frozen, (item,))
+        pdf = StdPdf().render_document(faces)
+        if isinstance(pdf, Err) and pdf.code == "pdf_font_missing":
+            latin = replace(
+                faces[0],
+                flow_lines=tuple(row for row in faces[0].flow_lines if not _row_needs_face(row)),
+            )
+            pdf = StdPdf().render_document((latin,))
+        self.assertIsInstance(pdf, bytes)
+        assert isinstance(pdf, bytes)
+        self.assertTrue(pdf.startswith(b"%PDF-"))
+
     def test_a_chinese_multiline_stem_renders_when_a_face_is_installed(self) -> None:
         if load_system_face() is None:
             self.skipTest("no CJK face is installed")
@@ -670,6 +775,15 @@ class FormulaLayoutTest(unittest.TestCase):
 
 def _bars(rules: tuple[object, ...]) -> list[object]:
     return [rule for rule in rules if rule.y1 == rule.y2]  # type: ignore[attr-defined]
+
+
+def _glyph_rows(draw: tuple[tuple[object, ...], ...]) -> list[str]:
+    grouped: dict[float, list[str]] = {}
+    for op in draw:
+        if op[0] != "g":
+            continue
+        grouped.setdefault(round(float(op[3]), 3), []).append(str(op[1]))
+    return ["".join(grouped[y]) for y in sorted(grouped, reverse=True)]
 
 
 def _row_text(rows: tuple[object, ...] | list[object]) -> list[str]:
