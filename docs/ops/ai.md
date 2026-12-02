@@ -8,12 +8,14 @@
 
 ## 从方舟控制台拿三样东西
 
-用的是按量付费的 OpenAI 兼容接口，不是 Coding Plan。两套地址和密钥不能互换。Coding Plan 的地址是 `https://ark.cn-beijing.volces.com/api/coding/v3`，本服务不用它。
+本服务调用火山引擎方舟的 OpenAI 兼容接口（`/chat/completions`）。当前试用默认采用方舟 Plan 接口 `https://ark.cn-beijing.volces.com/api/plan/v3`，搭配对应的 Plan API Key，以及控制台里可用的视觉模型 ID。也兼容按量付费端点 `https://ark.cn-beijing.volces.com/api/v3`，搭配按量付费 API Key。
+
+不同计费或套餐端点的地址、密钥和可用模型各自对应，不能混用。这包括 Plan（`https://ark.cn-beijing.volces.com/api/plan/v3`）、按量付费（`https://ark.cn-beijing.volces.com/api/v3`）和 Coding Plan（`https://ark.cn-beijing.volces.com/api/coding/v3`）。具体模型 ID 由部署环境 `K12_AI_MODEL` 填入，不写死在代码中。
 
 1. 打开火山方舟控制台（`https://console.volcengine.com/ark`）。登录的是机构账号。
 2. 在 API Key 管理里创建或复制一把密钥。这是 `K12_AI_API_KEY`。页面上只显示一次的，当场抄到本机环境变量，不要贴进聊天、工单或仓库。
 3. 模型 ID 或接入点 ID 二选一，填进 `K12_AI_MODEL`。模型广场里的模型 ID 是带日期的名字。在线推理里创建的接入点 ID 通常以 `ep-` 开头。控制台当天显示哪一个，就填哪一个。不要把某一个模型 ID 写进代码。
-4. 接口地址填 `K12_AI_BASE_URL`。按量付费的兼容根路径是 `https://ark.cn-beijing.volces.com/api/v3`。接入点页面如果写了别的地域根路径，用页面上的那一个，不要自己改路径。程序会在这个根路径后面接 `chat/completions`。根路径如果已经以 `/chat/completions` 结尾，不会再接一次。
+4. 接口地址填 `K12_AI_BASE_URL`。试用默认是 `https://ark.cn-beijing.volces.com/api/plan/v3`。按量付费时使用 `https://ark.cn-beijing.volces.com/api/v3`。密钥和模型 ID 必须与所选端点对应。接入点页面如果写了别的地域根路径，用页面上的那一个，不要自己改路径。程序会在这个根路径后面接 `chat/completions`。根路径如果已经以 `/chat/completions` 结尾，不会再接一次。
 
 ## 环境变量
 
@@ -21,7 +23,8 @@
 
 ```text
 $env:K12_AI_PROVIDER = "volcengine"
-$env:K12_AI_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
+# 按量付费时使用 https://ark.cn-beijing.volces.com/api/v3
+$env:K12_AI_BASE_URL = "https://ark.cn-beijing.volces.com/api/plan/v3"
 $env:K12_AI_MODEL = "<控制台上的模型 ID 或接入点 ID>"
 $env:K12_AI_API_KEY = "<密钥>"
 $env:K12_AI_TIMEOUT_SECONDS = "60"
@@ -93,6 +96,8 @@ $env:K12_AI_PROVIDER = "mock"
 同一张照片已有一次排队或进行中的识别时，再次开始返回 `ai_run_in_progress`（HTTP 409）。
 
 ## 大致费用
+
+使用 Plan 接口时按套餐配额计费，下表公开单价仅对应按量付费在线推理。
 
 本批没有对真实接口跑过计费调用，下面不是实测账单。一次调用的费用大约是：输入 token 数乘以输入单价，加上输出 token 数乘以输出单价。token 数以该次响应里的 `usage` 为准。图片 token 怎么折算，以调用当天的方舟说明为准。路线图第 3 节有 2026-11-23 的摘录，那是当时的估算，不是本批的测量。
 
