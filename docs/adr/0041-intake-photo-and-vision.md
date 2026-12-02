@@ -91,3 +91,9 @@ DEC-03 原样记录：同意日期 2026.11.01。签署方 番茄教育+校长。
 V020 给 `intake_page` 增加可空的 `archived_at`，无外键、不回填。已归档的照片再读，或再对其发起识别，返回 410 `intake_archived`。批改页和识别率对账仍读已保存的老师结论、历史建议和计数。
 
 命令是 `scripts/archive_intake.py`。日志事件 `intake_archived` 只记入选数、归档数、删除文件数和保留天数。
+
+## 修订（2026-12-02，方舟接口与模型口径）
+
+本次试用采用火山引擎方舟 Plan 接口。`K12_AI_BASE_URL` 为 `https://ark.cn-beijing.volces.com/api/plan/v3`。具体视觉模型 ID 仍由部署环境 `K12_AI_MODEL` 配置，不写死在代码中。适配器同时保持兼容按量付费端点 `https://ark.cn-beijing.volces.com/api/v3`。地址、密钥和可用模型各自对应，不能混用。
+
+第三方供应商仍为火山引擎方舟。数据传输范围严格维持 DEC-03 约定。卷面只印学号。姓名在任何情况下不出境。
