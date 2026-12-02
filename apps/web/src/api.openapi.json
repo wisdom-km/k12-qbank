@@ -1106,6 +1106,168 @@
         }
       }
     },
+    "/api/admin/layout/questions/{question_version_id}": {
+      "get": {
+        "summary": "Layout Get",
+        "operationId": "layout_get_api_admin_layout_questions__question_version_id__get",
+        "parameters": [
+          {
+            "name": "question_version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Question Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutQuestionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Layout Put",
+        "operationId": "layout_put_api_admin_layout_questions__question_version_id__put",
+        "parameters": [
+          {
+            "name": "question_version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Question Version Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutWriteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Layout Delete",
+        "operationId": "layout_delete_api_admin_layout_questions__question_version_id__delete",
+        "parameters": [
+          {
+            "name": "question_version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Question Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutWriteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/layout/preview": {
+      "post": {
+        "summary": "Layout Preview",
+        "operationId": "layout_preview_api_admin_layout_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Unsaved preview PDF. Nothing is stored.",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/catalog": {
       "get": {
         "summary": "Catalog List",
@@ -2770,6 +2932,143 @@
         ],
         "title": "JudgeCounts"
       },
+      "LayoutOverrideFields": {
+        "properties": {
+          "question_version_id": {
+            "type": "string",
+            "title": "Question Version Id"
+          },
+          "answer_space": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Space"
+          },
+          "option_cols": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option Cols"
+          },
+          "blank_widths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blank Widths"
+          },
+          "box_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Height"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_version_id"
+        ],
+        "title": "LayoutOverrideFields"
+      },
+      "LayoutQuestionResponse": {
+        "properties": {
+          "override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayoutOverrideFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_space": {
+            "type": "string",
+            "title": "Effective Space"
+          },
+          "blank_count": {
+            "type": "integer",
+            "title": "Blank Count"
+          },
+          "default_blank_width": {
+            "type": "number",
+            "title": "Default Blank Width"
+          },
+          "default_box_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Box Height"
+          },
+          "content_width": {
+            "type": "number",
+            "title": "Content Width"
+          },
+          "has_override": {
+            "type": "boolean",
+            "title": "Has Override"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "override",
+          "effective_space",
+          "blank_count",
+          "default_blank_width",
+          "default_box_height",
+          "content_width",
+          "has_override"
+        ],
+        "title": "LayoutQuestionResponse"
+      },
+      "LayoutWriteResponse": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "saved",
+              "reset",
+              "absent"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "LayoutWriteResponse"
+      },
       "LoginBody": {
         "properties": {
           "username": {
@@ -2829,6 +3128,60 @@
         ],
         "title": "ModelName"
       },
+      "OverrideBody": {
+        "properties": {
+          "answer_space": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Space"
+          },
+          "option_cols": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option Cols"
+          },
+          "blank_widths": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blank Widths"
+          },
+          "box_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Height"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OverrideBody"
+      },
       "PasswordBody": {
         "properties": {
           "old_secret": {
@@ -2846,6 +3199,31 @@
           "new_secret"
         ],
         "title": "PasswordBody"
+      },
+      "PreviewBody": {
+        "properties": {
+          "question_version_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Question Version Ids"
+          },
+          "draft_overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/OverrideBody"
+            },
+            "type": "object",
+            "title": "Draft Overrides",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_version_ids"
+        ],
+        "title": "PreviewBody"
       },
       "PublicationAssetItem": {
         "properties": {

@@ -36,6 +36,7 @@ class MigrationFilesTest(unittest.TestCase):
                 "V018",
                 "V019",
                 "V020",
+                "V021",
             ],
         )
         self.assertTrue(found[0].down.is_file())
@@ -325,4 +326,21 @@ class MigrationFilesTest(unittest.TestCase):
         self.assertNotIn("schema_migrations", up)
         self.assertNotIn("pg_advisory", up)
         self.assertIn("DROP COLUMN IF EXISTS archived_at", down)
+        self.assertNotIn("schema_migrations", down)
+
+    def test_v021_creates_layout_tables_without_a_foreign_key(self) -> None:
+        found = discover(ROOT)
+        item = next(row for row in found if row.version == "V021")
+        up = "\n".join(sql_statements(item.up.read_text(encoding="utf-8")))
+        down = item.down.read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE paper_layout_template", up)
+        self.assertIn("CREATE TABLE question_layout_override", up)
+        self.assertIn("paper_layout_template_one_default", up)
+        self.assertIn("WHERE is_default", up)
+        self.assertNotIn("REFERENCES", up)
+        self.assertNotIn("schema_migrations", up)
+        self.assertNotIn("pg_advisory", up)
+        self.assertLess(down.find("question_layout_override"), down.find("paper_layout_template"))
+        self.assertIn("DROP TABLE IF EXISTS question_layout_override", down)
+        self.assertIn("DROP TABLE IF EXISTS paper_layout_template", down)
         self.assertNotIn("schema_migrations", down)

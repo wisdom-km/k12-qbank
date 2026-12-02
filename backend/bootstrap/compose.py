@@ -33,6 +33,7 @@ from backend.practice.adapters.memory_decision import MemoryDecisions
 from backend.ai.adapters.mock_model import MockModel
 from backend.practice.adapters.memory import MemoryPractice
 from backend.practice.adapters.memory_intake import MemoryIntake
+from backend.practice.adapters.memory_layout import MemoryLayoutOverrides
 from backend.practice.adapters.memory_items import MemoryComposedWriter, MemoryPracticeItems
 from backend.practice.adapters.pdf_page import StdPdf
 from backend.practice.application.ports import PageRenderer
@@ -63,6 +64,7 @@ class Loop:
     model: object = field(default_factory=MockModel)
     decisions: object = field(default_factory=MemoryDecisions)
     books: object = field(default_factory=MemoryBooks)
+    layouts: object = field(default_factory=MemoryLayoutOverrides)
 
 
 def compose() -> Loop:

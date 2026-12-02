@@ -39,6 +39,7 @@ def open_paper(
     items: PracticeItems | None = None,
     bind_attempt: bool = True,
     source_paper_id: str = "",
+    layouts: object | None = None,
 ) -> Ok[OpenedPaper] | Err:
     prepared = prepare_issue(
         command,
@@ -75,7 +76,8 @@ def open_paper(
                 "question_not_approved",
                 "the question version is not approved",
             )
-        flowed = place_flow((seed,), (snapshot,))
+        found = None if layouts is None else layouts.get_many((seed.question_version_id,))  # type: ignore[attr-defined]
+        flowed = place_flow((seed,), (snapshot,), found)
         if isinstance(flowed, Err):
             return _refuse(logger, request_id, time.perf_counter(), flowed.code, flowed.message)
         copied = flowed[0][0]

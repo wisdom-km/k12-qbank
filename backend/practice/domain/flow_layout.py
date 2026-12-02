@@ -8,7 +8,6 @@ cannot fit on an empty page is item_too_long. No line is dropped.
 from __future__ import annotations
 
 import json
-import math
 import re
 from dataclasses import dataclass
 
@@ -40,6 +39,8 @@ class FlowQuestion:
     stem_parts: tuple[tuple[str, str], ...] | None = None
     option_parts: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] | None = None
     option_cols: str = "auto"
+    blank_widths: tuple[float, ...] | None = None
+    box_height: float | None = None
 
 
 @dataclass(frozen=True)
@@ -248,6 +249,37 @@ def _draw(
     )
 
 
+def _blank_width(question: FlowQuestion, index: int, params: LayoutParams) -> float:
+    widths = question.blank_widths
+    if widths is not None and index < len(widths):
+        return float(widths[index])
+    return params.blank_width
+
+
+def _blank_plan(
+    question: FlowQuestion, params: LayoutParams, area: _Area
+) -> tuple[tuple[float, int, float], ...]:
+    """Left-to-right rows. Each item is the x offset, the row, and the width.
+
+    Height and box coordinates both come from this plan.
+    A non-empty row wraps when the next box would pass the content edge.
+    An empty row still takes its first box, so a wide value cannot loop.
+    """
+    content_width = area.right - area.left
+    gap = params.blank_gap
+    cursor = 0.0
+    row = 0
+    placed: list[tuple[float, int, float]] = []
+    for index in range(question.blank_count):
+        width = _blank_width(question, index, params)
+        if cursor > 0 and cursor + width > content_width:
+            row += 1
+            cursor = 0.0
+        placed.append((cursor, row, width))
+        cursor += width + gap
+    return tuple(placed)
+
+
 def _blank_boxes(
     question: FlowQuestion,
     params: LayoutParams,
@@ -255,20 +287,16 @@ def _blank_boxes(
     top: float,
     page_no: int,
 ) -> tuple[PlacedBox, ...]:
-    width = area.right - area.left
-    slot = params.blank_width + params.blank_gap
-    per_row = max(1, int(math.floor((width + params.blank_gap) / slot)))
     boxes: list[PlacedBox] = []
-    for index in range(question.blank_count):
-        row, col = divmod(index, per_row)
+    for index, (x_offset, row, width) in enumerate(_blank_plan(question, params, area)):
         boxes.append(
             PlacedBox(
                 question.order_no,
                 index + 1,
                 page_no,
-                area.left + col * slot,
+                area.left + x_offset,
                 top - (row + 1) * params.blank_height - row * params.blank_gap,
-                params.blank_width,
+                width,
                 params.blank_height,
                 "blanks",
             )
@@ -367,11 +395,13 @@ def _answer_height(question: FlowQuestion, params: LayoutParams, area: _Area) ->
     if question.space == "letter":
         return 0.0
     if question.space == "blanks":
-        width = area.right - area.left
-        slot = params.blank_width + params.blank_gap
-        per_row = max(1, int(math.floor((width + params.blank_gap) / slot)))
-        rows = math.ceil(question.blank_count / per_row)
+        plan = _blank_plan(question, params, area)
+        if not plan:
+            return 0.0
+        rows = plan[-1][1] + 1
         return rows * params.blank_height + (rows - 1) * params.blank_gap
+    if question.box_height is not None and question.space in {"small", "medium", "large"}:
+        return question.box_height
     if question.space == "small":
         return params.small_height
     if question.space == "medium":
@@ -385,6 +415,12 @@ class _Area:
     right: float
     top: float
     bottom: float
+
+
+def content_size(params: LayoutParams) -> tuple[float, float]:
+    """Usable width and height. Width is the page minus the side margins."""
+    area = _content(params)
+    return (area.right - area.left, area.top - area.bottom)
 
 
 def _content(params: LayoutParams) -> _Area:

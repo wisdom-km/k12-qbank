@@ -26,6 +26,7 @@ from backend.bootstrap.stdout_log import StdoutLogger
 from backend.bootstrap.http_errors import error_response
 from backend.bootstrap.http_gate import gate
 from backend.bootstrap.routes_admin import register_admin
+from backend.bootstrap.routes_layout import register_layout
 from backend.bootstrap.routes_catalog import register_catalog
 from backend.bootstrap.routes_observability import register_observability
 from backend.bootstrap.routes_ai import register_ai
@@ -72,6 +73,7 @@ def create_app(
     register_observability(app)
     register_session(app)
     register_admin(app)
+    register_layout(app)
     register_catalog(app)
     register_practice(app)
     register_decision(app)

@@ -43,6 +43,7 @@ def issue_follow_up(
     printed_external_id: str,
     attempt_text: str,
     bind_attempt: bool,
+    layouts: object | None = None,
 ) -> Ok[OpenedPaper] | Err:
     """Copy confirmed items onto a new paper. The source paper is not rewritten."""
     started = time.perf_counter()
@@ -108,6 +109,7 @@ def issue_follow_up(
             items=items,
             bind_attempt=bind_attempt,
             source_paper_id=source.paper_id,
+            layouts=layouts,
         )
     else:
         opened = open_multi_paper(
@@ -133,6 +135,7 @@ def issue_follow_up(
             publications=publications,
             bind_attempt=bind_attempt,
             source_paper_id=source.paper_id,
+            layouts=layouts,
         )
     if isinstance(opened, Err):
         return opened

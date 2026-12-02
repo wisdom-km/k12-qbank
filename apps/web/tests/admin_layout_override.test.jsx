@@ -1,0 +1,233 @@
+import { createRoot } from "react-dom/client";
+import { act } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dropSession } from "../src/auth.js";
+import { AppRoutes } from "../src/routes.jsx";
+
+const admin = {
+  role: "admin",
+  display_name: "admin-one",
+  csrf_token: "csrf-admin",
+  actor_teacher_id: "admin-1",
+  user_id: "admin-1",
+  student_ids: [],
+  question_version_id: "q-v1",
+};
+
+const question = {
+  question_version_id: "qv-synth-l2",
+  book_id: "synth-book",
+  lesson_title: "合成课时",
+  question_approved: true,
+  answer_approved: false,
+  retired: false,
+};
+
+const emptyView = {
+  override: null,
+  effective_space: "medium",
+  blank_count: 1,
+  default_blank_width: 156,
+  default_box_height: 160,
+  content_width: 499,
+  has_override: false,
+};
+
+const pending = [];
+let cleanup = () => {};
+
+function jsonResponse(status, body) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: () => "req-test" },
+    text: async () => JSON.stringify(body),
+    json: async () => body,
+    blob: async () => new Blob([JSON.stringify(body)]),
+  };
+}
+
+function pdfResponse() {
+  return {
+    ok: true,
+    status: 200,
+    headers: { get: () => null },
+    blob: async () => new Blob(["%PDF-synth"], { type: "application/pdf" }),
+    text: async () => "%PDF-synth",
+  };
+}
+
+function installFetch(handler) {
+  pending.length = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      (path, options) =>
+        new Promise((resolve) => {
+          pending.push(() => resolve(handler(String(path), options || {})));
+        }),
+    ),
+  );
+}
+
+async function flush() {
+  await act(async () => {
+    const batch = pending.splice(0, pending.length);
+    for (const run of batch) run();
+    for (let step = 0; step < 12; step += 1) await Promise.resolve();
+  });
+}
+
+async function renderAdmin() {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+  });
+  cleanup = () => {
+    act(() => root.unmount());
+    host.remove();
+  };
+}
+
+async function settle(predicate) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (predicate()) return;
+    await flush();
+  }
+  throw new Error(document.body.textContent);
+}
+
+function button(label) {
+  return [...document.querySelectorAll("button")].find((item) => item.textContent === label);
+}
+
+function adminGets(path) {
+  if (path === "/api/session") return jsonResponse(200, admin);
+  if (path === "/api/account/sessions") return jsonResponse(200, { sessions: [] });
+  if (path === "/api/admin/teachers") return jsonResponse(200, { teachers: [] });
+  if (path === "/api/admin/students") return jsonResponse(200, { students: [] });
+  if (path === "/api/admin/grants") return jsonResponse(200, { grants: [] });
+  if (path === "/api/admin/audit") return jsonResponse(200, { events: [] });
+  if (path === "/api/admin/errors") return jsonResponse(200, { errors: [] });
+  if (path === "/api/catalog") return jsonResponse(200, { items: [question] });
+  if (path.startsWith("/api/admin/ai/accuracy")) {
+    return jsonResponse(200, { current_threshold: 0.6, available_models: [], runs: { total: 0 }, items: { decided_total: 0 }, thresholds: [] });
+  }
+  return null;
+}
+
+describe("admin layout override", () => {
+  beforeEach(() => {
+    dropSession();
+    cleanup = () => {};
+    URL.createObjectURL = vi.fn(() => "blob:preview-synth");
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  afterEach(() => {
+    cleanup();
+    cleanup = () => {};
+    dropSession();
+    document.body.innerHTML = "";
+    vi.unstubAllGlobals();
+  });
+
+  it("reads a question, previews the draft, saves it, and restores the default", async () => {
+    let saved = false;
+    installFetch((path, options) => {
+      const listed = adminGets(path);
+      if (listed) return listed;
+      if (path === "/api/admin/layout/questions/qv-synth-l2" && (!options.method || options.method === "GET")) {
+        if (!saved) return jsonResponse(200, emptyView);
+        return jsonResponse(200, {
+          ...emptyView,
+          has_override: true,
+          override: {
+            question_version_id: "qv-synth-l2",
+            answer_space: "small",
+            option_cols: "2",
+            blank_widths: [80, 90],
+            box_height: 100,
+          },
+        });
+      }
+      if (path === "/api/admin/layout/preview" && options.method === "POST") {
+        expect(options.headers["X-K12-CSRF"]).toBe("csrf-admin");
+        const body = JSON.parse(options.body);
+        expect(body.question_version_ids).toEqual(["qv-synth-l2"]);
+        expect(body.draft_overrides["qv-synth-l2"]).toEqual({
+          answer_space: "small",
+          option_cols: "2",
+          blank_widths: [80, 90],
+          box_height: 100,
+        });
+        return pdfResponse();
+      }
+      if (path === "/api/admin/layout/questions/qv-synth-l2" && options.method === "PUT") {
+        expect(options.headers["X-K12-CSRF"]).toBe("csrf-admin");
+        expect(JSON.parse(options.body).box_height).toBe(100);
+        saved = true;
+        return jsonResponse(200, { outcome: "saved" });
+      }
+      if (path === "/api/admin/layout/questions/qv-synth-l2" && options.method === "DELETE") {
+        expect(options.headers["X-K12-CSRF"]).toBe("csrf-admin");
+        saved = false;
+        return jsonResponse(200, { outcome: "reset" });
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("select[name=layout-question] option[value='qv-synth-l2']"));
+    const select = document.querySelector("select[name=layout-question]");
+    await act(async () => {
+      select.value = "qv-synth-l2";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle(() => document.body.textContent.includes("尚未覆写") && document.body.textContent.includes("160"));
+    expect(document.body.textContent).toContain("qv-synth-l2");
+    expect(document.body.textContent).toContain("synth-book");
+    expect(document.body.textContent).toContain("合成课时");
+    expect(document.body.textContent).toContain("未核准");
+
+    await act(async () => {
+      setValue(document.querySelector("select[name=layout-space]"), "small");
+      setValue(document.querySelector("select[name=layout-cols]"), "2");
+      setValue(document.querySelector("input[name=layout-widths]"), "80, 90");
+      setValue(document.querySelector("input[name=layout-height]"), "100");
+    });
+    await act(async () => {
+      button("预览 PDF").click();
+    });
+    await settle(() => document.querySelector("iframe") && document.querySelector("iframe").getAttribute("src") === "blob:preview-synth");
+    expect(document.body.textContent).toContain("预览未保存");
+    expect(document.body.textContent).toContain("新标签页打开");
+
+    await act(async () => {
+      button("保存（全员复用）").click();
+    });
+    await settle(() => document.body.textContent.includes("已保存 saved") && document.body.textContent.includes("已有覆写"));
+
+    await act(async () => {
+      button("恢复默认").click();
+    });
+    await settle(() => document.body.textContent.includes("已恢复默认 reset") && document.body.textContent.includes("尚未覆写"));
+    cleanup();
+    cleanup = () => {};
+    expect(URL.revokeObjectURL).toHaveBeenCalled();
+  });
+});
+
+function setValue(node, value) {
+  const setter = Object.getOwnPropertyDescriptor(node.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype, "value").set;
+  setter.call(node, value);
+  node.dispatchEvent(new Event("input", { bubbles: true }));
+  node.dispatchEvent(new Event("change", { bubbles: true }));
+}

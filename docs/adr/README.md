@@ -38,6 +38,8 @@
 
 2026-12-02：0041 文末追加方舟接口与模型口径修订。试用采用 Plan 端点 `https://ark.cn-beijing.volces.com/api/plan/v3`，模型 ID 由 `K12_AI_MODEL` 配置。不改 0041 上文与 DEC-03 范围。
 
+2026-12-02：0051 改为 accepted。首张真卷手写扫码与火山引擎实测验证通过。Batch L2 建 V021，落地第 1B 层单题覆写和出卷前实时 PDF 预览。L3 卷面模板界面继续排在下一批。不改 0051 上文。
+
 | 编号 | 标题 | 状态 | 切片 |
 | --- | --- | --- | --- |
 | [0001](0001-long-lived-tier.md) | 按长期项目做 | accepted | 全库 |
@@ -90,4 +92,4 @@
 | [0048](0048-book-volumes-and-lessons.md) | 题目册、答案册和目录 | accepted | catalog, practice |
 | [0049](0049-follow-up-paper.md) | 从已确认批改再出一份练习 | accepted | practice |
 | [0050](0050-trial-docker-and-backup.md) | 单机试用的容器、HTTPS 和联合备份 | accepted | 全库 |
-| [0051](0051-three-layer-paper-layout.md) | 三层分离的卷面版式 | proposed | catalog, practice |
+| [0051](0051-three-layer-paper-layout.md) | 三层分离的卷面版式 | accepted | catalog, practice |

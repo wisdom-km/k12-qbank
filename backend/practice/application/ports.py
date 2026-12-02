@@ -8,6 +8,7 @@ from typing import Protocol
 from backend.kernel.result import Err
 from backend.practice.domain.confirm import Confirmation, ConfirmationScope, PendingAnswer
 from backend.practice.domain.item import PracticeItem
+from backend.practice.domain.layout_override import QuestionLayoutOverride
 from backend.practice.domain.page_face import PaperPage
 from backend.practice.domain.paper import Paper
 
@@ -93,6 +94,20 @@ class PracticeItems(Protocol):
 
     def set_items(self, paper_id: str, items: Sequence[PracticeItem]) -> None:
         """Replace every item of this paper. An empty sequence is the single-item fallback."""
+
+
+class LayoutOverrides(Protocol):
+    def get(self, question_version_id: str) -> QuestionLayoutOverride | None:
+        """Return the saved override, or None when the question uses the template."""
+
+    def get_many(self, question_version_ids: Sequence[str]) -> dict[str, QuestionLayoutOverride]:
+        """Return the saved rows for these ids. Missing ids are omitted."""
+
+    def save(self, override: QuestionLayoutOverride, updated_by: str) -> None:
+        """Insert or replace one override. updated_by is a user id, not a name."""
+
+    def delete(self, question_version_id: str) -> bool:
+        """Remove one override. True only when a row was actually removed."""
 
 
 class ComposedPaperStore(Protocol):
