@@ -7,8 +7,9 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from backend.catalog.application.answer_text import answer_plain, plain_parts
+from backend.catalog.application.question_stem import question_stem_parts, question_stem_plain
 from backend.catalog.domain.answer import AnswerDraft
-from backend.catalog.domain.formula_parts import draft_option_parts, draft_stem_parts
+from backend.catalog.domain.formula_parts import draft_option_parts
 from backend.catalog.domain.snapshot import ApprovalSnapshot
 from backend.catalog.domain.validate import DraftFile, QuestionDraft
 
@@ -81,7 +82,7 @@ def _snapshot(
         retired=False,
         subject_id=subject_id,
         item_order=(question.number,) if question.number else (),
-        stem=_plain(question.stem),
+        stem=question_stem_plain(question),
         answer_text=answer_plain(answer),
         book_id=book_id or None,
         pdf_page=pdf_page,
@@ -90,7 +91,7 @@ def _snapshot(
         options=tuple(
             f"{option.key}. {_plain(option.content)}".strip() for option in question.options
         ),
-        stem_parts=draft_stem_parts(question.stem),
+        stem_parts=question_stem_parts(question),
         option_parts=draft_option_parts(question.options),
     )
 

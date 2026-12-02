@@ -11,10 +11,14 @@ import unittest
 from backend.catalog.adapters.answer_memory import MemoryAnswers
 from backend.catalog.adapters.draft_memory import MemoryDrafts
 from backend.catalog.adapters.memory import MemoryApprovals
+from backend.catalog.application.answer_text import plain_parts
 from backend.catalog.application.import_book import import_book
+from backend.catalog.application.question_stem import question_stem_parts, question_stem_plain
 from backend.catalog.domain.book_key import namespace_reason, namespaced_key
+from backend.catalog.domain.formula_parts import draft_stem_parts
 from backend.catalog.domain.parse import parse_question_draft
 from backend.catalog.domain.snapshot import ApprovalSnapshot
+from backend.catalog.domain.validate import ChoiceOption, MathPart, QuestionDraft, SubQuestion, TextPart
 from backend.kernel.log_event import LogEvent
 from backend.kernel.result import Ok
 
@@ -28,6 +32,82 @@ class _Log:
 
     def log(self, event: LogEvent) -> None:
         self.events.append(event)
+
+
+class QuestionStemTest(unittest.TestCase):
+    def test_a_question_without_subquestions_keeps_the_old_stem(self) -> None:
+        question = QuestionDraft(
+            key="synth-plain",
+            section="1",
+            number="1",
+            type="solution",
+            structure="worked",
+            status="confirmed",
+            stem=(TextPart("synth-lead "), MathPart(r"\frac{1}{2}")),
+            options=(),
+            subquestions=(),
+            assets=(),
+            geometry=None,
+        )
+        self.assertEqual(question_stem_parts(question), draft_stem_parts(question.stem))
+        self.assertEqual(question_stem_plain(question), plain_parts(question.stem))
+        self.assertEqual(question_stem_plain(question), r"synth-lead \frac{1}{2}")
+
+    def test_labels_math_and_nested_options_stay_aligned(self) -> None:
+        question = QuestionDraft(
+            key="synth-parts",
+            section="1",
+            number="7",
+            type="composite",
+            structure="composite",
+            status="confirmed",
+            stem=(TextPart("synth-lead"),),
+            options=(),
+            subquestions=(
+                SubQuestion(
+                    "(1)",
+                    (TextPart("synth-pick"),),
+                    "single_choice",
+                    "choice",
+                    (
+                        ChoiceOption("A", (TextPart("synth-a "), MathPart(r"\frac{1}{2}"))),
+                        ChoiceOption("B", (MathPart("+3"),)),
+                    ),
+                ),
+                SubQuestion("2", (TextPart("synth-b "), MathPart("-2")), "fill_blank", "blank"),
+                SubQuestion("（3）", (TextPart("synth-c"),)),
+                SubQuestion("  ", (TextPart("synth-blank-number"),)),
+            ),
+            assets=(),
+            geometry=None,
+        )
+        parts = question_stem_parts(question)
+        self.assertEqual(
+            parts,
+            (
+                ("text", "synth-lead"),
+                ("text", "\n"),
+                ("text", "(1) "),
+                ("text", "synth-pick"),
+                ("text", "\nA. "),
+                ("text", "synth-a "),
+                ("math", r"\frac{1}{2}"),
+                ("text", "\nB. "),
+                ("math", "+3"),
+                ("text", "\n"),
+                ("text", "(2) "),
+                ("text", "synth-b "),
+                ("math", "-2"),
+                ("text", "\n"),
+                ("text", "（3） "),
+                ("text", "synth-c"),
+                ("text", "\n"),
+                ("text", "synth-blank-number"),
+            ),
+        )
+        self.assertEqual(question_stem_plain(question), "".join(value for _kind, value in parts))
+        self.assertNotIn("((1))", question_stem_plain(question))
+        self.assertNotIn("((2))", question_stem_plain(question))
 
 
 class BookKeyTest(unittest.TestCase):
@@ -194,6 +274,51 @@ class BookImportCases:
         left = self.approvals.read_snapshot("qv-synth-r4c-oldf.p0001-1-1")  # type: ignore[attr-defined]
         self.assertIsNone(left.stem_parts)
         self.assertIsNone(left.option_parts)
+
+    def test_subquestions_stay_in_the_snapshot_and_a_later_edit_conflicts(self) -> None:
+        question = _worked_with_subs("7:1", "7")
+        page = _page(1, "questions", _file(1, [question]), [_answer("7:1", 1, "1")])
+        first = self.call("synth-r4c-subs", [page])
+        self.assertEqual(first.questions[0].outcome, "staged")  # type: ignore[attr-defined]
+        self.assertEqual(first.questions[0].reason, "")  # type: ignore[attr-defined]
+        stored = self.approvals.read_snapshot("qv-synth-r4c-subs.p0001-7-1")  # type: ignore[attr-defined]
+        self.assertEqual(stored.item_order, ("7",))
+        self.assertEqual(
+            stored.stem,
+            "synth-lead\n(1) synth-a \\frac{1}{2}\n(2) synth-b +3\n（3） synth-c",
+        )
+        self.assertNotIn("((1))", stored.stem)
+        self.assertIn(("text", "\n"), stored.stem_parts)
+        self.assertIn(("math", r"\frac{1}{2}"), stored.stem_parts)
+        self.assertIn(("text", "(1) "), stored.stem_parts)
+        self.assertIn(("text", "（3） "), stored.stem_parts)
+        again = self.call("synth-r4c-subs", [page])
+        self.assertEqual(again.questions[0].outcome, "kept")  # type: ignore[attr-defined]
+        self.assertEqual(again.conflict, 0)  # type: ignore[attr-defined]
+        changed = _worked_with_subs("7:1", "7")
+        changed["subquestions"][1]["stem"] = [{"type": "text", "value": "synth-edited"}]
+        conflict = self.call(
+            "synth-r4c-subs",
+            [_page(1, "questions", _file(1, [changed]), [_answer("7:1", 1, "1")])],
+        )
+        self.assertEqual(conflict.questions[0].outcome, "conflict")  # type: ignore[attr-defined]
+        kept = self.approvals.read_snapshot("qv-synth-r4c-subs.p0001-7-1")  # type: ignore[attr-defined]
+        self.assertEqual(kept.stem, stored.stem)
+        self.assertNotIn("synth-edited", kept.stem)
+        self.assertEqual(kept.stem_parts, stored.stem_parts)
+
+    def test_a_composite_sub_option_keeps_its_text_and_formula(self) -> None:
+        question = _composite_with_option("8:1", "8")
+        page = _page(1, "questions", _file(1, [question]), [_answer("8:1", 1, "1")])
+        report = self.call("synth-r4c-comp", [page])
+        self.assertEqual(report.questions[0].outcome, "staged")  # type: ignore[attr-defined]
+        stored = self.approvals.read_snapshot("qv-synth-r4c-comp.p0001-8-1")  # type: ignore[attr-defined]
+        self.assertEqual(stored.item_order, ("8",))
+        self.assertIn("\n(1) synth-pick\nA. synth-a \\frac{1}{2}\nB. synth-b", stored.stem)
+        self.assertNotIn("((1))", stored.stem)
+        self.assertIn(("text", "\nA. "), stored.stem_parts)
+        self.assertIn(("math", r"\frac{1}{2}"), stored.stem_parts)
+        self.assertIn(("text", "\n"), stored.stem_parts)
 
     def test_an_unsupported_formula_warns_and_still_imports(self) -> None:
         question = _question("1:1", "1", "synth")
@@ -555,6 +680,63 @@ def _file(page: int, questions: list[object]) -> dict[str, object]:
         "source": {"pdf_page": page},
         "questions": questions,
     }
+
+
+def _worked_with_subs(key: str, number: str) -> dict[str, object]:
+    question = _question(key, number, "synth-lead")
+    question["type"] = "solution"
+    question["structure"] = "worked"
+    question["options"] = []
+    question["subquestions"] = [
+        {
+            "number": "(1)",
+            "stem": [
+                {"type": "text", "value": "synth-a "},
+                {"type": "math", "latex": r"\frac{1}{2}"},
+            ],
+        },
+        {
+            "number": "2",
+            "stem": [
+                {"type": "text", "value": "synth-b "},
+                {"type": "math", "latex": "+3"},
+            ],
+        },
+        {"number": "（3）", "stem": [{"type": "text", "value": "synth-c"}]},
+    ]
+    return question
+
+
+def _composite_with_option(key: str, number: str) -> dict[str, object]:
+    question = _question(key, number, "synth-lead")
+    question["type"] = "composite"
+    question["structure"] = "composite"
+    question["options"] = []
+    question["subquestions"] = [
+        {
+            "number": "(1)",
+            "type": "single_choice",
+            "structure": "choice",
+            "stem": [{"type": "text", "value": "synth-pick"}],
+            "options": [
+                {
+                    "key": "A",
+                    "content": [
+                        {"type": "text", "value": "synth-a "},
+                        {"type": "math", "latex": r"\frac{1}{2}"},
+                    ],
+                },
+                {"key": "B", "content": [{"type": "text", "value": "synth-b"}]},
+            ],
+        },
+        {
+            "number": "2",
+            "type": "fill_blank",
+            "structure": "blank",
+            "stem": [{"type": "text", "value": "synth-blank"}],
+        },
+    ]
+    return question
 
 
 def _question(key: str, number: str, stem: str) -> dict[str, object]:
