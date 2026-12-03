@@ -50,6 +50,26 @@ export function TeacherPage() {
     loop.load().catch((reason) => setError(reason.message));
   }, [loop]);
 
+  useEffect(() => {
+    let live = true;
+    call("/api/layout/templates")
+      .then((body) => {
+        if (!live) return;
+        const rows = Array.isArray(body.templates) ? body.templates : [];
+        setTemplates(rows);
+        const current = rows.find((row) => row.is_default);
+        if (current) dispatch({ type: "set", key: "templateId", value: current.template_id });
+        setTemplateNote("");
+      })
+      .catch((reason) => {
+        if (!live) return;
+        setTemplateNote(reason && reason.message ? String(reason.message) : "版式模板列表没有载入");
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   async function run(action) {
     setError("");
     setErrorCode("");
@@ -88,7 +108,9 @@ export function TeacherPage() {
   }
 
   const [openLessons, setOpenLessons] = useState(() => new Set(["loose"]));
-  const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey } = state;
+  const [templates, setTemplates] = useState([]);
+  const [templateNote, setTemplateNote] = useState("");
+  const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey, templateId } = state;
   const { confirmation, savedPayload, message, error, errorCode, issuing } = state;
   const approved = Boolean(item && item.question_approved && item.answer_approved && !item.retired);
   const waitingReason = paper && paper.status === "待渲染" && (paper.render_code || paper.render_message);
@@ -181,6 +203,22 @@ export function TeacherPage() {
 
       <section>
         <h2>出卷</h2>
+        <label>
+          版式模板
+          <select
+            name="layout-template"
+            value={templateId || "builtin-default"}
+            onChange={(event) => dispatch({ type: "set", key: "templateId", value: event.target.value })}
+          >
+            {(templates.length ? templates : [{ template_id: "builtin-default", name: "系统默认 A4", is_default: true }]).map((row) => (
+              <option key={row.template_id} value={row.template_id}>
+                {row.name}
+                {row.is_default ? "（当前默认）" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+        {templateNote && <p className="note">{templateNote}</p>}
         <label>
           学生
           <select value={studentId} onChange={(event) => setStudentId(event.target.value)}>

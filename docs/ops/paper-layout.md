@@ -51,7 +51,7 @@
 
 单题可以传 `option_cols`：`auto`（默认）、`4`、`2`、`1`。指定的列数放不下时，降到更少的列，文字不重叠、不截断。这个参数不在 JSON 里。多写进 JSON 会被拒绝。
 
-未列出的字段会被拒绝。布尔值不当成数字。
+`qr_x` 与 `qr_y` 可以省略，也可以同时为 null。省略时二维码仍在右上角，原点 x = 487.6，y = 746.6。两个都给出时，原点就是这两个数。正文区上界同时避开页眉，以及位于上半页的二维码（含四周静区）。只给其中一个会被拒绝。给出的值必须是有限非负数字。除此之外，未列出的字段会被拒绝。布尔值不当成数字。
 
 ## 公式
 
@@ -92,3 +92,29 @@ development：同样的文件不阻止启动。出卷时返回 `layout_invalid`�
 4. 看 `letter` 框够不够写一个字母，大框够不够写步骤。不够就加大对应的宽或高，不要低于表里的下限。
 5. 页眉若和二维码挤在一起，改 `header_x`、`header_y` 或页边距，再出一份新卷。
 6. 已发出的卷不要重出。改完参数后出的下一份才用新数字。对照时打开两份 PDF，看旧卷的框没有跟着动。
+
+## 命名卷面模板
+
+上表是 JSON 文件的下限。`K12_PAPER_LAYOUT_PATH` 指向的文件仍按上表检查，四边距可以小于 24 pt。写入 `paper_layout_template` 时更严：
+
+- `blank_width` 不小于 36，`blank_height` 不小于 20。
+- `mark_inset` 不小于 16。四边 `margin_*` 都不小于 24。
+- 正文宽不小于 200。正文高必须放得下一道大解答题（大于 `large_height + line_height + box_top_gap + item_gap`）。
+- 二维码含静区的整块、页眉外框，都要落在距纸边至少 16 pt 的安全区内。
+- 二维码含静区不与四个定位块重叠。页眉外框不与四个定位块重叠，也不与二维码含静区重叠。
+
+管理员打开 `/admin` 的「卷面模板」。可以载入已有模板，基于当前复制一份新的，改名称和全部版式参数，用目录里的 1 到 3 道题预览整页 PDF。预览带上尚未保存的 `draft_params`，不写库。保存、设为默认、删除非默认模板都在这一页。
+
+已登录的老师和管理员都可以 `GET /api/layout/templates`。这条不写审计。写操作只有管理员，并且受 CSRF 保护：
+
+- `GET /api/admin/layout/templates`
+- `POST /api/admin/layout/templates` 创建，成功 201，审计 `layout_template_created`
+- `PUT /api/admin/layout/templates/{template_id}` 更新，审计 `layout_template_updated`。`builtin-default` 不能改。
+- `POST /api/admin/layout/templates/{template_id}/default` 设为全局默认，审计 `layout_template_default_set`。把 `builtin-default` 设为默认时，清掉库里所有 `is_default`。
+- `DELETE /api/admin/layout/templates/{template_id}` 删除非默认模板，审计 `layout_template_deleted`。删除 `builtin-default` 或当前默认模板返回 409 `default_template_protected`。
+
+校验失败是 400 `validation_failed`，说明里有字段或碰撞原因。不存在是 404 `not_found`。老师写管理员路由是 403 `permission_denied`。
+
+`POST /api/admin/layout/preview` 在原有 `question_version_ids` 和 `draft_overrides` 之外，可以再带 `template_id` 或 `draft_params`。有 `draft_params` 时先按模板规则校验，再画整页。仍返回 `application/pdf`，不写库、不写文件、不写审计。优先级是未保存的 `draft_params`，然后 `template_id`，然后当前默认模板，最后是 JSON 文件。
+
+老师在出卷区选择「版式模板」。发卷把选中的 `template_id` 交给 `POST /api/practice/papers`。新卷把当时的参数抄进 `papers.layout_params`，把答题框抄进 `practice_item_box`。之后改模板或删模板，不移动已经发出的卷。页眉仍只印外部学号和页码。

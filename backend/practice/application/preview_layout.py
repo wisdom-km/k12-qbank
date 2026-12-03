@@ -10,12 +10,13 @@ from backend.kernel.logger import Logger
 from backend.kernel.result import Err
 from backend.kernel.use_log import emit
 from backend.practice.application.issue_flow import place_flow
+from backend.practice.application.layout_templates import effective_layout
 from backend.practice.application.ports import PageRenderer
 from backend.practice.application.render_paper import page_faces
 from backend.practice.domain.item import PracticeItem
 from backend.practice.application.layout_commands import build_override
 from backend.practice.domain.layout_override import QuestionLayoutOverride, validate_override
-from backend.practice.domain.layout_params import LayoutError, load_layout
+from backend.practice.domain.layout_template import validate_template
 from backend.practice.domain.paper import Paper
 
 _MODULE = "practice.layout_preview"
@@ -33,15 +34,18 @@ def preview_layout(
     renderer: PageRenderer,
     logger: Logger,
     request_id: str,
+    template_id: str | None = None,
+    draft_params: dict[str, object] | None = None,
+    templates: object | None = None,
 ) -> bytes | Err:
     """Place and draw. Drafts replace saved overrides and are not written."""
     started = time.perf_counter()
     ids = [item.strip() for item in question_version_ids]
     if not ids or len(ids) > _MAX or any(not item for item in ids) or len(ids) != len(set(ids)):
         return _refuse(logger, request_id, started, "validation_failed", "question_version_ids must be 1 to 30 distinct ids")
-    loaded = load_layout()
-    if isinstance(loaded, LayoutError):
-        return _refuse(logger, request_id, started, "layout_invalid", loaded.message)
+    loaded = _preview_params(template_id, draft_params, templates, logger, request_id, started)
+    if isinstance(loaded, Err):
+        return loaded
     snapshots = []
     items: list[PracticeItem] = []
     overrides: dict[str, QuestionLayoutOverride] = {}
@@ -71,11 +75,12 @@ def preview_layout(
                 option_parts=snapshot.option_parts,
             )
         )
-    flowed = place_flow(tuple(items), tuple(snapshots), overrides)
+    flowed = place_flow(tuple(items), tuple(snapshots), overrides, loaded)
     if isinstance(flowed, Err):
         return _refuse(logger, request_id, started, flowed.code, flowed.message)
     placed, layout_params = flowed
     first = snapshots[0]
+    show_sample = draft_params is not None or bool((template_id or "").strip())
     paper = Paper(
         paper_id=_PREVIEW_ID,
         teacher_id=_PREVIEW_ID,
@@ -89,8 +94,8 @@ def preview_layout(
         file_id=None,
         status="待渲染",
         item_order=tuple(ids),
-        qr_printed=False,
-        printed_external_id=_PRINTED,
+        qr_printed=show_sample,
+        printed_external_id="preview" if show_sample else _PRINTED,
         slots_per_page=1,
         layout_kind="flow",
         layout_params=layout_params,
@@ -106,6 +111,25 @@ def preview_layout(
     if isinstance(drawn, Err):
         return _refuse(logger, request_id, started, drawn.code, drawn.message)
     return drawn
+
+
+def _preview_params(
+    template_id: str | None,
+    draft_params: dict[str, object] | None,
+    templates: object | None,
+    logger: Logger,
+    request_id: str,
+    started: float,
+) -> object:
+    if draft_params is not None:
+        checked = validate_template("预览", draft_params)
+        if isinstance(checked, Err):
+            return _refuse(logger, request_id, started, checked.code, checked.message)
+        return checked.value
+    resolved = effective_layout(template_id, templates)
+    if isinstance(resolved, Err):
+        return _refuse(logger, request_id, started, resolved.code, resolved.message)
+    return resolved.value
 
 
 def _picked(

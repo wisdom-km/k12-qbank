@@ -13,6 +13,7 @@ from backend.practice.api import AttemptView, IssuePaperCommand, OpenedPaper
 from dataclasses import replace
 
 from backend.practice.application.issue_flow import place_flow
+from backend.practice.application.layout_templates import effective_layout
 from backend.practice.application.issue_paper import gate_active_publication, prepare_issue
 from backend.practice.application.ports import Authorizer, FileStore, PageRenderer, PracticeItems, PracticeStore
 from backend.practice.application.render_paper import render_paper
@@ -40,6 +41,8 @@ def open_paper(
     bind_attempt: bool = True,
     source_paper_id: str = "",
     layouts: object | None = None,
+    template_id: str | None = None,
+    templates: object | None = None,
 ) -> Ok[OpenedPaper] | Err:
     prepared = prepare_issue(
         command,
@@ -77,7 +80,10 @@ def open_paper(
                 "the question version is not approved",
             )
         found = None if layouts is None else layouts.get_many((seed.question_version_id,))  # type: ignore[attr-defined]
-        flowed = place_flow((seed,), (snapshot,), found)
+        resolved = effective_layout(template_id, templates)
+        if isinstance(resolved, Err):
+            return _refuse(logger, request_id, time.perf_counter(), resolved.code, resolved.message)
+        flowed = place_flow((seed,), (snapshot,), found, resolved.value)
         if isinstance(flowed, Err):
             return _refuse(logger, request_id, time.perf_counter(), flowed.code, flowed.message)
         copied = flowed[0][0]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,7 @@ _MIN = {
     "letter_height": 20,
 }
 _INT_FIELDS = {"qr_quiet_modules"}
+_OPTIONAL = ("qr_x", "qr_y")
 _FIELDS = (
     "page_width",
     "page_height",
@@ -72,6 +74,8 @@ class LayoutParams:
     large_height: float
     item_gap: float
     box_top_gap: float
+    qr_x: float | None = None
+    qr_y: float | None = None
 
 
 @dataclass(frozen=True)
@@ -100,7 +104,12 @@ def load_layout(path: Path | None = None) -> LayoutParams | LayoutError:
         return LayoutError("file", "版式参数文件无法读取")
     if not isinstance(raw, dict):
         return LayoutError("file", "版式参数文件必须是对象")
-    extra = set(raw) - set(_FIELDS)
+    return parse_layout(raw)
+
+
+def parse_layout(raw: dict[str, object]) -> LayoutParams | LayoutError:
+    """Read one object. qr_x and qr_y may be omitted or null. Unknown names fail."""
+    extra = set(raw) - set(_FIELDS) - set(_OPTIONAL)
     if extra:
         name = sorted(extra)[0]
         return LayoutError(name, name + " 不能识别")
@@ -119,6 +128,19 @@ def load_layout(path: Path | None = None) -> LayoutParams | LayoutError:
         values[name] = parsed
     if values["line_height"] < values["font_size"]:
         return LayoutError("line_height", "line_height 小于下限 " + _text(values["font_size"]))
+    optional: dict[str, float | None] = {}
+    for name in _OPTIONAL:
+        if name not in raw or raw[name] is None:
+            optional[name] = None
+            continue
+        parsed = _number(name, raw[name])
+        if isinstance(parsed, LayoutError):
+            return parsed
+        if parsed < 0:
+            return LayoutError(name, name + " 小于下限 0")
+        optional[name] = parsed
+    if (optional["qr_x"] is None) != (optional["qr_y"] is None):
+        return LayoutError("qr_x", "qr_x 与 qr_y 必须同时给出")
     params = LayoutParams(
         page_width=values["page_width"],
         page_height=values["page_height"],
@@ -145,8 +167,23 @@ def load_layout(path: Path | None = None) -> LayoutParams | LayoutError:
         large_height=values["large_height"],
         item_gap=values["item_gap"],
         box_top_gap=values["box_top_gap"],
+        qr_x=optional["qr_x"],
+        qr_y=optional["qr_y"],
     )
     return params
+
+
+def layout_mapping(params: LayoutParams) -> dict[str, object]:
+    """JSON object. Omitted qr coordinates mean the built-in top-right origin."""
+    data: dict[str, object] = {}
+    for name in _FIELDS:
+        value = getattr(params, name)
+        data[name] = int(value) if name in _INT_FIELDS else value
+    if params.qr_x is not None:
+        data["qr_x"] = params.qr_x
+    if params.qr_y is not None:
+        data["qr_y"] = params.qr_y
+    return data
 
 
 def _number(name: str, value: object) -> float | LayoutError:
@@ -154,7 +191,10 @@ def _number(name: str, value: object) -> float | LayoutError:
         return LayoutError(name, name + " 不是数字")
     if name in _INT_FIELDS and not isinstance(value, int):
         return LayoutError(name, name + " 不是整数")
-    return float(value)
+    number = float(value)
+    if not math.isfinite(number):
+        return LayoutError(name, name + " 不是有限数字")
+    return number
 
 
 def _text(value: float) -> str:

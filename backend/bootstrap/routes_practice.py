@@ -34,11 +34,13 @@ class IssueBody(BaseModel):
     review_version_id: str
     teacher_id: str = ""
     items: list[IssueItem] = []
+    template_id: str | None = None
 
 
 class FollowUpBody(BaseModel):
     order_nos: list[int] = []
     review_version_id: str = ""
+    template_id: str | None = None
 
 
 class ConfirmBody(BaseModel):
@@ -122,6 +124,8 @@ def _issue(body: IssueBody, request: Request) -> JSONResponse:
             layout_kind="flow",
             bind_attempt=not _production(),
             layouts=loop.layouts,
+            template_id=body.template_id,
+            templates=loop.templates,
         )
     else:
         question_version_id = versions[0] if versions else body.question_version_id
@@ -150,6 +154,8 @@ def _issue(body: IssueBody, request: Request) -> JSONResponse:
             items=loop.items,
             bind_attempt=not _production(),
             layouts=loop.layouts,
+            template_id=body.template_id,
+            templates=loop.templates,
         )
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
@@ -189,6 +195,8 @@ def _follow_up(paper_id: str, body: FollowUpBody, request: Request) -> JSONRespo
         attempt_text=_attempt_text(),
         bind_attempt=not _production(),
         layouts=loop.layouts,
+        template_id=body.template_id,
+        templates=loop.templates,
     )
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
