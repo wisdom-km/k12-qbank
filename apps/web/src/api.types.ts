@@ -467,6 +467,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/layout/questions/{question_version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Layout Get */
+        get: operations["layout_get_api_admin_layout_questions__question_version_id__get"];
+        /** Layout Put */
+        put: operations["layout_put_api_admin_layout_questions__question_version_id__put"];
+        post?: never;
+        /** Layout Delete */
+        delete: operations["layout_delete_api_admin_layout_questions__question_version_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/layout/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Layout Preview */
+        post: operations["layout_preview_api_admin_layout_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog": {
         parameters: {
             query?: never;
@@ -1235,6 +1271,43 @@ export interface components {
             /** Agreement Rate */
             agreement_rate: number | null;
         };
+        /** LayoutOverrideFields */
+        LayoutOverrideFields: {
+            /** Question Version Id */
+            question_version_id: string;
+            /** Answer Space */
+            answer_space?: string | null;
+            /** Option Cols */
+            option_cols?: string | null;
+            /** Blank Widths */
+            blank_widths?: number[] | null;
+            /** Box Height */
+            box_height?: number | null;
+        };
+        /** LayoutQuestionResponse */
+        LayoutQuestionResponse: {
+            override: components["schemas"]["LayoutOverrideFields"] | null;
+            /** Effective Space */
+            effective_space: string;
+            /** Blank Count */
+            blank_count: number;
+            /** Default Blank Width */
+            default_blank_width: number;
+            /** Default Box Height */
+            default_box_height: number | null;
+            /** Content Width */
+            content_width: number;
+            /** Has Override */
+            has_override: boolean;
+        };
+        /** LayoutWriteResponse */
+        LayoutWriteResponse: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "saved" | "reset" | "absent";
+        };
         /** LoginBody */
         LoginBody: {
             /** Username */
@@ -1258,12 +1331,35 @@ export interface components {
             /** Model */
             model: string;
         };
+        /** OverrideBody */
+        OverrideBody: {
+            /** Answer Space */
+            answer_space?: string | null;
+            /** Option Cols */
+            option_cols?: string | null;
+            /** Blank Widths */
+            blank_widths?: number[] | null;
+            /** Box Height */
+            box_height?: number | null;
+        };
         /** PasswordBody */
         PasswordBody: {
             /** Old Secret */
             old_secret: string;
             /** New Secret */
             new_secret: string;
+        };
+        /** PreviewBody */
+        PreviewBody: {
+            /** Question Version Ids */
+            question_version_ids: string[];
+            /**
+             * Draft Overrides
+             * @default {}
+             */
+            draft_overrides: {
+                [key: string]: components["schemas"]["OverrideBody"];
+            };
         };
         /** PublicationAssetItem */
         PublicationAssetItem: {
@@ -2320,6 +2416,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    layout_get_api_admin_layout_questions__question_version_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutQuestionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    layout_put_api_admin_layout_questions__question_version_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutWriteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    layout_delete_api_admin_layout_questions__question_version_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutWriteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    layout_preview_api_admin_layout_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewBody"];
+            };
+        };
+        responses: {
+            /** @description Unsaved preview PDF. Nothing is stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */

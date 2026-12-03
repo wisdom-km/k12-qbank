@@ -39,6 +39,7 @@ def open_postgres() -> Loop:
     approvals, practice, files, items, intake = _catalog_stores(pool)
     from backend.ai.adapters.pg_runs import PgRuns
     from backend.practice.adapters.pg_decision import PgDecisions
+    from backend.practice.adapters.pg_layout import PgLayoutOverrides
     from backend.catalog.adapters.pg_answers import PgAnswers
     from backend.catalog.adapters.pg_books import PgBooks
     from backend.catalog.adapters.pg_publications import PgPublications
@@ -63,6 +64,7 @@ def open_postgres() -> Loop:
         ai_runs=PgRuns(pool),
         decisions=PgDecisions(pool),
         books=PgBooks(pool),
+        layouts=PgLayoutOverrides(pool),
     )
 
 

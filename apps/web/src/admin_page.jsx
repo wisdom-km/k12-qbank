@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { call, callWithId } from "./auth.js";
 import { AiAccuracyPanel } from "./ai_accuracy_panel.jsx";
 import { BookImportPanel } from "./book_import_panel.jsx";
+import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 
 const EMPTY = { username: "", secret: "", externalId: "", name: "", grade: "", subjectId: "", teacherId: "", studentId: "" };
 
@@ -68,6 +69,7 @@ export function AdminPage() {
         </p>
       )}
       <BookImportPanel onImported={() => reload().catch(setError)} />
+      <LayoutOverridePanel />
       <AiAccuracyPanel />
       <section>
         <h2>老师</h2>

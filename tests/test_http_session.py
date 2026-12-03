@@ -18,7 +18,8 @@ from http_client import signed_client
 
 _CSP = (
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    "connect-src 'self'; frame-src 'self' blob:; object-src 'self' blob:; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 )
 _PERMISSIONS = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
 

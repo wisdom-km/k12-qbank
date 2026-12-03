@@ -121,6 +121,7 @@ def _issue(body: IssueBody, request: Request) -> JSONResponse:
             slots_per_page=1,
             layout_kind="flow",
             bind_attempt=not _production(),
+            layouts=loop.layouts,
         )
     else:
         question_version_id = versions[0] if versions else body.question_version_id
@@ -148,6 +149,7 @@ def _issue(body: IssueBody, request: Request) -> JSONResponse:
             publications=loop.publications,
             items=loop.items,
             bind_attempt=not _production(),
+            layouts=loop.layouts,
         )
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
@@ -186,6 +188,7 @@ def _follow_up(paper_id: str, body: FollowUpBody, request: Request) -> JSONRespo
         printed_external_id=_copied_external_id(request, _student_id(loop, paper_id)),
         attempt_text=_attempt_text(),
         bind_attempt=not _production(),
+        layouts=loop.layouts,
     )
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)

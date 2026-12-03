@@ -15,6 +15,7 @@ from backend.practice.domain.flow_layout import (
     dump_layout,
     flow_place,
 )
+from backend.practice.domain.layout_override import QuestionLayoutOverride
 from backend.practice.domain.formula import fault_message
 from backend.practice.domain.item import ItemBox, PracticeItem
 from backend.practice.domain.layout_params import LayoutError, load_layout
@@ -23,27 +24,20 @@ from backend.practice.domain.layout_params import LayoutError, load_layout
 def place_flow(
     items: tuple[PracticeItem, ...],
     snapshots: tuple[ApprovalSnapshot, ...],
+    overrides: dict[str, QuestionLayoutOverride] | None = None,
 ) -> tuple[tuple[PracticeItem, ...], str] | Err:
-    """Place items. The JSON is the chrome stored on the paper."""
+    """Place items. The JSON is the chrome stored on the paper.
+
+    An override replaces the snapshot size and the automatic option columns.
+    Missing keys keep the previous behavior.
+    """
     loaded = load_layout()
     if isinstance(loaded, LayoutError):
         return Err("layout_invalid", loaded.message)
+    chosen = overrides or {}
     questions: list[FlowQuestion] = []
     for item, snapshot in zip(items, snapshots, strict=True):
-        space, _default = resolved_space(snapshot.answer_space, snapshot.type)
-        count = blank_count(item.stem_text) if space == "blanks" else 1
-        questions.append(
-            FlowQuestion(
-                order_no=item.order_no,
-                question_version_id=item.question_version_id,
-                stem=item.stem_text,
-                options=tuple(line for line in item.option_text.split("\n") if line),
-                space=space,
-                blank_count=count,
-                stem_parts=item.stem_parts,
-                option_parts=item.option_parts,
-            )
-        )
+        questions.append(_question(item, snapshot, chosen.get(item.question_version_id)))
     placed = flow_place(tuple(questions), loaded)
     if isinstance(placed, ItemTooLong):
         return Err(
@@ -56,6 +50,39 @@ def place_flow(
     by_order = {item.order_no: item for item in placed}
     stored = tuple(_copy(item, by_order[item.order_no]) for item in items)
     return stored, dump_layout(loaded)
+
+
+def _question(
+    item: PracticeItem,
+    snapshot: ApprovalSnapshot,
+    override: QuestionLayoutOverride | None,
+) -> FlowQuestion:
+    space, _default = resolved_space(snapshot.answer_space, snapshot.type)
+    option_cols = "auto"
+    blank_widths = None
+    box_height = None
+    if override is not None:
+        if override.answer_space is not None:
+            space = override.answer_space
+        if override.option_cols is not None:
+            option_cols = override.option_cols
+        blank_widths = None if override.blank_widths is None else tuple(override.blank_widths)
+        if space in {"small", "medium", "large"}:
+            box_height = override.box_height
+    count = blank_count(item.stem_text) if space == "blanks" else 1
+    return FlowQuestion(
+        order_no=item.order_no,
+        question_version_id=item.question_version_id,
+        stem=item.stem_text,
+        options=tuple(line for line in item.option_text.split("\n") if line),
+        space=space,
+        blank_count=count,
+        stem_parts=item.stem_parts,
+        option_parts=item.option_parts,
+        option_cols=option_cols,
+        blank_widths=blank_widths,
+        box_height=box_height,
+    )
 
 
 def _copy(item: PracticeItem, placed: PlacedItem) -> PracticeItem:

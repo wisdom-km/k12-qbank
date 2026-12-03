@@ -26,6 +26,7 @@ from backend.bootstrap.stdout_log import StdoutLogger
 from backend.bootstrap.http_errors import error_response
 from backend.bootstrap.http_gate import gate
 from backend.bootstrap.routes_admin import register_admin
+from backend.bootstrap.routes_layout import register_layout
 from backend.bootstrap.routes_catalog import register_catalog
 from backend.bootstrap.routes_observability import register_observability
 from backend.bootstrap.routes_ai import register_ai
@@ -72,6 +73,7 @@ def create_app(
     register_observability(app)
     register_session(app)
     register_admin(app)
+    register_layout(app)
     register_catalog(app)
     register_practice(app)
     register_decision(app)
@@ -172,7 +174,8 @@ def _request_id(header: str | None) -> str:
 
 _CSP = (
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    "connect-src 'self'; frame-src 'self' blob:; object-src 'self' blob:; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 )
 _PERMISSIONS = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
 
@@ -195,7 +198,7 @@ def _cors(app: FastAPI, origins: tuple[str, ...]) -> None:
         CORSMiddleware,
         allow_origins=list(origins),
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Accept", "Content-Type", "X-K12-CSRF", "X-K12-Qr"],
     )
 

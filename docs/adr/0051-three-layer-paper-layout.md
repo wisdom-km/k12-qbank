@@ -1,6 +1,6 @@
 # ADR 0051 三层分离的卷面版式
 
-状态：proposed，切片：catalog, practice
+状态：accepted，切片：catalog, practice
 
 ## 背景
 
@@ -37,3 +37,7 @@ L1 已由 PR #119 落地在现有排版参数上：选项按实测宽度自动 4
 - 不改 ADR 0001–0050 的正文。
 - 已发出的卷继续只读自己的 `layout_params` 和 `practice_item_box`。
 - 在本条改为 `accepted` 之前，不新增 `paper_layout_template` 或 `question_layout_override` 的迁移。
+
+## 2026-12-02 接受记录
+
+首张真卷手写扫码与火山引擎实测验证通过。Batch L2 建 V021，落地第 1B 层 `question_layout_override` 与出卷前不落库的实时 PDF 预览。本条状态更新为 accepted。上文「本条状态保持 `proposed`」是当时的决定，不删。L3 卷面模板界面继续排在下一批。`paper_layout_template` 已随 V021 预建，这一批不提供模板编辑界面。

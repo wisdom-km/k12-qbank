@@ -283,6 +283,7 @@ describe("session pages", () => {
       if (path === "/api/admin/grants") return jsonResponse(200, { grants: [] });
       if (path === "/api/admin/audit") return jsonResponse(200, { events: [] });
       if (path === "/api/admin/errors") return jsonResponse(200, { errors: [] });
+      if (path === "/api/catalog") return jsonResponse(200, { items: [] });
       if (path.startsWith("/api/admin/ai/accuracy")) {
         return jsonResponse(200, { current_threshold: 0.6, available_models: [], runs: { total: 0 }, items: { decided_total: 0 }, thresholds: [] });
       }

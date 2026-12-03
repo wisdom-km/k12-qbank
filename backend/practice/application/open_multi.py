@@ -43,6 +43,7 @@ def open_multi_paper(
     publications: Publications,
     bind_attempt: bool = True,
     source_paper_id: str = "",
+    layouts: object | None = None,
 ) -> Ok[OpenedPaper] | Err:
     """Copy each approved stem and answer, then draw the packed pages."""
     started = time.perf_counter()
@@ -92,7 +93,8 @@ def open_multi_paper(
             if found is None:
                 return _refuse(logger, request_id, started, "question_not_approved", "the question version is not approved")
             snapshots.append(found)
-        flowed = place_flow(tuple(built), tuple(snapshots))
+        found = None if layouts is None else layouts.get_many(tuple(question_version_ids))  # type: ignore[attr-defined]
+        flowed = place_flow(tuple(built), tuple(snapshots), found)
         if isinstance(flowed, Err):
             return _refuse(logger, request_id, started, flowed.code, flowed.message)
         built = list(flowed[0])

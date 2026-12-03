@@ -70,5 +70,6 @@
 | 2026-11-28 | PR #118 不新增路由、不新增错误码、不新增迁移。题干中的换行和制表符在排版前收成换行和空格，出卷 PDF 不再因控制字符失败。 | 用户要求多行题干能印出来。不改已发出的卷。 |
 | 2026-11-29 | PR #119 不新增路由、不新增错误码、不新增迁移。选择题按实测宽度自动 4 列、2 列或 1 列，预留 `option_cols`。新增版式参数 `box_top_gap`。填空框默认 156×24 pt，大解答框默认高度 240 pt。全角数学符号按一个字宽估算。ADR 0051 为 proposed：三层分离的动态版式，待 R6a 实测后进入 L2 再建迁移。 | 用户要求试打后的版面能手写、选项不浪费纸面，并先把后续可视化版式的边界记下来。不改题库内容。不改已发出的卷。 |
 | 2026-12-02 | ADR 0041 文末追加修订，并更新 `docs/ops/ai.md`。试用采用火山方舟 Plan 端点 `https://ark.cn-beijing.volces.com/api/plan/v3`，具体模型由 `K12_AI_MODEL` 配置。没有新的 HTTP 路由，没有新的错误码，没有新迁移，没有代码改动。 | 用户拍板试用期方舟接口口径。适配器仍兼容按量付费端点 `https://ark.cn-beijing.volces.com/api/v3`。不改 DEC-03 的传输范围。 |
+| 2026-12-02 | V021 预建 `paper_layout_template`，并建 `question_layout_override`。新增 `GET`、`PUT`、`DELETE /api/admin/layout/questions/{question_version_id}` 与 `POST /api/admin/layout/preview`。预览成功是 `application/pdf`。错误码沿用出卷：`permission_denied` 403、`validation_failed` 400、`not_found` 404，排版、公式和缺字体仍是 409。保存写 `question_layout_updated`，真正删除写 `question_layout_reset`。ADR 0051 改为 accepted。 | 用户要求落地第 1B 层和出卷前实时预览。不改 `approvals` 的题干、选项、答案。不改已发出卷的 `layout_params` 和 `practice_item_box`。L3 卷面模板界面仍在下一批。 |
 
 DEC-03 已有同意记录。DEC-01、02、04、05、06 仍待机构确认。
