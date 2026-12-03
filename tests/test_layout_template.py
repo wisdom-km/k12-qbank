@@ -113,6 +113,12 @@ class ValidateTemplateTest(unittest.TestCase):
         self.assertEqual(validate_template("合成模板", _raw(qr_x=20)).message, "qr_x 与 qr_y 必须同时给出")
         self.assertEqual(validate_template("合成模板", []).message, "params 必须是对象")
 
+    def test_lower_half_qr_must_not_cover_the_body(self) -> None:
+        failed = validate_template("合成模板", _raw(qr_x=200, qr_y=120))
+        self.assertIsInstance(failed, Err)
+        self.assertEqual(failed.code, "validation_failed")
+        self.assertEqual(failed.message, "二维码与正文区重叠")
+
 
 class MemoryTemplateTest(unittest.TestCase):
     def test_one_default_and_builtin_fallback(self) -> None:
@@ -439,7 +445,7 @@ def _pg_round_trip(dsn: str) -> None:
 
     migrate(dsn, repo_root(), "up")
     params = validate_template("甲", _raw(header_x=72)).value
-    other = validate_template("乙", _raw(header_x=96, qr_x=200, qr_y=300)).value
+    other = validate_template("乙", _raw(header_x=96, qr_x=200, qr_y=700)).value
     pool = _pool(dsn)
     store = PgLayoutTemplates(pool)
     try:

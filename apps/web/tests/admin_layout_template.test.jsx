@@ -290,4 +290,74 @@ describe("admin layout templates", () => {
     });
     await settle(() => document.body.textContent.includes("default_template_protected：当前默认模板不能删除"));
   });
+
+  it("keeps is_default when saving the current default template", async () => {
+    let putBody = null;
+    installFetch((path, options) => {
+      const method = options.method || "GET";
+      const listed = adminGets(path, [
+        {
+          template_id: "tpl-default",
+          name: "默认窄栏",
+          is_default: true,
+          params: { ...PARAMS, header_x: 80 },
+        },
+      ]);
+      if (listed && method === "GET") return listed;
+      if (path === "/api/admin/layout/templates/tpl-default" && method === "PUT") {
+        putBody = JSON.parse(options.body);
+        return jsonResponse(200, { template_id: "tpl-default", name: putBody.name, is_default: true });
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => button("默认窄栏（当前默认）"));
+    await act(async () => {
+      button("默认窄栏（当前默认）").click();
+    });
+    await act(async () => {
+      setValue(document.querySelector("input[name=template-header_x]"), "90");
+    });
+    await act(async () => {
+      button("保存模板").click();
+    });
+    await settle(() => document.body.textContent.includes("已保存 tpl-default"));
+    expect(putBody.is_default).toBe(true);
+    expect(putBody.params.header_x).toBe(90);
+  });
+
+  it("rejects an empty required number without sending the request", async () => {
+    let sent = 0;
+    installFetch((path, options) => {
+      const method = options.method || "GET";
+      const listed = adminGets(path, [savedRow()]);
+      if (listed && method === "GET") return listed;
+      if (path === "/api/admin/layout/preview" || path.startsWith("/api/admin/layout/templates")) sent += 1;
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("input[name=template-box_top_gap]")?.value === "6");
+    await act(async () => {
+      setValue(document.querySelector("input[name=template-box_top_gap]"), "");
+    });
+    await act(async () => {
+      button("预览模板 PDF").click();
+    });
+    await settle(() => document.body.textContent.includes("validation_failed：box_top_gap 不能为空"));
+    expect(sent).toBe(0);
+    await act(async () => {
+      button("保存模板").click();
+    });
+    expect(document.body.textContent).toContain("validation_failed：box_top_gap 不能为空");
+    expect(sent).toBe(0);
+  });
 });
+
+function setValue(node, value) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+  setter.call(node, value);
+  node.dispatchEvent(new Event("input", { bubbles: true }));
+  node.dispatchEvent(new Event("change", { bubbles: true }));
+}

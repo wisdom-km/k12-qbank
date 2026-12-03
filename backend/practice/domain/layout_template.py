@@ -107,6 +107,12 @@ def _collisions(params: LayoutParams) -> Err | None:
         return Err("validation_failed", "页眉与定位块重叠")
     if _hits(header, code):
         return Err("validation_failed", "页眉与二维码重叠")
+    content_w, content_h = content_size(params)
+    content = _Rect(params.margin_left, params.margin_bottom, content_w, content_h)
+    if _hits(code, content):
+        return Err("validation_failed", "二维码与正文区重叠")
+    if _hits(header, content):
+        return Err("validation_failed", "页眉与正文区重叠")
     return None
 
 

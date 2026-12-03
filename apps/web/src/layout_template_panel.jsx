@@ -111,7 +111,13 @@ export function LayoutTemplatePanel() {
       setError(draft.error);
       return;
     }
-    const body = JSON.stringify({ name, params: draft.value, is_default: false });
+    const updating = Boolean(selected && selected !== "builtin-default");
+    const current = rows.find((row) => row.template_id === selected);
+    const body = JSON.stringify({
+      name,
+      params: draft.value,
+      is_default: updating ? Boolean(current && current.is_default) : false,
+    });
     setBusy(true);
     try {
       const path = selected && selected !== "builtin-default" ? "/api/admin/layout/templates/" + selected : "/api/admin/layout/templates";
@@ -274,12 +280,14 @@ export function LayoutTemplatePanel() {
         删除模板
       </button>
       {previewUrl && (
-        <p>
-          <a href={previewUrl} target="_blank" rel="noreferrer">
-            新标签页打开预览
-          </a>
+        <div>
+          <p>
+            <a href={previewUrl} target="_blank" rel="noreferrer">
+              新标签页打开预览
+            </a>
+          </p>
           <iframe title="模板预览" src={previewUrl} />
-        </p>
+        </div>
       )}
     </section>
   );
@@ -302,6 +310,9 @@ function draftParams(form) {
   for (const [key] of FIELDS) {
     const text = String(form[key] ?? "").trim();
     if ((key === "qr_x" || key === "qr_y") && text === "") continue;
+    if (text === "") {
+      return { error: Object.assign(new Error(key + " 不能为空"), { code: "validation_failed" }) };
+    }
     const value = Number(text);
     if (!Number.isFinite(value)) {
       return { error: Object.assign(new Error(key + " 不是数字"), { code: "validation_failed" }) };
