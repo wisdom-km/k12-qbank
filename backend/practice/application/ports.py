@@ -9,6 +9,7 @@ from backend.kernel.result import Err
 from backend.practice.domain.confirm import Confirmation, ConfirmationScope, PendingAnswer
 from backend.practice.domain.item import PracticeItem
 from backend.practice.domain.layout_override import QuestionLayoutOverride
+from backend.practice.domain.layout_template import PaperLayoutTemplate
 from backend.practice.domain.page_face import PaperPage
 from backend.practice.domain.paper import Paper
 
@@ -108,6 +109,26 @@ class LayoutOverrides(Protocol):
 
     def delete(self, question_version_id: str) -> bool:
         """Remove one override. True only when a row was actually removed."""
+
+
+class LayoutTemplates(Protocol):
+    def list_all(self) -> tuple[PaperLayoutTemplate, ...]:
+        """Return saved templates. The built-in fallback is not a row."""
+
+    def get(self, template_id: str) -> PaperLayoutTemplate | None:
+        """Return one saved template, or None when the id is absent."""
+
+    def get_default(self) -> PaperLayoutTemplate | None:
+        """Return the saved default, or None when the built-in fallback is in force."""
+
+    def save(self, template: PaperLayoutTemplate, updated_by: str) -> None:
+        """Insert or replace one template. A new default clears the previous one first."""
+
+    def set_default(self, template_id: str, updated_by: str) -> bool:
+        """Make one saved template the default. builtin-default clears every flag."""
+
+    def delete(self, template_id: str) -> bool:
+        """Remove one saved template. True only when a row was actually removed."""
 
 
 class ComposedPaperStore(Protocol):

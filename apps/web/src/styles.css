@@ -157,6 +157,16 @@ label {
   overflow-x: hidden;
 }
 
+.template-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+
+.template-fields label {
+  margin-top: 0;
+}
+
 .grade button,
 .grade select,
 .grade input {

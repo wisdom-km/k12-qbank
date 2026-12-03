@@ -117,6 +117,9 @@ function adminGets(path) {
   if (path === "/api/admin/audit") return jsonResponse(200, { events: [] });
   if (path === "/api/admin/errors") return jsonResponse(200, { errors: [] });
   if (path === "/api/catalog") return jsonResponse(200, { items: [question] });
+  if (path === "/api/admin/layout/templates") {
+    return jsonResponse(200, { templates: [{ template_id: "builtin-default", name: "系统默认 A4", is_default: true, params: {} }] });
+  }
   if (path.startsWith("/api/admin/ai/accuracy")) {
     return jsonResponse(200, { current_threshold: 0.6, available_models: [], runs: { total: 0 }, items: { decided_total: 0 }, thresholds: [] });
   }

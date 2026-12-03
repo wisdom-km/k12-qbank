@@ -29,6 +29,7 @@ _STATUS = {
     "payload_too_large": 413,
     "too_large": 413,
     "no_active_publication": 409,
+    "default_template_protected": 409,
     "not_image": 400,
     "page_out_of_range": 400,
     "qr_mismatch": 409,

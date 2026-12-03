@@ -106,6 +106,7 @@ def chrome_of(params: LayoutParams) -> dict[str, object]:
     """Header, marks, and QR origin. Stored on the paper at issue time."""
     code = _QR_MODULES * params.qr_module
     quiet = params.qr_quiet_modules * params.qr_module
+    origin_x, origin_y = _qr_origin(params, code, quiet)
     inset = params.mark_inset
     size = params.mark_size
     width = params.page_width
@@ -119,8 +120,8 @@ def chrome_of(params: LayoutParams) -> dict[str, object]:
     return {
         "marks": [list(mark) for mark in marks],
         "qr": {
-            "x": width - params.margin_right - quiet - code,
-            "y": height - params.margin_top - quiet - code,
+            "x": origin_x,
+            "y": origin_y,
             "module": params.qr_module,
         },
         "header": {
@@ -423,12 +424,29 @@ def content_size(params: LayoutParams) -> tuple[float, float]:
     return (area.right - area.left, area.top - area.bottom)
 
 
+def _qr_origin(params: LayoutParams, code: float, quiet: float) -> tuple[float, float]:
+    """Module origin. Missing coordinates keep the top-right placement."""
+    if params.qr_x is None or params.qr_y is None:
+        return (
+            params.page_width - params.margin_right - quiet - code,
+            params.page_height - params.margin_top - quiet - code,
+        )
+    return (params.qr_x, params.qr_y)
+
+
 def _content(params: LayoutParams) -> _Area:
     code = _QR_MODULES * params.qr_module
     quiet = params.qr_quiet_modules * params.qr_module
-    qr_bottom = params.page_height - params.margin_top - quiet - code
     header_clear = params.header_y - params.header_font_size - 6
-    top = min(qr_bottom - 8, header_clear)
+    if params.qr_x is None or params.qr_y is None:
+        qr_bottom = params.page_height - params.margin_top - quiet - code
+        top = min(qr_bottom - 8, header_clear)
+    else:
+        block_bottom = params.qr_y - quiet
+        block_top = params.qr_y + code + quiet
+        top = header_clear
+        if block_top > params.page_height / 2:
+            top = min(top, block_bottom - 8)
     return _Area(
         left=params.margin_left,
         right=params.page_width - params.margin_right,

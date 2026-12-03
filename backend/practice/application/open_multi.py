@@ -13,6 +13,7 @@ from backend.kernel.use_log import emit, read_store
 from backend.practice.api import OpenedPaper
 from backend.practice.application.compose_multi import compose_multi_item_paper
 from backend.practice.application.issue_flow import place_flow
+from backend.practice.application.layout_templates import effective_layout
 from backend.practice.application.ports import Authorizer, ComposedPaperStore, FileStore, PageRenderer, PracticeItems, PracticeStore
 from backend.practice.application.render_paper import render_paper
 from backend.practice.domain.confirm import PendingAnswer
@@ -44,6 +45,8 @@ def open_multi_paper(
     bind_attempt: bool = True,
     source_paper_id: str = "",
     layouts: object | None = None,
+    template_id: str | None = None,
+    templates: object | None = None,
 ) -> Ok[OpenedPaper] | Err:
     """Copy each approved stem and answer, then draw the packed pages."""
     started = time.perf_counter()
@@ -94,7 +97,10 @@ def open_multi_paper(
                 return _refuse(logger, request_id, started, "question_not_approved", "the question version is not approved")
             snapshots.append(found)
         found = None if layouts is None else layouts.get_many(tuple(question_version_ids))  # type: ignore[attr-defined]
-        flowed = place_flow(tuple(built), tuple(snapshots), found)
+        resolved = effective_layout(template_id, templates)
+        if isinstance(resolved, Err):
+            return _refuse(logger, request_id, started, resolved.code, resolved.message)
+        flowed = place_flow(tuple(built), tuple(snapshots), found, resolved.value)
         if isinstance(flowed, Err):
             return _refuse(logger, request_id, started, flowed.code, flowed.message)
         built = list(flowed[0])

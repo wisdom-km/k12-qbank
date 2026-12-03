@@ -32,6 +32,8 @@ class PreviewBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question_version_ids: list[str]
     draft_overrides: dict[str, OverrideBody] = {}
+    template_id: str | None = None
+    draft_params: dict[str, object] | None = None
 
 
 class LayoutOverrideFields(BaseModel):
@@ -153,6 +155,9 @@ def _preview(body: PreviewBody, request: Request) -> Response:
         renderer=loop.renderer,
         logger=loop.logger,
         request_id=request.state.request_id,
+        template_id=body.template_id,
+        draft_params=body.draft_params,
+        templates=loop.templates,
     )
     if isinstance(drawn, Err):
         return error_response(request.state.request_id, drawn)

@@ -33,6 +33,10 @@
 | admin_action_committed | INFO | identity | audit=true 时进入审计流。action、target_kind、target_id、outcome |
 | question_layout_updated | INFO | practice | audit=true。target_kind=question_version、target_id、answer_space、option_cols、blank_widths、box_height。不记题干、选项、答案 |
 | question_layout_reset | INFO | practice | audit=true。target_kind=question_version、target_id。只在真正删掉覆写时写。不记题干、选项、答案 |
+| layout_template_created | INFO | practice | audit=true。target_kind=layout_template、target_id 为模板 id，detail 为模板名。不记版式全文、题干、答案、学号 |
+| layout_template_updated | INFO | practice | audit=true。target_kind=layout_template、target_id、detail 为模板名。不记版式全文、题干、答案、学号 |
+| layout_template_default_set | INFO | practice | audit=true。target_kind=layout_template、target_id。不记版式全文、题干、答案、学号 |
+| layout_template_deleted | INFO | practice | audit=true。target_kind=layout_template、target_id。只在真正删掉非默认模板时写。不记版式全文、题干、答案、学号 |
 | audit_write_failed | ERROR | 审计 sink | 原来的 request_id。原事件另写入回退文件 |
 | log_rotation | INFO | 文件 sink | 新文件的日期分段。不记日志正文 |
 | webhook_failed | WARN | bootstrap | 原来的 request_id。不记地址，不记上报正文 |

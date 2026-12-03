@@ -253,6 +253,7 @@ function issueBody(snap, reviewVersionId) {
     subject_id: snap.item.subject_id,
     question_version_id: snap.item.question_version_id,
     review_version_id: reviewVersionId,
+    template_id: snap.templateId || "builtin-default",
   };
   if (chosen.length >= 2) {
     body.items = chosen.map((id) => ({ question_version_id: id }));
