@@ -343,9 +343,9 @@ describe("session pages", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
-    await settle(() => document.querySelectorAll('input[type="checkbox"]').length === 2);
+    await settle(() => document.querySelectorAll('.catalog-tree input[type="checkbox"]').length === 2);
     expect(document.body.textContent).toContain("q-draft");
-    const boxes = [...document.querySelectorAll('input[type="checkbox"]')];
+    const boxes = [...document.querySelectorAll('.catalog-tree input[type="checkbox"]')];
     await act(async () => {
       boxes[0].click();
     });
@@ -403,7 +403,7 @@ describe("session pages", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
-    await settle(() => document.querySelectorAll('input[type="checkbox"]').length === 1);
+    await settle(() => document.querySelectorAll('.catalog-tree input[type="checkbox"]').length === 1);
     expect(document.body.textContent).toContain("未归类");
     expect(document.body.textContent).toContain("synth-r4f");
     const lesson = [...document.querySelectorAll(".lesson-block")].find((block) =>

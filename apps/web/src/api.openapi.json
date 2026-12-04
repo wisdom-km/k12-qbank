@@ -1803,6 +1803,78 @@
         }
       }
     },
+    "/api/practice/papers/batch": {
+      "post": {
+        "summary": "Issue Batch",
+        "operationId": "issue_batch_api_practice_papers_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchIssueBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/papers/print-bundle": {
+      "post": {
+        "summary": "Print Bundle",
+        "operationId": "print_bundle_api_practice_papers_print_bundle_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintBundleBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/papers/{paper_id}/handout": {
       "post": {
         "summary": "Handout",
@@ -2482,6 +2554,61 @@
           "result"
         ],
         "title": "AttachPublicationAssetResponse"
+      },
+      "BatchIssueBody": {
+        "properties": {
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          },
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "question_version_id": {
+            "type": "string",
+            "title": "Question Version Id",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IssueItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "review_version_id": {
+            "type": "string",
+            "title": "Review Version Id"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "teacher_id": {
+            "type": "string",
+            "title": "Teacher Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_ids",
+          "subject_id",
+          "review_version_id"
+        ],
+        "title": "BatchIssueBody"
       },
       "BookImportBody": {
         "properties": {
@@ -3466,6 +3593,22 @@
           "question_version_ids"
         ],
         "title": "PreviewBody"
+      },
+      "PrintBundleBody": {
+        "properties": {
+          "paper_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Paper Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paper_ids"
+        ],
+        "title": "PrintBundleBody"
       },
       "PublicationAssetItem": {
         "properties": {
