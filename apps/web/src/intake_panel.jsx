@@ -149,11 +149,11 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
       </ul>
       <p className="font-body text-body-md text-light-on-surface-variant">拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
       <div className="flex flex-col sm:flex-row gap-gutter-sm sm:items-center">
-        <label className="relative inline-flex items-center justify-center gap-gutter-xs min-h-12 w-full sm:w-auto px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full sm:w-auto px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">
           <Icon name="camera" />拍照
           <input ref={camera} className="sr-only" type="file" accept="image/*" capture="environment" onChange={take} />
         </label>
-        <label className="relative inline-flex items-center justify-center gap-gutter-xs min-h-12 w-full sm:w-auto px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">
+        <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full sm:w-auto px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">
           <Icon name="image" />从相册选
           <input ref={album} className="sr-only" type="file" accept="image/*" multiple onChange={take} />
         </label>

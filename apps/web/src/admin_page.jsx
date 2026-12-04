@@ -75,7 +75,7 @@ export function AdminPage() {
   }
 
   return (
-    <main className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
+    <main className="max-w-6xl w-full mx-auto p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
       <h1 className="font-headline text-headline-lg">管理</h1>
       <ShellNav label="管理模块">
         {MODULES.map(([id, label]) => (
@@ -121,10 +121,12 @@ export function AdminPage() {
         <label>年级<input className={field} name="student-grade" value={form.grade} onChange={setField("grade")} /></label>
         <label>学科<input className={field} name="student-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
         </div>
-        <button type="button" className={btnPrimary} onClick={() => write("/api/admin/students", { external_id: form.externalId, name: form.name.trim() ? form.name.trim() : null, grade: form.grade, subject_id: form.subjectId }, { externalId: "", name: "", grade: "", subjectId: "" })}>
-          创建学生
-        </button>
-        <People rows={students} idKey="student_id" label={(row) => (row.external_id || "") + " · " + row.student_id + " · " + row.status} onArchive={(id) => write("/api/admin/students/" + id + "/archive", {})} />
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button type="button" className={btnPrimary} onClick={() => write("/api/admin/students", { external_id: form.externalId, name: form.name.trim() ? form.name.trim() : null, grade: form.grade, subject_id: form.subjectId }, { externalId: "", name: "", grade: "", subjectId: "" })}>
+            创建学生
+          </button>
+        </div>
+        <People rows={students} idKey="student_id" label={studentBits} statusText={(row) => row.status || ""} quiet={(row) => row.student_id || ""} onArchive={(id) => write("/api/admin/students/" + id + "/archive", {})} />
       </section>
       <section className={card}>
         <h2 className="font-headline text-headline-md">授权</h2>
@@ -133,70 +135,149 @@ export function AdminPage() {
         <label>学生编号<input className={field} name="grant-student" value={form.studentId} onChange={setField("studentId")} /></label>
         <label>学科<input className={field} name="grant-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
         </div>
-        <button type="button" className={btnPrimary} onClick={() => write("/api/admin/grants", { teacher_id: form.teacherId, student_id: form.studentId, subject_id: form.subjectId })}>
-          授权
-        </button>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <button type="button" className={btnPrimary} onClick={() => write("/api/admin/grants", { teacher_id: form.teacherId, student_id: form.studentId, subject_id: form.subjectId })}>
+            授权
+          </button>
+        </div>
         <ul className="list-none p-0 m-0">
-          {grants.map((row) => (
-            <li key={row.grant_id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
-              <span>{row.teacher_id} · {row.student_id} · {row.subject_id} · {row.revoked ? "已撤销" : "有效"}</span>
-              {!row.revoked && (
-                <button type="button" className={btnDangerOutline} onClick={() => write("/api/admin/grants/revoke", { teacher_id: row.teacher_id, student_id: row.student_id, subject_id: row.subject_id })}>
-                  撤销
-                </button>
-              )}
-            </li>
-          ))}
+          {grants.map((row) => {
+            const teacher = teachers.find((item) => item.user_id === row.teacher_id);
+            const student = students.find((item) => item.student_id === row.student_id);
+            const teacherName = teacher && teacher.username ? teacher.username : row.teacher_id;
+            const external = student && student.external_id ? student.external_id : row.student_id;
+            const name = student && String(student.name || "").trim();
+            return (
+              <li key={row.grant_id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
+                <span className="min-w-0 flex flex-wrap items-center gap-gutter-xs">
+                  <span>{teacherName} · {external}{name ? " · " + name : ""} · {row.subject_id}</span>
+                  <span className={row.revoked ? pillOff : pillOn}>{row.revoked ? "已撤销" : "有效"}</span>
+                  <span className="sr-only">{row.teacher_id} {row.student_id}</span>
+                </span>
+                {!row.revoked && (
+                  <button type="button" className={btnDangerOutline} onClick={() => write("/api/admin/grants/revoke", { teacher_id: row.teacher_id, student_id: row.student_id, subject_id: row.subject_id })}>
+                    撤销
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
       </>}
       {show("audit") && <>
       <section className={card}>
-        <h2 className="font-headline text-headline-md">活跃会话</h2>
-        <ul>
-          {sessions.map((row) => (
-            <li key={row.issued_at + row.last_seen_at + row.ip_hash_prefix}>
-              {row.issued_at} · {row.last_seen_at} · {row.ip_hash_prefix}
-            </li>
-          ))}
-        </ul>
-        <button type="button" className={btnDangerOutline} onClick={() => userId && write("/api/admin/users/" + userId + "/sessions/revoke", {})}>
-          一键吊销
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h2 className="font-headline text-headline-md">活跃会话</h2>
+          <button type="button" className={btnDangerOutline} onClick={() => userId && write("/api/admin/users/" + userId + "/sessions/revoke", {})}>
+            一键吊销
+          </button>
+        </div>
+        <div className="report-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>签发</th>
+                <th>最近</th>
+                <th>地址摘要</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sessions.map((row) => (
+                <tr key={row.issued_at + row.last_seen_at + row.ip_hash_prefix}>
+                  <td>{row.issued_at}</td>
+                  <td>{row.last_seen_at}</td>
+                  <td className="font-mono">{row.ip_hash_prefix}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
       <section className={card}>
-        <h2 className="font-headline text-headline-md">审计与错误</h2>
-        <button type="button" className={btnOutline} onClick={() => reload().catch(setError)}>刷新</button>
-        <h3>审计</h3>
-        <ul>
-          {audit.map((row) => (
-            <li key={row.request_id + row.action + row.occurred_at}>
-              {row.action} · {row.outcome} · {row.request_id}
-            </li>
-          ))}
-        </ul>
-        <h3>错误</h3>
-        <ul>
-          {errors.map((row) => (
-            <li key={row.request_id + row.event + row.time}>
-              {row.event} · {row.outcome} · {row.request_id}
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h2 className="font-headline text-headline-md">审计与错误</h2>
+          <button type="button" className={btnOutline} onClick={() => reload().catch(setError)}>刷新</button>
+        </div>
+        <h3 className="font-label text-label-lg text-light-on-surface-variant">审计</h3>
+        <div className="report-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>动作</th>
+                <th>结果</th>
+                <th>request_id</th>
+              </tr>
+            </thead>
+            <tbody>
+              {audit.map((row) => (
+                <tr key={row.request_id + row.action + row.occurred_at}>
+                  <td>{row.occurred_at}</td>
+                  <td>{row.action}</td>
+                  <td><span className={tone(row.outcome)}>{row.outcome}</span></td>
+                  <td className="font-mono">{row.request_id}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3 className="font-label text-label-lg text-light-on-surface-variant">错误</h3>
+        <div className="report-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>事件</th>
+                <th>结果</th>
+                <th>request_id</th>
+              </tr>
+            </thead>
+            <tbody>
+              {errors.map((row) => (
+                <tr key={row.request_id + row.event + row.time}>
+                  <td>{row.time}</td>
+                  <td>{row.event}</td>
+                  <td><span className={tone(row.outcome)}>{row.outcome}</span></td>
+                  <td className="font-mono">{row.request_id}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
       </>}
     </main>
   );
 }
 
-function People({ rows, idKey, label, onDisable, onEnable, onArchive }) {
+const pillOn = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap";
+const pillOff = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm whitespace-nowrap";
+const pillErr = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-error font-label text-label-sm whitespace-nowrap";
+
+function tone(text) {
+  if (text === "active" || text === "ok" || text === "有效") return pillOn;
+  if (text === "err" || text === "error") return pillErr;
+  return pillOff;
+}
+
+function studentBits(row) {
+  return [row.external_id || "", row.name || "", row.grade || "", row.subject_id || ""].filter((part) => String(part).trim()).join(" · ");
+}
+
+function People({ rows, idKey, label, statusText, quiet, onDisable, onEnable, onArchive }) {
   return (
     <ul className="list-none p-0 m-0">
       {rows.map((row) => {
         const id = row[idKey];
+        const status = statusText ? statusText(row) : "";
         return (
           <li key={id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
-            <span>{label(row)}</span>
+            <span className="min-w-0 flex flex-wrap items-center gap-gutter-xs">
+              <span>{label(row)}</span>
+              {status ? <span className={tone(status)}>{status}</span> : null}
+              {quiet ? <span className="font-mono text-label-sm text-light-on-surface-variant">{quiet(row)}</span> : null}
+            </span>
             <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
               {onDisable && <button type="button" className={btnDangerOutline} onClick={() => onDisable(id)}>停用</button>}
               {onEnable && <button type="button" className={btnOutline} onClick={() => onEnable(id)}>启用</button>}

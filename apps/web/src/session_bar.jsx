@@ -24,6 +24,7 @@ export function SessionBar({ onAdmin, onNavigate }) {
   }, [open]);
 
   if (!session) return null;
+  const initial = String(session.display_name || "?").trim().slice(0, 1).toUpperCase() || "?";
 
   async function onLogout() {
     setError(null);
@@ -38,7 +39,11 @@ export function SessionBar({ onAdmin, onNavigate }) {
   return (
     <div className="relative">
       <button type="button" data-account-menu-trigger aria-expanded={open} className="w-full flex items-center justify-between px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant" onClick={() => setOpen((value) => !value)}>
-        <span className="inline-flex items-center gap-gutter-sm min-w-0"><Icon name="user" /><span className="truncate font-label text-label-md">{session.display_name}</span></span>
+        <span className="inline-flex items-center gap-gutter-sm min-w-0">
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0" aria-hidden="true">{initial}</span>
+          <span className="truncate font-label text-label-md">{session.display_name}</span>
+        </span>
+        <Icon name="chevron" />
       </button>
       <div data-account-menu className={open ? menuOpen : menuClosed}>
         <p className="px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface">已登录：{session.role} {session.display_name}</p>
