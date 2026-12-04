@@ -194,11 +194,14 @@ async function readPages(files, dir, volume) {
     if (ignored(item.relative)) continue;
     const stem = stemOf(item.relative);
     if (stem === null) continue;
-    const slot = grouped.get(stem) || { roleText: null, questions: null, answers: [] };
+    const slot = grouped.get(stem) || { roleText: null, questions: null, answers: [], answerMeta: null };
     const name = fileName(item.relative);
     if (name.endsWith(".page-role.txt")) slot.roleText = item;
     else if (name.endsWith(".questions.json")) slot.questions = item;
-    else if (parentName(item.relative).endsWith(".answers") && name.endsWith(".json")) slot.answers.push(item);
+    else if (name.endsWith(".answers-meta.json") && !parentName(item.relative).endsWith(".answers")) slot.answerMeta = item;
+    else if (parentName(item.relative).endsWith(".answers") && name.endsWith(".json") && !name.endsWith(".answers-meta.json")) {
+      slot.answers.push(item);
+    }
     grouped.set(stem, slot);
   }
   const pages = [];
@@ -228,14 +231,19 @@ async function readPages(files, dir, volume) {
     const hasQuestions = Boolean(slot.questions);
     if (!slot.answers.length) {
       if (volume === "answers" && hasQuestions) {
-        pages.push({
-          pdf_page: number,
-          role: "answers",
-          volume: "answers",
-          questions: null,
-          answers: [],
-          has_question_file: true,
-        });
+        const marked = await pageWithMeta(
+          {
+            pdf_page: number,
+            role: "answers",
+            volume: "answers",
+            questions: null,
+            answers: [],
+            has_question_file: true,
+          },
+          slot,
+        );
+        if (!marked.ok) return marked;
+        pages.push(marked.page);
       }
       continue;
     }
@@ -248,7 +256,9 @@ async function readPages(files, dir, volume) {
     }
     const page = { pdf_page: number, role: "answers", questions: null, answers };
     if (volume) page.volume = volume;
-    pages.push(page);
+    const withMeta = await pageWithMeta(page, slot);
+    if (!withMeta.ok) return withMeta;
+    pages.push(withMeta.page);
   }
   return { ok: true, pages };
 }
@@ -294,7 +304,7 @@ function ignored(relative) {
   const name = parts[parts.length - 1];
   if (parts.some((part) => part.startsWith(".") || IGNORED_DIRS.has(part))) return true;
   if (name.includes(".reviewed.") || name.endsWith(".reviewed")) return true;
-  return name.endsWith(".answers-meta.json");
+  return false;
 }
 
 function stemOf(relative) {
@@ -303,6 +313,10 @@ function stemOf(relative) {
   const parent = parentPath(relative);
   if (name.endsWith(".questions.json")) return joinPath(parent, name.slice(0, -".questions.json".length));
   if (name.endsWith(".page-role.txt")) return joinPath(parent, name.slice(0, -".page-role.txt".length));
+  if (name.endsWith(".answers-meta.json")) {
+    if (parentName(relative).endsWith(".answers")) return null;
+    return joinPath(parent, name.slice(0, -".answers-meta.json".length));
+  }
   const folder = parentName(relative);
   if (folder.endsWith(".answers") && name.endsWith(".json")) {
     return joinPath(parentPath(parent), folder.slice(0, -".answers".length));
@@ -320,6 +334,13 @@ function pageNumber(value) {
 function roleOf(raw) {
   if (typeof raw !== "string") return "questions";
   return raw.trim() === "answers" ? "answers" : "questions";
+}
+
+async function pageWithMeta(page, slot) {
+  if (!slot.answerMeta) return { ok: true, page };
+  const payload = await readJson(slot.answerMeta);
+  if (!payload.ok) return payload;
+  return { ok: true, page: Object.assign({}, page, { answer_meta: payload.value }) };
 }
 
 async function readJson(item) {

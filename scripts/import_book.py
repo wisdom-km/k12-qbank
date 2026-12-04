@@ -165,7 +165,13 @@ def read_pages(root: Path, volume: str = "") -> list[dict[str, object]]:
             slot["role_text"] = path.read_text(encoding="utf-8")
         elif name.endswith(".questions.json"):
             slot["questions_path"] = path
-        elif relative.parent.name.endswith(".answers") and name.endswith(".json"):
+        elif name.endswith(".answers-meta.json") and not relative.parent.name.endswith(".answers"):
+            slot["answer_meta_path"] = path
+        elif (
+            relative.parent.name.endswith(".answers")
+            and name.endswith(".json")
+            and not name.endswith(".answers-meta.json")
+        ):
             slot.setdefault("answer_paths", []).append(path)
     pages: list[dict[str, object]] = []
     for stem, slot in grouped.items():
@@ -196,16 +202,16 @@ def read_pages(root: Path, volume: str = "") -> list[dict[str, object]]:
         has_questions = isinstance(slot.get("questions_path"), Path)
         if not isinstance(answer_paths, list) or not answer_paths:
             if volume == "answers" and has_questions:
-                pages.append(
-                    {
-                        "pdf_page": number,
-                        "role": "answers",
-                        "volume": "answers",
-                        "questions": None,
-                        "answers": [],
-                        "has_question_file": True,
-                    }
-                )
+                marked = {
+                    "pdf_page": number,
+                    "role": "answers",
+                    "volume": "answers",
+                    "questions": None,
+                    "answers": [],
+                    "has_question_file": True,
+                }
+                _attach_answer_meta(marked, slot.get("answer_meta_path"))
+                pages.append(marked)
             continue
         answers = [
             json.loads(path.read_text(encoding="utf-8"))
@@ -219,9 +225,23 @@ def read_pages(root: Path, volume: str = "") -> list[dict[str, object]]:
         }
         if volume:
             page["volume"] = volume
+        _attach_answer_meta(page, slot.get("answer_meta_path"))
         pages.append(page)
     pages.sort(key=lambda item: (int(item["pdf_page"]), str(item["role"])))  # type: ignore[arg-type]
     return pages
+
+
+def _attach_answer_meta(page: dict[str, object], path: object) -> None:
+    if not isinstance(path, Path):
+        return
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(str(path) + " 无法读取，没有发送请求。") from exc
+    try:
+        page["answer_meta"] = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(str(path) + " 无法读取，没有发送请求。") from exc
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -269,6 +289,10 @@ def _stem(relative: Path) -> str | None:
         return relative.with_name(name[: -len(".questions.json")]).as_posix()
     if name.endswith(".page-role.txt"):
         return relative.with_name(name[: -len(".page-role.txt")]).as_posix()
+    if name.endswith(".answers-meta.json"):
+        if relative.parent.name.endswith(".answers"):
+            return None
+        return relative.with_name(name[: -len(".answers-meta.json")]).as_posix()
     parent = relative.parent
     if parent.name.endswith(".answers"):
         stem_name = parent.name[: -len(".answers")]

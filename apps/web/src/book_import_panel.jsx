@@ -176,6 +176,7 @@ export function BookImportPanel({ onImported }) {
           <p>
             staged {countOf(data, "staged")} · kept {countOf(data, "kept")} · skipped {countOf(data, "skipped")} · conflict {countOf(data, "conflict")} · space_changed {countOf(data, "space_changed")}
           </p>
+          <p>按课时自动配对 {countOf(data, "auto_paired")} 条</p>
           {showToc && (
             <div>
               <p>

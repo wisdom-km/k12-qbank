@@ -1153,6 +1153,11 @@ export interface components {
              */
             space_changed: number;
             /**
+             * Auto Paired
+             * @default 0
+             */
+            auto_paired: number;
+            /**
              * Toc Changed
              * @default false
              */
@@ -1616,6 +1621,14 @@ export interface components {
             stem: string;
             /** Answer Text */
             answer_text: string;
+            /** Stem Parts */
+            stem_parts?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Option Parts */
+            option_parts?: {
+                [key: string]: unknown;
+            }[] | null;
         };
         /** RunOverview */
         RunOverview: {

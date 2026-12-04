@@ -8,6 +8,7 @@ from dataclasses import replace
 
 from backend.catalog.api import ApprovalPort, Publications
 from backend.catalog.application.ensure_publication import ensure_publication_on_both_approved
+from backend.catalog.domain.formula_parts import parse_inline_math, plain_from_parts, validate_option_parts, validate_stem_parts
 from backend.catalog.domain.snapshot import ApprovalSnapshot
 from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
@@ -158,6 +159,26 @@ def retire_version(
     )
 
 
+def parts_for_revise(
+    raw_stem: object,
+    raw_options: object,
+) -> Ok[tuple[tuple[tuple[str, str], ...] | None, tuple[tuple[str, tuple[tuple[str, str], ...]], ...] | None]] | Err:
+    """Validate optional revise fragments. None means the caller omitted the field."""
+    stem_parts: tuple[tuple[str, str], ...] | None = None
+    option_parts: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] | None = None
+    if raw_stem is not None:
+        checked = validate_stem_parts(raw_stem)
+        if isinstance(checked, Err):
+            return checked
+        stem_parts = checked.value
+    if raw_options is not None:
+        checked_options = validate_option_parts(raw_options)
+        if isinstance(checked_options, Err):
+            return checked_options
+        option_parts = checked_options.value
+    return Ok((stem_parts, option_parts))
+
+
 def revise_text(
     question_version_id: str,
     stem: str,
@@ -165,6 +186,9 @@ def revise_text(
     approvals: ApprovalWriter,
     logger: Logger,
     request_id: str,
+    *,
+    stem_parts: tuple[tuple[str, str], ...] | None = None,
+    option_parts: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] | None = None,
 ) -> Ok[ApprovalSnapshot] | Err:
     """Store a new unapproved version. The original version and its approval stay."""
     started = time.perf_counter()
@@ -180,7 +204,19 @@ def revise_text(
     snapshot = loaded.value
     if snapshot is None:
         return _refuse(logger, request_id, started, "not_found", "the question version does not exist")
-    if snapshot.stem == stem and snapshot.answer_text == answer_text:
+    next_stem, next_stem_parts, next_options, next_option_parts = _revised_parts(
+        snapshot,
+        stem,
+        stem_parts,
+        option_parts,
+    )
+    unchanged = (
+        next_stem == snapshot.stem
+        and answer_text == snapshot.answer_text
+        and next_stem_parts == snapshot.stem_parts
+        and next_option_parts == snapshot.option_parts
+    )
+    if unchanged:
         return Ok(snapshot)
     for _ in range(_SAVE_ATTEMPTS):
         question_id = _next_free_id(snapshot.question_version_id, approvals.has_version_id)
@@ -191,13 +227,14 @@ def revise_text(
             snapshot,
             question_version_id=question_id,
             answer_version_id=answer_id,
-            stem=stem,
+            stem=next_stem,
             answer_text=answer_text,
             question_approved=False,
             answer_approved=False,
             retired=False,
-            stem_parts=None,
-            option_parts=None,
+            options=next_options,
+            stem_parts=next_stem_parts,
+            option_parts=next_option_parts,
         )
         saved = read_store(
             lambda row=updated: approvals.insert_if_absent(row),
@@ -220,6 +257,27 @@ def revise_text(
             )
             return Ok(updated)
     return _refuse(logger, request_id, started, "version_conflict", "the new version id was taken")
+
+
+def _revised_parts(
+    snapshot: ApprovalSnapshot,
+    stem: str,
+    stem_parts: tuple[tuple[str, str], ...] | None,
+    option_parts: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] | None,
+) -> tuple[str, tuple[tuple[str, str], ...] | None, tuple[str, ...], tuple[tuple[str, tuple[tuple[str, str], ...]], ...] | None]:
+    next_stem = stem
+    if stem_parts is not None:
+        next_stem_parts = stem_parts
+        if next_stem == "":
+            next_stem = plain_from_parts(stem_parts)
+    elif stem == snapshot.stem:
+        next_stem_parts = snapshot.stem_parts
+    else:
+        next_stem_parts = parse_inline_math(stem)
+    if option_parts is None:
+        return next_stem, next_stem_parts, snapshot.options, snapshot.option_parts
+    lines = tuple(f"{key}. {plain_from_parts(content)}".strip() for key, content in option_parts)
+    return next_stem, next_stem_parts, lines, option_parts
 
 
 def _next_free_id(current: str, taken: Callable[[str], bool]) -> str:

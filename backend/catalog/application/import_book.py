@@ -9,11 +9,12 @@ from __future__ import annotations
 import time
 from collections import Counter
 from dataclasses import dataclass, replace
-from typing import Protocol
+from typing import Any, Protocol
 
 from backend.catalog.application.answer_text import answer_plain
 from backend.catalog.application.book_toc import TocResult, lesson_order_for, lessons_changed, parse_toc
 from backend.catalog.application.import_space import parse_answer_space
+from backend.catalog.application.lesson_pairing import assign_answers, lessons_from_meta
 from backend.catalog.application.question_stem import question_stem_plain
 from backend.catalog.application.stage_review import _plain, _version_id, stage_review, subject_accepted
 from backend.catalog.domain.answer import AnswerDraft, parse_answer_draft
@@ -27,7 +28,7 @@ from backend.kernel.use_log import emit
 from backend.practice.api import unsupported_commands
 
 _MAX_PAGES = 600
-_PAGE_KEYS = {"pdf_page", "role", "questions", "answers", "volume", "has_question_file"}
+_PAGE_KEYS = {"pdf_page", "role", "questions", "answers", "volume", "has_question_file", "answer_meta"}
 _ANSWER_PAGE_HINT = "在核对页把这一页切到参考答案页再保存"
 _PAIR_KEYS = {"answer_page", "question_page", "keys"}
 
@@ -83,6 +84,7 @@ class BookImportReport:
     conflict: int
     reason: str = ""
     space_changed: int = 0
+    auto_paired: int = 0
     toc_changed: bool = False
     toc_chapters: int = 0
     toc_sections: int = 0
@@ -122,6 +124,7 @@ class BookImportReport:
             "skipped": self.skipped,
             "conflict": self.conflict,
             "space_changed": self.space_changed,
+            "auto_paired": self.auto_paired,
             "toc_changed": self.toc_changed,
             "toc_chapters": self.toc_chapters,
             "toc_sections": self.toc_sections,
@@ -139,6 +142,7 @@ class _Page:
     questions: list[tuple[str, QuestionDraft]]
     answers: list[AnswerDraft]
     volume: str = ""
+    answer_lessons: dict[str, str] | None = None
 
 
 @dataclass
@@ -241,10 +245,10 @@ def _build(
     if space_reason:
         return _finish(book_id, dry_run, _page_rows(loaded), (), space_reason, False)
     _mark_duplicates(loaded)
-    planned, pair_pages = _assign(book_id, loaded, pairs)
+    lessons = () if toc_result is None else toc_result.lessons
+    planned, pair_pages, auto_paired = _assign(book_id, loaded, pairs, lessons)
     space_pages = _bind_space(planned, overrides)
     _classify(planned, questions, approvals)
-    lessons = () if toc_result is None else toc_result.lessons
     for item in planned:
         if toc_result is not None:
             item.lesson_order = lesson_order_for(item.page, lessons)
@@ -256,13 +260,13 @@ def _build(
     blocked = any(page.reason for page in page_rows) or any(item.outcome == "conflict" for item in planned)
     question_rows = _question_rows(planned)
     if blocked or dry_run:
-        return _finish(book_id, dry_run, tuple(page_rows), question_rows, "", False, toc_result, changed)
+        return _finish(book_id, dry_run, tuple(page_rows), question_rows, "", False, toc_result, changed, auto_paired)
     _persist(planned, questions, answers, approvals, subject_id, book_id)
     if books is not None:
         books.remember(book_id, subject_id)  # type: ignore[attr-defined]
         if toc_result is not None:
             books.replace_lessons(book_id, subject_id, lessons)  # type: ignore[attr-defined]
-    return _finish(book_id, dry_run, tuple(page_rows), question_rows, "", True, toc_result, changed)
+    return _finish(book_id, dry_run, tuple(page_rows), question_rows, "", True, toc_result, changed, auto_paired)
 
 
 def _finish(
@@ -274,6 +278,7 @@ def _finish(
     written: bool,
     toc_result: TocResult | None = None,
     toc_changed: bool = False,
+    auto_paired: int = 0,
 ) -> BookImportReport:
     rows = tuple(pages)
     return BookImportReport(
@@ -288,6 +293,7 @@ def _finish(
         conflict=sum(row.outcome == "conflict" for row in questions),
         reason=reason,
         space_changed=sum(row.outcome == "space_changed" for row in questions),
+        auto_paired=auto_paired,
         toc_changed=toc_changed,
         toc_chapters=0 if toc_result is None else toc_result.chapters,
         toc_sections=0 if toc_result is None else toc_result.sections,
@@ -340,7 +346,11 @@ def _load_pages(pages: list[object]) -> tuple[list[_Page], str]:
             loaded.append(_Page(number, role, parse_reason, file_page, [], [], volume))
             continue
         dup = _duplicate_key(questions, answers)
-        loaded.append(_Page(number, role, dup, file_page, questions, answers, volume))
+        lesson_map, meta_reason = lessons_from_meta(raw.get("answer_meta"))
+        if meta_reason:
+            loaded.append(_Page(number, role, meta_reason, file_page, [], [], volume))
+            continue
+        loaded.append(_Page(number, role, dup, file_page, questions, answers, volume, lesson_map))
     return loaded, ""
 
 
@@ -453,7 +463,12 @@ def _mark_duplicates(pages: list[_Page]) -> None:
             page.reason = "duplicate_page"
 
 
-def _assign(book_id: str, pages: list[_Page], pairs: list[_Pair]) -> tuple[list[_Planned], list[PageResult]]:
+def _assign(
+    book_id: str,
+    pages: list[_Page],
+    pairs: list[_Pair],
+    lessons: tuple[Any, ...] = (),
+) -> tuple[list[_Planned], list[PageResult], int]:
     index = {
         (page.volume, page.pdf_page): page
         for page in pages
@@ -486,28 +501,24 @@ def _assign(book_id: str, pages: list[_Page], pairs: list[_Pair]) -> tuple[list[
                 reasons[token] = "no_question"
             else:
                 assigned[token] = page.pdf_page
+    hand = tuple((pair.answer_page, pair.question_page, pair.keys) for pair in pairs)
+    auto_paired = 0
     for page in pages:
         if page.reason or page.role != "answers" or page.pdf_page is None:
             continue
-        for answer in page.answers:
-            token = (page.pdf_page, answer.key)
-            targets = [
-                pair.question_page
-                for pair in pairs
-                if pair.answer_page == page.pdf_page
-                and (pair.keys is None or answer.question_key in pair.keys)
-            ]
-            unique = set(targets)
-            if len(unique) > 1:
-                reasons[token] = "pairing_overlap"
-            elif len(unique) == 0:
-                reasons[token] = "unpaired_answer"
-            else:
-                target = targets[0]
-                if answer.question_key not in questions_on.get(target, set()):
-                    reasons[token] = "no_question"
-                else:
-                    assigned[token] = target
+        linked, failed, counted = assign_answers(
+            page.pdf_page,
+            page.answers,
+            page.answer_lessons or {},
+            hand,
+            lessons,
+            questions_on,
+        )
+        auto_paired += counted
+        for key, target in linked.items():
+            assigned[(page.pdf_page, key)] = target
+        for key, reason in failed.items():
+            reasons[(page.pdf_page, key)] = reason
     for pair in pairs:
         if pair.keys is None:
             continue
@@ -547,7 +558,7 @@ def _assign(book_id: str, pages: list[_Page], pairs: list[_Pair]) -> tuple[list[
             renamed = replace(question, key=key)
             renamed_answer = None if answer is None else _rename_answer(book_id, page.pdf_page, answer)
             planned.append(_Planned(page.pdf_page, original, renamed, renamed_answer, "", "", "", False))
-    return planned, extra
+    return planned, extra, auto_paired
 
 
 def _adopted(pages: list[_Page], assigned: dict[tuple[int, str], int], question_page: int) -> dict[str, AnswerDraft]:

@@ -571,19 +571,20 @@ class FormulaLayoutTest(unittest.TestCase):
         assert isinstance(pdf, bytes)
         self.assertTrue(pdf.startswith(b"%PDF-"))
 
-    def test_revise_clears_parts_and_an_unchanged_stem_keeps_them(self) -> None:
+    def test_revise_keeps_parts_and_structures_plain_text(self) -> None:
         approvals = MemoryApprovals()
         current = _snapshot("qv-synth-rev", r"\frac{1}{2}", (("math", r"\frac{1}{2}"),), ())
         approvals.put(current)
         same = revise_text("qv-synth-rev", current.stem, current.answer_text, approvals, _Log(), "req-synth")
         self.assertIsInstance(same, Ok)
         assert isinstance(same, Ok)
+        self.assertEqual(same.value.question_version_id, current.question_version_id)
         self.assertEqual(same.value.stem_parts, current.stem_parts)
         revised = revise_text("qv-synth-rev", "plain", current.answer_text, approvals, _Log(), "req-synth")
         self.assertIsInstance(revised, Ok)
         assert isinstance(revised, Ok)
-        self.assertIsNone(revised.value.stem_parts)
-        self.assertIsNone(revised.value.option_parts)
+        self.assertEqual(revised.value.stem_parts, (("text", "plain"),))
+        self.assertEqual(revised.value.option_parts, ())
         self.assertEqual(approvals.read_snapshot("qv-synth-rev").stem_parts, current.stem_parts)  # type: ignore[union-attr]
 
     def test_choice_columns_follow_width_and_keep_the_fraction_row(self) -> None:
