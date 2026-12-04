@@ -26,6 +26,7 @@ class OverrideBody(BaseModel):
     option_cols: str | None = None
     blank_widths: list[float] | None = None
     box_height: float | None = None
+    answer_style: str | None = None
 
 
 class PreviewBody(BaseModel):
@@ -43,6 +44,7 @@ class LayoutOverrideFields(BaseModel):
     option_cols: str | None = None
     blank_widths: list[float] | None = None
     box_height: float | None = None
+    answer_style: str | None = None
 
 
 class LayoutQuestionResponse(BaseModel):
@@ -54,6 +56,12 @@ class LayoutQuestionResponse(BaseModel):
     default_box_height: float | None
     content_width: float
     has_override: bool
+    effective_style: str
+
+
+class LayoutOverrideListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question_version_ids: list[str]
 
 
 class LayoutWriteResponse(BaseModel):
@@ -62,6 +70,10 @@ class LayoutWriteResponse(BaseModel):
 
 
 def register_layout(app: FastAPI) -> None:
+    @app.get("/api/admin/layout/overrides", response_model=LayoutOverrideListResponse)
+    def layout_ids(request: Request) -> JSONResponse:
+        return _ids(request)
+
     @app.get("/api/admin/layout/questions/{question_version_id}", response_model=LayoutQuestionResponse)
     def layout_get(question_version_id: str, request: Request) -> JSONResponse:
         return _get(question_version_id, request)
@@ -89,6 +101,14 @@ def register_layout(app: FastAPI) -> None:
         return _preview(body, request)
 
 
+def _ids(request: Request) -> JSONResponse:
+    refused = admin_only(request.state.actor)
+    if refused is not None:
+        return error_response(request.state.request_id, refused)
+    found = request.app.state.loop.layouts.ids()
+    return JSONResponse(LayoutOverrideListResponse(question_version_ids=list(found)).model_dump())
+
+
 def _get(question_version_id: str, request: Request) -> JSONResponse:
     refused = admin_only(request.state.actor)
     if refused is not None:
@@ -114,6 +134,7 @@ def _put(question_version_id: str, body: OverrideBody, request: Request) -> JSON
             option_cols=body.option_cols,
             blank_widths=body.blank_widths,
             box_height=body.box_height,
+            answer_style=body.answer_style,
         ),
         approvals=loop.approvals,
         layouts=loop.layouts,

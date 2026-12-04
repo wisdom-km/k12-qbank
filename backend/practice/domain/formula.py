@@ -98,6 +98,17 @@ class FormulaBox:
 
 
 @dataclass(frozen=True)
+class LineSlot:
+    """An inline writing slot. x and dy are relative to the row's left and baseline."""
+
+    kind: str
+    x: float
+    w: float
+    h: float
+    dy: float = 0.0
+
+
+@dataclass(frozen=True)
 class LineBox:
     """One wrapped row. Glyph y is relative to this row's baseline."""
 
@@ -105,6 +116,7 @@ class LineBox:
     rules: tuple[Rule, ...]
     ascent: float
     descent: float
+    slots: tuple[LineSlot, ...] = ()
 
 
 def plain_has_command(text: str) -> bool:
@@ -356,6 +368,8 @@ def _pieces(prefix: str, parts: tuple[tuple[str, str], ...]) -> tuple[object, ..
     for kind, value in parts:
         if kind == "math":
             pieces.append(("m", value))
+        elif kind == "gap":
+            pieces.append(("gap", value))
         else:
             pieces.extend(("t", char) for char in _plain(value))
     return tuple(pieces)
@@ -367,34 +381,56 @@ def _wrap_pieces(
     lines: list[LineBox] = []
     glyphs: list[Glyph] = []
     rules: list[Rule] = []
+    slots: list[LineSlot] = []
     used = 0.0
     ascent = size * 0.8
     descent = size * 0.2
     limit = first_width
 
     def flush() -> None:
-        nonlocal glyphs, rules, used, ascent, descent, limit
-        if glyphs or rules:
-            lines.append(LineBox(tuple(glyphs), tuple(rules), ascent, descent))
+        nonlocal glyphs, rules, slots, used, ascent, descent, limit
+        if glyphs or rules or slots:
+            lines.append(LineBox(tuple(glyphs), tuple(rules), ascent, descent, tuple(slots)))
         glyphs = []
         rules = []
+        slots = []
         used = 0.0
         ascent = size * 0.8
         descent = size * 0.2
         limit = width
 
     for kind, value in pieces:
+        if kind == "gap":
+            slot_kind, width_text, height_text = str(value).split(":")
+            gap_w = float(width_text)
+            gap_h = float(height_text)
+            open_w = _advance("(", size) if slot_kind == "letter_inline" else 0.0
+            close_w = _advance(")", size) if slot_kind == "letter_inline" else 0.0
+            extra = open_w + gap_w + close_w
+            if (glyphs or rules or slots) and used + extra > limit:
+                flush()
+            if slot_kind == "letter_inline":
+                glyphs.append(Glyph("(", used, 0.0, size, _font("("), 1.0))
+                slots.append(LineSlot(slot_kind, used + open_w, gap_w, gap_h, 0.0))
+                glyphs.append(Glyph(")", used + open_w + gap_w, 0.0, size, _font(")"), 1.0))
+                ascent = max(ascent, gap_h)
+            else:
+                rules.append(Rule(used, 0.0, used + gap_w, 0.0))
+                slots.append(LineSlot(slot_kind, used, gap_w, gap_h, 0.0))
+                ascent = max(ascent, gap_h + 6.0)
+            used += extra
+            continue
         if kind == "t":
             char = str(value)
             if char == "\n":
                 # A repeated break adds no blank row. Later rows use the full width.
-                if glyphs or rules:
+                if glyphs or rules or slots:
                     flush()
                 else:
                     limit = width
                 continue
             advance = _advance(char, size)
-            if glyphs and used + advance > limit:
+            if (glyphs or rules or slots) and used + advance > limit:
                 flush()
             glyphs.append(Glyph(char, used, 0.0, size, _font(char), 1.0))
             used += advance
@@ -402,10 +438,10 @@ def _wrap_pieces(
         box = layout_math(str(value), size)
         if box.width > width:
             raise FormulaFault("formula_too_wide", "")
-        if not glyphs and not rules and box.width > limit and limit < width:
+        if not glyphs and not rules and not slots and box.width > limit and limit < width:
             lines.append(LineBox((), (), size * 0.8, size * 0.2))
             limit = width
-        elif glyphs and used + box.width > limit:
+        elif (glyphs or rules or slots) and used + box.width > limit:
             flush()
         for glyph in box.glyphs:
             glyphs.append(Glyph(glyph.text, used + glyph.x, glyph.y, glyph.size, glyph.font, glyph.scale_y))

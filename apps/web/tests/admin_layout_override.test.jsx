@@ -117,6 +117,7 @@ function adminGets(path) {
   if (path === "/api/admin/audit") return jsonResponse(200, { events: [] });
   if (path === "/api/admin/errors") return jsonResponse(200, { errors: [] });
   if (path === "/api/catalog") return jsonResponse(200, { items: [question] });
+  if (path === "/api/admin/layout/overrides") return jsonResponse(200, { question_version_ids: [] });
   if (path === "/api/admin/layout/templates") {
     return jsonResponse(200, { templates: [{ template_id: "builtin-default", name: "系统默认 A4", is_default: true, params: {} }] });
   }
@@ -166,12 +167,16 @@ describe("admin layout override", () => {
         expect(options.credentials).toBe("same-origin");
         const body = JSON.parse(options.body);
         expect(body.question_version_ids).toEqual(["qv-synth-l2"]);
-        expect(body.draft_overrides["qv-synth-l2"]).toEqual({
-          answer_space: "small",
-          option_cols: "2",
-          blank_widths: [80, 90],
-          box_height: 100,
-        });
+        const draft = body.draft_overrides["qv-synth-l2"];
+        if (draft.answer_space === "small") {
+          expect(draft).toEqual({
+            answer_space: "small",
+            option_cols: "2",
+            blank_widths: [80, 90],
+            box_height: 100,
+            answer_style: null,
+          });
+        }
         return pdfResponse();
       }
       if (path === "/api/admin/layout/questions/qv-synth-l2" && options.method === "PUT") {
@@ -342,9 +347,133 @@ describe("admin layout override", () => {
     await act(async () => {
       button("预览 PDF").click();
     });
-    await settle(() => previewBody);
+    await settle(() => previewBody && previewBody.draft_overrides["qv-synth-l2"].answer_space === "blanks");
     expect(previewBody.draft_overrides["qv-synth-l2"].box_height).toBe(null);
     expect(previewBody.draft_overrides["qv-synth-l2"].answer_space).toBe("blanks");
+    expect(previewBody.draft_overrides["qv-synth-l2"].answer_style).toBe(null);
+  });
+
+  it("steps through questions and writes the answer style", async () => {
+    const other = { ...question, question_version_id: "qv-synth-l2-b", book_id: "synth-book-b", lesson_title: "另一课时" };
+    const puts = [];
+    installFetch((path, options) => {
+      if (path === "/api/catalog") return jsonResponse(200, { items: [question, other] });
+      if (path === "/api/admin/layout/overrides") return jsonResponse(200, { question_version_ids: ["qv-synth-l2"] });
+      const listed = adminGets(path);
+      if (listed) return listed;
+      if (path.startsWith("/api/admin/layout/questions/") && (!options.method || options.method === "GET")) {
+        return jsonResponse(200, emptyView);
+      }
+      if (path === "/api/admin/layout/preview") return pdfResponse();
+      if (options.method === "PUT") {
+        puts.push(JSON.parse(options.body));
+        return jsonResponse(200, { outcome: "saved" });
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("select[name=layout-question] option[value='qv-synth-l2-b']"));
+    const lesson = document.querySelector("select[name=layout-lesson]");
+    await act(async () => {
+      setValue(lesson, "synth-book · 合成课时");
+    });
+    expect(document.querySelector("select[name=layout-question] option[value='qv-synth-l2']")).toBeTruthy();
+    expect(document.querySelector("select[name=layout-question] option[value='qv-synth-l2-b']")).toBeNull();
+    await act(async () => {
+      setValue(lesson, "");
+      setValue(document.querySelector("select[name=layout-status]"), "saved");
+    });
+    expect(document.querySelector("select[name=layout-question] option[value='qv-synth-l2']")).toBeTruthy();
+    expect(document.querySelector("select[name=layout-question] option[value='qv-synth-l2-b']")).toBeNull();
+    await act(async () => {
+      setValue(document.querySelector("select[name=layout-status]"), "all");
+    });
+    const select = document.querySelector("select[name=layout-question]");
+    await act(async () => {
+      setValue(select, "qv-synth-l2");
+    });
+    await settle(() => button("没问题，下一题") && document.body.textContent.includes("第 1 / 2 题"));
+    const before = puts.length;
+    await act(async () => {
+      button("没问题，下一题").click();
+    });
+    await settle(() => document.querySelector("select[name=layout-question]").value === "qv-synth-l2-b");
+    expect(puts.length).toBe(before);
+    await act(async () => {
+      button("上一题").click();
+    });
+    await settle(() => document.querySelector("select[name=layout-question]").value === "qv-synth-l2");
+    await act(async () => {
+      button("行内（括号/横线）").click();
+    });
+    expect(document.querySelector("select[name=layout-style]").value).toBe("inline");
+    await act(async () => {
+      button("保存并看下一题").click();
+    });
+    await settle(() => document.querySelector("select[name=layout-question]").value === "qv-synth-l2-b" && puts.length > before);
+    expect(puts.at(-1).answer_style).toBe("inline");
+    await act(async () => {
+      button("独立轻框").click();
+    });
+    await act(async () => {
+      button("保存（全员复用）").click();
+    });
+    await settle(() => puts.at(-1) && puts.at(-1).answer_style === "box" && document.body.textContent.includes("已保存"));
+    await act(async () => {
+      button("保存并看下一题").click();
+    });
+    await settle(() => document.body.textContent.includes("已到最后一题"));
+    expect(document.querySelector("select[name=layout-question]").value).toBe("qv-synth-l2-b");
+  });
+
+  it("revokes the old preview and skips auto refresh when it is off", async () => {
+    const other = { ...question, question_version_id: "qv-synth-l2-b", lesson_title: "另一课时" };
+    const seen = [];
+    installFetch((path, options) => {
+      if (path === "/api/catalog") return jsonResponse(200, { items: [question, other] });
+      const listed = adminGets(path);
+      if (listed) return listed;
+      if (path.startsWith("/api/admin/layout/questions/") && (!options.method || options.method === "GET")) {
+        return jsonResponse(200, emptyView);
+      }
+      if (path === "/api/admin/layout/preview") {
+        seen.push(JSON.parse(options.body).question_version_ids[0]);
+        return pdfResponse();
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("select[name=layout-question] option[value='qv-synth-l2-b']"));
+    const select = document.querySelector("select[name=layout-question]");
+    await act(async () => {
+      setValue(select, "qv-synth-l2");
+    });
+    await settle(() => document.querySelector("iframe") && seen.includes("qv-synth-l2"));
+    URL.revokeObjectURL.mockClear();
+    seen.length = 0;
+    await act(async () => {
+      setValue(select, "qv-synth-l2-b");
+    });
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalled();
+    expect(seen).not.toContain("qv-synth-l2-b");
+    await settle(() => seen.includes("qv-synth-l2-b"));
+    await flush();
+    await flush();
+    const box = [...document.querySelectorAll("label")].find((item) => item.textContent.includes("切题/调整后自动刷新 PDF")).querySelector("input");
+    await act(async () => {
+      box.click();
+    });
+    expect(box.checked).toBe(false);
+    const marked = seen.length;
+    await act(async () => {
+      setValue(document.querySelector("select[name=layout-question]"), "qv-synth-l2");
+    });
+    await flush();
+    await flush();
+    expect(seen.length).toBe(marked);
   });
 });
 

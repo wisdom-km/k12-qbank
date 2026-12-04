@@ -144,6 +144,7 @@ function adminGets(path, rows) {
   if (path === "/api/admin/audit") return jsonResponse(200, { events: [] });
   if (path === "/api/admin/errors") return jsonResponse(200, { errors: [] });
   if (path === "/api/catalog") return jsonResponse(200, { items: [question] });
+  if (path === "/api/admin/layout/overrides") return jsonResponse(200, { question_version_ids: [] });
   if (path === "/api/admin/layout/templates") {
     return jsonResponse(200, {
       templates: [
@@ -455,6 +456,35 @@ describe("admin layout templates", () => {
     });
     await flush();
     expect(previews).toBe(2);
+  });
+
+  it("keeps the sample list collapsed and stops a fourth sample", async () => {
+    const four = [0, 1, 2, 3].map((number) => ({ ...question, question_version_id: "qv-synth-l3-" + number }));
+    installFetch((path, options) => {
+      if (path === "/api/catalog") return jsonResponse(200, { items: four });
+      const method = options.method || "GET";
+      const listed = adminGets(path, [savedRow()]);
+      if (listed && method === "GET") return listed;
+      if (path === "/api/admin/layout/preview") return pdfResponse();
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("details.sample-picker") && document.body.textContent.includes("已选 3 / 3"));
+    const picker = document.querySelector("details.sample-picker");
+    expect(picker.open).toBe(false);
+    expect(picker.querySelector("summary").textContent).toContain("样例题（已选 3 / 3 题，点击切换）");
+    expect(picker.textContent).toContain("最多同时预览 3 道样例题，请先取消勾选 1 道再选其他题");
+    const boxes = [...picker.querySelectorAll("input[type=checkbox]")];
+    expect(boxes).toHaveLength(4);
+    expect(boxes[0].disabled).toBe(false);
+    expect(boxes[3].disabled).toBe(true);
+    await act(async () => {
+      boxes[0].click();
+    });
+    const again = [...document.querySelectorAll("details.sample-picker input[type=checkbox]")];
+    expect(again[3].disabled).toBe(false);
+    expect(document.querySelector("details.sample-picker summary").textContent).toContain("已选 2 / 3");
   });
 });
 

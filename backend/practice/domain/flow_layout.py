@@ -23,6 +23,7 @@ from backend.practice.domain.formula import (
     row_extent,
 )
 from backend.practice.domain.layout_params import LayoutParams
+from backend.practice.domain.natural_flow import PlainRow, TextRun, answer_mode, prepare_parts, stem_rows
 
 _BLANKS = re.compile(r"_{2,}")
 _QR_MODULES = 29
@@ -41,6 +42,8 @@ class FlowQuestion:
     option_cols: str = "auto"
     blank_widths: tuple[float, ...] | None = None
     box_height: float | None = None
+    answer_style: str | None = None
+    answer_text: str = ""
 
 
 @dataclass(frozen=True)
@@ -213,24 +216,45 @@ def _draw(
     answer_h: float,
     block: tuple[LineBox, ...] | None = None,
 ) -> PlacedItem:
+    mode = answer_mode(question)
     if block is not None:
-        return _draw_formula(question, params, area, top, page_no, answer_h, block)
+        return _draw_formula(question, params, area, top, page_no, answer_h, block, mode)
     rows = _plain_rows(question, params, area)
     placed: list[PlacedLine] = []
     boxes: list[PlacedBox] = []
+    rule_ops: list[tuple[object, ...]] = []
     cursor = top
+    number = 1
     for index, row in enumerate(rows):
-        row_h = params.line_height
-        if index == 0 and question.space == "letter":
-            row_h = max(params.line_height, params.letter_height)
+        row_h = max(params.line_height, row.min_height)
+        if index == 0 and mode == "letter":
+            row_h = max(row_h, params.letter_height)
         baseline = cursor - row_h + 4
-        for text, x_offset in row:
-            placed.append(PlacedLine(text, area.left + x_offset, baseline))
-        if index == 0 and question.space == "letter":
+        for run in row.runs:
+            placed.append(PlacedLine(run.text, area.left + run.x, baseline))
+        for mark in row.marks:
+            box_y = cursor - row_h if mark.kind == "blank_inline" else cursor - mark.h
             boxes.append(
                 PlacedBox(
                     question.order_no,
-                    1,
+                    number,
+                    page_no,
+                    area.left + mark.x,
+                    box_y,
+                    mark.w,
+                    mark.h,
+                    mark.kind,
+                )
+            )
+            number += 1
+        for x1, x2 in row.rules:
+            rule_y = cursor - row_h
+            rule_ops.append(("r", area.left + x1, rule_y, area.left + x2, rule_y))
+        if index == 0 and mode == "letter":
+            boxes.append(
+                PlacedBox(
+                    question.order_no,
+                    number,
                     page_no,
                     area.right - params.letter_width,
                     cursor - params.letter_height,
@@ -239,14 +263,17 @@ def _draw(
                     "letter",
                 )
             )
+            number += 1
         cursor -= row_h
-    boxes.extend(_answer_boxes(question, params, area, cursor, page_no, answer_h))
+    boxes.extend(_answer_boxes(question, params, area, cursor, page_no, answer_h, number))
+    draw = tuple(rule_ops) or None
     return PlacedItem(
         question.order_no,
         question.question_version_id,
         page_no,
         tuple(placed),
         tuple(boxes),
+        draw,
     )
 
 
@@ -313,16 +340,18 @@ def _draw_formula(
     page_no: int,
     answer_h: float,
     block: tuple[LineBox, ...],
+    mode: str,
 ) -> PlacedItem:
-    first = params.letter_height if question.space == "letter" else 0.0
+    first = params.letter_height if mode == "letter" else 0.0
     ops, text_h = place_lines(block, area.left, top, params.line_height, first_row=first)
     cursor = top - text_h
-    boxes: list[PlacedBox] = []
-    if question.space == "letter":
+    boxes = _line_slots(question, params, block, area.left, top, page_no, first)
+    number = len(boxes) + 1
+    if mode == "letter":
         boxes.append(
             PlacedBox(
                 question.order_no,
-                1,
+                number,
                 page_no,
                 area.right - params.letter_width,
                 top - params.letter_height,
@@ -331,7 +360,8 @@ def _draw_formula(
                 "letter",
             )
         )
-    boxes.extend(_answer_boxes(question, params, area, cursor, page_no, answer_h))
+        number += 1
+    boxes.extend(_answer_boxes(question, params, area, cursor, page_no, answer_h, number))
     return PlacedItem(
         question.order_no,
         question.question_version_id,
@@ -340,6 +370,39 @@ def _draw_formula(
         tuple(boxes),
         ops,
     )
+
+
+def _line_slots(
+    question: FlowQuestion,
+    params: LayoutParams,
+    lines: tuple[LineBox, ...],
+    left: float,
+    top: float,
+    page_no: int,
+    first: float,
+) -> list[PlacedBox]:
+    found: list[PlacedBox] = []
+    cursor = top
+    number = 1
+    for index, line in enumerate(lines):
+        row = row_extent(line, params.line_height, first if index == 0 else 0.0)
+        baseline = cursor - row + line.descent
+        for slot in line.slots:
+            found.append(
+                PlacedBox(
+                    question.order_no,
+                    number,
+                    page_no,
+                    left + slot.x,
+                    baseline + slot.dy,
+                    slot.w,
+                    slot.h,
+                    slot.kind,
+                )
+            )
+            number += 1
+        cursor -= row
+    return found
 
 
 def _formula_block(
@@ -352,12 +415,12 @@ def _formula_block(
         return None, None
     width = area.right - area.left
     first = width
-    if question.space == "letter":
+    if answer_mode(question) == "letter":
         first = max(params.font_size, width - params.letter_width - 8)
     try:
         lines = layout_question(
             f"{question.order_no}. ",
-            question.stem_parts,
+            prepare_parts(question, params),
             option_rows(question.option_parts, question.options),
             size=float(params.font_size),
             first_width=first,
@@ -376,26 +439,28 @@ def _text_height(
     area: _Area,
     block: tuple[LineBox, ...] | None = None,
 ) -> float:
+    mode = answer_mode(question)
     if block is not None:
-        first = params.letter_height if question.space == "letter" else 0.0
+        first = params.letter_height if mode == "letter" else 0.0
         height = 0.0
         for index, line in enumerate(block):
             height += row_extent(line, params.line_height, first if index == 0 else 0.0)
         return height
     rows = _plain_rows(question, params, area)
     height = 0.0
-    for index, _row in enumerate(rows):
-        row = params.line_height
-        if index == 0 and question.space == "letter":
-            row = max(params.line_height, params.letter_height)
+    for index, plain in enumerate(rows):
+        row = max(params.line_height, plain.min_height)
+        if index == 0 and mode == "letter":
+            row = max(row, params.letter_height)
         height += row
     return height
 
 
 def _answer_height(question: FlowQuestion, params: LayoutParams, area: _Area) -> float:
-    if question.space == "letter":
+    mode = answer_mode(question)
+    if mode in {"letter", "letter_inline", "blank_inline"}:
         return 0.0
-    if question.space == "blanks":
+    if mode == "blanks" or question.space == "blanks":
         plan = _blank_plan(question, params, area)
         if not plan:
             return 0.0
@@ -459,8 +524,9 @@ _BOX_SPACES = frozenset({"blanks", "small", "medium", "large", "full"})
 
 
 def _stem_gap(question: FlowQuestion, params: LayoutParams) -> float:
-    """Letter boxes sit on the first line and do not take a gap under the stem."""
-    if question.space in _BOX_SPACES:
+    """Inline slots sit on the stem line and do not take a gap under it."""
+    mode = answer_mode(question)
+    if mode in _BOX_SPACES or mode in {"small", "medium", "large", "full"}:
         return params.box_top_gap
     return 0.0
 
@@ -472,10 +538,18 @@ def _answer_boxes(
     cursor: float,
     page_no: int,
     answer_h: float,
+    number: int = 1,
 ) -> tuple[PlacedBox, ...]:
+    mode = answer_mode(question)
+    if mode in {"letter", "letter_inline", "blank_inline"}:
+        return ()
     top = cursor - _stem_gap(question, params)
-    if question.space == "blanks":
-        return _blank_boxes(question, params, area, top, page_no)
+    if mode == "blanks" or question.space == "blanks":
+        boxes = _blank_boxes(question, params, area, top, page_no)
+        return tuple(
+            PlacedBox(box.order_no, number + index, box.page_no, box.x, box.y, box.w, box.h, box.kind)
+            for index, box in enumerate(boxes)
+        )
     if question.space in {"small", "medium", "large", "full"}:
         return (
             PlacedBox(
@@ -492,21 +566,17 @@ def _answer_boxes(
     return ()
 
 
-def _plain_rows(
-    question: FlowQuestion, params: LayoutParams, area: _Area
-) -> tuple[tuple[tuple[str, float], ...], ...]:
-    """Visual rows of (text, x offset). Columns on one row share that row's height."""
+def _plain_rows(question: FlowQuestion, params: LayoutParams, area: _Area) -> tuple[PlainRow, ...]:
+    """Stem rows may carry an inline slot. Option rows stay ordinary text."""
     width = area.right - area.left
     first = width
-    if question.space == "letter":
+    if answer_mode(question) == "letter":
         first = max(params.font_size, width - params.letter_width - 8)
-    rows: list[tuple[tuple[str, float], ...]] = [
-        ((line, 0.0),)
-        for line in _wrap(f"{question.order_no}. {question.stem}", first, width, params.font_size)
-    ]
+    rows = list(stem_rows(question, params, first, width, float(params.font_size)))
     options = tuple(option for option in question.options if option)
-    rows.extend(_plain_option_rows(options, width, params.font_size, question.option_cols))
-    return tuple(rows) or ((("", 0.0),),)
+    for option_row in _plain_option_rows(options, width, params.font_size, question.option_cols):
+        rows.append(PlainRow(tuple(TextRun(text, x) for text, x in option_row)))
+    return tuple(rows)
 
 
 def _plain_option_rows(

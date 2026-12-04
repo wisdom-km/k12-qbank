@@ -428,15 +428,21 @@ export function LayoutTemplatePanel() {
             />
             拖动/调整后自动刷新真实 PDF
           </label>
-          <fieldset>
-            <legend>样例题</legend>
+          <details className="sample-picker">
+            <summary>样例题（已选 {picked.length} / 3 题，点击切换）</summary>
+            {picked.length >= 3 && <p className="layout-hint">最多同时预览 3 道样例题，请先取消勾选 1 道再选其他题</p>}
             {items.map((row) => (
               <label key={row.question_version_id}>
-                <input type="checkbox" checked={picked.includes(row.question_version_id)} onChange={() => toggle(row.question_version_id)} />
+                <input
+                  type="checkbox"
+                  checked={picked.includes(row.question_version_id)}
+                  disabled={picked.length >= 3 && !picked.includes(row.question_version_id)}
+                  onChange={() => toggle(row.question_version_id)}
+                />
                 {row.question_version_id}
               </label>
             ))}
-          </fieldset>
+          </details>
           {previewUrl ? (
             <div>
               <p>

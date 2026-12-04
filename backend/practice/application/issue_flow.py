@@ -62,6 +62,7 @@ def _question(
     option_cols = "auto"
     blank_widths = None
     box_height = None
+    answer_style = None
     if override is not None:
         if override.answer_space is not None:
             space = override.answer_space
@@ -70,6 +71,7 @@ def _question(
         blank_widths = None if override.blank_widths is None else tuple(override.blank_widths)
         if space in {"small", "medium", "large"}:
             box_height = override.box_height
+        answer_style = override.answer_style
     count = blank_count(item.stem_text) if space == "blanks" else 1
     return FlowQuestion(
         order_no=item.order_no,
@@ -83,15 +85,20 @@ def _question(
         option_cols=option_cols,
         blank_widths=blank_widths,
         box_height=box_height,
+        answer_style=answer_style,
+        answer_text=snapshot.answer_text,
     )
 
 
 def _copy(item: PracticeItem, placed: PlacedItem) -> PracticeItem:
+    draw = placed.draw
+    rules_only = draw is not None and all(op and op[0] == "r" for op in draw)
+    lines = tuple((line.text, line.x, line.y) for line in placed.lines)
     return replace(
         item,
         page_no=placed.page_no,
-        placed_lines=() if placed.draw is not None else tuple((line.text, line.x, line.y) for line in placed.lines),
-        formula_draw=placed.draw,
+        placed_lines=lines if draw is None or rules_only else (),
+        formula_draw=draw,
         boxes=tuple(
             ItemBox(box.box_no, box.page_no, box.x, box.y, box.w, box.h, box.kind) for box in placed.boxes
         ),

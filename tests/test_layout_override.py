@@ -104,7 +104,7 @@ class FlowOverrideTest(unittest.TestCase):
 
     def test_uniform_widths_keep_the_old_grid(self) -> None:
         params = _params()
-        question = FlowQuestion(1, "qv-synth-grid", "synth ____ ____ ____", (), "blanks", 3)
+        question = FlowQuestion(1, "qv-synth-grid", "synth ____ ____ ____", (), "blanks", 3, answer_style="box")
         placed = flow_place((question,), params)
         assert not isinstance(placed, ItemTooLong)
         slot = params.blank_width + params.blank_gap
@@ -342,6 +342,40 @@ class LayoutHttpTest(unittest.TestCase):
         self.assertEqual(len(app.state.loop.files._items), files_before)
 
 
+class LayoutStyleHttpTest(unittest.TestCase):
+    def test_answer_style_is_saved_listed_and_kept_off_the_page(self) -> None:
+        app = _app()
+        app.state.loop.approvals.put(_snapshot("qv-synth-style", "single_choice", stem="synth ()"))
+        with TestClient(app) as teacher:
+            token = _login(teacher, ACTOR_TEACHER_ID, SYNTH_SECRET)
+            refused = teacher.get("/api/admin/layout/overrides", headers={"X-K12-CSRF": token})
+        self.assertEqual(refused.status_code, 403)
+        with TestClient(app) as admin:
+            token = _login_admin(admin)
+            saved = admin.put(
+                "/api/admin/layout/questions/qv-synth-style",
+                json={"answer_style": "inline"},
+                headers={"X-K12-CSRF": token},
+            )
+            self.assertEqual(saved.status_code, 200, saved.text)
+            current = admin.get("/api/admin/layout/questions/qv-synth-style")
+            self.assertEqual(current.status_code, 200, current.text)
+            self.assertEqual(current.json()["effective_style"], "inline")
+            self.assertEqual(current.json()["override"]["answer_style"], "inline")
+            self.assertNotIn("synth ()", current.text)
+            self.assertNotIn(_ANSWER, current.text)
+            listed = admin.get("/api/admin/layout/overrides")
+            self.assertEqual(listed.status_code, 200, listed.text)
+            self.assertEqual(listed.json()["question_version_ids"], ["qv-synth-style"])
+            bad = admin.put(
+                "/api/admin/layout/questions/qv-synth-style",
+                json={"answer_style": "wide"},
+                headers={"X-K12-CSRF": token},
+            )
+            self.assertEqual(bad.status_code, 400)
+            self.assertEqual(bad.json()["code"], "validation_failed")
+
+
 class PgLayoutContractTest(unittest.TestCase):
     def test_v021_round_trip_and_override_crud(self) -> None:
         dsn = os.environ.get("K12_PG_DSN", "").strip()
@@ -494,7 +528,9 @@ def _pg_round_trip(dsn: str) -> None:
 
     root = repo_root()
     migrate(dsn, root, "up")
-    item = next(row for row in discover(root) if row.version == "V021")
+    found = discover(root)
+    item = next(row for row in found if row.version == "V021")
+    newer = next(row for row in found if row.version == "V022")
     _expect_v021(dsn, True)
     store = PgLayoutOverrides(_pool(dsn))
     row = QuestionLayoutOverride("qv-synth-l2-pg", answer_space="medium", option_cols="1", blank_widths=(40, 50), box_height=48)
@@ -510,6 +546,9 @@ def _pg_round_trip(dsn: str) -> None:
             raise AssertionError("delete did not remove the row")
         with psycopg.connect(dsn) as conn:
             with conn.transaction():
+                for statement in sql_statements(newer.down.read_text(encoding="utf-8")):
+                    conn.execute(statement)
+                conn.execute("DELETE FROM schema_migrations WHERE version = %s", ("V022",))
                 for statement in sql_statements(item.down.read_text(encoding="utf-8")):
                     conn.execute(statement)
                 conn.execute("DELETE FROM schema_migrations WHERE version = %s", ("V021",))

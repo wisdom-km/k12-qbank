@@ -98,7 +98,7 @@ class FlowLayoutTest(unittest.TestCase):
         stem = "3 + ____ = ____"
         self.assertEqual(blank_count(stem), 2)
         self.assertEqual(blank_count("（ ）"), 1)
-        question = FlowQuestion(1, "qv-synth-blank", stem, (), "blanks", blank_count(stem))
+        question = FlowQuestion(1, "qv-synth-blank", stem, (), "blanks", blank_count(stem), answer_style="box")
         placed = flow_place((question,), _params())
         self.assertNotIsInstance(placed, ItemTooLong)
         assert not isinstance(placed, ItemTooLong)
@@ -111,7 +111,9 @@ class FlowLayoutTest(unittest.TestCase):
         self.assertEqual([box.w for box in placed[0].boxes], [params.blank_width, params.blank_width])
         self.assertEqual([box.h for box in placed[0].boxes], [params.blank_height, params.blank_height])
         joined = "".join(line.text for line in placed[0].lines)
-        self.assertIn(stem, joined)
+        self.assertNotIn("____", joined)
+        self.assertIn("（①）", joined)
+        self.assertIn("（②）", joined)
 
     def test_solution_defaults_to_large_and_full_fills_the_rest(self) -> None:
         self.assertEqual(resolved_space(None, "solution"), ("large", True))
@@ -209,7 +211,7 @@ class FlowLayoutTest(unittest.TestCase):
     def test_answer_boxes_keep_a_gap_under_the_stem_and_full_stops_at_the_margin(self) -> None:
         params = _params()
         questions = (
-            FlowQuestion(1, "qv-synth-gap-b", "synth ____ ____", (), "blanks", 2),
+            FlowQuestion(1, "qv-synth-gap-b", "synth ____ ____", (), "blanks", 2, answer_style="box"),
             FlowQuestion(1, "qv-synth-gap-m", "synth", (), "medium", 1),
             FlowQuestion(1, "qv-synth-gap-l", "synth", (), "large", 1),
             FlowQuestion(1, "qv-synth-gap-f", "synth", (), "full", 1),

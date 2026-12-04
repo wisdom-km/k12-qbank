@@ -607,3 +607,40 @@ iframe {
     flex-direction: column;
   }
 }
+
+.review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+
+.review-bar label {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.layout-progress {
+  color: #1f4d3a;
+  font-variant-numeric: tabular-nums;
+}
+
+.sample-picker {
+  margin: 0.5rem 0 0.75rem;
+  border: 1px solid #e4dccb;
+  border-radius: 10px;
+  padding: 0.35rem 0.7rem 0.6rem;
+  background: #fffdf8;
+}
+
+.sample-picker summary {
+  cursor: pointer;
+}
+
+.sample-picker label {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}

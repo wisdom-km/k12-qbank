@@ -23,3 +23,6 @@ class MemoryLayoutOverrides:
 
     def delete(self, question_version_id: str) -> bool:
         return self._rows.pop(question_version_id, None) is not None
+
+    def ids(self) -> tuple[str, ...]:
+        return tuple(sorted(self._rows))

@@ -110,6 +110,9 @@ class LayoutOverrides(Protocol):
     def delete(self, question_version_id: str) -> bool:
         """Remove one override. True only when a row was actually removed."""
 
+    def ids(self) -> tuple[str, ...]:
+        """Return question version ids that have a saved override. No stems."""
+
 
 class LayoutTemplates(Protocol):
     def list_all(self) -> tuple[PaperLayoutTemplate, ...]:

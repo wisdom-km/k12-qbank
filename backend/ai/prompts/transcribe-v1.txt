@@ -1,4 +1,4 @@
-只转写学生写在答题框里的内容。不要判断对错。看不清就标记，并给出 0 到 1 的 confidence。
+只转写学生写在答题区（括号、横线或答题框）里的内容。不要判断对错。看不清就标记，并给出 0 到 1 的 confidence。
 返回 JSON，对象含 seen_external_id、seen_page_no 和 items。
 items 的每一项含 order_no、transcription、unreadable、confidence。
 题号必须和下面的列表一致，不能增删。

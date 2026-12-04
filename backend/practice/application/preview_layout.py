@@ -146,6 +146,7 @@ def _picked(
         option_cols=None if raw.get("option_cols") is None else str(raw.get("option_cols")),
         blank_widths=raw.get("blank_widths"),  # type: ignore[arg-type]
         box_height=None if raw.get("box_height") is None else raw.get("box_height"),  # type: ignore[arg-type]
+        answer_style=None if raw.get("answer_style") is None else str(raw.get("answer_style")),
     )
 
 
