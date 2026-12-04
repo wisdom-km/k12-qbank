@@ -64,11 +64,16 @@ class MultiPaperHttpTest(unittest.TestCase):
                 self.assertNotIn(str(body["paper_id"]).encode(), pdf)
                 self.assertIn(b"1.8 1.8 re f", pdf)
                 self.assertIn(b"\\(-3\\)+5", pdf)
-                self.assertIn("2\u00d73".encode("cp1252"), pdf)
                 self.assertIn(b"<8BA1>", pdf)
                 on_marks = pdf.count(b" re f")
                 frozen = client.app.state.loop.items.items_of(body["paper_id"])
                 self.assertEqual([item.stem_text for item in frozen], ["计算：(-3)+5", "计算：2\u00d73"])
+                self.assertIsNone(frozen[0].stem_parts)
+                self.assertEqual(frozen[1].stem_parts, (("text", "计算：2\u00d73"),))
+                shown = "".join(
+                    str(op[1]) for op in (frozen[1].formula_draw or ()) if op and op[0] == "g"
+                )
+                self.assertIn("\u00d7", shown)
                 self.assertEqual(frozen[1].answer_text, "synth-ans-keep")
                 self.assertEqual([item.page_no for item in frozen], [1, 1])
                 self.assertEqual([item.boxes[0].kind for item in frozen], ["medium", "medium"])

@@ -10,6 +10,7 @@ from backend.catalog.domain.parse import parse_question_draft
 from backend.catalog.domain.validate import DraftFile, QuestionDraft, publication_blocked
 from backend.catalog.domain.publication import Asset, AttachResult, Publication, RemoveResult
 from backend.catalog.domain.answer_space import resolved_space
+from backend.catalog.domain.formula_parts import option_json, stem_json
 from backend.catalog.domain.snapshot import ApprovalSnapshot, IssueSnapshot
 
 __all__ = [
@@ -28,10 +29,12 @@ __all__ = [
     "copy_issue_snapshot",
     "issuable_snapshot",
     "issue_block",
+    "option_json",
     "parse_answer_draft",
     "parse_question_draft",
     "publication_blocked",
     "resolved_space",
+    "stem_json",
 ]
 
 

@@ -10,10 +10,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from backend.bootstrap.http_errors import error_response
-from backend.catalog.api import ApprovalSnapshot, resolved_space
+from backend.catalog.api import ApprovalSnapshot, option_json, resolved_space, stem_json
 from backend.catalog.application.import_book import import_book
 from backend.catalog.application.lesson_view import lesson_tree, placement
-from backend.catalog.application.publish_version import publish_version, retire_version, revise_text
+from backend.catalog.application.publish_version import parts_for_revise, publish_version, retire_version, revise_text
 from backend.identity.application.guard import admin_only, signed_in
 from backend.kernel.result import Err
 from backend.kernel.use_log import read_store
@@ -22,6 +22,8 @@ from backend.kernel.use_log import read_store
 class ReviseBody(BaseModel):
     stem: str
     answer_text: str
+    stem_parts: list[dict[str, Any]] | None = None
+    option_parts: list[dict[str, Any]] | None = None
 
 
 class CatalogItem(BaseModel):
@@ -91,6 +93,7 @@ class BookImportResponse(BaseModel):
     skipped: int
     conflict: int
     space_changed: int = 0
+    auto_paired: int = 0
     toc_changed: bool = False
     toc_chapters: int = 0
     toc_sections: int = 0
@@ -204,6 +207,10 @@ def register_catalog(app: FastAPI) -> None:
 
     @app.post("/api/catalog/{question_version_id}/revise")
     def catalog_revise(question_version_id: str, body: ReviseBody, request: Request) -> JSONResponse:
+        prepared = parts_for_revise(body.stem_parts, body.option_parts)
+        if isinstance(prepared, Err):
+            return error_response(request.state.request_id, prepared)
+        stem_parts, option_parts = prepared.value
         result = revise_text(
             question_version_id,
             body.stem,
@@ -211,6 +218,8 @@ def register_catalog(app: FastAPI) -> None:
             request.app.state.loop.approvals,
             request.app.state.loop.logger,
             request.state.request_id,
+            stem_parts=stem_parts,
+            option_parts=option_parts,
         )
         return _finish(request, result)
 
@@ -247,6 +256,8 @@ def _snapshot_body(snapshot: ApprovalSnapshot) -> dict[str, object]:
         "answer_space": _space_value(snapshot),
         "answer_space_is_default": _space_default(snapshot),
         "formula_note": _formula_note(snapshot),
+        "stem_parts": stem_json(snapshot.stem_parts),
+        "option_parts": option_json(snapshot.option_parts),
     }
 
 

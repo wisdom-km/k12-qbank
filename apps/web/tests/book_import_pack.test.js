@@ -215,6 +215,52 @@ describe("packBook", () => {
     expect(result.body.pages[0].volume).toBeUndefined();
   });
 
+  it("attaches a sibling answers-meta sidecar and does not treat it as an answer file", async () => {
+    const meta = {
+      schema_version: 1,
+      pdf_page: 1,
+      default_lesson: "synth-les",
+      answers: [{ key: "a1", question_key: "1:1", lesson_title: "synth-les" }],
+    };
+    const result = await packBook([
+      manifest({
+        book_id: "synth-book",
+        subject_id: "math",
+        question_dir: "questions",
+        answer_dir: "answers",
+        pairs: [],
+      }),
+      entry("synth-folder/questions/page_1.questions.json", JSON.stringify({ stem: "synth-stem" })),
+      entry("synth-folder/questions/page_1.answers-meta.json", JSON.stringify({ note: "synth-sidecar" })),
+      entry("synth-folder/answers/page_1.answers/a.json", JSON.stringify({ text: "synth-answer-a" })),
+      entry("synth-folder/answers/page_1.answers/page_1.answers-meta.json", JSON.stringify({ note: "synth-inside" })),
+      entry("synth-folder/answers/page_1.answers-meta.json", JSON.stringify(meta)),
+    ]);
+    expect(result.ok).toBe(true);
+    const answers = result.body.pages.find((page) => page.role === "answers");
+    const questions = result.body.pages.find((page) => page.role === "questions");
+    expect(answers.answers).toEqual([{ text: "synth-answer-a" }]);
+    expect(answers.answer_meta).toEqual(meta);
+    expect(questions.answer_meta).toBeUndefined();
+    expect(JSON.stringify(result.body.pages)).not.toContain("synth-sidecar");
+    expect(JSON.stringify(result.body.pages)).not.toContain("synth-inside");
+
+    const broken = await packBook([
+      manifest({
+        book_id: "synth-book",
+        subject_id: "math",
+        answer_dir: "answers",
+        pairs: [],
+      }),
+      entry("synth-folder/answers/page_2.answers/a.json", JSON.stringify({ text: "synth-a" })),
+      entry("synth-folder/answers/page_2.answers-meta.json", "{"),
+    ]);
+    expect(broken.ok).toBe(false);
+    expect(broken.message).toContain("无法读取");
+    expect(broken.message).toContain("没有发送请求");
+    expect(broken.body).toBeUndefined();
+  });
+
   it("reads webkitRelativePath from a folder input", async () => {
     const file = new File(
       [JSON.stringify({ book_id: "synth-input", subject_id: "math", question_dir: "questions", pairs: [] })],

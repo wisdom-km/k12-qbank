@@ -2742,6 +2742,11 @@
             "title": "Space Changed",
             "default": 0
           },
+          "auto_paired": {
+            "type": "integer",
+            "title": "Auto Paired",
+            "default": 0
+          },
           "toc_changed": {
             "type": "boolean",
             "title": "Toc Changed",
@@ -3886,6 +3891,36 @@
           "answer_text": {
             "type": "string",
             "title": "Answer Text"
+          },
+          "stem_parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stem Parts"
+          },
+          "option_parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option Parts"
           }
         },
         "type": "object",
