@@ -44,7 +44,7 @@ flowchart LR
   worker --> vendor["模型适配器"]
 ```
 
-图中的关系数据库：identity 与审计已在 PostgreSQL；catalog 与 practice 在 C 批次落库（见 [ADR 0039](docs/adr/0039-catalog-persistence.md)）。V001–V020 迁移与运行模式已落地，见 docs/implementation-matrix.md。试点部署地点未拍板，见 ADR 0010。默认计划是机构电脑上的服务，手机通过受控局域网访问。手机不使用电脑的 localhost。不把服务无控制地公开到公网。首版不承诺离线。
+图中的关系数据库：identity 与审计已在 PostgreSQL；catalog 与 practice 在 C 批次落库（见 [ADR 0039](docs/adr/0039-catalog-persistence.md)）。V001–V022 迁移与运行模式已落地，见 docs/implementation-matrix.md。试点部署地点未拍板，见 ADR 0010。默认计划是机构电脑上的服务，手机通过受控局域网访问。手机不使用电脑的 localhost。不把服务无控制地公开到公网。首版不承诺离线。
 
 上云时的最低顺序：暂停或控制写入，一起备份数据库和文件，在新环境恢复并核对数量、校验值和权限，用受控用例验证，再切换入口。已经产生的新写入不能被旧备份直接覆盖。这个顺序还没有演练。
 
@@ -78,10 +78,10 @@ backend/kernel/                 LogEvent、Logger、Ok、Err
 backend/bootstrap/compose.py    组合根。装配适配器、合成 PDF 和健康正文
 backend/bootstrap/http_app.py   HTTP 入口。操作者来自服务端会话
 backend/bootstrap/health.py     GET /health 正文。只有 status，不表示数据库就绪
-backend/catalog/                核准快照。内存适配器
+backend/catalog/                核准快照、整书导入与课时配对。内存适配器与 PostgreSQL
 backend/identity/               登录、老师、学生和授权。内存适配器与 PostgreSQL
-backend/practice/               出卷、确认和合成 PDF。授权结果来自 Authorizer
-backend/ai/                     识别建议。默认 mock。见 ADR 0045
+backend/practice/               多题与批量出卷、自然流排版与模板、收卷、批改确认与错题再练。内存适配器与 PostgreSQL。授权结果来自 Authorizer
+backend/ai/                     两步识别建议与对账。默认 mock，可选火山方舟。见 ADR 0045
 backend/<slice>/api.py          其他切片唯一可以导入的入口
 apps/web/                       React 页面。只调用 HTTP，不导入 backend
 apps/android/                   尚未创建

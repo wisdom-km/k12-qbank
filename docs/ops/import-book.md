@@ -107,7 +107,7 @@ import-{book_id}-{UTC时间}.txt
 
 ## 遇到 conflict
 
-在核准页里修订这道题。库里的原内容保持不变，同一本 `book_id` 可以再导，未改动的题是 `kept`。
+在核准页里修订这道题。库里的原内容保持不变，同一本 `book_id` 可以再导，未改动的题是 `kept`。修订题干或答案时，服务端保留已经分开的 `stem_parts` 与 `option_parts`。成对的 `$...$` 会再解析成文字和公式。单独一个反斜杠命令仍不结构化。见 #107。
 
 或者换一个新的 `book_id` 再导。那是另一本书，键不同，不会覆盖原来的书，库里会有两套题。
 
@@ -131,7 +131,7 @@ import-{book_id}-{UTC时间}.txt
 
 三个目录都相对这份清单。不写 `question_dir` 时，题目页仍是清单所在的目录，和上面的单目录布局相同。
 
-题目册按题目页读 `.questions.json`。答案册一律按答案页读 `.answers\`，不看 `.page-role.txt`。答案册某一页没有 `.answers\`、却有 `.questions.json`：整本拒绝，原因 `answer_page_not_marked`，提示「在核对页把这一页切到参考答案页再保存」。写了 `answer_dir` 却没有 `pairs`：答案页是 `unpaired_answer`，这一批不会按课时自动配对。
+题目册按题目页读 `.questions.json`。答案册一律按答案页读 `.answers\`，不看 `.page-role.txt`。答案册某一页没有 `.answers\`、却有 `.questions.json`：整本拒绝，原因 `answer_page_not_marked`，提示「在核对页把这一页切到参考答案页再保存」。写了 `answer_dir` 却没有显式 `pairs` 时：若同时提供 `toc_dir`，并且答案页旁有 `<stem>.answers-meta.json`（与 `page_1.answers` 同级，不放进 `.answers` 目录），服务端按课时标题自动配对，报告计入 `auto_paired`。显式 `pairs` 仍然优先。标题对上多课是 `ambiguous_lesson_pair`，同一键落在一课的两页是 `pairing_overlap`，这两种都不写入。没有目录，或 sidecar 里没有这道题的课时标题时，答案页仍是 `unpaired_answer`。
 
 页码只在同一册里要求唯一。两册都有第 1 页不是 `duplicate_page`。`pairs` 里的 `answer_page` 是答案册页码，`question_page` 是题目册页码。
 

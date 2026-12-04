@@ -118,3 +118,27 @@ development：同样的文件不阻止启动。出卷时返回 `layout_invalid`�
 `POST /api/admin/layout/preview` 在原有 `question_version_ids` 和 `draft_overrides` 之外，可以再带 `template_id` 或 `draft_params`。有 `draft_params` 时先按模板规则校验，再画整页。仍返回 `application/pdf`，不写库、不写文件、不写审计。优先级是未保存的 `draft_params`，然后 `template_id`，然后当前默认模板，最后是 JSON 文件。
 
 老师在出卷区选择「版式模板」。发卷把选中的 `template_id` 交给 `POST /api/practice/papers`。新卷把当时的参数抄进 `papers.layout_params`，把答题框抄进 `practice_item_box`。之后改模板或删模板，不移动已经发出的卷。页眉仍只印外部学号和页码。
+
+## 拖拽画布（Batch L3b）
+
+`/admin` 的「卷面模板」是一张 A4 画布。二维码、页眉和边距可以拖。画布提供 3 套快捷预设。松手或改数字之后，页面等一小段时间再请求已有的预览接口，取回真实 PDF。预览仍不写库。挂载页面或只切换模板时不自动出 PDF。
+
+## 混合自然流与逐题复核（Batch L4）
+
+V022 给 `question_layout_override` 增加可空的 `answer_style`，取值是 `auto`、`inline`、`box`。不回填，没有外键。
+
+- `auto`：选择题的空括号加宽后留在行内（`letter_inline`）。短填空在行内画横线（`blank_inline`）。长填空和解答仍单独占一个框。
+- `inline`：强制把能放进行内的空留在题干里。
+- `box`：强制单独画框，即使题干里已经有空括号。
+
+单独的框用灰色 `0.55 0.55 0.55`、线宽 `0.6` 描边，不填实心。定位标记、二维码、题干和横线仍是黑色。`/admin` 的单题覆写是逐题排版复核台：可按课时和是否已覆写筛选，改完看真实 PDF。已发出的卷不因这次覆写而移动。
+
+## 分数行距（Batch P3a）
+
+一行里的公式若高于普通行高，这一行的高度取 `max(line_height, 公式自身高度 + 6 pt)`。普通文字行仍用 `line_height`。题干和选项同时存在时，选项第一行的 ascent 再加 4 pt，分数的分子不再贴到上一行括号。
+
+## 打印防缩放提示与后续傻瓜化适配待办
+
+打印这份 PDF 时选择「实际大小」或「100%」。不要选「适应纸张」或「缩放到可打印区域」。缩小会改二维码模块的尺寸，也会改答题框的高度，手机可能扫不出码，手写也会挤出框外。
+
+家用或机构打印机的连接，以及一键傻瓜化打印，仍是后续待办。这一节只记下提示，不在本批接打印机。

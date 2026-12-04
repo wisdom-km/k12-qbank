@@ -50,7 +50,7 @@ OCR 参考答案来自核对页的 `{题干文件名}.answers/`。一份文件�
 
 job `review-import` 安装核对页 main，用合成页生成这两份草稿再导入。夹具不是教材页。
 
-服务端和网页已采纳 Python 3.12、FastAPI、PostgreSQL、React，见 [docs/adr/0012-adopt-stack.md](docs/adr/0012-adopt-stack.md)。本机合成路径使用 FastAPI 和 React。不设置 `K12_PG_DSN` 时不连接数据库。设置后进程连接并迁移 identity、审计、catalog 与 practice。页字节目录是 `K12_FILE_DIR`。`K12_ENV` 默认是 development。production 在连接串或 `K12_FILE_DIR` 为空时退出。V004 已建 `questions` 和 `answers`。V005 已建五张子表。`figure_geometry` 和 `answer_decision` 仍未建。没有要写入的行时，不为这两张未建表加空迁移。安卓试用机型、安装渠道、部署地点、识别和模型供应商、备份用时、姓名遮挡的具体做法、按学科扩展时的细权限，都还没有试用数据。机构决定 DEC-01 到 DEC-06 还没填。安卓界面仍是候选。详见 [docs/adr/0010-stack-and-deploy.md](docs/adr/0010-stack-and-deploy.md) 和 [docs/adr/0011-web-and-desktop.md](docs/adr/0011-web-and-desktop.md)。
+服务端和网页已采纳 Python 3.12、FastAPI、PostgreSQL、React，见 [docs/adr/0012-adopt-stack.md](docs/adr/0012-adopt-stack.md)。本机合成路径使用 FastAPI 和 React。不设置 `K12_PG_DSN` 时不连接数据库。设置后进程连接并迁移 identity、审计、catalog 与 practice。页字节目录是 `K12_FILE_DIR`。`K12_ENV` 默认是 development。production 在连接串或 `K12_FILE_DIR` 为空时退出。V004 已建 `questions` 和 `answers`。V005 已建五张子表。`figure_geometry` 和 `answer_decision` 仍未建。没有要写入的行时，不为这两张未建表加空迁移。安卓试用机型、安装渠道、部署地点、识别和模型供应商、备份用时、姓名遮挡的具体做法、按学科扩展时的细权限，都还没有试用数据。DEC-03 已有机构书面同意记录。DEC-01、DEC-02、DEC-04、DEC-05、DEC-06 仍待机构确认。安卓界面仍是候选。详见 [docs/adr/0010-stack-and-deploy.md](docs/adr/0010-stack-and-deploy.md) 和 [docs/adr/0011-web-and-desktop.md](docs/adr/0011-web-and-desktop.md)。
 
 ## 当前实现状态
 
@@ -58,13 +58,13 @@ job `review-import` 安装核对页 main，用合成页生成这两份草稿再�
 | --- | --- |
 | 文档（PRD、架构、规则、ADR、门禁） | 已完成 |
 | 业务代码 `catalog` / `practice` | 合成题目上可以拒绝未核准出卷，生成 PDF，并按操作键确认一条作答 |
-| 教学服务 | 本机合成 HTTP 已接上会话。默认不连库。还没有对外发布。页面是 `/login`、`/`、`/admin` 和 `/account` |
+| 教学服务 | 本机合成 HTTP 已接上会话。默认不连库。还没有对外发布。页面是 `/login`、`/`、`/papers/{paper_id}/grade`、`/admin` 和 `/account` |
 | 登录 | 页面 `/login`。未登录打开 `/`、`/admin` 或 `/account` 会到登录页。会话 cookie 是 `k12_sid`。写操作带 `X-K12-CSRF` |
-| 管理员后台 | 页面 `/admin`。管理员可建老师和学生、授权和撤销、查看审计与错误，并一次吊销自己的活跃会话。也可以在这一页拖入或选择书文件夹，先预演再确认写入。同一页有只读的「识别率对账」。老师打开该页得到 permission_denied |
+| 管理员后台 | 页面 `/admin`。管理员可建老师和学生、授权和撤销、查看审计与错误，并一次吊销自己的活跃会话。也可以在这一页拖入或选择书文件夹，先预演再确认写入。同一页有只读的「识别率对账」、可视化卷面模板画布，以及逐题排版复核台。老师打开该页得到 permission_denied |
 | PostgreSQL 已连接 | 仅当 `K12_PG_DSN` 有值时连接并迁移 identity、审计、catalog 与 practice。页字节在 `K12_FILE_DIR`。`K12_ENV` 默认 development；production 缺少连接串或页字节目录时退出。默认进程和单测不连接。CI 的 `postgres` 作业包含 up、down、up，以及 identity、catalog/practice 契约和迁移锁 |
 | 运行模式 | `K12_ENV` 默认 development。production 缺少连接串或 `K12_FILE_DIR` 时退出。development 且连接串为空时用内存 |
-| catalog PG | 设置 `K12_PG_DSN` 时写入 V002 运行表、V004 题目和答案、V005 五张子表、V007 `publication`、V008 `publication_asset`，并应用 V009 的 `publication_one_active`。V018 建 `book` 与 `book_lesson`，并给 `approvals` 增加可空的 `book_id`、`pdf_page`，不回填旧行。`figure_geometry` 和 `answer_decision` 仍未建。资产字节上传仍未做 |
-| practice PG | 设置 `K12_PG_DSN` 时写入 papers、paper_pages、attempts、confirmations、files 元数据，以及 V006 的 practice_item。V011 记下出卷时是否印码、印在卷上的学号，以及每题的题干和答案快照。V012 记下每页槽位数和每题的页、槽、跨度。V013 记下版式种类、当时的页眉和二维码参数，以及 `practice_item_box` 里每个答题框的坐标。V014 允许 `files.purpose` 为 `intake`，给 papers 增加可空的 `issued_on`，并建 `intake_page`。V016 给核准和练习项增加可空的公式片段，并给练习项增加可空的 `formula_draw`，不回填旧行。V017 建 `teacher_decision`：每张卷的每道题同时只有一条未作废的老师结论。批改页是 `/papers/{paper_id}/grade`。V019 给 papers 增加可空的 `source_paper_id`，无外键、不回填。批改确认后 `POST /api/practice/papers/{paper_id}/follow-up` 按未作废的老师结论给同一名学生再出一份练习，默认只含错、部分对和空白。不改原卷。见 ADR 0049。V020 给 `intake_page` 增加可空的 `archived_at`，无外键、不回填。全卷确认满 N 天，或被替换满 N 天后，先加密归档并核对 SHA-256，再删除在线照片字节。已归档后读取照片或发起识别返回 `intake_archived` 410。见 ADR 0041。页字节在 `K12_FILE_DIR`。新的 HTTP 出卷按题型高度排版，公式按排版印出，不印 LaTeX 源码。不支持的命令是 `formula_unsupported`，旧纯文本里的命令是 `formula_unstructured`，比一行宽是 `formula_too_wide`，三者都是 409。`\textcircled{1}` 到 `\textcircled{20}` 排成 ① 到 ⑳，缺字形仍是 `not_rendered`。已发出的旧卷不重新排版 |
+| catalog PG | 设置 `K12_PG_DSN` 时写入 V002 运行表、V004 题目和答案、V005 五张子表、V007 `publication`、V008 `publication_asset`，并应用 V009 的 `publication_one_active`。V018 建 `book` 与 `book_lesson`，并给 `approvals` 增加可空的 `book_id`、`pdf_page`，不回填旧行。`figure_geometry` 和 `answer_decision` 仍未建。资产字节上传仍未做。修订题干或答案时保留 `stem_parts` 与 `option_parts`，成对的 `$...$` 会再解析。整书导入在有目录和答案页旁的 `<stem>.answers-meta.json` 时按课时自动配对，报告计入 `auto_paired`。显式 `pairs` 优先 |
+| practice PG | 设置 `K12_PG_DSN` 时写入 papers、paper_pages、attempts、confirmations、files 元数据，以及 V006 的 practice_item。V011 记下出卷时是否印码、印在卷上的学号，以及每题的题干和答案快照。V012 记下每页槽位数和每题的页、槽、跨度。V013 记下版式种类、当时的页眉和二维码参数，以及 `practice_item_box` 里每个答题框的坐标。V014 允许 `files.purpose` 为 `intake`，给 papers 增加可空的 `issued_on`，并建 `intake_page`。V016 给核准和练习项增加可空的公式片段，并给练习项增加可空的 `formula_draw`，不回填旧行。V017 建 `teacher_decision`：每张卷的每道题同时只有一条未作废的老师结论。批改页是 `/papers/{paper_id}/grade`。V019 给 papers 增加可空的 `source_paper_id`，无外键、不回填。批改确认后 `POST /api/practice/papers/{paper_id}/follow-up` 按未作废的老师结论给同一名学生再出一份练习，默认只含错、部分对和空白。不改原卷。见 ADR 0049。V020 给 `intake_page` 增加可空的 `archived_at`，无外键、不回填。全卷确认满 N 天，或被替换满 N 天后，先加密归档并核对 SHA-256，再删除在线照片字节。已归档后读取照片或发起识别返回 `intake_archived` 410。见 ADR 0041。页字节在 `K12_FILE_DIR`。新的 HTTP 出卷按题型高度排版，公式按排版印出，不印 LaTeX 源码。不支持的命令是 `formula_unsupported`，旧纯文本里的命令是 `formula_unstructured`，比一行宽是 `formula_too_wide`，三者都是 409。`\textcircled{1}` 到 `\textcircled{20}` 排成 ① 到 ⑳，缺字形仍是 `not_rendered`。已发出的旧卷不重新排版。V021 建 `paper_layout_template` 与 `question_layout_override`。V022 给覆写增加可空的 `answer_style`（`auto`、`inline`、`box`），短选择和短填空进入行内，长填空和解答仍是独立浅灰框。`POST /api/practice/papers/batch` 给多名已授权学生各出一张卷。`POST /api/practice/papers/print-bundle` 把这些卷合并成一份 PDF，不写文件、不改卷状态。`DELETE /api/practice/papers/{paper_id}` 只删除没有收卷、结论和确认的空卷；已使用的卷返回 409 `paper_in_use`，成功时写审计 `paper_deleted` |
 | 技术栈 | Python 3.12、FastAPI、React 已锁版本。PostgreSQL 在 `K12_PG_DSN` 有值时连接并迁移 |
 | 题目草稿导入 | 接受 `k12-question-draft` 第 1 版。操作入口是整书导入，见下方「导入一本书」 |
 | 答案草稿导入 | 接受 `k12-answer-draft` 第 1 版。运行中的核准可同时写入 V004 的 `answers` 和 V005 的 `answer_part`、`answer_asset`。`answer_decision` 仍未建。操作入口是整书导入 |
@@ -121,7 +121,7 @@ git diff --check
 
 ## 导入一本书
 
-双击 `scripts/import_book.cmd`。脚本只读目录、登录、调用 `POST /api/admin/catalog/books/{book_id}/import`，并把报告写到书目录的 `_import_reports/`。管理员也可以登录后打开 `/admin`，拖入或选择书文件夹，先预演再确认写入。规则在服务端。步骤、书清单和 conflict 的处理见 [docs/ops/import-book.md](docs/ops/import-book.md)。题目册、答案册、目录可以分开放，题目按课时归入老师页。决定见 [docs/adr/0042-book-import.md](docs/adr/0042-book-import.md) 与 [docs/adr/0048-book-volumes-and-lessons.md](docs/adr/0048-book-volumes-and-lessons.md)。本批没有改接口，也没有新的错误码。
+双击 `scripts/import_book.cmd`。脚本只读目录、登录、调用 `POST /api/admin/catalog/books/{book_id}/import`，并把报告写到书目录的 `_import_reports/`。管理员也可以登录后打开 `/admin`，拖入或选择书文件夹，先预演再确认写入。规则在服务端。步骤、书清单和 conflict 的处理见 [docs/ops/import-book.md](docs/ops/import-book.md)。题目册、答案册、目录可以分开放，题目按课时归入老师页。决定见 [docs/adr/0042-book-import.md](docs/adr/0042-book-import.md) 与 [docs/adr/0048-book-volumes-and-lessons.md](docs/adr/0048-book-volumes-and-lessons.md)。有目录并且答案页旁放了 `<stem>.answers-meta.json` 时，服务端按课时自动配对，报告计入 `auto_paired`。显式 `pairs` 仍然优先。课时对上多课，或同一键落在一课的两页，整条不写入。
 
 ## 先读
 
