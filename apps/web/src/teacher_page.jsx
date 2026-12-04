@@ -210,7 +210,7 @@ export function TeacherPage() {
         <h1>有理数出卷</h1>
         <Link to="/account">修改我的口令</Link>
       </header>
-      <p className="note">逐题核验当前库里的题。勾选两道已核验的题会出在同一张卷上。只出一道时用当前选中的题。操作键由这次提交带上，谁生成这串文字还没定。</p>
+      <p className="note">按课时核验并勾选题目，可为一名或多名学生生成独立纸卷。</p>
       {session && <p className="note">当前老师：{session.actor_teacher_id}</p>}
       {error && <p className="error">{error}</p>}
       {message && <p className="ok">{message}</p>}
@@ -402,7 +402,7 @@ export function TeacherPage() {
                 <li key={row.paper_id} className="batch-card">
                   <span>{studentLabel(row.student_id, studentRows, row.printed_external_id)}</span>
                   <span className="code">#{String(row.paper_id || "").slice(0, 8)}</span>
-                  <span className="nums">{row.paper_id}</span>
+                  <span className="paper-uuid">{row.paper_id}</span>
                   <span className="pill">{row.status}</span>
                   <span>{row.page_count} 页</span>
                   {row.file_id && (
@@ -453,14 +453,16 @@ export function TeacherPage() {
                   <span>{studentLabel(row.student_id, studentRows, row.printed_external_id)}</span>
                   <span className="code">#{String(row.paper_id || "").slice(0, 8)}</span>
                   <span className="pill">{row.status}</span>
-                  <span className="nums">{row.paper_id}</span>
+                  <span className="paper-uuid">{row.paper_id}</span>
                   {row.source_paper_id ? <span>再练自 {row.source_paper_id}</span> : null}
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <p className="print-hint">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
+        {batchPapers.length === 0 ? (
+          <p className="print-hint">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
+        ) : null}
       </section>
       )}
       </div>

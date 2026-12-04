@@ -185,6 +185,9 @@ describe("apple hig shell", () => {
     installFetch(teacherRoutes);
     await renderAt("/");
     await settle(() => document.querySelectorAll(".catalog-tree input[type=checkbox]").length === 1);
+    expect(buttonIncluding("工作台总览（默认）").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonIncluding("题库与组卷").getAttribute("aria-pressed")).toBe("false");
+    expect(buttonIncluding("收卷与缺页").getAttribute("aria-pressed")).toBe("false");
     expect(document.body.textContent).toContain("拍照或从相册选");
     expect(document.body.textContent).toContain("u1-01 · 合成甲");
     expect(document.body.textContent).toContain("u1-02");
@@ -207,11 +210,15 @@ describe("apple hig shell", () => {
     await act(async () => {
       buttonIncluding("题库与组卷").click();
     });
+    expect(buttonIncluding("题库与组卷").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonIncluding("工作台总览（默认）").getAttribute("aria-pressed")).toBe("false");
     expect(document.body.textContent).toContain("核验");
     expect(document.body.textContent).not.toContain("拍照或从相册选");
     await act(async () => {
       buttonIncluding("收卷与缺页").click();
     });
+    expect(buttonIncluding("收卷与缺页").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonIncluding("题库与组卷").getAttribute("aria-pressed")).toBe("false");
     expect(document.body.textContent).toContain("已收照片数");
     expect(document.querySelector("input[name=catalog-query]")).toBeNull();
   });
@@ -358,5 +365,36 @@ describe("grade photo column", () => {
     });
     await settle(() => archived.textContent.includes("收卷原图已归档，仍可手评。"));
     expect([...archived.querySelectorAll("button")].some((item) => item.textContent === "采用")).toBe(true);
+  });
+
+  it("names the student from the paper list when review omits student id", async () => {
+    const calls = [];
+    const review = reviewBody();
+    delete review.student_id;
+    const host = await renderGrade(async (path) => {
+      const url = String(path);
+      calls.push(url);
+      if (url === "/api/practice/papers") {
+        return {
+          papers: [{ paper_id: "paper-u1", student_id: "student-u1-a", printed_external_id: "u1-01" }],
+        };
+      }
+      if (url === "/api/students") return students;
+      if (url.endsWith("/intake")) return { pages: [] };
+      return review;
+    });
+    await settle(() => host.textContent.includes("u1-01 · 合成甲"));
+    expect(host.textContent).not.toContain("student-u1-a");
+    expect(calls.filter((url) => url === "/api/students")).toHaveLength(1);
+    const adopt = [...host.querySelectorAll("button")].find((item) => item.textContent === "采用");
+    await act(async () => {
+      adopt.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(calls.filter((url) => url === "/api/students")).toHaveLength(1);
+    expect(host.textContent).toContain("u1-01 · 合成甲");
   });
 });

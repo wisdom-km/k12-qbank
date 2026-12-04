@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { GradePhotos } from "./grade_photos.jsx";
 import { preparePhoto } from "./intake_decode.js";
-import { namedNumber } from "./student_label.js";
+import { studentLabel } from "./student_label.js";
 
 const VERDICT = {
   correct: "对",
@@ -49,6 +49,23 @@ const FOLLOW = {
   not_found: "找不到这张卷",
 };
 
+function visibleIdentity(studentId, rows, printed) {
+  const label = studentLabel(studentId, rows, printed);
+  const row = (rows || []).find((item) => item && item.student_id === studentId);
+  const external = String(printed || (row && row.external_id) || "").trim();
+  const name = String((row && row.name) || "").trim();
+  if (!external && !name) return "";
+  return label;
+}
+
+function quietCall(call, path) {
+  try {
+    return Promise.resolve(call(path)).then((body) => body, () => null);
+  } catch {
+    return Promise.resolve(null);
+  }
+}
+
 export function GradePage({ paperId, call }) {
   const [review, setReview] = useState(null);
   const [note, setNote] = useState("");
@@ -61,7 +78,7 @@ export function GradePage({ paperId, call }) {
   const [followCount, setFollowCount] = useState(0);
   const [followNote, setFollowNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [identity, setIdentity] = useState("");
+  const [roster, setRoster] = useState({ paper: null, rows: [] });
 
   useEffect(() => {
     let stop = false;
@@ -82,19 +99,17 @@ export function GradePage({ paperId, call }) {
 
   useEffect(() => {
     let stop = false;
-    call("/api/students")
-      .then((body) => {
-        if (stop) return;
-        const rows = body && Array.isArray(body.students) ? body.students : [];
-        setIdentity(namedNumber(review && review.student_id, rows));
-      })
-      .catch(() => {
-        if (!stop) setIdentity("");
-      });
+    Promise.all([quietCall(call, "/api/practice/papers"), quietCall(call, "/api/students")]).then(([papersBody, studentsBody]) => {
+      if (stop) return;
+      const list = papersBody && Array.isArray(papersBody.papers) ? papersBody.papers : [];
+      const paper = list.find((row) => row && row.paper_id === paperId) || null;
+      const rows = studentsBody && Array.isArray(studentsBody.students) ? studentsBody.students : [];
+      setRoster({ paper, rows });
+    });
     return () => {
       stop = true;
     };
-  }, [paperId, call, review]);
+  }, [paperId, call]);
 
   function refresh(body) {
     setReview(body);
@@ -219,6 +234,9 @@ export function GradePage({ paperId, call }) {
   const items = review ? ranked(review.items || []) : [];
   const confirmed = items.filter((item) => item.decision);
   const mismatch = review ? review.mismatch_pages || [] : [];
+  const studentId = (roster.paper && roster.paper.student_id) || (review && review.student_id) || "";
+  const printed = (roster.paper && roster.paper.printed_external_id) || "";
+  const identity = visibleIdentity(studentId, roster.rows, printed);
 
   return (
     <main className="grade">
@@ -231,7 +249,6 @@ export function GradePage({ paperId, call }) {
       <h1>批改</h1>
       {identity ? <p className="pill">{identity}</p> : null}
       <p className="note disclaimer">AI 建议只有经老师采用或改判后才算结果</p>
-      <p className="note disclaimer">AI 建议，老师确认前不算结果</p>
       {review ? (
         <p className="pill">
           已确认 {review.confirmed} / 共 {review.total}，对 {review.correct} 题

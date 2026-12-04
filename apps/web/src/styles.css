@@ -105,7 +105,9 @@ main {
   display: flex;
   flex-direction: column;
   width: 240px;
+  height: 100vh;
   min-height: 100vh;
+  overflow-y: auto;
   padding: 1rem 0.75rem 1rem;
   background: var(--group);
   border-right: 1px solid var(--line);
@@ -138,10 +140,20 @@ main {
   text-align: left;
 }
 
-.side-nav button:hover, .side-nav a:hover, .view-nav button:hover, .view-nav a:hover,
-.side-nav button[aria-pressed="true"], .view-nav button[aria-pressed="true"] {
+.side-nav button:hover, .side-nav a:hover, .view-nav button:hover, .view-nav a:hover {
   background: var(--primary-wash);
   color: var(--primary);
+}
+
+.side-nav button[aria-pressed="true"],
+.view-nav button[aria-pressed="true"],
+.side-nav a[aria-current="page"],
+.tabbar a[aria-current="page"],
+.segment button[aria-pressed="true"],
+.page-switch button[aria-pressed="true"] {
+  background: var(--primary-wash);
+  color: var(--primary);
+  font-weight: 600;
 }
 
 .side-foot { margin-top: auto; padding-top: 1rem; }

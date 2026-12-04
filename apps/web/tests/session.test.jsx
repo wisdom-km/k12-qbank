@@ -496,6 +496,6 @@ describe("session pages", () => {
     await settle(() => document.body.textContent.includes("当前老师：teacher-synth"));
     const headings = [...document.querySelectorAll("h2")].map((node) => node.textContent);
     expect(headings).toContain("确认");
-    expect(document.body.textContent).toContain("操作键");
+    expect(document.body.textContent).toContain("按课时核验并勾选题目");
   });
 });

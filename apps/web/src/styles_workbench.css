@@ -50,6 +50,13 @@ dd { margin: 0; min-width: 0; }
   border-radius: 12px;
 }
 
+.paper-uuid {
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .paper-list { display: grid; gap: 0.45rem; }
 .paper-row { width: 100%; margin: 0; text-align: left; }
 

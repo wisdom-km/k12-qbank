@@ -2,13 +2,14 @@ import { useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getSession, subscribe } from "./auth.js";
 import { Icon } from "./icons.jsx";
-import { focusTeacherView } from "./nav_state.js";
+import { focusTeacherView, getTeacherView, subscribeTeacherView } from "./nav_state.js";
 import { SessionBar } from "./session_bar.jsx";
 
 export function AppShell({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const session = useSyncExternalStore(subscribe, getSession, getSession);
+  const teacherView = useSyncExternalStore(subscribeTeacherView, getTeacherView, getTeacherView);
   const [open, setOpen] = useState(false);
   const admin = Boolean(session && session.role === "admin");
   const onAdmin = location.pathname === "/admin";
@@ -35,26 +36,26 @@ export function AppShell({ children }) {
           <p className="brand-slogan">专注精准教学与学情成长</p>
         </div>
         <nav className="side-nav" aria-label="主导航">
-          <button type="button" onClick={() => goTeacher("overview")}>
+          <button type="button" aria-pressed={location.pathname === "/" && teacherView === "overview"} onClick={() => goTeacher("overview")}>
             <Icon name="home" />
             工作台总览（默认）
           </button>
-          <button type="button" onClick={() => goTeacher("compose")}>
+          <button type="button" aria-pressed={location.pathname === "/" && teacherView === "compose"} onClick={() => goTeacher("compose")}>
             <Icon name="book" />
             题库与组卷
           </button>
-          <button type="button" onClick={() => goTeacher("intake")}>
+          <button type="button" aria-pressed={location.pathname === "/" && teacherView === "intake"} onClick={() => goTeacher("intake")}>
             <Icon name="inbox" />
             收卷与缺页
           </button>
           {admin ? (
-            <Link to="/admin" onClick={() => setOpen(false)}>
+            <Link to="/admin" aria-current={onAdmin ? "page" : undefined} onClick={() => setOpen(false)}>
               <Icon name="shield" />
               管理与排版 /admin
             </Link>
           ) : null}
         </nav>
-        <div id="shell-nav-slot" />
+        <div id="shell-nav-slot" onClick={() => setOpen(false)} />
         {onAdmin ? (
           <p className="side-back">
             <Link to="/" onClick={() => goTeacher("overview")}>
@@ -69,10 +70,10 @@ export function AppShell({ children }) {
       </aside>
       <div className="app-main">{children}</div>
       <nav className="tabbar" aria-label="快捷导航">
-        <Link to="/" onClick={() => goTeacher("overview")}>总览</Link>
-        <Link to="/" onClick={() => goTeacher("compose")}>题库</Link>
-        <Link to="/" onClick={() => goTeacher("intake")}>收卷</Link>
-        {admin ? <Link to="/admin">管理</Link> : null}
+        <Link to="/" aria-current={location.pathname === "/" && teacherView === "overview" ? "page" : undefined} onClick={() => goTeacher("overview")}>总览</Link>
+        <Link to="/" aria-current={location.pathname === "/" && teacherView === "compose" ? "page" : undefined} onClick={() => goTeacher("compose")}>题库</Link>
+        <Link to="/" aria-current={location.pathname === "/" && teacherView === "intake" ? "page" : undefined} onClick={() => goTeacher("intake")}>收卷</Link>
+        {admin ? <Link to="/admin" aria-current={onAdmin ? "page" : undefined}>管理</Link> : null}
       </nav>
     </div>
   );
