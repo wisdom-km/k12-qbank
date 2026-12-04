@@ -304,6 +304,48 @@ describe("admin layout override", () => {
     expect(document.querySelector("input[name=layout-height-range]").disabled).toBe(true);
     expect(document.body.textContent).toContain("当前档位不使用自定义框高");
   });
+
+  it("clears a leftover box height when the space does not use one", async () => {
+    let previewBody = null;
+    installFetch((path, options) => {
+      const listed = adminGets(path);
+      if (listed) return listed;
+      if (path === "/api/admin/layout/questions/qv-synth-l2" && (!options.method || options.method === "GET")) {
+        return jsonResponse(200, emptyView);
+      }
+      if (path === "/api/admin/layout/preview") {
+        previewBody = JSON.parse(options.body);
+        return pdfResponse();
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("select[name=layout-question] option[value='qv-synth-l2']"));
+    const select = document.querySelector("select[name=layout-question]");
+    await act(async () => {
+      select.value = "qv-synth-l2";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle(() => document.querySelector("select[name=layout-space]"));
+    await act(async () => {
+      button("small").click();
+    });
+    await act(async () => {
+      setValue(document.querySelector("input[name=layout-height-range]"), "120");
+    });
+    expect(document.querySelector("input[name=layout-height]").value).toBe("120");
+    await act(async () => {
+      button("blanks").click();
+    });
+    expect(document.querySelector("input[name=layout-height]").value).toBe("");
+    await act(async () => {
+      button("预览 PDF").click();
+    });
+    await settle(() => previewBody);
+    expect(previewBody.draft_overrides["qv-synth-l2"].box_height).toBe(null);
+    expect(previewBody.draft_overrides["qv-synth-l2"].answer_space).toBe("blanks");
+  });
 });
 
 function setValue(node, value) {

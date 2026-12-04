@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import {
+  QR_MODULES,
   clampDragPatch,
   formatPtCm,
   pdfToScreenRect,
@@ -50,7 +51,7 @@ export function LayoutCanvas({ params, geometry, badIds, onChange, onCommit }) {
       originY: geometry.qrInner.y,
       latest: params,
     };
-    setHud(readout(handle, params));
+    setHud(readout(handle, params, geometry));
   }
 
   function onPointerMove(event) {
@@ -60,7 +61,7 @@ export function LayoutCanvas({ params, geometry, badIds, onChange, onCommit }) {
     const delta = screenDeltaToPdfDelta(event.clientX - active.x, event.clientY - active.y, scale);
     const next = clampDragPatch(active.params, patchFor(active, delta));
     active.latest = next;
-    setHud(readout(active.handle, next));
+    setHud(readout(active.handle, next, geometry));
     onChange(next);
   }
 
@@ -230,18 +231,18 @@ function patchFor(active, delta) {
     const baseY = params.qr_y == null ? originY : params.qr_y;
     return { qr_x: baseX + dx, qr_y: baseY + dy };
   }
-  if (handle === "qr-resize") return { qr_module: params.qr_module + dx / 29 };
+  if (handle === "qr-resize") return { qr_module: params.qr_module + dx / (QR_MODULES + 2 * params.qr_quiet_modules) };
   if (handle === "letter-resize") return { letter_width: params.letter_width + dx, letter_height: params.letter_height - dy };
   if (handle === "blank-resize") return { blank_width: params.blank_width + dx, blank_height: params.blank_height - dy };
   if (handle === "large-resize") return { large_height: params.large_height - dy };
   return {};
 }
 
-function readout(handle, params) {
+function readout(handle, params, geometry) {
   const name = HANDLES[handle] || "参数";
   if (handle === "qr-resize") return `正在调整：${name} ${formatPt(params.qr_module)} pt`;
   if (handle === "header") return `正在调整：${name} ${formatPtCm(params.header_x)}`;
-  if (handle === "qr") return `正在调整：${name} ${formatPtCm(params.qr_x)}`;
+  if (handle === "qr") return `正在调整：${name} ${formatPtCm(params.qr_x ?? geometry.qrInner.x)}`;
   const key = {
     "margin-left": "margin_left",
     "margin-right": "margin_right",

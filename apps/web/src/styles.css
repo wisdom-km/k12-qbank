@@ -337,6 +337,12 @@ label {
   cursor: move;
 }
 
+.layout-paper [data-handle="qr-resize"],
+.layout-paper [data-handle="letter-resize"],
+.layout-paper [data-handle="blank-resize"] {
+  cursor: nwse-resize;
+}
+
 .layout-presets,
 .layout-actions,
 .layout-chip-group {

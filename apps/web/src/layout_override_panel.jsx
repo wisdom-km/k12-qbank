@@ -38,6 +38,7 @@ export function LayoutOverridePanel() {
   const timerRef = useRef(0);
   const tokenRef = useRef(0);
   const autoRef = useRef(true);
+  const previewUrlRef = useRef("");
 
   useEffect(() => {
     let live = true;
@@ -54,10 +55,10 @@ export function LayoutOverridePanel() {
   }, []);
 
   function replacePreview(next) {
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return next;
-    });
+    const previous = previewUrlRef.current;
+    previewUrlRef.current = next;
+    if (previous) URL.revokeObjectURL(previous);
+    setPreviewUrl(next);
   }
 
   useEffect(() => {
@@ -90,12 +91,11 @@ export function LayoutOverridePanel() {
     };
   }, [selected]);
 
-  useEffect(() => {
-    return () => {
-      window.clearTimeout(timerRef.current);
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  useEffect(() => () => {
+    window.clearTimeout(timerRef.current);
+    tokenRef.current += 1;
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
 
   async function reload() {
     const body = await call("/api/admin/layout/questions/" + selected);
@@ -112,8 +112,11 @@ export function LayoutOverridePanel() {
   }
 
   function chooseSpace(value) {
+    const nextEffective = value || (view && view.effective_space) || "";
+    const nextHeight = HEIGHT_LOCKED.has(nextEffective) ? "" : height;
     setSpace(value);
-    schedule({ space: value, cols, widths, height });
+    if (HEIGHT_LOCKED.has(nextEffective)) setHeight("");
+    schedule({ space: value, cols, widths, height: nextHeight });
   }
 
   function chooseCols(value) {
@@ -178,6 +181,7 @@ export function LayoutOverridePanel() {
   }
 
   async function save() {
+    window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
     const draft = draftFrom(space, cols, widths, height);
@@ -201,6 +205,7 @@ export function LayoutOverridePanel() {
   }
 
   async function reset() {
+    window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
     setBusy(true);

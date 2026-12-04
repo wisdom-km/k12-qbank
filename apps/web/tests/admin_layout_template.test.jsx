@@ -419,6 +419,43 @@ describe("admin layout templates", () => {
     await flush();
     expect(previews).toBe(seen);
   });
+
+  it("shows the automatic QR position and keeps a queued preview", async () => {
+    let previews = 0;
+    installFetch((path, options) => {
+      const method = options.method || "GET";
+      const listed = adminGets(path, [savedRow()]);
+      if (listed && method === "GET") return listed;
+      if (path === "/api/admin/layout/preview" && method === "POST") {
+        previews += 1;
+        return pdfResponse();
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("[data-handle=qr]"));
+    await act(async () => {
+      button("预览模板 PDF").click();
+    });
+    const qr = document.querySelector("[data-handle=qr]");
+    await act(async () => {
+      qr.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 0, clientY: 0, pointerId: 1 }));
+    });
+    expect(document.querySelector(".layout-hud").textContent).not.toContain("0.0 cm");
+    expect(document.querySelector(".layout-hud").textContent).toContain("正在调整");
+    await act(async () => {
+      qr.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: 0, clientY: 0, pointerId: 1 }));
+    });
+    await flush();
+    expect(previews).toBe(1);
+    expect(document.querySelector("iframe")).toBeTruthy();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+    });
+    await flush();
+    expect(previews).toBe(2);
+  });
 });
 
 async function drag(selector, x0, y0, x1, y1) {

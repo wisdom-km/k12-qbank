@@ -71,12 +71,13 @@ export function LayoutTemplatePanel() {
   const timerRef = useRef(0);
   const tokenRef = useRef(0);
   const autoRef = useRef(true);
+  const previewUrlRef = useRef("");
 
   function replacePreview(next) {
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return next;
-    });
+    const previous = previewUrlRef.current;
+    previewUrlRef.current = next;
+    if (previous) URL.revokeObjectURL(previous);
+    setPreviewUrl(next);
   }
 
   function dropPendingPreview() {
@@ -85,12 +86,11 @@ export function LayoutTemplatePanel() {
     setBusy(false);
   }
 
-  useEffect(() => {
-    return () => {
-      window.clearTimeout(timerRef.current);
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  useEffect(() => () => {
+    window.clearTimeout(timerRef.current);
+    tokenRef.current += 1;
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -163,6 +163,7 @@ export function LayoutTemplatePanel() {
   }
 
   async function save() {
+    window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
     const draft = draftParams(form);
@@ -193,6 +194,7 @@ export function LayoutTemplatePanel() {
 
   async function makeDefault() {
     if (!selected) return;
+    window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
     setBusy(true);
