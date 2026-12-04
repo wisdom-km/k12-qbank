@@ -353,7 +353,82 @@ describe("admin layout templates", () => {
     expect(document.body.textContent).toContain("validation_failed：box_top_gap 不能为空");
     expect(sent).toBe(0);
   });
+
+  it("drags the canvas, applies presets, and skips a conflicting auto preview", async () => {
+    let previews = 0;
+    installFetch((path, options) => {
+      const method = options.method || "GET";
+      const listed = adminGets(path, [savedRow()]);
+      if (listed && method === "GET") return listed;
+      if (path === "/api/admin/layout/preview" && method === "POST") {
+        previews += 1;
+        return pdfResponse();
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("[data-handle=header]"));
+    await act(async () => {
+      button("预览模板 PDF").click();
+    });
+    await settle(() => document.querySelector("iframe"));
+    URL.revokeObjectURL.mockClear();
+    const headerBefore = document.querySelector("input[name=template-header_x]").value;
+    await drag("[data-handle=header]", 0, 0, 24, 0);
+    expect(document.querySelector("input[name=template-header_x]").value).not.toBe(headerBefore);
+    const marginBefore = document.querySelector("input[name=template-margin_left]").value;
+    await drag("[data-handle=margin-left]", 0, 0, 16, 0);
+    expect(Number(document.querySelector("input[name=template-margin_left]").value)).toBeGreaterThan(Number(marginBefore));
+    await drag("[data-handle=qr]", 0, 0, 8, 0);
+    expect(document.querySelector("input[name=template-qr_x]").value).not.toBe("");
+    expect(document.querySelector("input[name=template-qr_y]").value).not.toBe("");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+    });
+    await flush();
+    expect(previews).toBeGreaterThan(1);
+    expect(URL.revokeObjectURL).toHaveBeenCalled();
+
+    await act(async () => {
+      button("A4 大字护眼").click();
+    });
+    expect(document.querySelector("input[name=template-font_size]").value).toBe("13");
+    expect(document.querySelector("input[name=template-blank_width]").value).toBe("170");
+    await act(async () => {
+      button("B5 紧凑").click();
+    });
+    expect(document.querySelector("input[name=template-page_width]").value).toBe("499");
+    expect(document.querySelector("input[name=template-page_height]").value).toBe("709");
+    await act(async () => {
+      setValue(document.querySelector("input[name=template-qr_x]"), "220");
+      setValue(document.querySelector("input[name=template-qr_y]"), "560");
+    });
+    await act(async () => {
+      button("恢复二维码自动右上角").click();
+    });
+    expect(document.querySelector("input[name=template-qr_x]").value).toBe("");
+    expect(document.querySelector("input[name=template-qr_y]").value).toBe("");
+
+    const seen = previews;
+    await drag("[data-handle=header]", 0, 0, 420, 0);
+    expect(document.body.textContent).toContain("页眉与二维码重叠");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+    });
+    await flush();
+    expect(previews).toBe(seen);
+  });
 });
+
+async function drag(selector, x0, y0, x1, y1) {
+  const node = document.querySelector(selector);
+  await act(async () => {
+    node.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: x0, clientY: y0, pointerId: 1 }));
+    node.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: x1, clientY: y1, pointerId: 1 }));
+    node.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: x1, clientY: y1, pointerId: 1 }));
+  });
+}
 
 function setValue(node, value) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;

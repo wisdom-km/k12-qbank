@@ -265,6 +265,45 @@ describe("admin layout override", () => {
     cleanup();
     cleanup = () => {};
   });
+
+  it("syncs chips and sliders into the draft", async () => {
+    installFetch((path, options) => {
+      const listed = adminGets(path);
+      if (listed) return listed;
+      if (path === "/api/admin/layout/questions/qv-synth-l2" && (!options.method || options.method === "GET")) {
+        return jsonResponse(200, emptyView);
+      }
+      if (path === "/api/admin/layout/preview") return pdfResponse();
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+
+    await renderAdmin();
+    await settle(() => document.querySelector("select[name=layout-question] option[value='qv-synth-l2']"));
+    const select = document.querySelector("select[name=layout-question]");
+    await act(async () => {
+      select.value = "qv-synth-l2";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle(() => document.querySelector("select[name=layout-space]"));
+    await act(async () => {
+      button("small").click();
+    });
+    expect(document.querySelector("select[name=layout-space]").value).toBe("small");
+    await act(async () => {
+      button("2 列").click();
+    });
+    expect(document.querySelector("select[name=layout-cols]").value).toBe("2");
+    await act(async () => {
+      setValue(document.querySelector("input[name=layout-height-range]"), "120");
+    });
+    expect(document.querySelector("input[name=layout-height]").value).toBe("120");
+    await act(async () => {
+      button("blanks").click();
+    });
+    expect(document.querySelector("input[name=layout-blank-0]")).toBeTruthy();
+    expect(document.querySelector("input[name=layout-height-range]").disabled).toBe(true);
+    expect(document.body.textContent).toContain("当前档位不使用自定义框高");
+  });
 });
 
 function setValue(node, value) {
