@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, getSession } from "./auth.js";
+import { formatPtCm } from "./layout_canvas_math.js";
 
 const SPACES = [
   ["", "跟随默认"],
@@ -19,6 +20,8 @@ const COLS = [
   ["1", "1 列"],
 ];
 
+const HEIGHT_LOCKED = new Set(["letter", "blanks", "full"]);
+
 export function LayoutOverridePanel() {
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState("");
@@ -31,6 +34,11 @@ export function LayoutOverridePanel() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [autoOn, setAutoOn] = useState(true);
+  const timerRef = useRef(0);
+  const tokenRef = useRef(0);
+  const autoRef = useRef(true);
+  const previewUrlRef = useRef("");
 
   useEffect(() => {
     let live = true;
@@ -47,13 +55,16 @@ export function LayoutOverridePanel() {
   }, []);
 
   function replacePreview(next) {
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return next;
-    });
+    const previous = previewUrlRef.current;
+    previewUrlRef.current = next;
+    if (previous) URL.revokeObjectURL(previous);
+    setPreviewUrl(next);
   }
 
   useEffect(() => {
+    window.clearTimeout(timerRef.current);
+    tokenRef.current += 1;
+    setBusy(false);
     replacePreview("");
     setNotice("");
     if (!selected) {
@@ -80,11 +91,11 @@ export function LayoutOverridePanel() {
     };
   }, [selected]);
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  useEffect(() => () => {
+    window.clearTimeout(timerRef.current);
+    tokenRef.current += 1;
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
 
   async function reload() {
     const body = await call("/api/admin/layout/questions/" + selected);
@@ -92,14 +103,51 @@ export function LayoutOverridePanel() {
     return body;
   }
 
+  function schedule(snapshot) {
+    if (!autoRef.current) return;
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      void runPreview(snapshot, false);
+    }, 500);
+  }
+
+  function chooseSpace(value) {
+    const nextEffective = value || (view && view.effective_space) || "";
+    const nextHeight = HEIGHT_LOCKED.has(nextEffective) ? "" : height;
+    setSpace(value);
+    if (HEIGHT_LOCKED.has(nextEffective)) setHeight("");
+    schedule({ space: value, cols, widths, height: nextHeight });
+  }
+
+  function chooseCols(value) {
+    setCols(value);
+    schedule({ space, cols: value, widths, height });
+  }
+
+  function changeWidths(next) {
+    setWidths(next);
+    schedule({ space, cols, widths: next, height });
+  }
+
+  function changeHeight(next) {
+    setHeight(next);
+    schedule({ space, cols, widths, height: next });
+  }
+
   async function preview() {
+    window.clearTimeout(timerRef.current);
+    await runPreview({ space, cols, widths, height }, true);
+  }
+
+  async function runPreview(snapshot, manual) {
     setError(null);
-    setNotice("");
-    const draft = draftFrom(space, cols, widths, height);
+    if (manual) setNotice("");
+    const draft = draftFrom(snapshot.space, snapshot.cols, snapshot.widths, snapshot.height);
     if (draft.error) {
-      setError(draft.error);
+      if (manual) setError(draft.error);
       return;
     }
+    const token = ++tokenRef.current;
     setBusy(true);
     try {
       const session = getSession();
@@ -114,6 +162,7 @@ export function LayoutOverridePanel() {
           draft_overrides: { [selected]: draft.value },
         }),
       });
+      if (token !== tokenRef.current) return;
       if (!response.ok) {
         const failed = await response.json().catch(() => ({}));
         const reason = new Error(failed.message || "请求被拒绝");
@@ -121,16 +170,18 @@ export function LayoutOverridePanel() {
         throw reason;
       }
       const blob = await response.blob();
+      if (token !== tokenRef.current) return;
       replacePreview(URL.createObjectURL(blob));
       setNotice("预览未保存");
     } catch (reason) {
-      setError(reason);
+      if (token === tokenRef.current) setError(reason);
     } finally {
-      setBusy(false);
+      if (token === tokenRef.current) setBusy(false);
     }
   }
 
   async function save() {
+    window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
     const draft = draftFrom(space, cols, widths, height);
@@ -154,6 +205,7 @@ export function LayoutOverridePanel() {
   }
 
   async function reset() {
+    window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
     setBusy(true);
@@ -172,6 +224,11 @@ export function LayoutOverridePanel() {
       setBusy(false);
     }
   }
+
+  const effective = space || (view && view.effective_space) || "";
+  const heightLocked = HEIGHT_LOCKED.has(effective);
+  const blankCount = Math.max(1, Number(view && view.blank_count) || 1);
+  const blankMax = Math.max(36, Math.floor(Number(view && view.content_width) || 499));
 
   return (
     <section>
@@ -194,60 +251,135 @@ export function LayoutOverridePanel() {
         </select>
       </label>
       {view && (
-        <>
-          <p className="note">
-            有效档位 {view.effective_space} · 空数 {view.blank_count} · 默认空宽 {view.default_blank_width} · 默认框高{" "}
-            {view.default_box_height == null ? "随页" : view.default_box_height} · 内容宽度 {view.content_width} ·{" "}
-            {view.has_override ? "已有覆写" : "尚未覆写"}
-          </p>
-          <label>
-            答题区档位
-            <select name="layout-space" value={space} onChange={(event) => setSpace(event.target.value)}>
+        <div className="layout-studio">
+          <div>
+            <p className="note">
+              有效档位 {view.effective_space} · 空数 {view.blank_count} · 默认空宽 {view.default_blank_width}（{formatPtCm(view.default_blank_width)}） · 默认框高{" "}
+              {view.default_box_height == null ? "随页" : view.default_box_height} · 内容宽度 {view.content_width}（{formatPtCm(view.content_width)}） ·{" "}
+              {view.has_override ? "已有覆写" : "尚未覆写"}
+            </p>
+            <div className="layout-chip-group">
+              <span>答题区档位</span>
               {SPACES.map(([value, label]) => (
-                <option key={value || "default"} value={value}>
+                <button key={value || "default"} type="button" className={space === value ? "layout-chip active" : "layout-chip"} onClick={() => chooseSpace(value)}>
                   {label}
-                </option>
+                </button>
               ))}
-            </select>
-          </label>
-          <label>
-            选项列数
-            <select name="layout-cols" value={cols} onChange={(event) => setCols(event.target.value)}>
+            </div>
+            <div className="layout-chip-group">
+              <span>选项列数</span>
               {COLS.map(([value, label]) => (
-                <option key={value || "default"} value={value}>
+                <button key={value || "default"} type="button" className={cols === value ? "layout-chip active" : "layout-chip"} onClick={() => chooseCols(value)}>
                   {label}
-                </option>
+                </button>
               ))}
-            </select>
-          </label>
-          <label>
-            各空宽度
-            <input name="layout-widths" value={widths} onChange={(event) => setWidths(event.target.value)} placeholder="逗号分隔，留空为默认" />
-          </label>
-          <label>
-            自定义框高
-            <input name="layout-height" value={height} onChange={(event) => setHeight(event.target.value)} placeholder="pt，留空为默认" />
-          </label>
-          <button type="button" disabled={busy} onClick={preview}>
-            预览 PDF
-          </button>
-          <button type="button" disabled={busy} onClick={save}>
-            保存（全员复用）
-          </button>
-          <button type="button" disabled={busy} onClick={reset}>
-            恢复默认
-          </button>
-          {previewUrl && (
-            <>
-              <p>
-                <a href={previewUrl} target="_blank" rel="noreferrer">
-                  新标签页打开
-                </a>
-              </p>
-              <iframe title="版式预览" src={previewUrl} />
-            </>
-          )}
-        </>
+            </div>
+            {effective === "blanks" && (
+              <div className="layout-sliders">
+                {blankSlots(widths, blankCount, view.default_blank_width).map((value, index) => (
+                  <label key={index}>
+                    第 {index + 1} 空宽
+                    <span>{formatPtCm(value)}</span>
+                    <input
+                      type="range"
+                      name={"layout-blank-" + index}
+                      min="36"
+                      max={blankMax}
+                      step="2"
+                      value={value}
+                      onChange={(event) => changeWidths(writeBlank(widths, blankCount, view.default_blank_width, index, event.target.value))}
+                    />
+                  </label>
+                ))}
+                <button type="button" onClick={() => changeWidths("")}>
+                  清空各空宽度
+                </button>
+              </div>
+            )}
+            <label>
+              自定义框高
+              <span>{heightLocked ? "当前档位不使用自定义框高" : formatPtCm(height || view.default_box_height || 0)}</span>
+              <input
+                type="range"
+                name="layout-height-range"
+                min="36"
+                max="520"
+                step="4"
+                disabled={heightLocked}
+                value={height || view.default_box_height || 36}
+                onChange={(event) => changeHeight(event.target.value)}
+              />
+            </label>
+            <label className="layout-check">
+              <input
+                type="checkbox"
+                checked={autoOn}
+                onChange={(event) => {
+                  autoRef.current = event.target.checked;
+                  setAutoOn(event.target.checked);
+                  if (!event.target.checked) window.clearTimeout(timerRef.current);
+                }}
+              />
+              调整后自动刷新预览
+            </label>
+            <div className="layout-actions">
+              <button type="button" disabled={busy} onClick={preview}>
+                预览 PDF
+              </button>
+              <button type="button" disabled={busy} onClick={save}>
+                保存（全员复用）
+              </button>
+              <button type="button" disabled={busy} onClick={reset}>
+                恢复默认
+              </button>
+            </div>
+            <details className="advanced-params">
+              <summary>高级数值微调</summary>
+              <label>
+                答题区档位
+                <select name="layout-space" value={space} onChange={(event) => setSpace(event.target.value)}>
+                  {SPACES.map(([value, label]) => (
+                    <option key={value || "default"} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                选项列数
+                <select name="layout-cols" value={cols} onChange={(event) => setCols(event.target.value)}>
+                  {COLS.map(([value, label]) => (
+                    <option key={value || "default"} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                各空宽度
+                <input name="layout-widths" value={widths} onChange={(event) => setWidths(event.target.value)} placeholder="逗号分隔，留空为默认" />
+              </label>
+              <label>
+                自定义框高
+                <input name="layout-height" value={height} onChange={(event) => setHeight(event.target.value)} placeholder="pt，留空为默认" />
+              </label>
+            </details>
+          </div>
+          <div className="layout-preview-pane">
+            {previewUrl ? (
+              <div>
+                <p>
+                  <a href={previewUrl} target="_blank" rel="noreferrer">
+                    新标签页打开
+                  </a>
+                </p>
+                <iframe title="版式预览" src={previewUrl} />
+              </div>
+            ) : (
+              <div className="preview-placeholder">选择档位后可预览这道题的可打印效果</div>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );
@@ -262,7 +394,7 @@ function statusOf(item) {
 function draftFrom(space, cols, widths, height) {
   const parsed = parseWidths(widths);
   if (parsed.error) return parsed;
-  const box = height.trim();
+  const box = String(height ?? "").trim();
   if (box && !Number.isFinite(Number(box))) {
     return { error: { code: "validation_failed", message: "框高不是数字" } };
   }
@@ -277,7 +409,7 @@ function draftFrom(space, cols, widths, height) {
 }
 
 function parseWidths(text) {
-  const raw = text.trim();
+  const raw = String(text ?? "").trim();
   if (!raw) return { value: null };
   const parts = raw.split(",").map((item) => item.trim()).filter(Boolean);
   if (!parts.length) return { value: null };
@@ -286,4 +418,17 @@ function parseWidths(text) {
     return { error: { code: "validation_failed", message: "空宽必须是数字" } };
   }
   return { value: numbers };
+}
+
+function blankSlots(text, count, fallback) {
+  const parsed = parseWidths(text);
+  const values = parsed.value ? [...parsed.value] : [];
+  while (values.length < count) values.push(Number(fallback) || 36);
+  return values.slice(0, count).map((item) => Math.min(Math.max(item, 36), 2000));
+}
+
+function writeBlank(text, count, fallback, index, raw) {
+  const values = blankSlots(text, count, fallback);
+  values[index] = Number(raw);
+  return values.join(", ");
 }

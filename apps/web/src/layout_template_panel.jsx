@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, getSession } from "./auth.js";
+import { LayoutCanvas } from "./layout_canvas.jsx";
+import { LAYOUT_PRESETS, clampDragPatch, computePageGeometry, detectLayoutIssues, formatPtCm } from "./layout_canvas_math.js";
 
 const FIELDS = [
   ["page_width", "纸张宽"],
@@ -31,6 +33,27 @@ const FIELDS = [
   ["large_height", "large 高度"],
 ];
 
+const SLIDER_GROUPS = [
+  ["字号与间距", [
+    ["font_size", "正文字号", 8, 24, 0.5],
+    ["line_height", "行高", 8, 36, 0.5],
+    ["item_gap", "题间距", 0, 40, 1],
+    ["box_top_gap", "框顶间距", 0, 24, 1],
+  ]],
+  ["答题框尺寸", [
+    ["blank_width", "blank 宽", 36, 240, 2],
+    ["blank_height", "blank 高", 20, 80, 1],
+    ["blank_gap", "blank 间距", 0, 40, 1],
+    ["small_height", "small 高度", 36, 240, 2],
+    ["medium_height", "medium 高度", 36, 360, 2],
+    ["large_height", "large 高度", 36, 640, 4],
+  ]],
+  ["页眉与二维码", [
+    ["header_font_size", "页眉字号", 9, 18, 0.5],
+    ["qr_module", "二维码模块", 1.7, 3, 0.1],
+  ]],
+];
+
 const EMPTY = Object.fromEntries(FIELDS.map(([key]) => [key, ""]));
 
 export function LayoutTemplatePanel() {
@@ -44,19 +67,30 @@ export function LayoutTemplatePanel() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [autoOn, setAutoOn] = useState(true);
+  const timerRef = useRef(0);
+  const tokenRef = useRef(0);
+  const autoRef = useRef(true);
+  const previewUrlRef = useRef("");
 
   function replacePreview(next) {
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return next;
-    });
+    const previous = previewUrlRef.current;
+    previewUrlRef.current = next;
+    if (previous) URL.revokeObjectURL(previous);
+    setPreviewUrl(next);
   }
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  function dropPendingPreview() {
+    window.clearTimeout(timerRef.current);
+    tokenRef.current += 1;
+    setBusy(false);
+  }
+
+  useEffect(() => () => {
+    window.clearTimeout(timerRef.current);
+    tokenRef.current += 1;
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -90,6 +124,7 @@ export function LayoutTemplatePanel() {
   }
 
   function choose(row) {
+    dropPendingPreview();
     replacePreview("");
     setNotice("");
     setError(null);
@@ -103,7 +138,32 @@ export function LayoutTemplatePanel() {
     setError(null);
   }
 
+  function applyForm(next, message) {
+    setForm(next);
+    setError(null);
+    if (message) setNotice(message);
+    schedulePreview(next);
+  }
+
+  function onSlider(key, raw) {
+    const draft = draftParams(form);
+    if (draft.error) {
+      setError(draft.error);
+      return;
+    }
+    applyForm(formFrom(clampDragPatch(draft.value, { [key]: Number(raw) })));
+  }
+
+  function applyPreset(preset) {
+    applyForm(formFrom(preset.params), `已套用 ${preset.title}`);
+  }
+
+  function clearQr() {
+    applyForm({ ...form, qr_x: "", qr_y: "" }, "二维码已回到右上角");
+  }
+
   async function save() {
+    window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
     const draft = draftParams(form);
@@ -134,6 +194,7 @@ export function LayoutTemplatePanel() {
 
   async function makeDefault() {
     if (!selected) return;
+    window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
     setBusy(true);
@@ -156,6 +217,7 @@ export function LayoutTemplatePanel() {
     try {
       await call("/api/admin/layout/templates/" + selected, { method: "DELETE" });
       setNotice("已删除");
+      dropPendingPreview();
       replacePreview("");
       await reload("");
     } catch (reason) {
@@ -165,19 +227,34 @@ export function LayoutTemplatePanel() {
     }
   }
 
+  function schedulePreview(snapshot) {
+    if (!autoRef.current) return;
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      void runPreview(snapshot, false);
+    }, 500);
+  }
+
   async function preview() {
+    window.clearTimeout(timerRef.current);
+    await runPreview(form, true);
+  }
+
+  async function runPreview(snapshot, manual) {
     setError(null);
-    setNotice("");
+    if (manual) setNotice("");
     const ids = picked.filter(Boolean).slice(0, 3);
-    if (!ids.length || ids.length > 3) {
-      setError(Object.assign(new Error("请选择 1 到 3 道题"), { code: "validation_failed" }));
-      return;
-    }
-    const draft = draftParams(form);
+    const draft = draftParams(snapshot);
     if (draft.error) {
-      setError(draft.error);
+      if (manual) setError(draft.error);
       return;
     }
+    if (!manual && !detectLayoutIssues(draft.value).valid) return;
+    if (!ids.length || ids.length > 3) {
+      if (manual) setError(Object.assign(new Error("请选择 1 到 3 道题"), { code: "validation_failed" }));
+      return;
+    }
+    const token = ++tokenRef.current;
     setBusy(true);
     try {
       const session = getSession();
@@ -189,6 +266,7 @@ export function LayoutTemplatePanel() {
         headers,
         body: JSON.stringify({ question_version_ids: ids, draft_params: draft.value }),
       });
+      if (token !== tokenRef.current) return;
       if (!response.ok) {
         const failed = await response.json().catch(() => ({}));
         const reason = new Error(failed.message || "请求被拒绝");
@@ -196,12 +274,16 @@ export function LayoutTemplatePanel() {
         throw reason;
       }
       const url = URL.createObjectURL(await response.blob());
+      if (token !== tokenRef.current) {
+        URL.revokeObjectURL(url);
+        return;
+      }
       replacePreview(url);
       setNotice("预览未保存");
     } catch (reason) {
-      setError(reason);
+      if (token === tokenRef.current) setError(reason);
     } finally {
-      setBusy(false);
+      if (token === tokenRef.current) setBusy(false);
     }
   }
 
@@ -213,8 +295,13 @@ export function LayoutTemplatePanel() {
     });
   }
 
+  const draft = draftParams(form);
+  const params = draft.error ? null : draft.value;
+  const geometry = params ? computePageGeometry(params) : null;
+  const guard = params ? detectLayoutIssues(params) : { valid: false, issues: [draft.error.message], badIds: new Set() };
   const current = rows.find((row) => row.template_id === selected);
   const locked = !selected || selected === "builtin-default" || (current && current.is_default);
+  const qrAuto = !String(form.qr_x || "").trim() && !String(form.qr_y || "").trim();
 
   return (
     <section>
@@ -225,10 +312,10 @@ export function LayoutTemplatePanel() {
           {error.code}：{error.message}
         </p>
       )}
-      <ul>
+      <ul className="layout-presets">
         {rows.map((row) => (
           <li key={row.template_id}>
-            <button type="button" onClick={() => choose(row)}>
+            <button type="button" className={row.template_id === selected ? "layout-chip active" : "layout-chip"} onClick={() => choose(row)}>
               {row.name}
               {row.is_default ? "（当前默认）" : ""}
             </button>
@@ -239,56 +326,131 @@ export function LayoutTemplatePanel() {
         模板名称
         <input name="template-name" value={name} onChange={(event) => setName(event.target.value)} />
       </label>
-      <div className="template-fields">
-        {FIELDS.map(([key, label]) => (
-          <label key={key}>
-            {label}
-            <input
-              name={"template-" + key}
-              value={form[key]}
-              onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}
-            />
-          </label>
+      <div className="layout-presets">
+        <span>快速预设：</span>
+        {LAYOUT_PRESETS.map((preset) => (
+          <button key={preset.id} type="button" onClick={() => applyPreset(preset)} disabled={busy}>
+            {preset.title}
+          </button>
         ))}
       </div>
-      <fieldset>
-        <legend>样例题</legend>
-        {items.map((row) => (
-          <label key={row.question_version_id}>
+      <div className="layout-actions">
+        <button type="button" onClick={copyNew} disabled={busy}>
+          基于当前复制新建
+        </button>
+        <button type="button" onClick={preview} disabled={busy}>
+          预览模板 PDF
+        </button>
+        <button type="button" onClick={save} disabled={busy}>
+          保存模板
+        </button>
+        <button type="button" onClick={makeDefault} disabled={busy || !selected}>
+          设为默认
+        </button>
+        <button type="button" onClick={remove} disabled={busy || locked}>
+          删除模板
+        </button>
+      </div>
+      <div className="layout-studio">
+        <div>
+          {geometry && (
+            <LayoutCanvas
+              params={params}
+              geometry={geometry}
+              badIds={guard.badIds}
+              onChange={(next) => setForm(formFrom(next))}
+              onCommit={(next) => applyForm(formFrom(next))}
+            />
+          )}
+          <p className="layout-hint">
+            <button type="button" onClick={clearQr} disabled={busy || qrAuto}>
+              恢复二维码自动右上角
+            </button>
+            拖动页边距、页眉、二维码和答题框，松手后刷新预览。
+          </p>
+          {guard.issues.length > 0 && (
+            <div className="layout-issues">
+              <ul>
+                {guard.issues.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="layout-sliders">
+            {SLIDER_GROUPS.map(([title, fields]) => (
+              <fieldset key={title}>
+                <legend>{title}</legend>
+                {fields.map(([key, label, min, max, step]) => (
+                  <label key={key}>
+                    {label}
+                    <span>{params ? formatPtCm(params[key]) : form[key]}</span>
+                    <input
+                      type="range"
+                      name={"slider-" + key}
+                      min={min}
+                      max={max}
+                      step={step}
+                      value={params ? params[key] : min}
+                      onChange={(event) => onSlider(key, event.target.value)}
+                    />
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </div>
+          <details className="advanced-params">
+            <summary>高级数值微调（原始 pt 参数）</summary>
+            <div className="template-fields">
+              {FIELDS.map(([key, label]) => (
+                <label key={key}>
+                  {label}
+                  <input
+                    name={"template-" + key}
+                    value={form[key]}
+                    onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
+        </div>
+        <div className="layout-preview-pane">
+          <label className="layout-check">
             <input
               type="checkbox"
-              checked={picked.includes(row.question_version_id)}
-              onChange={() => toggle(row.question_version_id)}
+              checked={autoOn}
+              onChange={(event) => {
+                autoRef.current = event.target.checked;
+                setAutoOn(event.target.checked);
+                if (!event.target.checked) window.clearTimeout(timerRef.current);
+              }}
             />
-            {row.question_version_id}
+            拖动/调整后自动刷新真实 PDF
           </label>
-        ))}
-      </fieldset>
-      <button type="button" onClick={copyNew} disabled={busy}>
-        基于当前复制新建
-      </button>
-      <button type="button" onClick={preview} disabled={busy}>
-        预览模板 PDF
-      </button>
-      <button type="button" onClick={save} disabled={busy}>
-        保存模板
-      </button>
-      <button type="button" onClick={makeDefault} disabled={busy || !selected}>
-        设为默认
-      </button>
-      <button type="button" onClick={remove} disabled={busy || locked}>
-        删除模板
-      </button>
-      {previewUrl && (
-        <div>
-          <p>
-            <a href={previewUrl} target="_blank" rel="noreferrer">
-              新标签页打开预览
-            </a>
-          </p>
-          <iframe title="模板预览" src={previewUrl} />
+          <fieldset>
+            <legend>样例题</legend>
+            {items.map((row) => (
+              <label key={row.question_version_id}>
+                <input type="checkbox" checked={picked.includes(row.question_version_id)} onChange={() => toggle(row.question_version_id)} />
+                {row.question_version_id}
+              </label>
+            ))}
+          </fieldset>
+          {previewUrl ? (
+            <div>
+              <p>
+                <a href={previewUrl} target="_blank" rel="noreferrer">
+                  新标签页打开预览
+                </a>
+              </p>
+              <iframe title="模板预览" src={previewUrl} />
+            </div>
+          ) : (
+            <div className="preview-placeholder">拖动左侧画布元素或点击『预览模板 PDF』查看可打印效果</div>
+          )}
         </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -296,13 +458,16 @@ export function LayoutTemplatePanel() {
 function applyRow(row, setSelected, setName, setForm) {
   setSelected(row.template_id);
   setName(row.name || "");
+  setForm(formFrom(row.params || {}));
+}
+
+function formFrom(params) {
   const next = { ...EMPTY };
-  const params = row.params || {};
   for (const [key] of FIELDS) {
     if (params[key] === undefined || params[key] === null) next[key] = "";
     else next[key] = String(params[key]);
   }
-  setForm(next);
+  return next;
 }
 
 function draftParams(form) {
