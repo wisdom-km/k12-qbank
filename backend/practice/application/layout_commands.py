@@ -18,6 +18,7 @@ def build_override(
     option_cols: str | None,
     blank_widths: list[float] | tuple[float, ...] | None,
     box_height: float | None,
+    answer_style: str | None = None,
 ) -> QuestionLayoutOverride:
     widths = _widths(blank_widths)
     return QuestionLayoutOverride(
@@ -26,6 +27,7 @@ def build_override(
         option_cols=_text(option_cols),
         blank_widths=widths,
         box_height=box_height,
+        answer_style=_text(answer_style),
     )
 
 
@@ -89,6 +91,7 @@ def _detail(override: QuestionLayoutOverride) -> str:
             "option_cols": override.option_cols,
             "blank_widths": None if override.blank_widths is None else list(override.blank_widths),
             "box_height": override.box_height,
+            "answer_style": override.answer_style,
         },
         ensure_ascii=True,
         separators=(",", ":"),

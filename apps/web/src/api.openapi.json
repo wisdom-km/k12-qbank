@@ -1106,6 +1106,24 @@
         }
       }
     },
+    "/api/admin/layout/overrides": {
+      "get": {
+        "summary": "Layout Ids",
+        "operationId": "layout_ids_api_admin_layout_overrides_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutOverrideListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/layout/questions/{question_version_id}": {
       "get": {
         "summary": "Layout Get",
@@ -3330,6 +3348,17 @@
               }
             ],
             "title": "Box Height"
+          },
+          "answer_style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Style"
           }
         },
         "additionalProperties": false,
@@ -3338,6 +3367,23 @@
           "question_version_id"
         ],
         "title": "LayoutOverrideFields"
+      },
+      "LayoutOverrideListResponse": {
+        "properties": {
+          "question_version_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Question Version Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_version_ids"
+        ],
+        "title": "LayoutOverrideListResponse"
       },
       "LayoutQuestionResponse": {
         "properties": {
@@ -3381,6 +3427,10 @@
           "has_override": {
             "type": "boolean",
             "title": "Has Override"
+          },
+          "effective_style": {
+            "type": "string",
+            "title": "Effective Style"
           }
         },
         "additionalProperties": false,
@@ -3392,7 +3442,8 @@
           "default_blank_width",
           "default_box_height",
           "content_width",
-          "has_override"
+          "has_override",
+          "effective_style"
         ],
         "title": "LayoutQuestionResponse"
       },
@@ -3522,6 +3573,17 @@
               }
             ],
             "title": "Box Height"
+          },
+          "answer_style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Style"
           }
         },
         "additionalProperties": false,

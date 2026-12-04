@@ -20,14 +20,25 @@ const COLS = [
   ["1", "1 列"],
 ];
 
+const STYLES = [
+  ["", "自动（推荐）"],
+  ["inline", "行内（括号/横线）"],
+  ["box", "独立轻框"],
+];
+
 const HEIGHT_LOCKED = new Set(["letter", "blanks", "full"]);
 
 export function LayoutOverridePanel() {
   const [items, setItems] = useState([]);
+  const [overrideIds, setOverrideIds] = useState(() => new Set());
+  const [lesson, setLesson] = useState("");
+  const [status, setStatus] = useState("all");
   const [selected, setSelected] = useState("");
   const [view, setView] = useState(null);
+  const [viewId, setViewId] = useState("");
   const [space, setSpace] = useState("");
   const [cols, setCols] = useState("");
+  const [style, setStyle] = useState("");
   const [widths, setWidths] = useState("");
   const [height, setHeight] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
@@ -35,6 +46,7 @@ export function LayoutOverridePanel() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [autoOn, setAutoOn] = useState(true);
+  const [listTick, setListTick] = useState(0);
   const timerRef = useRef(0);
   const tokenRef = useRef(0);
   const autoRef = useRef(true);
@@ -54,6 +66,21 @@ export function LayoutOverridePanel() {
     };
   }, []);
 
+  useEffect(() => {
+    let live = true;
+    call("/api/admin/layout/overrides")
+      .then((body) => {
+        if (live) setOverrideIds(new Set(body.question_version_ids || []));
+      })
+      .catch((reason) => {
+        void reason;
+        if (live) setOverrideIds(new Set());
+      });
+    return () => {
+      live = false;
+    };
+  }, [listTick]);
+
   function replacePreview(next) {
     const previous = previewUrlRef.current;
     previewUrlRef.current = next;
@@ -65,6 +92,7 @@ export function LayoutOverridePanel() {
     window.clearTimeout(timerRef.current);
     tokenRef.current += 1;
     setBusy(false);
+    setViewId("");
     replacePreview("");
     setNotice("");
     if (!selected) {
@@ -79,8 +107,10 @@ export function LayoutOverridePanel() {
         const saved = body.override;
         setSpace(saved && saved.answer_space ? saved.answer_space : "");
         setCols(saved && saved.option_cols ? saved.option_cols : "");
+        setStyle(saved && (saved.answer_style === "inline" || saved.answer_style === "box") ? saved.answer_style : "");
         setWidths(saved && saved.blank_widths ? saved.blank_widths.join(", ") : "");
         setHeight(saved && saved.box_height != null ? String(saved.box_height) : "");
+        setViewId(selected);
         setError(null);
       })
       .catch((reason) => {
@@ -90,6 +120,12 @@ export function LayoutOverridePanel() {
       live = false;
     };
   }, [selected]);
+
+  useEffect(() => {
+    if (!selected || viewId !== selected || !autoRef.current) return undefined;
+    void runPreview({ space, cols, widths, height, style }, false);
+    return undefined;
+  }, [viewId, selected]);
 
   useEffect(() => () => {
     window.clearTimeout(timerRef.current);
@@ -116,39 +152,44 @@ export function LayoutOverridePanel() {
     const nextHeight = HEIGHT_LOCKED.has(nextEffective) ? "" : height;
     setSpace(value);
     if (HEIGHT_LOCKED.has(nextEffective)) setHeight("");
-    schedule({ space: value, cols, widths, height: nextHeight });
+    schedule({ space: value, cols, widths, height: nextHeight, style });
   }
 
   function chooseCols(value) {
     setCols(value);
-    schedule({ space, cols: value, widths, height });
+    schedule({ space, cols: value, widths, height, style });
+  }
+
+  function chooseStyle(value) {
+    setStyle(value);
+    schedule({ space, cols, widths, height, style: value });
   }
 
   function changeWidths(next) {
     setWidths(next);
-    schedule({ space, cols, widths: next, height });
+    schedule({ space, cols, widths: next, height, style });
   }
 
   function changeHeight(next) {
     setHeight(next);
-    schedule({ space, cols, widths, height: next });
+    schedule({ space, cols, widths, height: next, style });
   }
 
   async function preview() {
     window.clearTimeout(timerRef.current);
-    await runPreview({ space, cols, widths, height }, true);
+    await runPreview({ space, cols, widths, height, style }, true);
   }
 
   async function runPreview(snapshot, manual) {
     setError(null);
     if (manual) setNotice("");
-    const draft = draftFrom(snapshot.space, snapshot.cols, snapshot.widths, snapshot.height);
+    const draft = draftFrom(snapshot.space, snapshot.cols, snapshot.widths, snapshot.height, snapshot.style);
     if (draft.error) {
       if (manual) setError(draft.error);
       return;
     }
     const token = ++tokenRef.current;
-    setBusy(true);
+    if (manual) setBusy(true);
     try {
       const session = getSession();
       const headers = { "Content-Type": "application/json", Accept: "application/pdf" };
@@ -176,7 +217,7 @@ export function LayoutOverridePanel() {
     } catch (reason) {
       if (token === tokenRef.current) setError(reason);
     } finally {
-      if (token === tokenRef.current) setBusy(false);
+      if (manual && token === tokenRef.current) setBusy(false);
     }
   }
 
@@ -184,10 +225,10 @@ export function LayoutOverridePanel() {
     window.clearTimeout(timerRef.current);
     setError(null);
     setNotice("");
-    const draft = draftFrom(space, cols, widths, height);
+    const draft = draftFrom(space, cols, widths, height, style);
     if (draft.error) {
       setError(draft.error);
-      return;
+      return false;
     }
     setBusy(true);
     try {
@@ -196,12 +237,31 @@ export function LayoutOverridePanel() {
         body: JSON.stringify(draft.value),
       });
       await reload();
+      setListTick((current) => current + 1);
       setNotice("已保存 " + (result.outcome || ""));
+      return true;
     } catch (reason) {
       setError(reason);
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveAndNext() {
+    const ok = await save();
+    if (!ok) return;
+    const index = shown.findIndex((item) => item.question_version_id === selected);
+    const next = shown[index + 1];
+    if (!next) {
+      setNotice("已到最后一题");
+      return;
+    }
+    setSelected(next.question_version_id);
+  }
+
+  function skipNext() {
+    move(1);
   }
 
   async function reset() {
@@ -215,8 +275,10 @@ export function LayoutOverridePanel() {
       const saved = body.override;
       setSpace(saved && saved.answer_space ? saved.answer_space : "");
       setCols(saved && saved.option_cols ? saved.option_cols : "");
+      setStyle(saved && (saved.answer_style === "inline" || saved.answer_style === "box") ? saved.answer_style : "");
       setWidths(saved && saved.blank_widths ? saved.blank_widths.join(", ") : "");
       setHeight(saved && saved.box_height != null ? String(saved.box_height) : "");
+      setListTick((current) => current + 1);
       setNotice("已恢复默认 " + (result.outcome || ""));
     } catch (reason) {
       setError(reason);
@@ -225,25 +287,69 @@ export function LayoutOverridePanel() {
     }
   }
 
+  const lessons = lessonOptions(items);
+  const shown = items.filter((item) => matchesFilter(item, lesson, status, overrideIds));
+  const index = shown.findIndex((item) => item.question_version_id === selected);
+  const progress = "第 " + (index >= 0 ? index + 1 : 0) + " / " + shown.length + " 题";
+  const picked = index >= 0 ? selected : "";
+
+  function move(step) {
+    const next = shown[index + step];
+    if (!next) {
+      setNotice(step > 0 ? "已到最后一题" : "已到第一题");
+      return;
+    }
+    setSelected(next.question_version_id);
+  }
+
   const effective = space || (view && view.effective_space) || "";
   const heightLocked = HEIGHT_LOCKED.has(effective);
   const blankCount = Math.max(1, Number(view && view.blank_count) || 1);
   const blankMax = Math.max(36, Math.floor(Number(view && view.content_width) || 499));
+  const styleLabel = view && view.effective_style === "inline" ? "行内" : "轻框";
 
   return (
     <section>
-      <h2>单题版式与预览</h2>
+      <h2>逐题排版复核台</h2>
       {notice && <p className="note">{notice}</p>}
       {error && (
         <p className="error">
           {error.code}：{error.message}
         </p>
       )}
+      <div className="review-bar">
+        <label>
+          课时
+          <select name="layout-lesson" value={lesson} onChange={(event) => setLesson(event.target.value)}>
+            <option value="">全部课时</option>
+            {lessons.map((key) => (
+              <option key={key} value={key}>
+                {key}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          状态
+          <select name="layout-status" value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="all">全部</option>
+            <option value="open">未覆写</option>
+            <option value="saved">已有覆写</option>
+          </select>
+        </label>
+        <button type="button" onClick={() => move(-1)}>
+          上一题
+        </button>
+        <button type="button" onClick={() => move(1)}>
+          下一题
+        </button>
+        <span className="layout-progress">{progress}</span>
+      </div>
       <label>
         题目
-        <select name="layout-question" value={selected} onChange={(event) => setSelected(event.target.value)}>
+        <select name="layout-question" value={picked} onChange={(event) => setSelected(event.target.value)}>
           <option value="">选择一道题</option>
-          {items.map((item) => (
+          {shown.map((item) => (
             <option key={item.question_version_id} value={item.question_version_id}>
               {item.question_version_id} · {item.book_id || "无书"} · {item.lesson_title || "无课时"} · {statusOf(item)}
             </option>
@@ -254,10 +360,18 @@ export function LayoutOverridePanel() {
         <div className="layout-studio">
           <div>
             <p className="note">
-              有效档位 {view.effective_space} · 空数 {view.blank_count} · 默认空宽 {view.default_blank_width}（{formatPtCm(view.default_blank_width)}） · 默认框高{" "}
-              {view.default_box_height == null ? "随页" : view.default_box_height} · 内容宽度 {view.content_width}（{formatPtCm(view.content_width)}） ·{" "}
-              {view.has_override ? "已有覆写" : "尚未覆写"}
+              有效档位 {view.effective_space} · 当前实际样式 {styleLabel} · 空数 {view.blank_count} · 默认空宽 {view.default_blank_width}（
+              {formatPtCm(view.default_blank_width)}） · 默认框高 {view.default_box_height == null ? "随页" : view.default_box_height} · 内容宽度{" "}
+              {view.content_width}（{formatPtCm(view.content_width)}） · {view.has_override ? "已有覆写" : "尚未覆写"}
             </p>
+            <div className="layout-chip-group">
+              <span>作答样式</span>
+              {STYLES.map(([value, label]) => (
+                <button key={value || "auto"} type="button" className={style === value ? "layout-chip active" : "layout-chip"} onClick={() => chooseStyle(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="layout-chip-group">
               <span>答题区档位</span>
               {SPACES.map(([value, label]) => (
@@ -276,18 +390,18 @@ export function LayoutOverridePanel() {
             </div>
             {effective === "blanks" && (
               <div className="layout-sliders">
-                {blankSlots(widths, blankCount, view.default_blank_width).map((value, index) => (
-                  <label key={index}>
-                    第 {index + 1} 空宽
+                {blankSlots(widths, blankCount, view.default_blank_width).map((value, slot) => (
+                  <label key={slot}>
+                    第 {slot + 1} 空宽
                     <span>{formatPtCm(value)}</span>
                     <input
                       type="range"
-                      name={"layout-blank-" + index}
+                      name={"layout-blank-" + slot}
                       min="36"
                       max={blankMax}
                       step="2"
                       value={value}
-                      onChange={(event) => changeWidths(writeBlank(widths, blankCount, view.default_blank_width, index, event.target.value))}
+                      onChange={(event) => changeWidths(writeBlank(widths, blankCount, view.default_blank_width, slot, event.target.value))}
                     />
                   </label>
                 ))}
@@ -310,19 +424,13 @@ export function LayoutOverridePanel() {
                 onChange={(event) => changeHeight(event.target.value)}
               />
             </label>
-            <label className="layout-check">
-              <input
-                type="checkbox"
-                checked={autoOn}
-                onChange={(event) => {
-                  autoRef.current = event.target.checked;
-                  setAutoOn(event.target.checked);
-                  if (!event.target.checked) window.clearTimeout(timerRef.current);
-                }}
-              />
-              调整后自动刷新预览
-            </label>
             <div className="layout-actions">
+              <button type="button" disabled={busy} onClick={saveAndNext}>
+                保存并看下一题
+              </button>
+              <button type="button" disabled={busy} onClick={skipNext}>
+                没问题，下一题
+              </button>
               <button type="button" disabled={busy} onClick={preview}>
                 预览 PDF
               </button>
@@ -335,6 +443,16 @@ export function LayoutOverridePanel() {
             </div>
             <details className="advanced-params">
               <summary>高级数值微调</summary>
+              <label>
+                作答样式
+                <select name="layout-style" value={style} onChange={(event) => setStyle(event.target.value)}>
+                  {STYLES.map(([value, label]) => (
+                    <option key={value || "auto"} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label>
                 答题区档位
                 <select name="layout-space" value={space} onChange={(event) => setSpace(event.target.value)}>
@@ -366,6 +484,18 @@ export function LayoutOverridePanel() {
             </details>
           </div>
           <div className="layout-preview-pane">
+            <label className="layout-check">
+              <input
+                type="checkbox"
+                checked={autoOn}
+                onChange={(event) => {
+                  autoRef.current = event.target.checked;
+                  setAutoOn(event.target.checked);
+                  if (!event.target.checked) window.clearTimeout(timerRef.current);
+                }}
+              />
+              切题/调整后自动刷新 PDF
+            </label>
             {previewUrl ? (
               <div>
                 <p>
@@ -385,13 +515,37 @@ export function LayoutOverridePanel() {
   );
 }
 
+function lessonOptions(items) {
+  const found = [];
+  const seen = new Set();
+  for (const item of items) {
+    const key = lessonKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    found.push(key);
+  }
+  return found;
+}
+
+function lessonKey(item) {
+  return (item.book_id || "无书") + " · " + (item.lesson_title || "无课时");
+}
+
+function matchesFilter(item, lesson, status, overrideIds) {
+  if (lesson && lessonKey(item) !== lesson) return false;
+  const marked = overrideIds.has(item.question_version_id);
+  if (status === "open" && marked) return false;
+  if (status === "saved" && !marked) return false;
+  return true;
+}
+
 function statusOf(item) {
   if (item.retired) return "已停用";
   if (item.question_approved && item.answer_approved) return "已核准";
   return "未核准";
 }
 
-function draftFrom(space, cols, widths, height) {
+function draftFrom(space, cols, widths, height, style) {
   const parsed = parseWidths(widths);
   if (parsed.error) return parsed;
   const box = String(height ?? "").trim();
@@ -404,6 +558,7 @@ function draftFrom(space, cols, widths, height) {
       option_cols: cols || null,
       blank_widths: parsed.value,
       box_height: box ? Number(box) : null,
+      answer_style: style || null,
     },
   };
 }

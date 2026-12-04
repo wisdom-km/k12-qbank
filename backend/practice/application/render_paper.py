@@ -263,14 +263,18 @@ def _flow_faces(paper: Paper, items: tuple[PracticeItem, ...]) -> tuple[PaperPag
         boxes: list[tuple[float, float, float, float]] = []
         rules: list[tuple[float, float, float, float]] = []
         for item in group:
+            glyphs: tuple[tuple[object, ...], ...] = ()
             if item.formula_draw is not None:
                 glyphs, item_rules = split_draw(item.formula_draw)
-                lines.extend(glyphs)
                 rules.extend(item_rules)
+            if glyphs:
+                lines.extend(glyphs)
             else:
                 for text, x, y in item.placed_lines:
                     lines.append((text, x, y, body_size))
             for box in item.boxes:
+                if box.kind in {"letter_inline", "blank_inline"}:
+                    continue
                 boxes.append((box.x, box.y, box.w, box.h))
         first = group[0]
         faces.append(

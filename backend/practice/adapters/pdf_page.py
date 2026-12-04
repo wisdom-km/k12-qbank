@@ -89,9 +89,13 @@ def _flow_graphics(page: PaperPage) -> list[str]:
     commands = ["0 0 0 rg", "0 0 0 RG", "1.5 w"]
     for left, bottom, width, height in page.flow_marks:
         commands.append(f"{_num(left)} {_num(bottom)} {_num(width)} {_num(height)} re f")
-    commands.append("0 0 0 RG")
-    for left, bottom, width, height in page.flow_boxes:
-        commands.append(f"{_num(left)} {_num(bottom)} {_num(width)} {_num(height)} re S")
+    if page.flow_boxes:
+        commands.append("0.55 0.55 0.55 RG")
+        commands.append("0.6 w")
+        for left, bottom, width, height in page.flow_boxes:
+            commands.append(f"{_num(left)} {_num(bottom)} {_num(width)} {_num(height)} re S")
+        commands.append("0 0 0 RG")
+        commands.append("0 0 0 rg")
     commands.extend(_flow_qr(page))
     return commands
 
@@ -184,7 +188,7 @@ def _qr(page: PaperPage) -> list[str]:
 def _rule_commands(rules: tuple[tuple[float, float, float, float], ...]) -> list[str]:
     if not rules:
         return []
-    commands = ["0.6 w"]
+    commands = ["0 0 0 RG", "0.6 w"]
     for x1, y1, x2, y2 in rules:
         commands.append(f"{_num(x1)} {_num(y1)} m {_num(x2)} {_num(y2)} l S")
     return commands

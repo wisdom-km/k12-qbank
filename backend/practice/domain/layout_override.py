@@ -12,6 +12,7 @@ from backend.practice.domain.layout_params import LayoutParams
 
 _SPACES = frozenset({"letter", "blanks", "small", "medium", "large", "full"})
 _COLS = frozenset({"auto", "4", "2", "1"})
+_STYLES = frozenset({"auto", "inline", "box"})
 _NO_BOX = frozenset({"letter", "blanks", "full"})
 
 
@@ -22,6 +23,7 @@ class QuestionLayoutOverride:
     option_cols: str | None = None
     blank_widths: tuple[float, ...] | None = None
     box_height: float | None = None
+    answer_style: str | None = None
 
 
 def is_blank(override: QuestionLayoutOverride) -> bool:
@@ -31,6 +33,7 @@ def is_blank(override: QuestionLayoutOverride) -> bool:
         and override.option_cols is None
         and override.blank_widths is None
         and override.box_height is None
+        and override.answer_style is None
     )
 
 
@@ -45,6 +48,8 @@ def validate_override(
     effective_space is the question default used when answer_space is empty.
     box_height is only allowed for small, medium, or large.
     """
+    if override.answer_style is not None and override.answer_style not in _STYLES:
+        return Err("validation_failed", "answer_style is not auto, inline, or box")
     if override.answer_space is not None and override.answer_space not in _SPACES:
         return Err("validation_failed", "answer_space is not one of the allowed sizes")
     if override.option_cols is not None and override.option_cols not in _COLS:

@@ -37,6 +37,7 @@ class MigrationFilesTest(unittest.TestCase):
                 "V019",
                 "V020",
                 "V021",
+                "V022",
             ],
         )
         self.assertTrue(found[0].down.is_file())
@@ -343,4 +344,18 @@ class MigrationFilesTest(unittest.TestCase):
         self.assertLess(down.find("question_layout_override"), down.find("paper_layout_template"))
         self.assertIn("DROP TABLE IF EXISTS question_layout_override", down)
         self.assertIn("DROP TABLE IF EXISTS paper_layout_template", down)
+        self.assertNotIn("schema_migrations", down)
+
+    def test_v022_adds_nullable_answer_style_without_a_lock(self) -> None:
+        found = discover(ROOT)
+        item = next(row for row in found if row.version == "V022")
+        up = "\n".join(sql_statements(item.up.read_text(encoding="utf-8")))
+        down = "\n".join(sql_statements(item.down.read_text(encoding="utf-8")))
+        self.assertIn("ADD COLUMN answer_style text NULL", up)
+        self.assertIn("answer_style IN ('auto', 'inline', 'box')", up)
+        self.assertNotIn("REFERENCES", up)
+        self.assertNotIn("UPDATE ", up)
+        self.assertNotIn("schema_migrations", up)
+        self.assertNotIn("pg_advisory", up)
+        self.assertIn("DROP COLUMN IF EXISTS answer_style", down)
         self.assertNotIn("schema_migrations", down)

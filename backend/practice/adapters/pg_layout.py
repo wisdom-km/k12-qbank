@@ -10,7 +10,7 @@ from backend.practice.domain.layout_override import QuestionLayoutOverride
 
 T = TypeVar("T")
 
-_COLUMNS = "question_version_id, answer_space, option_cols, blank_widths, box_height"
+_COLUMNS = "question_version_id, answer_space, option_cols, blank_widths, box_height, answer_style"
 
 
 class PgLayoutOverrides:
@@ -49,14 +49,15 @@ class PgLayoutOverrides:
                 """
                 INSERT INTO question_layout_override (
                     question_version_id, answer_space, option_cols, blank_widths,
-                    box_height, updated_by
+                    box_height, answer_style, updated_by
                 )
-                VALUES (%s, %s, %s, %s::jsonb, %s, %s)
+                VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s)
                 ON CONFLICT (question_version_id) DO UPDATE SET
                     answer_space = EXCLUDED.answer_space,
                     option_cols = EXCLUDED.option_cols,
                     blank_widths = EXCLUDED.blank_widths,
                     box_height = EXCLUDED.box_height,
+                    answer_style = EXCLUDED.answer_style,
                     updated_by = EXCLUDED.updated_by,
                     updated_at = now()
                 """,
@@ -66,11 +67,21 @@ class PgLayoutOverrides:
                     override.option_cols,
                     payload,
                     override.box_height,
+                    override.answer_style,
                     updated_by,
                 ),
             )
 
         _run(self._pool, work)
+
+    def ids(self) -> tuple[str, ...]:
+        rows = _run(
+            self._pool,
+            lambda conn: conn.execute(
+                "SELECT question_version_id FROM question_layout_override ORDER BY question_version_id"
+            ).fetchall(),
+        )
+        return tuple(str(row[0]) for row in rows)
 
     def delete(self, question_version_id: str) -> bool:
         def work(conn: Any) -> bool:
@@ -102,6 +113,7 @@ def _override(row: Sequence[object]) -> QuestionLayoutOverride:
         option_cols=None if row[2] is None else str(row[2]),
         blank_widths=widths,
         box_height=None if row[4] is None else float(row[4]),  # type: ignore[arg-type]
+        answer_style=None if row[5] is None else str(row[5]),
     )
 
 

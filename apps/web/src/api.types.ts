@@ -467,6 +467,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/layout/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Layout Ids */
+        get: operations["layout_ids_api_admin_layout_overrides_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/layout/questions/{question_version_id}": {
         parameters: {
             query?: never;
@@ -1417,6 +1434,13 @@ export interface components {
             blank_widths?: number[] | null;
             /** Box Height */
             box_height?: number | null;
+            /** Answer Style */
+            answer_style?: string | null;
+        };
+        /** LayoutOverrideListResponse */
+        LayoutOverrideListResponse: {
+            /** Question Version Ids */
+            question_version_ids: string[];
         };
         /** LayoutQuestionResponse */
         LayoutQuestionResponse: {
@@ -1433,6 +1457,8 @@ export interface components {
             content_width: number;
             /** Has Override */
             has_override: boolean;
+            /** Effective Style */
+            effective_style: string;
         };
         /** LayoutWriteResponse */
         LayoutWriteResponse: {
@@ -1475,6 +1501,8 @@ export interface components {
             blank_widths?: number[] | null;
             /** Box Height */
             box_height?: number | null;
+            /** Answer Style */
+            answer_style?: string | null;
         };
         /** PasswordBody */
         PasswordBody: {
@@ -2611,6 +2639,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    layout_ids_api_admin_layout_overrides_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutOverrideListResponse"];
                 };
             };
         };
