@@ -80,8 +80,8 @@ export function LayoutCanvas({ params, geometry, badIds, onChange, onCommit }) {
   const bad = badIds || new Set();
 
   return (
-    <div className="layout-canvas-wrap">
-      <p className="layout-hud">{hud || idle}</p>
+    <div className="layout-canvas-wrap bg-light-surface-container rounded-md p-gutter-sm overflow-hidden">
+      <p className="layout-hud m-0 mb-gutter-sm text-light-primary font-body text-body-md">{hud || idle}</p>
       <svg
         className="layout-paper"
         viewBox={`0 0 ${pageWidth} ${pageHeight}`}

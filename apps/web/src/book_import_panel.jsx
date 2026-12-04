@@ -116,11 +116,11 @@ export function BookImportPanel({ onImported }) {
   const showToc = Boolean(data && (tocVisible(data) || (summary && summary.toc_pages > 0)));
 
   return (
-    <section className="book-import">
+    <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
       <h2>整书导入</h2>
       <p className="note">把书文件夹拖进来，或选择文件夹。先预演，预演没有拦截再确认写入。规则在服务端。</p>
       <div
-        className={over ? "book-drop over" : "book-drop"}
+        className={over ? "book-drop over border-2 border-dashed border-light-primary rounded-md p-gutter-md bg-light-on-primary-container flex flex-col gap-gutter-sm" : "book-drop border-2 border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-low flex flex-col gap-gutter-sm"}
         onDragEnter={(event) => {
           event.preventDefault();
           setOver(true);
@@ -139,7 +139,7 @@ export function BookImportPanel({ onImported }) {
         <button type="button" onClick={() => inputRef.current && inputRef.current.click()}>
           选择书文件夹
         </button>
-        <input ref={inputRef} className="book-file-input" type="file" multiple onChange={onPick} />
+        <input ref={inputRef} className="book-file-input sr-only" type="file" multiple onChange={onPick} />
       </div>
       {readError && <p className="error">{readError}</p>}
       {summary && (

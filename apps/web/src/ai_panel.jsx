@@ -1,6 +1,7 @@
 /** Read-only recognition status. Adopting a suggestion is a later batch. */
 
 import { useEffect, useState } from "react";
+import { btnOutline, btnPrimary } from "./ui_tone.js";
 
 const TEACHER_LOOK = 0.6;
 
@@ -83,21 +84,21 @@ export function AiPanel({ intakeId, call, initialRun }) {
   const failed = status === "failed";
 
   return (
-    <div className="ai-panel">
-      <div className="ai-head">
-        <p className="note">AI 建议，老师确认前不算结果</p>
-        <span className={"pill " + (failed ? "danger" : status === "succeeded" ? "ok" : "")}>状态：{statusText(status)}</span>
-        <button type="button" className={failed ? "btn-outline" : ""} onClick={start} disabled={busy}>
+    <div className="flex flex-col gap-gutter-sm">
+      <div className="flex flex-wrap items-center gap-gutter-sm">
+        <p className="font-body text-body-md text-light-on-surface-variant">AI 建议，老师确认前不算结果</p>
+        <span className={failed ? "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-error font-label text-label-sm" : status === "succeeded" ? "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm" : "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm"}>状态：{statusText(status)}</span>
+        <button type="button" className={failed ? btnOutline : btnPrimary} onClick={start} disabled={busy}>
           {failed ? "重试" : "AI 识别"}
         </button>
       </div>
-      {mismatch ? <p className="error">照片上的学号或页码和这张卷对不上，请核对</p> : null}
+      {mismatch ? <p className="font-body text-body-md text-light-error">照片上的学号或页码和这张卷对不上，请核对</p> : null}
       {failed ? <p>{label(run.error_code)}</p> : null}
       {note ? <p>{note}</p> : null}
       {status === "succeeded" ? (
-        <ul>
+        <ul className="divide-y divide-light-outline-variant list-none p-0 m-0">
           {(run.suggestions || []).map((item) => (
-            <li key={item.order_no}>
+            <li key={item.order_no} className="py-gutter-xs font-body text-body-md">
               转写 {item.transcription} 置信度 {item.confidence} 建议 {VERDICT[item.verdict] || item.verdict} 依据{" "}
               {item.reason} {JUDGED[item.judged_by] || item.judged_by}
               {item.unreadable || item.confidence < TEACHER_LOOK ? " 需要老师看" : ""}

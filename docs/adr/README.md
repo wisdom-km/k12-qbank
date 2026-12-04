@@ -42,6 +42,8 @@
 
 2026-12-04：0051 文末追加修订。L3b 落地 A4 拖拽画布，L4 用 V022 的 `answer_style` 做混合自然流和逐题复核台，P3a 加大含分数行的上下留白。不改 0051 上文。
 
+2026-12-05：0052 已采纳。网页在构建期编译 Tailwind CSS v3，产物是本地静态 CSS。不请求外网 CDN。不改 0001–0051 的正文。
+
 | 编号 | 标题 | 状态 | 切片 |
 | --- | --- | --- | --- |
 | [0001](0001-long-lived-tier.md) | 按长期项目做 | accepted | 全库 |
@@ -95,3 +97,4 @@
 | [0049](0049-follow-up-paper.md) | 从已确认批改再出一份练习 | accepted | practice |
 | [0050](0050-trial-docker-and-backup.md) | 单机试用的容器、HTTPS 和联合备份 | accepted | 全库 |
 | [0051](0051-three-layer-paper-layout.md) | 三层分离的卷面版式 | accepted | catalog, practice |
+| [0052](0052-build-time-tailwind.md) | 本地构建期 Tailwind CSS | accepted | 全库/web |

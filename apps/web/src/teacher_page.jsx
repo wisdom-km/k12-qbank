@@ -7,6 +7,7 @@ import { createPaperActions, layoutIssueText } from "./paper_loop.js";
 import { IntakePanel } from "./intake_panel.jsx";
 import { initialPaperState, paperReducer } from "./paper_state.js";
 import { filterItems, questionTypes, studentLabel } from "./student_label.js";
+import { btnOutline, btnOutlineWide, btnPrimary, btnSoft, btnWide, field, questionCard, questionCardOn, segOff, segOn } from "./ui_tone.js";
 
 const REVIEW_VERSION_ID = "rev-1";
 
@@ -204,39 +205,42 @@ export function TeacherPage() {
   const showIntake = view === "overview" || view === "intake";
 
   return (
-    <main>
-      <header className="page-head">
+    <main className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
+      <header className="flex flex-col gap-gutter-sm sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1>有理数出卷</h1>
-          <p className="note">按课时核验并勾选题目，可为一名或多名学生生成独立纸卷。</p>
+          <h1 className="font-headline text-headline-lg">有理数出卷</h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">按课时核验并勾选题目，可为一名或多名学生生成独立纸卷。</p>
         </div>
-        {session && <p className="teacher-id">当前老师：{session.actor_teacher_id}</p>}
+        {session && <p className="font-label text-label-md text-light-on-surface-variant">当前老师：{session.actor_teacher_id}</p>}
       </header>
-      {error && <p className="error">{error}</p>}
-      {message && <p className="ok">{message}</p>}
+      {error && <p className="font-body text-body-md text-light-error">{error}</p>}
+      {message && <p className="font-body text-body-md text-success">{message}</p>}
 
-      <div className={showVerify && showIssue ? "compose-grid" : "work-stack"}>
+      <div className={showVerify && showIssue ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-gutter-lg" : "flex flex-col gap-gutter-lg"}>
       {showVerify && (
-      <section>
-        <h2>核验与选题</h2>
-        <div className="filter-bar">
+      <section className="min-w-0 flex flex-col gap-gutter-md">
+        <h2 className="font-headline text-headline-md">核验与选题</h2>
+        <div className="flex flex-col gap-gutter-sm">
           <label>
             搜索
-            <input
-              name="catalog-query"
-              aria-label="搜索题干或题号"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+            <span className="relative block w-full">
+              <input
+                className="w-full pl-9 pr-gutter-md py-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface"
+                name="catalog-query"
+                aria-label="搜索题干或题号"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </span>
           </label>
-          <div className="segment" role="group" aria-label="核验状态">
-            <button type="button" aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>全部</button>
-            <button type="button" aria-pressed={statusFilter === "ready"} onClick={() => setStatusFilter("ready")}>可出卷</button>
-            <button type="button" aria-pressed={statusFilter === "pending"} onClick={() => setStatusFilter("pending")}>待核验</button>
+          <div className="bg-light-surface-container p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs" role="group" aria-label="核验状态">
+            <button type="button" className={statusFilter === "all" ? segOn : segOff} aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>全部</button>
+            <button type="button" className={statusFilter === "ready" ? segOn : segOff} aria-pressed={statusFilter === "ready"} onClick={() => setStatusFilter("ready")}>可出卷</button>
+            <button type="button" className={statusFilter === "pending" ? segOn : segOff} aria-pressed={statusFilter === "pending"} onClick={() => setStatusFilter("pending")}>待核验</button>
           </div>
           <label>
             题型
-            <select name="catalog-type" aria-label="题型" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+            <select className={field} name="catalog-type" aria-label="题型" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
               <option value="">全部题型</option>
               {types.map((kind) => (
                 <option key={kind} value={kind}>{kind}</option>
@@ -307,7 +311,7 @@ export function TeacherPage() {
               <dt>停用</dt>
               <dd>{item.retired ? "已停用" : "未停用"}</dd>
             </dl>
-            <button type="button" onClick={publish} disabled={approved || item.retired}>
+            <button type="button" className={btnPrimary} onClick={publish} disabled={approved || item.retired}>
               核准并发布
             </button>
           </>
@@ -316,11 +320,12 @@ export function TeacherPage() {
       )}
 
       {showIssue && (
-      <section className="issue-basket">
-        <h2>出卷</h2>
+      <section className="xl:sticky xl:top-6 bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm h-fit">
+        <h2 className="font-headline text-headline-md">出卷</h2>
         <label>
           版式模板
           <select
+            className={field}
             name="layout-template"
             value={templateId || "builtin-default"}
             onChange={(event) => dispatch({ type: "set", key: "templateId", value: event.target.value })}
@@ -336,7 +341,7 @@ export function TeacherPage() {
         {templateNote && <p className="note">{templateNote}</p>}
         <label>
           学生
-          <select value={studentId} onChange={(event) => setStudentId(event.target.value)}>
+          <select className={field} value={studentId} onChange={(event) => setStudentId(event.target.value)}>
             {(session ? session.student_ids : []).map((value) => (
               <option key={value} value={value}>
                 {studentLabel(value, studentRows)}
@@ -348,12 +353,12 @@ export function TeacherPage() {
           <div className="student-pick-actions">
             <button
               type="button"
-              className="btn-outline"
+              className={btnOutline}
               onClick={() => setSelectedStudentIds(session ? session.student_ids.slice() : [])}
             >
               全选
             </button>
-            <button type="button" className="btn-outline" onClick={() => setSelectedStudentIds([])}>
+            <button type="button" className={btnOutline} onClick={() => setSelectedStudentIds([])}>
               清空
             </button>
             <span>已选 {selectedStudentIds.length} 名学生</span>
@@ -373,20 +378,20 @@ export function TeacherPage() {
             ))}
           </ul>
         </div>
-        <button type="button" className="issue-go" onClick={() => loop.issue()} disabled={!(approved || chosen.length >= 2)}>
+        <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={!(approved || chosen.length >= 2)}>
           {selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
         </button>
         {batchPapers.length > 0 && (
           <div className="batch-result">
             <div className="batch-actions">
-              <button type="button" className="btn-secondary" onClick={openBundle}>
+              <button type="button" className={btnSoft} onClick={openBundle}>
                 合并打开打印 PDF（共 {batchPapers.length} 份）
               </button>
-              <button type="button" className="btn-secondary" onClick={() => loop.handOutAll()}>
+              <button type="button" className={btnSoft} onClick={() => loop.handOutAll()}>
                 全部正式发放
               </button>
             </div>
-            <p className="print-hint">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
+            <p className="font-label text-label-sm text-light-on-surface-variant">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
             {bundleUrl && (
               <div className="bundle-preview">
                 <p>
@@ -394,7 +399,7 @@ export function TeacherPage() {
                     新标签页打开合并 PDF
                   </a>
                 </p>
-                <iframe title="批量打印预览" src={bundleUrl} />
+                <iframe className="w-full max-w-full min-h-[28rem] border border-light-outline-variant rounded bg-light-surface-container-lowest mt-gutter-sm" title="批量打印预览" src={bundleUrl} />
               </div>
             )}
             <ul>
@@ -441,7 +446,7 @@ export function TeacherPage() {
           </p>
         )}
         {canHandOut(paper, issuing) && (
-          <button type="button" onClick={() => loop.handOut()}>
+          <button type="button" className={btnPrimary} onClick={() => loop.handOut()}>
             正式发放
           </button>
         )}
@@ -449,7 +454,7 @@ export function TeacherPage() {
           <ul className="paper-list">
             {papers.map((row) => (
               <li key={row.paper_id}>
-                <button type="button" className="paper-row btn-outline" onClick={() => loop.choosePaper(row)}>
+                <button type="button" className={btnOutlineWide} onClick={() => loop.choosePaper(row)}>
                   <span>{studentLabel(row.student_id, studentRows, row.printed_external_id)}</span>
                   <span className="code">#{String(row.paper_id || "").slice(0, 8)}</span>
                   <span className="pill">{row.status}</span>
@@ -461,7 +466,7 @@ export function TeacherPage() {
           </ul>
         )}
         {batchPapers.length === 0 ? (
-          <p className="print-hint">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
+          <p className="font-label text-label-sm text-light-on-surface-variant">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
         ) : null}
       </section>
       )}
@@ -488,7 +493,7 @@ export function TeacherPage() {
         )}
         <label>
           决定
-          <select value={decision} onChange={(event) => setDecision(event.target.value)}>
+          <select className={field} value={decision} onChange={(event) => setDecision(event.target.value)}>
             <option value="adopt">采纳</option>
             <option value="revise">修改</option>
             <option value="reject">驳回</option>
@@ -496,26 +501,27 @@ export function TeacherPage() {
         </label>
         <label>
           操作键
-          <input value={operationKey} onChange={(event) => setOperationKey(event.target.value)} />
+          <input className={field} value={operationKey} onChange={(event) => setOperationKey(event.target.value)} />
         </label>
         {blocked && <p className="error">{blocked.notice}</p>}
         <button
           type="button"
+          className={btnPrimary}
           onClick={() => loop.confirm()}
           disabled={!confirmReady(paper, attempt) || Boolean(blocked) || issuing}
         >
           确认
         </button>
-        <button type="button" onClick={() => loop.retry()} disabled={!savedPayload}>
+        <button type="button" className={btnOutline} onClick={() => loop.retry()} disabled={!savedPayload}>
           同键重试
         </button>
         {showConflictReload(errorCode) && paper && (
-          <button type="button" onClick={() => loop.choosePaper(paper)}>
+          <button type="button" className={btnOutline} onClick={() => loop.choosePaper(paper)}>
             重新查看当前作答
           </button>
         )}
         {blocked && paper && (
-          <button type="button" onClick={() => loop.choosePaper(paper)}>
+          <button type="button" className={btnOutline} onClick={() => loop.choosePaper(paper)}>
             {blocked.nextStep}
           </button>
         )}
@@ -534,10 +540,10 @@ function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onO
   return (
     <div className="lesson-block">
       <div className="lesson-actions">
-        <button type="button" onClick={onToggle}>
+        <button type="button" className={btnOutline} onClick={onToggle}>
           {open ? "收起" : "展开"} {title}
         </button>
-        <button type="button" onClick={onSelect}>
+        <button type="button" className={btnOutline} onClick={onSelect}>
           选中本课时全部可出卷的题
         </button>
         <span>{count} 道可出卷</span>
@@ -548,7 +554,8 @@ function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onO
             const ready = row.question_approved && row.answer_approved && !row.retired;
             return (
               <li key={row.question_version_id}>
-                <button type="button" onClick={() => onOpen(row.question_version_id)}>
+                <article className={chosen.includes(row.question_version_id) ? questionCardOn : questionCard}>
+                <button type="button" className="text-left font-body text-body-md" onClick={() => onOpen(row.question_version_id)}>
                   {row.question_version_id} · {ready ? "已核验" : "未核验"}
                   {row.stem ? " · " + row.stem.slice(0, 24) : ""}
                 </button>
@@ -562,6 +569,7 @@ function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onO
                     纳入本卷
                   </label>
                 )}
+                </article>
               </li>
             );
           })}

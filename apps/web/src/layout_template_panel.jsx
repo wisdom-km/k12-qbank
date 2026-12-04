@@ -304,7 +304,7 @@ export function LayoutTemplatePanel() {
   const qrAuto = !String(form.qr_x || "").trim() && !String(form.qr_y || "").trim();
 
   return (
-    <section>
+    <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
       <h2>卷面模板</h2>
       {notice && <p className="note">{notice}</p>}
       {error && (
@@ -315,7 +315,7 @@ export function LayoutTemplatePanel() {
       <ul className="layout-presets">
         {rows.map((row) => (
           <li key={row.template_id}>
-            <button type="button" className={row.template_id === selected ? "layout-chip active" : "layout-chip"} onClick={() => choose(row)}>
+            <button type="button" className={row.template_id === selected ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => choose(row)}>
               {row.name}
               {row.is_default ? "（当前默认）" : ""}
             </button>
@@ -351,7 +351,7 @@ export function LayoutTemplatePanel() {
           删除模板
         </button>
       </div>
-      <div className="layout-studio">
+      <div className="layout-studio grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)] gap-gutter-md items-start mt-gutter-md">
         <div>
           {geometry && (
             <LayoutCanvas
@@ -369,7 +369,7 @@ export function LayoutTemplatePanel() {
             拖动页边距、页眉、二维码和答题框，松手后刷新预览。
           </p>
           {guard.issues.length > 0 && (
-            <div className="layout-issues">
+            <div className="layout-issues bg-light-error-container text-light-error border border-light-error rounded p-gutter-sm">
               <ul>
                 {guard.issues.map((item) => (
                   <li key={item}>{item}</li>
@@ -401,7 +401,7 @@ export function LayoutTemplatePanel() {
           </div>
           <details className="advanced-params">
             <summary>高级数值微调（原始 pt 参数）</summary>
-            <div className="template-fields">
+            <div className="template-fields grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-gutter-sm">
               {FIELDS.map(([key, label]) => (
                 <label key={key}>
                   {label}
@@ -428,7 +428,7 @@ export function LayoutTemplatePanel() {
             />
             拖动/调整后自动刷新真实 PDF
           </label>
-          <details className="sample-picker">
+          <details className="sample-picker mt-gutter-sm border border-light-outline-variant rounded-md px-gutter-sm py-gutter-xs bg-light-surface-container-lowest">
             <summary>样例题（已选 {picked.length} / 3 题，点击切换）</summary>
             {picked.length >= 3 && <p className="layout-hint">最多同时预览 3 道样例题，请先取消勾选 1 道再选其他题</p>}
             {items.map((row) => (
@@ -450,10 +450,10 @@ export function LayoutTemplatePanel() {
                   新标签页打开预览
                 </a>
               </p>
-              <iframe title="模板预览" src={previewUrl} />
+              <iframe className="w-full max-w-full min-h-[28rem] border border-light-outline-variant rounded bg-light-surface-container-lowest mt-gutter-sm" title="模板预览" src={previewUrl} />
             </div>
           ) : (
-            <div className="preview-placeholder">拖动左侧画布元素或点击『预览模板 PDF』查看可打印效果</div>
+            <div className="preview-placeholder min-h-64 grid place-items-center text-center text-light-on-surface-variant border border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-lowest">拖动左侧画布元素或点击『预览模板 PDF』查看可打印效果</div>
           )}
         </div>
       </div>

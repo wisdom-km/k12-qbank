@@ -15,10 +15,10 @@ const PATHS = {
   image: "M5 6.5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18.5H5A1.5 1.5 0 0 1 3.5 17V8A1.5 1.5 0 0 1 5 6.5zM8 11.2a1.2 1.2 0 1 0-1.2-1.2A1.2 1.2 0 0 0 8 11.2zM6.5 16.5l3.2-3.2 2.1 2.1 2.4-2.6 3.3 3.7",
 };
 
-export function BrandMark({ large }) {
+export function BrandMark() {
   return (
-    <span className={large ? "brand-mark lg" : "brand-mark"} aria-hidden="true">
-      <svg viewBox="0 0 24 24">
+    <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary shrink-0" aria-hidden="true">
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
         <path d="M6.2 18.6c2.6-1.4 4-3.8 4.2-7.4H7.6V8.8h3.6C11.5 5.8 12.5 3.8 14.9 2.8l1.6 2c-1.5.7-2.2 2-2.5 4h3.4v2.4h-3.6c-.3 2.6-1.5 4.5-3.4 5.7z" />
       </svg>
     </span>
