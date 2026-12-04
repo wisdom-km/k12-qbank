@@ -250,13 +250,13 @@ export function GradePage({ paperId, call }) {
       {identity ? <p className="inline-flex w-fit items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-md">{identity}</p> : null}
       <p className="rounded-md bg-warning-container text-on-warning-container px-gutter-sm py-gutter-sm font-body text-body-md">AI 建议只有经老师采用或改判后才算结果</p>
       {review ? (
-        <p className="pill">
+        <p className="inline-flex w-fit items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-md tabular-nums">
           已确认 {review.confirmed} / 共 {review.total}，对 {review.correct} 题
           {review.done ? " 已批完" : ""}
         </p>
       ) : null}
       {mismatch.length ? (
-        <p className="error">照片上的学号或页码和这张卷对不上，请核对</p>
+        <p className="text-light-error font-body text-body-md">照片上的学号或页码和这张卷对不上，请核对</p>
       ) : null}
       {mismatch.length ? (
         <div>
@@ -290,7 +290,7 @@ export function GradePage({ paperId, call }) {
           </button>
         </div>
       ) : null}
-      {note ? <p className="error">{note}</p> : null}
+      {note ? <p className="text-light-error font-body text-body-md">{note}</p> : null}
       <ol className="flex flex-col gap-gutter-sm list-none p-0 m-0">
         {items.map((item) => (
           <li key={item.order_no} className={item.suggestion && item.suggestion.needs_review ? "needs-review" : ""}>
@@ -317,7 +317,7 @@ export function GradePage({ paperId, call }) {
                 {item.decision.comment ? " 评语 " + item.decision.comment : ""}
               </p>
             ) : null}
-            <div className="grade-actions">
+            <div className="flex flex-wrap items-center gap-gutter-sm">
               {item.suggestion && item.suggestion.verdict === "unsure" ? <p>不确定，请手评</p> : null}
               {item.suggestion && !item.stale ? (
                 <button type="button" className={btnPrimary} onClick={() => adopt(item.order_no)} disabled={item.suggestion.verdict === "unsure"}>

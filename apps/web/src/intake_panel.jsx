@@ -158,7 +158,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
           <input ref={album} className="sr-only" type="file" accept="image/*" multiple onChange={take} />
         </label>
       </div>
-      <ul>
+      <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
         {shots.map((shot) => (
           <li key={shot.id}>
             {shot.thumb ? <img src={shot.thumb} alt="" /> : null}
@@ -223,8 +223,8 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
             <input type="checkbox" checked={showRest} onChange={(event) => setShowRest(event.target.checked)} />
             显示未发放/已收齐的卷
           </label>
-          {deleteNote ? <p className="error">{deleteNote}</p> : null}
-          <ul>
+          {deleteNote ? <p className="text-light-error font-body text-body-md">{deleteNote}</p> : null}
+          <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
             {papers.filter((paper) => listed(paper, progress[paper.paper_id], showRest)).map((paper) => {
               const body = progress[paper.paper_id];
               const counts = pageCounts(paper, body);
@@ -258,7 +258,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
             })}
           </ul>
           <h3>已收</h3>
-          <ul>
+          <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
             {receivedCards(papers, progress).map(({ paper, page }) => (
               <li key={page.intake_id}>
                 <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">

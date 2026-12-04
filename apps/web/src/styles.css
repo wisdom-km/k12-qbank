@@ -95,3 +95,11 @@ details.advanced-params {
   min-width: 0;
   padding: 0.5rem 0.75rem;
 }
+
+.error {
+  color: #ba1a1a;
+}
+
+.ok {
+  color: #1a7f37;
+}
