@@ -11,6 +11,7 @@ _STATUS = {
     "invalid_credentials": 401,
     "unauthenticated": 401,
     "permission_denied": 403,
+    "unauthorized": 403,
     "csrf": 403,
     "password_change_required": 403,
     "account_locked": 429,
@@ -46,6 +47,7 @@ _STATUS = {
     "invalid_action": 409,
     "invalid_verdict": 409,
     "note_too_long": 409,
+    "paper_in_use": 409,
     "confirmations_retired": 410,
     "intake_archived": 410,
 }

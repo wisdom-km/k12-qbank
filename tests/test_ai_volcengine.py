@@ -38,6 +38,8 @@ class _Ark(BaseHTTPRequestHandler):
             return
         if mode == "invalid":
             content = "nope"
+        elif getattr(self.server, "raw_content", None):
+            content = self.server.raw_content  # type: ignore[attr-defined]
         else:
             content = json.dumps(self.server.reply, ensure_ascii=False)  # type: ignore[attr-defined]
         payload = json.dumps(
@@ -157,6 +159,25 @@ class VolcengineAdapterTest(unittest.TestCase):
         self.assertEqual(down.exception.code, "network")
         self.assertNotIn(PROBE, str(down.exception))
 
+    def test_a_markdown_fence_around_json_still_parses(self) -> None:
+        server = _listen()
+        try:
+            server.raw_content = (  # type: ignore[attr-defined]
+                "```json\n"
+                + json.dumps(
+                    {"note": "extra", "items": [{"order_no": "1", "verdict": "correct", "reason": "一致", "extra": "ok"}]},
+                    ensure_ascii=False,
+                )
+                + "\n```"
+            )
+            model = VolcengineModel(_url(server), MODEL_ID, PROBE, 5)
+            result = model.judge((JudgeAsk(1, "solution", "stem", "2", "2"),))
+        finally:
+            _stop(server)
+        self.assertEqual(result.items[0].order_no, 1)
+        self.assertEqual(result.items[0].verdict, "correct")
+        self.assertNotIn(PROBE, str(result))
+
 
 def _listen() -> ThreadingHTTPServer:
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Ark)
@@ -164,6 +185,7 @@ def _listen() -> ThreadingHTTPServer:
     server.auth = []  # type: ignore[attr-defined]
     server.mode = "ok"  # type: ignore[attr-defined]
     server.reply = {"items": []}  # type: ignore[attr-defined]
+    server.raw_content = None  # type: ignore[attr-defined]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     server.thread = thread  # type: ignore[attr-defined]
     thread.start()

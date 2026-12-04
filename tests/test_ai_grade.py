@@ -77,3 +77,73 @@ class LocalGradeTest(unittest.TestCase):
                 (1, 2),
             )
         self.assertEqual(caught.exception.code, "model_output_invalid")
+
+    def test_transcribe_accepts_extra_keys_and_numeric_strings(self) -> None:
+        parsed = parse_transcribe(
+            {
+                "note": "extra",
+                "items": [
+                    {
+                        "order_no": "1",
+                        "transcription": "2",
+                        "unreadable": False,
+                        "confidence": "0.95",
+                        "extra": "ok",
+                    }
+                ],
+            },
+            (1,),
+        )
+        self.assertEqual(parsed.items[0].order_no, 1)
+        self.assertEqual(parsed.items[0].confidence, 0.95)
+        self.assertEqual(parsed.items[0].transcription, "2")
+
+    def test_transcribe_still_rejects_a_missing_field_or_a_bool(self) -> None:
+        from backend.ai.domain.model import ModelFault
+
+        with self.assertRaises(ModelFault) as missing:
+            parse_transcribe(
+                {"items": [{"order_no": "1", "transcription": "2", "confidence": "0.95"}]},
+                (1,),
+            )
+        self.assertEqual(missing.exception.code, "model_output_invalid")
+        with self.assertRaises(ModelFault) as flagged:
+            parse_transcribe(
+                {
+                    "items": [
+                        {"order_no": True, "transcription": "2", "unreadable": False, "confidence": 0.5}
+                    ]
+                },
+                (1,),
+            )
+        self.assertEqual(flagged.exception.code, "model_output_invalid")
+        with self.assertRaises(ModelFault) as wide:
+            parse_transcribe(
+                {
+                    "items": [
+                        {"order_no": 1, "transcription": "2", "unreadable": False, "confidence": "1.2"}
+                    ]
+                },
+                (1,),
+            )
+        self.assertEqual(wide.exception.code, "model_output_invalid")
+
+    def test_judge_accepts_an_extra_note_and_rejects_a_bad_verdict(self) -> None:
+        from backend.ai.domain.model import ModelFault
+        from backend.ai.domain.payload import parse_judge
+
+        parsed = parse_judge(
+            {
+                "note": "extra",
+                "items": [{"order_no": "1", "verdict": "partial", "reason": "步骤对了", "extra": "ok"}],
+            },
+            (1,),
+        )
+        self.assertEqual(parsed.items[0].order_no, 1)
+        self.assertEqual(parsed.items[0].verdict, "partial")
+        with self.assertRaises(ModelFault) as caught:
+            parse_judge({"items": [{"order_no": 1, "verdict": "wrong", "reason": "步骤"}]}, (1,))
+        self.assertEqual(caught.exception.code, "model_output_invalid")
+        with self.assertRaises(ModelFault) as blank:
+            parse_judge({"items": [{"order_no": 1, "verdict": "correct", "reason": "  "}]}, (1,))
+        self.assertEqual(blank.exception.code, "model_output_invalid")

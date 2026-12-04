@@ -450,4 +450,52 @@ describe("session pages", () => {
     await settle(() => document.body.textContent.includes("synth-r4f"));
     expect(document.body.textContent).not.toContain("未归类");
   });
+
+  it("hides the retired confirm panel when production turns it off", async () => {
+    installFetch((path) => {
+      if (path === "/api/session") return jsonResponse(200, { ...teacher, legacy_confirm_enabled: false });
+      if (path === "/api/catalog") return jsonResponse(200, catalogList());
+      if (path.startsWith("/api/catalog/")) {
+        return jsonResponse(200, {
+          question_version_id: "q-v1",
+          stem: "(-3)+5",
+          answer_text: "2",
+          question_approved: false,
+          answer_approved: false,
+          retired: false,
+        });
+      }
+      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
+    });
+    await renderAt("/");
+    await settle(() => document.body.textContent.includes("当前老师：teacher-synth"));
+    const headings = [...document.querySelectorAll("h2")].map((node) => node.textContent);
+    expect(headings).not.toContain("确认");
+    expect([...document.querySelectorAll("button")].some((node) => node.textContent === "确认")).toBe(false);
+  });
+
+  it("keeps the retired confirm panel when the session still allows it", async () => {
+    installFetch((path) => {
+      if (path === "/api/session") return jsonResponse(200, { ...teacher, legacy_confirm_enabled: true });
+      if (path === "/api/catalog") return jsonResponse(200, catalogList());
+      if (path.startsWith("/api/catalog/")) {
+        return jsonResponse(200, {
+          question_version_id: "q-v1",
+          stem: "(-3)+5",
+          answer_text: "2",
+          question_approved: false,
+          answer_approved: false,
+          retired: false,
+        });
+      }
+      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
+    });
+    await renderAt("/");
+    await settle(() => document.body.textContent.includes("当前老师：teacher-synth"));
+    const headings = [...document.querySelectorAll("h2")].map((node) => node.textContent);
+    expect(headings).toContain("确认");
+    expect(document.body.textContent).toContain("操作键");
+  });
 });

@@ -167,6 +167,18 @@ class MemoryPractice:
         with self._commit_lock:
             return tuple(self._by_scope.values())
 
+    def remove_unused(self, paper_id: str) -> None:
+        """Drop the paper and its attempts. A confirmation keeps both."""
+        with self._commit_lock:
+            if paper_id not in self._papers:
+                raise StoreFault("paper_not_found")
+            if any(row.paper_id == paper_id for row in self._by_scope.values()):
+                raise StoreFault("paper_in_use")
+            del self._papers[paper_id]
+            self._answers = {
+                key: answer for key, answer in self._answers.items() if answer.paper_id != paper_id
+            }
+
 
 def _issue_inputs_ok(paper: Paper, answer: PendingAnswer) -> bool:
     return bool(

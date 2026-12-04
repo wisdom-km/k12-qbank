@@ -44,6 +44,7 @@ class HttpSessionTest(unittest.TestCase):
             self.assertEqual(body["role"], "teacher")
             self.assertEqual(body["display_name"], ACTOR_TEACHER_ID)
             self.assertIn("student-synth", body["student_ids"])
+            self.assertIs(body["legacy_confirm_enabled"], True)
             self.assertNotIn("password", session.text)
             client.post("/api/catalog/q-v1/publish")
             issued = client.post(
@@ -58,6 +59,13 @@ class HttpSessionTest(unittest.TestCase):
             )
             self.assertEqual(issued.status_code, 200, issued.text)
             self.assertEqual(issued.json()["teacher_id"], ACTOR_TEACHER_ID)
+
+    def test_production_turns_the_legacy_confirm_flag_off(self) -> None:
+        with signed_client() as client:
+            with mock.patch.dict(os.environ, {"K12_ENV": "production"}):
+                session = client.get("/api/session")
+            self.assertEqual(session.status_code, 200)
+            self.assertIs(session.json()["legacy_confirm_enabled"], False)
 
     def test_missing_csrf_is_forbidden_and_a_bad_login_stays_generic(self) -> None:
         with TestClient(create_app(seed=True)) as client:

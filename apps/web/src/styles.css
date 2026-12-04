@@ -136,6 +136,30 @@ label {
   height: auto;
 }
 
+.intake-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  font-weight: 700;
+}
+
+.intake-filter input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.intake-grade {
+  display: inline-block;
+  margin: 0.35rem 0;
+  font-weight: 700;
+}
+
+.intake-delete {
+  background: #8a2b2b;
+  color: #f7f4ec;
+}
+
 .intake-file {
   display: flex;
   align-items: center;

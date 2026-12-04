@@ -61,6 +61,12 @@ class PracticeStore(Protocol):
     def list_papers(self) -> tuple[Paper, ...]:
         """Return the papers currently stored."""
 
+    def remove_unused(self, paper_id: str) -> None:
+        """Delete one unused paper together with its pages, attempts, and items.
+
+        A confirmation, a received page, or a teacher decision refuses the delete.
+        """
+
     def find_paper_by_file(self, file_id: str) -> Paper | None:
         """Return the paper that stored this file id, or None."""
 

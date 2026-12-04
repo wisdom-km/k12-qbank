@@ -1821,6 +1821,43 @@
         }
       }
     },
+    "/api/practice/papers/{paper_id}": {
+      "delete": {
+        "summary": "Remove Paper",
+        "operationId": "remove_paper_api_practice_papers__paper_id__delete",
+        "parameters": [
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Paper Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/papers/batch": {
       "post": {
         "summary": "Issue Batch",

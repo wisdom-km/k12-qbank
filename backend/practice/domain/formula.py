@@ -8,7 +8,7 @@ a reading of the source, and it does not return the source as a glyph.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 SCRIPT_SCALE = 0.7
 SUPERSCRIPT_RISE = 0.45
@@ -163,7 +163,11 @@ def layout_question(
     to fewer columns. The value is not a paper_layout.json field.
     """
     rows = _wrap_pieces(_pieces(prefix, parts), size, first_width, width)
-    rows.extend(_layout_options(options, size, width, option_cols))
+    option_rows = _layout_options(options, size, width, option_cols)
+    if rows and option_rows:
+        head = option_rows[0]
+        option_rows[0] = replace(head, ascent=head.ascent + 4.0)
+    rows.extend(option_rows)
     return tuple(rows) or (LineBox((), (), size * 0.8, size * 0.2),)
 
 
@@ -293,8 +297,9 @@ def place_lines(
 
 
 def row_extent(line: LineBox, line_height: float, first_row: float) -> float:
-    """One row is at least the body line height, and at least the formula's own height."""
-    row = max(line_height, line.ascent + line.descent)
+    """A tall formula gets 6pt above its ink. A plain row stays on the body line height."""
+    own = line.ascent + line.descent
+    row = max(line_height, own + 6.0) if own > line_height else line_height
     if first_row > row:
         return first_row
     return row
