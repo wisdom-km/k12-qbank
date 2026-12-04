@@ -139,7 +139,10 @@ class NaturalFlowTest(unittest.TestCase):
         self.assertEqual(box.kind, "blank_inline")
         self.assertNotIn(token, inline_pdf)
         self.assertNotIn(b"0.55 0.55 0.55 RG", inline_pdf)
-        self.assertNotIn(b"k9", inline_pdf)
+        shown = "".join(text for text, _x, _y in inline_item.placed_lines)
+        if inline_item.formula_draw:
+            shown += "".join(str(op[1]) for op in inline_item.formula_draw if op and op[0] == "g")
+        self.assertNotIn("k9", shown)
         self.assertTrue(inline_item.placed_lines)
         rule = f"{_num(box.x)} {_num(box.y)} m {_num(box.x + box.w)} {_num(box.y)} l S".encode("ascii")
         self.assertIn(rule, inline_pdf)
