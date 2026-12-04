@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { AiPanel } from "./ai_panel.jsx";
 import { Icon } from "./icons.jsx";
 import { preparePhoto, splitPayload } from "./intake_decode.js";
+import { setIntakeBadge } from "./nav_state.js";
+import { btnDangerOutline, btnDangerSolid, btnOutline, btnPrimary, field } from "./ui_tone.js";
 
 export function IntakePanel({ papers, call, initialShots, onPapersChanged, students }) {
   const [shots, setShots] = useState(initialShots || []);
@@ -132,26 +134,28 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
   }
 
   const totals = intakeStats(papers, progress);
+  useEffect(() => {
+    setIntakeBadge(totals.missing);
+    return () => setIntakeBadge(0);
+  }, [totals.missing]);
   return (
-    <section className="intake">
-      <h2>收卷</h2>
-      <ul className="stat-grid">
-        <li><span>已发放</span><strong className="nums">{totals.issued}</strong></li>
-        <li><span>已收齐</span><strong className="nums">{totals.complete}</strong></li>
-        <li><span>缺页待补传</span><strong className="nums">{totals.missing}</strong></li>
-        <li><span>已收照片数</span><strong className="nums">{totals.photos}</strong></li>
+    <section className="flex flex-col gap-gutter-md">
+      <h2 className="font-headline text-headline-md">收卷</h2>
+      <ul className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm list-none p-0 m-0">
+        <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">已发放</span><strong className="font-headline text-headline-lg tabular-nums text-light-on-surface">{totals.issued}</strong></li>
+        <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">已收齐</span><strong className="font-headline text-headline-lg tabular-nums text-success">{totals.complete}</strong></li>
+        <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">缺页待补传</span><strong className="font-headline text-headline-lg tabular-nums text-light-error">{totals.missing}</strong></li>
+        <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">已收照片数</span><strong className="font-headline text-headline-lg tabular-nums text-light-primary">{totals.photos}</strong></li>
       </ul>
-      <p className="note">拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
-      <div className="intake-capture">
-        <label className="intake-file">
-          <Icon name="camera" />
-          拍照
-          <input ref={camera} type="file" accept="image/*" capture="environment" onChange={take} />
+      <p className="font-body text-body-md text-light-on-surface-variant">拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
+      <div className="flex flex-col sm:flex-row gap-gutter-sm sm:items-center">
+        <label className="relative inline-flex items-center justify-center gap-gutter-xs min-h-12 w-full sm:w-auto px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+          <Icon name="camera" />拍照
+          <input ref={camera} className="sr-only" type="file" accept="image/*" capture="environment" onChange={take} />
         </label>
-        <label className="intake-file secondary">
-          <Icon name="image" />
-          从相册选
-          <input ref={album} type="file" accept="image/*" multiple onChange={take} />
+        <label className="relative inline-flex items-center justify-center gap-gutter-xs min-h-12 w-full sm:w-auto px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">
+          <Icon name="image" />从相册选
+          <input ref={album} className="sr-only" type="file" accept="image/*" multiple onChange={take} />
         </label>
       </div>
       <ul>
@@ -164,6 +168,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
                 <label>
                   选择卷
                   <select
+                    className={field}
                     aria-label="选择卷"
                     value={shot.manualPaperId || ""}
                     onChange={(event) => assignPaper(shot, event.target.value)}
@@ -183,6 +188,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
                 <label>
                   选择页
                   <select
+                    className={field}
                     aria-label="选择页"
                     value=""
                     onChange={(event) => assignPage(shot, event.target.value)}
@@ -201,6 +207,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
             {shot.phase === "ask-replace" && (
               <button
                 type="button"
+                className={btnOutline}
                 onClick={() => send(shot, shot.holdPaper, shot.holdPage, shot.holdBy, true)}
               >
                 替换
@@ -223,27 +230,29 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
               const counts = pageCounts(paper, body);
               const missing = body ? body.pages.filter((page) => !page.received).map((page) => page.page_no) : [];
               return (
-                <li key={paper.paper_id} className="intake-card">
-                  <div className="intake-copy">
-                    <p className="intake-line">
-                      <span>{numberOf(paper, students)}</span>
-                      <span className="code">{shortCode(paper)}</span>
-                      <span className="pill warn">{paper.status || "未记下"}</span>
+                <li key={paper.paper_id}>
+                  <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+                  <div className="min-w-0 flex flex-col gap-gutter-xs">
+                    <p className="flex flex-wrap items-center gap-gutter-sm">
+                      <span className="font-title text-title-md">{numberOf(paper, students)}</span>
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant">{shortCode(paper)}</span>
+                      <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">{paper.status || "未记下"}</span>
                     </p>
-                    <p className="intake-line note">
+                    <p className="flex flex-wrap items-center gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
                       <span>{paper.issued_on || "未记下日期"}</span>
-                      <span className="nums">已收 {counts.received} / {counts.total} 页</span>
-                      {missing.length ? <span className="hint">缺第 {missing.join("、")} 页</span> : null}
+                      <span className="tabular-nums">已收 {counts.received} / {counts.total} 页</span>
+                      {missing.length ? <span>缺第 {missing.join("、")} 页</span> : null}
                     </p>
                   </div>
-                  <div className="card-actions">
-                    <a className="btn-secondary" href={"/papers/" + paper.paper_id + "/grade"}>批改</a>
+                  <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
+                    <a className={btnPrimary} href={"/papers/" + paper.paper_id + "/grade"}>批改</a>
                     {body && counts.received === 0 && (
-                      <button type="button" className={armedId === paper.paper_id ? "intake-delete armed" : "intake-delete"} onClick={() => removeEmpty(paper.paper_id)}>
+                      <button type="button" className={armedId === paper.paper_id ? btnDangerSolid : btnDangerOutline} onClick={() => removeEmpty(paper.paper_id)}>
                         {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
                       </button>
                     )}
                   </div>
+                  </article>
                 </li>
               );
             })}
@@ -251,20 +260,22 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
           <h3>已收</h3>
           <ul>
             {receivedCards(papers, progress).map(({ paper, page }) => (
-              <li key={page.intake_id} className="intake-card intake-card-received">
-                <div className="intake-top">
-                  <p className="intake-line">
-                    <span>{numberOf(paper, students)}</span>
-                    <span className="code">{shortCode(paper)}</span>
+              <li key={page.intake_id}>
+                <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
+                  <p className="flex flex-wrap items-center gap-gutter-sm min-w-0">
+                    <span className="font-title text-title-md">{numberOf(paper, students)}</span>
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant">{shortCode(paper)}</span>
                     <span>第 {page.page_no} 页</span>
-                    <span className="nums">{formatUploaded(page.uploaded_at)}</span>
-                    <span className="pill ok">已收</span>
+                    <span className="tabular-nums">{formatUploaded(page.uploaded_at)}</span>
+                    <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">已收</span>
                   </p>
-                  <a className="intake-grade" href={"/papers/" + paper.paper_id + "/grade"}>
-                    去批改与确认
-                  </a>
+                  <a className={btnPrimary} href={"/papers/" + paper.paper_id + "/grade"}>去批改与确认</a>
                 </div>
-                <AiPanel intakeId={page.intake_id} call={call} />
+                <div className="bg-light-surface-container-low rounded-md p-gutter-sm">
+                  <AiPanel intakeId={page.intake_id} call={call} />
+                </div>
+                </article>
               </li>
             ))}
           </ul>

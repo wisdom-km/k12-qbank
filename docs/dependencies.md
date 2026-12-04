@@ -10,6 +10,8 @@
 
 2026-11-24 R6 不新增包。火山引擎适配器用已钉死的 httpx 0.28.1。见 ADR 0045。
 
+2026-12-05 增加构建期 `tailwindcss` 3.4.19、`postcss` 8.5.34、`autoprefixer` 10.7.1、`@tailwindcss/forms` 0.5.11。见 ADR 0052。四者与它们的传递依赖只在构建网页时使用，不进 Python 运行时。`caniuse-lite` 随这次锁文件变为 1.0.30001830。新出现的 ISC 传递依赖是 `anymatch` 3.1.3、`fastq` 1.20.3、`glob-parent` 6.0.2，待人审。
+
 名单以外的许可证标为待人审。这项决定不挡住其余合成路径上的修复。
 
 ## 运行依赖
@@ -57,6 +59,10 @@
 | vitest | 5.1.1 | 四个页面测试。不进页面运行 | MIT |
 | jsdom | 29.1.1 | 页面测试的浏览器环境。不进页面运行 | MIT |
 | jsqr | 1.4.0 | 老师页在浏览器里读收卷照片上的二维码。见 ADR 0044。没有运行依赖 | Apache-2.0 |
+| tailwindcss | 3.4.19 | 构建期把 Stitch 类名编译成静态 CSS。见 ADR 0052。不进页面运行，也不进 Python 进程 | MIT |
+| postcss | 8.5.34 | Tailwind 的构建期编译器。见 ADR 0052。不进页面运行 | MIT |
+| autoprefixer | 10.7.1 | 构建期给静态 CSS 加浏览器前缀。见 ADR 0052。不进页面运行 | MIT |
+| @tailwindcss/forms | 0.5.11 | 构建期表单基础样式。见 ADR 0052。不进页面运行 | MIT |
 
 没有加入 reportlab 或 WeasyPrint。合成 PDF 仍由标准库写成一页 Helvetica，字体编码是 WinAnsi。中文用部署环境提供的字体，见 ADR 0024。字体文件不进仓库。
 
@@ -64,7 +70,10 @@
 
 | 包 | 锁里的版本 | 用途 | 许可证 |
 | --- | --- | --- | --- |
-| caniuse-lite | 1.0.30001826 | `browserslist` 的浏览器数据。`@babel/helper-compilation-targets` 在构建时用它 | CC-BY-4.0，待人审 |
+| caniuse-lite | 1.0.30001830 | `browserslist` 的浏览器数据。`@babel/helper-compilation-targets` 与 autoprefixer 在构建时用它 | CC-BY-4.0，待人审 |
+| anymatch | 3.1.3 | Tailwind 传递依赖 chokidar 的文件匹配。只在构建期使用 | ISC，待人审 |
+| fastq | 1.20.3 | Tailwind 传递依赖的队列。只在构建期使用 | ISC，待人审 |
+| glob-parent | 6.0.2 | Tailwind 传递依赖 fast-glob 的路径处理。只在构建期使用 | ISC，待人审 |
 | electron-to-chromium | 1.5.486 | `browserslist` 把 Electron 版本对应到 Chromium。构建时使用 | ISC，待人审 |
 | semver | 6.3.2 | Babel 编译目标比较版本。构建时使用 | ISC，待人审 |
 | lru-cache | 5.1.1 | `@babel/helper-compilation-targets` 的缓存。构建时使用 | ISC，待人审 |

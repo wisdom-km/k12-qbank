@@ -1,6 +1,7 @@
 /** Left column of the grading desk. A missing photo never blocks the teacher. */
 
 import { useEffect, useState } from "react";
+import { segOff, segOn } from "./ui_tone.js";
 
 export function GradePhotos({ paperId, call }) {
   const [pages, setPages] = useState([]);
@@ -72,14 +73,15 @@ export function GradePhotos({ paperId, call }) {
   const page = pages.find((row) => row.intake_id === current);
 
   return (
-    <aside className="grade-photos" aria-label="收卷原图">
-      <h2>收卷原图</h2>
+    <aside className="bg-light-surface-container p-gutter-lg lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto flex flex-col gap-gutter-md" aria-label="收卷原图">
+      <h2 className="font-headline text-headline-md">收卷原图</h2>
       {pages.length > 1 ? (
-        <div className="page-switch">
+        <div className="bg-light-surface-container-low p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs">
           {pages.map((row) => (
             <button
               key={row.intake_id}
               type="button"
+              className={row.intake_id === current ? segOn : segOff}
               aria-pressed={row.intake_id === current}
               onClick={() => {
                 setZoom(false);
@@ -94,15 +96,15 @@ export function GradePhotos({ paperId, call }) {
       {url ? (
         <button
           type="button"
-          className={zoom ? "photo-frame zoom" : "photo-frame"}
+          className={zoom ? "w-full overflow-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant" : "w-full overflow-hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant max-h-[70vh]"}
           aria-pressed={zoom}
           aria-label={zoom ? "还原原图" : "放大原图"}
           onClick={() => setZoom((value) => !value)}
         >
-          <img src={url} alt={page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图"} />
+          <img className={zoom ? "w-auto max-w-none" : "w-full h-auto"} src={url} alt={page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图"} />
         </button>
       ) : (
-        <p className="note">{note || "这张卷还没有收卷照片，可以先手评。"}</p>
+        <p className="font-body text-body-md text-light-on-surface-variant">{note || "这张卷还没有收卷照片，可以先手评。"}</p>
       )}
     </aside>
   );

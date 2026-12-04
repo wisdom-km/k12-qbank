@@ -309,7 +309,7 @@ export function LayoutOverridePanel() {
   const styleLabel = view && view.effective_style === "inline" ? "行内" : "轻框";
 
   return (
-    <section>
+    <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
       <h2>逐题排版复核台</h2>
       {notice && <p className="note">{notice}</p>}
       {error && (
@@ -317,7 +317,7 @@ export function LayoutOverridePanel() {
           {error.code}：{error.message}
         </p>
       )}
-      <div className="review-bar">
+      <div className="review-bar flex flex-wrap gap-gutter-sm items-center">
         <label>
           课时
           <select name="layout-lesson" value={lesson} onChange={(event) => setLesson(event.target.value)}>
@@ -357,7 +357,7 @@ export function LayoutOverridePanel() {
         </select>
       </label>
       {view && (
-        <div className="layout-studio">
+        <div className="layout-studio grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)] gap-gutter-md items-start mt-gutter-md">
           <div>
             <p className="note">
               有效档位 {view.effective_space} · 当前实际样式 {styleLabel} · 空数 {view.blank_count} · 默认空宽 {view.default_blank_width}（
@@ -367,7 +367,7 @@ export function LayoutOverridePanel() {
             <div className="layout-chip-group">
               <span>作答样式</span>
               {STYLES.map(([value, label]) => (
-                <button key={value || "auto"} type="button" className={style === value ? "layout-chip active" : "layout-chip"} onClick={() => chooseStyle(value)}>
+                <button key={value || "auto"} type="button" className={style === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseStyle(value)}>
                   {label}
                 </button>
               ))}
@@ -375,7 +375,7 @@ export function LayoutOverridePanel() {
             <div className="layout-chip-group">
               <span>答题区档位</span>
               {SPACES.map(([value, label]) => (
-                <button key={value || "default"} type="button" className={space === value ? "layout-chip active" : "layout-chip"} onClick={() => chooseSpace(value)}>
+                <button key={value || "default"} type="button" className={space === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseSpace(value)}>
                   {label}
                 </button>
               ))}
@@ -383,7 +383,7 @@ export function LayoutOverridePanel() {
             <div className="layout-chip-group">
               <span>选项列数</span>
               {COLS.map(([value, label]) => (
-                <button key={value || "default"} type="button" className={cols === value ? "layout-chip active" : "layout-chip"} onClick={() => chooseCols(value)}>
+                <button key={value || "default"} type="button" className={cols === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseCols(value)}>
                   {label}
                 </button>
               ))}
@@ -503,10 +503,10 @@ export function LayoutOverridePanel() {
                     新标签页打开
                   </a>
                 </p>
-                <iframe title="版式预览" src={previewUrl} />
+                <iframe className="w-full max-w-full min-h-[28rem] border border-light-outline-variant rounded bg-light-surface-container-lowest mt-gutter-sm" title="版式预览" src={previewUrl} />
               </div>
             ) : (
-              <div className="preview-placeholder">选择档位后可预览这道题的可打印效果</div>
+              <div className="preview-placeholder min-h-64 grid place-items-center text-center text-light-on-surface-variant border border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-lowest">选择档位后可预览这道题的可打印效果</div>
             )}
           </div>
         </div>

@@ -39,7 +39,7 @@ export function AiAccuracyPanel() {
   const models = (report && report.available_models) || [];
 
   return (
-    <section>
+    <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
       <h2>识别率对账</h2>
       <label>
         模型

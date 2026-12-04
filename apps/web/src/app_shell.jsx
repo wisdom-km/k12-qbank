@@ -2,14 +2,16 @@ import { useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getSession, subscribe } from "./auth.js";
 import { BrandMark, Icon } from "./icons.jsx";
-import { focusTeacherView, getTeacherView, subscribeTeacherView } from "./nav_state.js";
+import { focusTeacherView, getIntakeBadge, getTeacherView, subscribeIntakeBadge, subscribeTeacherView } from "./nav_state.js";
 import { SessionBar } from "./session_bar.jsx";
+import { navOff, navOn, sideClosed, sideOpen, tabOff, tabOn } from "./ui_tone.js";
 
 export function AppShell({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const session = useSyncExternalStore(subscribe, getSession, getSession);
   const teacherView = useSyncExternalStore(subscribeTeacherView, getTeacherView, getTeacherView);
+  const intakeBadge = useSyncExternalStore(subscribeIntakeBadge, getIntakeBadge, getIntakeBadge);
   const [open, setOpen] = useState(false);
   const admin = Boolean(session && session.role === "admin");
   const onAdmin = location.pathname === "/admin";
@@ -21,64 +23,55 @@ export function AppShell({ children }) {
   }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <button type="button" className="btn-outline menu-button" aria-label="打开菜单" onClick={() => setOpen(true)}>
-          <Icon name="menu" />
-          菜单
+    <div className="min-h-screen bg-light-surface text-light-on-surface font-body">
+      <header className="lg:hidden sticky top-0 z-30 flex items-center gap-gutter-sm px-gutter-md min-h-12 bg-light-surface-container-lowest border-b border-light-outline-variant">
+        <button type="button" className="inline-flex items-center justify-center gap-gutter-xs min-h-12 min-w-12 rounded-full border border-light-outline-variant bg-light-surface-container-lowest" aria-label="打开菜单" onClick={() => setOpen(true)}>
+          <Icon name="menu" />菜单
         </button>
-        <p className="brand-name">番茄教育</p>
+        <p className="font-title text-title-md">番茄教育</p>
       </header>
-      {open ? <button type="button" className="scrim" aria-label="关闭菜单" onClick={() => setOpen(false)} /> : null}
-      <aside className={open ? "sidebar open" : "sidebar"}>
-        <div className="brand">
-          <BrandMark />
-          <div>
-            <p className="brand-name">番茄教育</p>
-            <p className="brand-slogan">专注精准教学与学情成长</p>
+      {open ? <button type="button" className="lg:hidden fixed inset-0 z-30 bg-light-scrim/40" aria-label="关闭菜单" onClick={() => setOpen(false)} /> : null}
+      <aside className={open ? sideOpen : sideClosed}>
+        <div className="flex flex-col gap-gutter-md min-h-0">
+          <div className="flex items-center gap-gutter-sm">
+            <BrandMark />
+            <div className="min-w-0">
+              <p className="font-title text-title-md text-light-on-surface">番茄教育</p>
+              <p className="font-label text-label-sm text-light-on-surface-variant">专注精准教学与学情成长</p>
+            </div>
           </div>
+          <p className="font-label text-label-sm text-light-on-surface-variant">教学闭环</p>
+          <nav className="flex flex-col gap-gutter-xs" aria-label="主导航">
+            <button type="button" className={location.pathname === "/" && teacherView === "overview" ? navOn : navOff} aria-pressed={location.pathname === "/" && teacherView === "overview"} onClick={() => goTeacher("overview")}>
+              <span className="inline-flex items-center gap-gutter-sm"><Icon name="home" />工作台总览</span>
+            </button>
+            <button type="button" className={location.pathname === "/" && teacherView === "compose" ? navOn : navOff} aria-pressed={location.pathname === "/" && teacherView === "compose"} onClick={() => goTeacher("compose")}>
+              <span className="inline-flex items-center gap-gutter-sm"><Icon name="book" />题库与组卷</span>
+            </button>
+            <button type="button" className={location.pathname === "/" && teacherView === "intake" ? navOn : navOff} aria-pressed={location.pathname === "/" && teacherView === "intake"} onClick={() => goTeacher("intake")}>
+              <span className="inline-flex items-center gap-gutter-sm"><Icon name="inbox" />收卷与缺页</span>
+              {intakeBadge > 0 ? <span className="min-w-5 px-gutter-xs rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums text-center">{intakeBadge}</span> : null}
+            </button>
+            {admin ? (
+              <Link to="/admin" className={onAdmin ? navOn : navOff} aria-current={onAdmin ? "page" : undefined} onClick={() => setOpen(false)}>
+                <span className="inline-flex items-center gap-gutter-sm"><Icon name="shield" />管理与排版</span>
+              </Link>
+            ) : null}
+          </nav>
+          {onAdmin ? <p className="font-label text-label-sm text-light-on-surface-variant">机构配置与治理</p> : null}
+          <div id="shell-nav-slot" className="flex flex-col gap-gutter-xs" onClick={() => setOpen(false)} />
         </div>
-        <p className="nav-label">教学闭环</p>
-        <nav className="side-nav" aria-label="主导航">
-          <button type="button" aria-pressed={location.pathname === "/" && teacherView === "overview"} onClick={() => goTeacher("overview")}>
-            <Icon name="home" />
-            工作台总览
-          </button>
-          <button type="button" aria-pressed={location.pathname === "/" && teacherView === "compose"} onClick={() => goTeacher("compose")}>
-            <Icon name="book" />
-            题库与组卷
-          </button>
-          <button type="button" aria-pressed={location.pathname === "/" && teacherView === "intake"} onClick={() => goTeacher("intake")}>
-            <Icon name="inbox" />
-            收卷与缺页
-          </button>
-          {admin ? (
-            <Link to="/admin" aria-current={onAdmin ? "page" : undefined} onClick={() => setOpen(false)}>
-              <Icon name="shield" />
-              管理与排版
-            </Link>
-          ) : null}
-        </nav>
-        {onAdmin ? <p className="nav-label">机构配置与治理</p> : null}
-        <div id="shell-nav-slot" onClick={() => setOpen(false)} />
-        {onAdmin ? (
-          <p className="side-back">
-            <Link to="/" onClick={() => goTeacher("overview")}>
-              切换回老师工作台
-            </Link>
-          </p>
-        ) : null}
-        <div className="side-foot">
-          <SessionBar />
-          <p className="vendor">软件出品公司：光束科技有限公司</p>
+        <div className="flex flex-col gap-gutter-sm">
+          <SessionBar onAdmin={onAdmin} onNavigate={() => { setOpen(false); goTeacher("overview"); }} />
+          <p className="font-label text-label-sm text-light-on-surface-variant">软件出品公司：光束科技有限公司</p>
         </div>
       </aside>
-      <div className="app-main">{children}</div>
-      <nav className="tabbar" aria-label="快捷导航">
-        <Link to="/" aria-current={location.pathname === "/" && teacherView === "overview" ? "page" : undefined} onClick={() => goTeacher("overview")}>总览</Link>
-        <Link to="/" aria-current={location.pathname === "/" && teacherView === "compose" ? "page" : undefined} onClick={() => goTeacher("compose")}>题库</Link>
-        <Link to="/" aria-current={location.pathname === "/" && teacherView === "intake" ? "page" : undefined} onClick={() => goTeacher("intake")}>收卷</Link>
-        {admin ? <Link to="/admin" aria-current={onAdmin ? "page" : undefined}>管理</Link> : null}
+      <div className="lg:pl-[240px] min-h-screen pb-16 lg:pb-0">{children}</div>
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 flex bg-light-surface-container-lowest border-t border-light-outline-variant" aria-label="快捷导航">
+        <Link to="/" className={location.pathname === "/" && teacherView === "overview" ? tabOn : tabOff} aria-current={location.pathname === "/" && teacherView === "overview" ? "page" : undefined} onClick={() => goTeacher("overview")}>总览</Link>
+        <Link to="/" className={location.pathname === "/" && teacherView === "compose" ? tabOn : tabOff} aria-current={location.pathname === "/" && teacherView === "compose" ? "page" : undefined} onClick={() => goTeacher("compose")}>题库</Link>
+        <Link to="/" className={location.pathname === "/" && teacherView === "intake" ? tabOn : tabOff} aria-current={location.pathname === "/" && teacherView === "intake" ? "page" : undefined} onClick={() => goTeacher("intake")}>收卷</Link>
+        {admin ? <Link to="/admin" className={onAdmin ? tabOn : tabOff} aria-current={onAdmin ? "page" : undefined}>管理</Link> : null}
       </nav>
     </div>
   );

@@ -7,7 +7,7 @@ export function ShellNav({ label, children }) {
     setNode(document.getElementById("shell-nav-slot"));
   }, []);
   const nav = (
-    <nav className="view-nav" aria-label={label}>
+    <nav className="flex flex-col gap-gutter-xs" aria-label={label}>
       {children}
     </nav>
   );

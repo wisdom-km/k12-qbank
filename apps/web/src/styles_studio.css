@@ -1,44 +1,39 @@
-.layout-studio {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
-  gap: 1rem;
-  align-items: start;
-  margin-top: 1rem;
-}
+/* SVG paper canvas only. Page chrome lives in Tailwind classes. */
 
 .layout-canvas-wrap {
-  background: var(--group-2);
-  border-radius: 12px;
-  padding: 0.75rem;
   touch-action: none;
   user-select: none;
-  overflow: hidden;
 }
-
-.layout-hud { margin: 0 0 0.5rem; color: var(--primary); font-size: 0.92rem; }
 
 .layout-paper {
   display: block;
   width: 100%;
   height: auto;
-  background: var(--card);
+  background: #ffffff;
   border-radius: 2px;
   box-shadow: 0 10px 24px rgba(25, 28, 34, 0.08);
 }
 
-.layout-sheet { fill: var(--card); }
-.layout-safe { fill: none; stroke: var(--line); stroke-dasharray: 4 4; }
-.layout-safe-label, .layout-sample, .layout-header-text { fill: var(--ink); }
-.layout-mark, .layout-qr-cell { fill: var(--ink); }
-.layout-content { fill: rgba(0, 78, 159, 0.05); stroke: var(--primary); stroke-dasharray: 6 4; }
-.layout-content.bad, .layout-header.bad, .layout-quiet.bad { stroke: var(--danger); fill: rgba(186, 26, 26, 0.12); }
-.layout-header { fill: rgba(0, 78, 159, 0.08); stroke: var(--primary); }
-.layout-quiet { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
-.layout-qr { fill: var(--card); stroke: var(--ink); }
-.layout-answer { fill: rgba(0, 78, 159, 0.08); stroke: var(--primary); }
-.layout-margin line { stroke: var(--primary-hover); stroke-width: 1.5; stroke-dasharray: 5 4; }
-.layout-margin.bad line { stroke: var(--danger); }
-.layout-margin circle, .layout-handle, .layout-edge { fill: var(--primary-hover); }
+.layout-sheet { fill: #ffffff; }
+.layout-safe { fill: none; stroke: #c1c6d5; stroke-dasharray: 4 4; }
+.layout-safe-label,
+.layout-sample,
+.layout-header-text { fill: #191c22; }
+.layout-mark,
+.layout-qr-cell { fill: #191c22; }
+.layout-content { fill: rgba(0, 78, 159, 0.05); stroke: #004e9f; stroke-dasharray: 6 4; }
+.layout-content.bad,
+.layout-header.bad,
+.layout-quiet.bad { stroke: #ba1a1a; fill: rgba(186, 26, 26, 0.12); }
+.layout-header { fill: rgba(0, 78, 159, 0.08); stroke: #004e9f; }
+.layout-quiet { fill: none; stroke: #414753; stroke-dasharray: 3 3; }
+.layout-qr { fill: #ffffff; stroke: #191c22; }
+.layout-answer { fill: rgba(0, 78, 159, 0.08); stroke: #004e9f; }
+.layout-margin line { stroke: #0066cc; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.layout-margin.bad line { stroke: #ba1a1a; }
+.layout-margin circle,
+.layout-handle,
+.layout-edge { fill: #0066cc; }
 
 .layout-paper [data-handle="margin-left"],
 .layout-paper [data-handle="margin-right"] { cursor: ew-resize; }
@@ -50,135 +45,3 @@
 .layout-paper [data-handle="qr-resize"],
 .layout-paper [data-handle="letter-resize"],
 .layout-paper [data-handle="blank-resize"] { cursor: nwse-resize; }
-
-.layout-presets { list-style: none; margin: 0.5rem 0 0; padding: 0; }
-
-.layout-issues {
-  background: var(--danger-wash);
-  color: var(--danger);
-  border: 1px solid #e3b4b4;
-  border-radius: 8px;
-  padding: 0.2rem 0.8rem;
-  margin-top: 0.75rem;
-}
-
-.layout-sliders fieldset, .advanced-params {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  margin-top: 0.75rem;
-  min-width: 0;
-}
-
-.layout-sliders label, .layout-check { margin-top: 0.45rem; }
-.layout-sliders input[type="range"], .layout-preview-pane input[type="range"] { width: 100%; padding: 0; }
-
-.preview-placeholder {
-  min-height: 16rem;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  color: var(--muted);
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  padding: 1rem;
-  background: var(--card);
-}
-
-.layout-preview-pane iframe {
-  width: 100%;
-  min-height: 28rem;
-  border: 1px solid var(--line);
-  background: white;
-}
-
-.layout-hint { color: var(--muted); }
-.layout-progress { color: var(--primary); font-variant-numeric: tabular-nums; }
-
-.template-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: 0.5rem 0.75rem;
-}
-
-.template-fields label { margin-top: 0; min-width: 0; }
-.template-fields input, .template-fields select { width: 100%; }
-
-.sample-picker {
-  margin: 0.5rem 0 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0.35rem 0.7rem 0.6rem;
-  background: var(--card);
-}
-
-.sample-picker summary { cursor: pointer; }
-.sample-picker label { margin-top: 0.35rem; }
-
-.review-bar { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin: 0.75rem 0; }
-.review-bar label { margin-top: 0; }
-
-.book-drop {
-  border: 2px dashed var(--line);
-  border-radius: 12px;
-  padding: 1rem;
-  background: var(--group);
-}
-
-.book-drop.over { border-color: var(--primary); background: var(--primary-wash); }
-.book-drop p { margin: 0; }
-.book-summary { margin-top: 0.75rem; }
-.book-status { font-weight: 650; }
-
-.report-scroll { overflow-x: auto; max-width: 100%; margin-top: 0.75rem; }
-.report-scroll table { border-collapse: collapse; width: max-content; min-width: 100%; }
-.report-scroll th, .report-scroll td {
-  border-bottom: 1px solid var(--line);
-  padding: 0.35rem 0.6rem;
-  text-align: left;
-  white-space: nowrap;
-}
-
-iframe {
-  width: 100%;
-  max-width: 100%;
-  height: 42rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  margin-top: 0.75rem;
-  background: white;
-}
-
-.bundle-preview { margin-top: 0.75rem; max-width: 100%; }
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.65rem 0.85rem;
-  margin-top: 0.35rem;
-}
-
-.form-grid label { margin-top: 0; min-width: 0; }
-.form-grid input, .form-grid select { width: 100%; }
-
-.people-list {
-  list-style: none;
-  margin: 0.75rem 0 0;
-  padding: 0;
-}
-
-.people-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  padding: 0.65rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.people-row .card-actions { margin-left: auto; }
-.people-row button { margin: 0; }
-
-@media (max-width: 60rem) {
-  .layout-studio { grid-template-columns: minmax(0, 1fr); }
-}

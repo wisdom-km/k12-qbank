@@ -6,6 +6,7 @@ import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
 import { focusAdminView, getAdminView, subscribeAdminView } from "./nav_state.js";
 import { ShellNav } from "./shell_nav.jsx";
+import { btnDangerOutline, btnOutline, btnPrimary, card, field, navOff, navOn } from "./ui_tone.js";
 
 const MODULES = [
   ["all", "全部模块"],
@@ -74,11 +75,11 @@ export function AdminPage() {
   }
 
   return (
-    <main className="admin-screen">
-      <h1>管理</h1>
+    <main className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
+      <h1 className="font-headline text-headline-lg">管理</h1>
       <ShellNav label="管理模块">
         {MODULES.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={view === id} onClick={() => focusAdminView(id)}>
+          <button key={id} type="button" className={view === id ? navOn : navOff} aria-pressed={view === id} onClick={() => focusAdminView(id)}>
             {label}
           </button>
         ))}
@@ -95,50 +96,52 @@ export function AdminPage() {
       {show("override") && <LayoutOverridePanel />}
       {show("accuracy") && <AiAccuracyPanel />}
       {show("people") && <>
-      <section>
-        <h2>老师</h2>
-        <div className="form-grid">
-        <label>用户名<input name="teacher-username" value={form.username} onChange={setField("username")} /></label>
-        <label>口令<input name="teacher-secret" type="password" value={form.secret} onChange={setField("secret")} /></label>
-        <label>老师编号<input name="teacher-id" value={form.teacherId} onChange={setField("teacherId")} /></label>
+      <section className={card}>
+        <h2 className="font-headline text-headline-md">老师</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+        <label>用户名<input className={field} name="teacher-username" value={form.username} onChange={setField("username")} /></label>
+        <label>口令<input className={field} name="teacher-secret" type="password" value={form.secret} onChange={setField("secret")} /></label>
+        <label>老师编号<input className={field} name="teacher-id" value={form.teacherId} onChange={setField("teacherId")} /></label>
         </div>
-        <button type="button" onClick={() => write("/api/admin/teachers", { username: form.username, secret: form.secret }, { username: "", secret: "" })}>
+        <div className="flex flex-wrap gap-gutter-sm">
+        <button type="button" className={btnPrimary} onClick={() => write("/api/admin/teachers", { username: form.username, secret: form.secret }, { username: "", secret: "" })}>
           创建老师
         </button>
-        <button type="button" onClick={() => write("/api/admin/teachers/" + form.teacherId + "/password", { secret: form.secret }, { secret: "" })}>
+        <button type="button" className={btnOutline} onClick={() => write("/api/admin/teachers/" + form.teacherId + "/password", { secret: form.secret }, { secret: "" })}>
           重置口令
         </button>
+        </div>
         <People rows={teachers} idKey="user_id" label={(row) => row.username + " · " + row.user_id + " · " + row.status} onDisable={(id) => write("/api/admin/teachers/" + id + "/disable", {})} onEnable={(id) => write("/api/admin/teachers/" + id + "/enable", {})} />
       </section>
-      <section>
-        <h2>学生</h2>
-        <div className="form-grid">
-        <label>学号<input name="student-external-id" value={form.externalId} onChange={setField("externalId")} /></label>
-        <label>姓名（可选）<input name="student-name" value={form.name} onChange={setField("name")} /></label>
-        <label>年级<input name="student-grade" value={form.grade} onChange={setField("grade")} /></label>
-        <label>学科<input name="student-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
+      <section className={card}>
+        <h2 className="font-headline text-headline-md">学生</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+        <label>学号<input className={field} name="student-external-id" value={form.externalId} onChange={setField("externalId")} /></label>
+        <label>姓名（可选）<input className={field} name="student-name" value={form.name} onChange={setField("name")} /></label>
+        <label>年级<input className={field} name="student-grade" value={form.grade} onChange={setField("grade")} /></label>
+        <label>学科<input className={field} name="student-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
         </div>
-        <button type="button" onClick={() => write("/api/admin/students", { external_id: form.externalId, name: form.name.trim() ? form.name.trim() : null, grade: form.grade, subject_id: form.subjectId }, { externalId: "", name: "", grade: "", subjectId: "" })}>
+        <button type="button" className={btnPrimary} onClick={() => write("/api/admin/students", { external_id: form.externalId, name: form.name.trim() ? form.name.trim() : null, grade: form.grade, subject_id: form.subjectId }, { externalId: "", name: "", grade: "", subjectId: "" })}>
           创建学生
         </button>
         <People rows={students} idKey="student_id" label={(row) => (row.external_id || "") + " · " + row.student_id + " · " + row.status} onArchive={(id) => write("/api/admin/students/" + id + "/archive", {})} />
       </section>
-      <section>
-        <h2>授权</h2>
-        <div className="form-grid">
-        <label>老师编号<input name="grant-teacher" value={form.teacherId} onChange={setField("teacherId")} /></label>
-        <label>学生编号<input name="grant-student" value={form.studentId} onChange={setField("studentId")} /></label>
-        <label>学科<input name="grant-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
+      <section className={card}>
+        <h2 className="font-headline text-headline-md">授权</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+        <label>老师编号<input className={field} name="grant-teacher" value={form.teacherId} onChange={setField("teacherId")} /></label>
+        <label>学生编号<input className={field} name="grant-student" value={form.studentId} onChange={setField("studentId")} /></label>
+        <label>学科<input className={field} name="grant-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
         </div>
-        <button type="button" onClick={() => write("/api/admin/grants", { teacher_id: form.teacherId, student_id: form.studentId, subject_id: form.subjectId })}>
+        <button type="button" className={btnPrimary} onClick={() => write("/api/admin/grants", { teacher_id: form.teacherId, student_id: form.studentId, subject_id: form.subjectId })}>
           授权
         </button>
-        <ul className="people-list">
+        <ul className="list-none p-0 m-0">
           {grants.map((row) => (
-            <li key={row.grant_id} className="people-row">
+            <li key={row.grant_id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
               <span>{row.teacher_id} · {row.student_id} · {row.subject_id} · {row.revoked ? "已撤销" : "有效"}</span>
               {!row.revoked && (
-                <button type="button" className="btn-danger-outline" onClick={() => write("/api/admin/grants/revoke", { teacher_id: row.teacher_id, student_id: row.student_id, subject_id: row.subject_id })}>
+                <button type="button" className={btnDangerOutline} onClick={() => write("/api/admin/grants/revoke", { teacher_id: row.teacher_id, student_id: row.student_id, subject_id: row.subject_id })}>
                   撤销
                 </button>
               )}
@@ -148,8 +151,8 @@ export function AdminPage() {
       </section>
       </>}
       {show("audit") && <>
-      <section>
-        <h2>活跃会话</h2>
+      <section className={card}>
+        <h2 className="font-headline text-headline-md">活跃会话</h2>
         <ul>
           {sessions.map((row) => (
             <li key={row.issued_at + row.last_seen_at + row.ip_hash_prefix}>
@@ -157,13 +160,13 @@ export function AdminPage() {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => userId && write("/api/admin/users/" + userId + "/sessions/revoke", {})}>
+        <button type="button" className={btnDangerOutline} onClick={() => userId && write("/api/admin/users/" + userId + "/sessions/revoke", {})}>
           一键吊销
         </button>
       </section>
-      <section>
-        <h2>审计与错误</h2>
-        <button type="button" onClick={() => reload().catch(setError)}>刷新</button>
+      <section className={card}>
+        <h2 className="font-headline text-headline-md">审计与错误</h2>
+        <button type="button" className={btnOutline} onClick={() => reload().catch(setError)}>刷新</button>
         <h3>审计</h3>
         <ul>
           {audit.map((row) => (
@@ -188,16 +191,16 @@ export function AdminPage() {
 
 function People({ rows, idKey, label, onDisable, onEnable, onArchive }) {
   return (
-    <ul className="people-list">
+    <ul className="list-none p-0 m-0">
       {rows.map((row) => {
         const id = row[idKey];
         return (
-          <li key={id} className="people-row">
+          <li key={id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
             <span>{label(row)}</span>
-            <span className="card-actions">
-              {onDisable && <button type="button" className="btn-danger-outline" onClick={() => onDisable(id)}>停用</button>}
-              {onEnable && <button type="button" className="btn-outline" onClick={() => onEnable(id)}>启用</button>}
-              {onArchive && <button type="button" className="btn-danger-outline" onClick={() => onArchive(id)}>归档</button>}
+            <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
+              {onDisable && <button type="button" className={btnDangerOutline} onClick={() => onDisable(id)}>停用</button>}
+              {onEnable && <button type="button" className={btnOutline} onClick={() => onEnable(id)}>启用</button>}
+              {onArchive && <button type="button" className={btnDangerOutline} onClick={() => onArchive(id)}>归档</button>}
             </span>
           </li>
         );

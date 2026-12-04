@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { GradePhotos } from "./grade_photos.jsx";
 import { preparePhoto } from "./intake_decode.js";
 import { studentLabel } from "./student_label.js";
+import { btnOutline, btnPrimary, btnSoft, card, field } from "./ui_tone.js";
 
 const VERDICT = {
   correct: "对",
@@ -239,16 +240,15 @@ export function GradePage({ paperId, call }) {
   const identity = visibleIdentity(studentId, roster.rows, printed);
 
   return (
-    <main className="grade">
-      <div className="grade-split">
+    <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] min-h-screen bg-light-surface">
       <GradePhotos paperId={paperId} call={call} />
-      <div className="grade-work">
+      <div className="bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md min-w-0">
       <p>
-        <Link to="/">返回收卷</Link>
+        <Link to="/" className="font-label text-label-lg text-light-primary">返回收卷</Link>
       </p>
-      <h1>批改</h1>
-      {identity ? <p className="pill">{identity}</p> : null}
-      <p className="note disclaimer">AI 建议只有经老师采用或改判后才算结果</p>
+      <h1 className="font-headline text-headline-lg">批改</h1>
+      {identity ? <p className="inline-flex w-fit items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-md">{identity}</p> : null}
+      <p className="rounded-md bg-warning-container text-on-warning-container px-gutter-sm py-gutter-sm font-body text-body-md">AI 建议只有经老师采用或改判后才算结果</p>
       {review ? (
         <p className="pill">
           已确认 {review.confirmed} / 共 {review.total}，对 {review.correct} 题
@@ -262,7 +262,7 @@ export function GradePage({ paperId, call }) {
         <div>
           <label>
             页
-            <select aria-label="重新定位的页" value={pageNo} onChange={(event) => setPageNo(event.target.value)}>
+            <select className={field} aria-label="重新定位的页" value={pageNo} onChange={(event) => setPageNo(event.target.value)}>
               {mismatch.map((page) => (
                 <option key={page} value={page}>
                   第 {page} 页
@@ -270,33 +270,34 @@ export function GradePage({ paperId, call }) {
               ))}
             </select>
           </label>
-          <label className="intake-file">
+          <label className="relative inline-flex items-center justify-center min-h-12 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg">
             重新定位这张照片
-            <input type="file" accept="image/*" aria-label="重新定位这张照片" onChange={relocate} />
+            <input className="sr-only" type="file" accept="image/*" aria-label="重新定位这张照片" onChange={relocate} />
           </label>
         </div>
       ) : null}
-      <button type="button" onClick={askBulk}>
+      <button type="button" className={btnPrimary} onClick={askBulk}>
         采用全部高把握的本机判结果
       </button>
       {preview ? (
         <div role="dialog" aria-label="确认采用">
           <p>{preview.length ? "将采用第 " + preview.join("、") + " 题" : "没有可一次采用的题"}</p>
-          <button type="button" onClick={confirmBulk} disabled={!preview.length}>
+          <button type="button" className={btnPrimary} onClick={confirmBulk} disabled={!preview.length}>
             确认采用
           </button>
-          <button type="button" onClick={() => setPreview(null)}>
+          <button type="button" className={btnOutline} onClick={() => setPreview(null)}>
             取消
           </button>
         </div>
       ) : null}
       {note ? <p className="error">{note}</p> : null}
-      <ol>
+      <ol className="flex flex-col gap-gutter-sm list-none p-0 m-0">
         {items.map((item) => (
           <li key={item.order_no} className={item.suggestion && item.suggestion.needs_review ? "needs-review" : ""}>
+            <article className={item.decision ? "bg-light-surface-container-lowest border border-success rounded-lg p-gutter-md flex flex-col gap-gutter-sm" : "bg-light-surface-container-lowest border border-warning rounded-lg p-gutter-md flex flex-col gap-gutter-sm"}>
             <p>
               题 {item.order_no} {TYPE[item.question_type] || item.question_type} {snippet(item.stem)}
-              {item.decision ? <span className="pill ok">已确认</span> : null}
+              {item.decision ? <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">已确认</span> : null}
             </p>
             <p>标准答案 {item.standard_answer}</p>
             <p>收卷 {item.intake_status === "received" ? "已收" : "未收"}</p>
@@ -319,17 +320,17 @@ export function GradePage({ paperId, call }) {
             <div className="grade-actions">
               {item.suggestion && item.suggestion.verdict === "unsure" ? <p>不确定，请手评</p> : null}
               {item.suggestion && !item.stale ? (
-                <button type="button" onClick={() => adopt(item.order_no)} disabled={item.suggestion.verdict === "unsure"}>
+                <button type="button" className={btnPrimary} onClick={() => adopt(item.order_no)} disabled={item.suggestion.verdict === "unsure"}>
                   采用
                 </button>
               ) : null}
               {item.suggestion && !item.stale ? (
-                <button type="button" className="btn-secondary" onClick={() => openEditor(item.order_no, "revise")}>
+                <button type="button" className={btnSoft} onClick={() => openEditor(item.order_no, "revise")}>
                   改判
                 </button>
               ) : null}
               {!item.suggestion || item.stale ? (
-                <button type="button" className="btn-outline" onClick={() => openEditor(item.order_no, "manual")}>
+                <button type="button" className={btnOutline} onClick={() => openEditor(item.order_no, "manual")}>
                   手评
                 </button>
               ) : null}
@@ -339,6 +340,7 @@ export function GradePage({ paperId, call }) {
                 <label>
                   结论
                   <select
+                    className={field}
                     aria-label="结论"
                     value={draft.verdict}
                     onChange={(event) => setDraft({ ...draft, verdict: event.target.value })}
@@ -352,6 +354,7 @@ export function GradePage({ paperId, call }) {
                 <label>
                   修正转写
                   <input
+                    className={field}
                     aria-label="修正转写"
                     value={draft.transcript}
                     onChange={(event) => setDraft({ ...draft, transcript: event.target.value })}
@@ -360,20 +363,22 @@ export function GradePage({ paperId, call }) {
                 <label>
                   评语
                   <input
+                    className={field}
                     aria-label="评语"
                     value={draft.comment}
                     onChange={(event) => setDraft({ ...draft, comment: event.target.value })}
                   />
                 </label>
-                <button type="submit">{editing.action === "manual" ? "保存手评" : "保存改判"}</button>
+                <button type="submit" className={btnPrimary}>{editing.action === "manual" ? "保存手评" : "保存改判"}</button>
               </form>
             ) : null}
+            </article>
           </li>
         ))}
       </ol>
       {review ? (
-        <section className="follow-up" aria-label="再出一份练习">
-          <h2>再出一份练习</h2>
+        <section className={card} aria-label="再出一份练习">
+          <h2 className="font-headline text-headline-md">再出一份练习</h2>
           <ul>
             {confirmed.map((item) => (
               <li key={item.order_no}>
@@ -390,7 +395,7 @@ export function GradePage({ paperId, call }) {
             ))}
           </ul>
           {picked.length === 0 ? <p>暂无可再练的已确认错题</p> : null}
-          <button type="button" onClick={followUp} disabled={picked.length === 0 || busy}>
+          <button type="button" className={btnPrimary} onClick={followUp} disabled={picked.length === 0 || busy}>
             再出一份练习
           </button>
           {followNote ? <p className="error">{followNote}</p> : null}
@@ -404,7 +409,7 @@ export function GradePage({ paperId, call }) {
                   <a href={"/api/practice/files/" + follow.file_id}>打开 PDF</a>
                 </p>
               ) : null}
-              <button type="button" onClick={handFollow} disabled={busy}>
+              <button type="button" className={btnPrimary} onClick={handFollow} disabled={busy}>
                 正式发放
               </button>
               <p>
@@ -414,7 +419,6 @@ export function GradePage({ paperId, call }) {
           ) : null}
         </section>
       ) : null}
-      </div>
       </div>
     </main>
   );
