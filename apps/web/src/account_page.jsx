@@ -25,7 +25,8 @@ export function AccountPage() {
   }
 
   return (
-    <main>
+    <main className="account-screen">
+      <section className="account-card">
       <h1>修改我的口令</h1>
       <form onSubmit={onSubmit}>
         <label>
@@ -54,6 +55,7 @@ export function AccountPage() {
           {error.code}：{error.message}
         </p>
       )}
+      </section>
     </main>
   );
 }

@@ -3,8 +3,8 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "re
 import { bindUnauthenticated, call, loadSession, notePath } from "./auth.js";
 import { AccountPage } from "./account_page.jsx";
 import { AdminPage } from "./admin_page.jsx";
+import { AppShell } from "./app_shell.jsx";
 import { LoginPage } from "./login_page.jsx";
-import { SessionBar } from "./session_bar.jsx";
 import { GradePage } from "./grade_page.jsx";
 import { TeacherPage } from "./teacher_page.jsx";
 
@@ -65,10 +65,9 @@ function Guard({ children, admin = false }) {
   if (state === "loading") return <p className="note">正在确认会话</p>;
   if (state === "forbidden") {
     return (
-      <>
-        <SessionBar />
+      <AppShell>
         <p className="error">permission_denied：需要管理员</p>
-      </>
+      </AppShell>
     );
   }
   if (state !== "ready") {
@@ -78,10 +77,5 @@ function Guard({ children, admin = false }) {
       </p>
     );
   }
-  return (
-    <>
-      <SessionBar />
-      {children}
-    </>
-  );
+  return <AppShell>{children}</AppShell>;
 }

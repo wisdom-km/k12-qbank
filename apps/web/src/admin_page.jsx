@@ -1,9 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { call, callWithId } from "./auth.js";
 import { AiAccuracyPanel } from "./ai_accuracy_panel.jsx";
 import { BookImportPanel } from "./book_import_panel.jsx";
 import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
+import { focusAdminView, getAdminView, subscribeAdminView } from "./nav_state.js";
+import { ShellNav } from "./shell_nav.jsx";
+
+const MODULES = [
+  ["all", "全部模块"],
+  ["import", "整书导入"],
+  ["template", "卷面模板画布"],
+  ["override", "逐题排版复核"],
+  ["accuracy", "AI 识别率对账"],
+  ["people", "教师与学生授权"],
+  ["audit", "会话与审计"],
+];
 
 const EMPTY = { username: "", secret: "", externalId: "", name: "", grade: "", subjectId: "", teacherId: "", studentId: "" };
 
@@ -18,6 +30,8 @@ export function AdminPage() {
   const [form, setForm] = useState(EMPTY);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(null);
+  const view = useSyncExternalStore(subscribeAdminView, getAdminView, getAdminView);
+  const show = (id) => view === "all" || view === id;
 
   async function reload() {
     const [teacherRows, studentRows, grantRows, auditRows, errorRows, sessionRow, ownRows] = await Promise.all([
@@ -62,6 +76,13 @@ export function AdminPage() {
   return (
     <main className="wide">
       <h1>管理</h1>
+      <ShellNav label="管理模块">
+        {MODULES.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={view === id} onClick={() => focusAdminView(id)}>
+            {label}
+          </button>
+        ))}
+      </ShellNav>
       {notice && <p className="note">{notice}</p>}
       {error && (
         <p className="error">
@@ -69,10 +90,11 @@ export function AdminPage() {
           {error.request_id ? " " + error.request_id : ""}
         </p>
       )}
-      <BookImportPanel onImported={() => reload().catch(setError)} />
-      <LayoutTemplatePanel />
-      <LayoutOverridePanel />
-      <AiAccuracyPanel />
+      {show("import") && <BookImportPanel onImported={() => reload().catch(setError)} />}
+      {show("template") && <LayoutTemplatePanel />}
+      {show("override") && <LayoutOverridePanel />}
+      {show("accuracy") && <AiAccuracyPanel />}
+      {show("people") && <>
       <section>
         <h2>老师</h2>
         <label>用户名<input name="teacher-username" value={form.username} onChange={setField("username")} /></label>
@@ -118,6 +140,8 @@ export function AdminPage() {
           ))}
         </ul>
       </section>
+      </>}
+      {show("audit") && <>
       <section>
         <h2>活跃会话</h2>
         <ul>
@@ -151,6 +175,7 @@ export function AdminPage() {
           ))}
         </ul>
       </section>
+      </>}
     </main>
   );
 }

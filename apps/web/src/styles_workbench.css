@@ -1,0 +1,159 @@
+.work-stack { display: flex; flex-direction: column; }
+
+.compose-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(22.5rem, 23.75rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+.catalog-tree { display: flex; flex-direction: column; gap: 0.75rem; }
+.lesson-block { margin: 0.35rem 0 0.35rem 0.5rem; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+.formula { font-family: "Cambria Math", "Times New Roman", serif; font-size: 1.35rem; }
+
+dl { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.35rem 0.75rem; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; min-width: 0; }
+
+.student-picks, .batch-result {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--group);
+}
+
+.student-picks ul, .batch-result ul, .paper-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.student-picks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.35rem 0.75rem;
+}
+
+.student-picks li label { margin-top: 0; }
+
+.batch-card, .paper-row, .intake-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.paper-uuid {
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.paper-list { display: grid; gap: 0.45rem; }
+.paper-row { width: 100%; margin: 0; text-align: left; }
+
+.intake { overflow-x: hidden; }
+.intake button, .intake select, .intake-file { box-sizing: border-box; max-width: 100%; }
+.intake img { display: block; max-width: 100%; height: auto; }
+
+.intake-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin: 0;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 12px;
+  position: relative;
+}
+
+.intake-file input, .book-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.intake-grade { display: inline-flex; align-items: center; min-height: 2.5rem; font-weight: 650; }
+
+.ai-panel { margin-top: 0.35rem; }
+.ai-panel button { width: auto; }
+
+.grade { overflow-x: hidden; }
+.grade-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.grade-photos, .grade-work { min-width: 0; }
+.grade button, .grade select, .grade input { max-width: 100%; }
+
+.grade-actions button { flex: 0 1 auto; }
+
+.photo-frame {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0 0;
+  padding: 0.35rem;
+  background: var(--group);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.photo-frame img { width: 100%; border-radius: 8px; }
+
+.photo-frame.zoom {
+  position: fixed;
+  inset: 1rem;
+  z-index: 50;
+  width: auto;
+  overflow: auto;
+  background: var(--card);
+}
+
+.needs-review {
+  background: var(--warn-wash);
+  border-left: 4px solid var(--warn);
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+}
+
+.follow-up { align-items: flex-start; max-width: 100%; }
+.follow-up ul { list-style: none; margin: 0; padding: 0; }
+.follow-up label { overflow-wrap: anywhere; }
+.follow-up button, .follow-up a { max-width: 100%; overflow-wrap: anywhere; }
+
+.disclaimer {
+  background: var(--warn-wash);
+  color: var(--warn);
+  border-radius: 10px;
+  padding: 0.45rem 0.7rem;
+  font-weight: 650;
+}
+
+@media (max-width: 1023px) {
+  .compose-grid, .grade-split { grid-template-columns: minmax(0, 1fr); }
+  .intake-capture { display: grid; grid-template-columns: 1fr; }
+  .intake-file { width: 100%; min-height: 48px; }
+  .batch-card, .paper-row, .intake-card { align-items: stretch; }
+}
+
+@media (max-width: 40rem) {
+  .follow-up button, .follow-up a, .lesson-actions, .lesson-actions button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

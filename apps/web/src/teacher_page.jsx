@@ -1,11 +1,13 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { call, getSession } from "./auth.js";
 import { attemptBlock, canHandOut, confirmReady, showConflictReload } from "./confirm_gate.js";
 import { groupCatalog, lessonChoiceIds } from "./lesson_groups.js";
+import { getTeacherView, subscribeTeacherView } from "./nav_state.js";
 import { createPaperActions, layoutIssueText } from "./paper_loop.js";
 import { IntakePanel } from "./intake_panel.jsx";
 import { initialPaperState, paperReducer } from "./paper_state.js";
+import { filterItems, questionTypes, studentLabel } from "./student_label.js";
 
 const REVIEW_VERSION_ID = "rev-1";
 
@@ -173,6 +175,10 @@ export function TeacherPage() {
   const [templates, setTemplates] = useState([]);
   const [templateNote, setTemplateNote] = useState("");
   const [studentRows, setStudentRows] = useState([]);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("");
+  const view = useSyncExternalStore(subscribeTeacherView, getTeacherView, getTeacherView);
   const [bundleUrl, setBundleUrl] = useState("");
   const bundleUrlRef = useRef("");
   const batchKeyRef = useRef("");
@@ -191,7 +197,12 @@ export function TeacherPage() {
   const waitingReason = paper && paper.status === "待渲染" && (paper.render_code || paper.render_message);
   const blocked = attemptBlock(errorCode);
   const layoutNotice = layoutIssueText(errorCode, error);
-  const grouped = groupCatalog(items);
+  const filtered = filterItems(items, query, statusFilter, typeFilter);
+  const grouped = groupCatalog(filtered);
+  const types = questionTypes(items);
+  const showVerify = view === "overview" || view === "compose";
+  const showIssue = view === "overview" || view === "compose";
+  const showIntake = view === "overview" || view === "intake";
 
   return (
     <main>
@@ -199,14 +210,41 @@ export function TeacherPage() {
         <h1>有理数出卷</h1>
         <Link to="/account">修改我的口令</Link>
       </header>
-      <p className="note">逐题核验当前库里的题。勾选两道已核验的题会出在同一张卷上。只出一道时用当前选中的题。操作键由这次提交带上，谁生成这串文字还没定。</p>
+      <p className="note">按课时核验并勾选题目，可为一名或多名学生生成独立纸卷。</p>
       {session && <p className="note">当前老师：{session.actor_teacher_id}</p>}
       {error && <p className="error">{error}</p>}
       {message && <p className="ok">{message}</p>}
 
+      <div className={view === "compose" ? "compose-grid" : "work-stack"}>
+      {showVerify && (
       <section>
         <h2>核验</h2>
-        {items.length > 0 && (
+        <div className="filter-bar">
+          <label>
+            搜索
+            <input
+              name="catalog-query"
+              aria-label="搜索题干或题号"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <div className="segment" role="group" aria-label="核验状态">
+            <button type="button" className="btn-outline" aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>全部</button>
+            <button type="button" className="btn-outline" aria-pressed={statusFilter === "ready"} onClick={() => setStatusFilter("ready")}>可出卷</button>
+            <button type="button" className="btn-outline" aria-pressed={statusFilter === "pending"} onClick={() => setStatusFilter("pending")}>待核验</button>
+          </div>
+          <label>
+            题型
+            <select name="catalog-type" aria-label="题型" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+              <option value="">全部题型</option>
+              {types.map((kind) => (
+                <option key={kind} value={kind}>{kind}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {filtered.length > 0 && (
           <div className="catalog-tree">
             {grouped.books.map((book) => (
               <section key={book.bookId} className="lesson-book">
@@ -275,8 +313,10 @@ export function TeacherPage() {
           </>
         )}
       </section>
+      )}
 
-      <section>
+      {showIssue && (
+      <section className="issue-basket">
         <h2>出卷</h2>
         <label>
           版式模板
@@ -308,11 +348,12 @@ export function TeacherPage() {
           <div className="student-pick-actions">
             <button
               type="button"
+              className="btn-outline"
               onClick={() => setSelectedStudentIds(session ? session.student_ids.slice() : [])}
             >
               全选
             </button>
-            <button type="button" onClick={() => setSelectedStudentIds([])}>
+            <button type="button" className="btn-outline" onClick={() => setSelectedStudentIds([])}>
               清空
             </button>
             <span>已选 {selectedStudentIds.length} 名学生</span>
@@ -338,13 +379,14 @@ export function TeacherPage() {
         {batchPapers.length > 0 && (
           <div className="batch-result">
             <div className="batch-actions">
-              <button type="button" onClick={openBundle}>
+              <button type="button" className="btn-secondary" onClick={openBundle}>
                 合并打开打印 PDF（共 {batchPapers.length} 份）
               </button>
-              <button type="button" onClick={() => loop.handOutAll()}>
+              <button type="button" className="btn-secondary" onClick={() => loop.handOutAll()}>
                 全部正式发放
               </button>
             </div>
+            <p className="print-hint">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
             {bundleUrl && (
               <div className="bundle-preview">
                 <p>
@@ -359,8 +401,9 @@ export function TeacherPage() {
               {batchPapers.map((row) => (
                 <li key={row.paper_id} className="batch-card">
                   <span>{studentLabel(row.student_id, studentRows, row.printed_external_id)}</span>
-                  <span>{row.paper_id}</span>
-                  <span>{row.status}</span>
+                  <span className="code">#{String(row.paper_id || "").slice(0, 8)}</span>
+                  <span className="paper-uuid">{row.paper_id}</span>
+                  <span className="pill">{row.status}</span>
                   <span>{row.page_count} 页</span>
                   {row.file_id && (
                     <a href={"/api/practice/files/" + row.file_id} target="_blank" rel="noreferrer">
@@ -403,22 +446,32 @@ export function TeacherPage() {
           </button>
         )}
         {papers.length > 0 && (
-          <ul>
+          <ul className="paper-list">
             {papers.map((row) => (
               <li key={row.paper_id}>
-                <button type="button" onClick={() => loop.choosePaper(row)}>
-                  {studentLabel(row.student_id, studentRows, row.printed_external_id)} · {row.status} · {row.paper_id}
-                  {row.source_paper_id ? " · 再练自 " + row.source_paper_id : ""}
+                <button type="button" className="paper-row btn-outline" onClick={() => loop.choosePaper(row)}>
+                  <span>{studentLabel(row.student_id, studentRows, row.printed_external_id)}</span>
+                  <span className="code">#{String(row.paper_id || "").slice(0, 8)}</span>
+                  <span className="pill">{row.status}</span>
+                  <span className="paper-uuid">{row.paper_id}</span>
+                  {row.source_paper_id ? <span>再练自 {row.source_paper_id}</span> : null}
                 </button>
               </li>
             ))}
           </ul>
         )}
+        {batchPapers.length === 0 ? (
+          <p className="print-hint">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
+        ) : null}
       </section>
+      )}
+      </div>
 
-      <IntakePanel papers={papers} call={call} onPapersChanged={() => loop.load().catch((reason) => setError(reason.message))} />
+      {showIntake && (
+      <IntakePanel papers={papers} students={studentRows} call={call} onPapersChanged={() => loop.load().catch((reason) => setError(reason.message))} />
+      )}
 
-      {!(session && session.legacy_confirm_enabled === false) && (
+      {view === "overview" && !(session && session.legacy_confirm_enabled === false) && (
       <section>
         <h2>确认</h2>
         {attempt && (
@@ -538,13 +591,6 @@ function toggleChosen(set, chosen, id) {
 
 function toggleStudent(setSelected, selected, id) {
   setSelected(selected.includes(id) ? selected.filter((item) => item !== id) : selected.concat(id));
-}
-
-function studentLabel(studentId, rows, printed) {
-  const row = (rows || []).find((item) => item && item.student_id === studentId);
-  const external = String(printed || (row && row.external_id) || "").trim();
-  if (!external) return studentId;
-  return external + " · " + studentId;
 }
 
 function releaseBundle(bundleUrlRef) {
