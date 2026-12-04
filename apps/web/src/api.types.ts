@@ -727,6 +727,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/papers/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue Batch */
+        post: operations["issue_batch_api_practice_papers_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/papers/print-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Print Bundle */
+        post: operations["print_bundle_api_practice_papers_print_bundle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/papers/{paper_id}/handout": {
         parameters: {
             query?: never;
@@ -1002,6 +1036,32 @@ export interface components {
             result: string;
             /** Publication Asset Id */
             publication_asset_id?: string | null;
+        };
+        /** BatchIssueBody */
+        BatchIssueBody: {
+            /** Student Ids */
+            student_ids: string[];
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Question Version Id
+             * @default
+             */
+            question_version_id: string;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["IssueItem"][];
+            /** Review Version Id */
+            review_version_id: string;
+            /** Template Id */
+            template_id?: string | null;
+            /**
+             * Teacher Id
+             * @default
+             */
+            teacher_id: string;
         };
         /**
          * BookImportBody
@@ -1440,6 +1500,11 @@ export interface components {
             draft_params?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** PrintBundleBody */
+        PrintBundleBody: {
+            /** Paper Ids */
+            paper_ids: string[];
         };
         /** PublicationAssetItem */
         PublicationAssetItem: {
@@ -3137,6 +3202,72 @@ export interface operations {
                     "application/json": {
                         [key: string]: number;
                     };
+                };
+            };
+        };
+    };
+    issue_batch_api_practice_papers_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchIssueBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    print_bundle_api_practice_papers_print_bundle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrintBundleBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

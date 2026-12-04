@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { call } from "./auth.js";
+import { call, getSession } from "./auth.js";
 import { attemptBlock, canHandOut, confirmReady, showConflictReload } from "./confirm_gate.js";
 import { groupCatalog, lessonChoiceIds } from "./lesson_groups.js";
 import { createPaperActions, layoutIssueText } from "./paper_loop.js";
@@ -25,8 +25,10 @@ export function TeacherPage() {
       setChosen: set("chosen"),
       setItem: set("item"),
       setStudentId: set("studentId"),
+      setSelectedStudentIds: set("selectedStudentIds"),
       setPaper: set("paper"),
       setPapers: set("papers"),
+      setBatchPapers: set("batchPapers"),
       setAttempt: set("attempt"),
       setConfirmation: set("confirmation"),
       setSavedPayload: set("savedPayload"),
@@ -40,6 +42,7 @@ export function TeacherPage() {
   const set = (key) => (value) => dispatch({ type: "set", key, value });
   const setItem = set("item");
   const setStudentId = set("studentId");
+  const setSelectedStudentIds = set("selectedStudentIds");
   const setDecision = set("decision");
   const setOperationKey = set("operationKey");
   const setError = set("error");
@@ -49,6 +52,30 @@ export function TeacherPage() {
   useEffect(() => {
     loop.load().catch((reason) => setError(reason.message));
   }, [loop]);
+
+  useEffect(() => {
+    let live = true;
+    call("/api/students")
+      .then((body) => {
+        if (!live) return;
+        const rows = body && Array.isArray(body.students) ? body.students : [];
+        setStudentRows(rows);
+      })
+      .catch((reason) => {
+        if (!live) return;
+        setStudentRows([]);
+        void reason;
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      releaseBundle(bundleUrlRef);
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -82,6 +109,41 @@ export function TeacherPage() {
     }
   }
 
+  function replaceBundle(url) {
+    releaseBundle(bundleUrlRef);
+    bundleUrlRef.current = url;
+    setBundleUrl(url);
+  }
+
+  async function openBundle() {
+    const ids = (stateRef.current.batchPapers || []).map((row) => row.paper_id).filter(Boolean);
+    if (!ids.length) return;
+    const current = getSession();
+    const csrf = current && current.csrf_token ? current.csrf_token : "";
+    setError("");
+    setErrorCode("");
+    try {
+      const response = await fetch("/api/practice/papers/print-bundle", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/pdf",
+          "X-K12-CSRF": csrf,
+        },
+        body: JSON.stringify({ paper_ids: ids }),
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(readBundleError(text));
+      }
+      const blob = await response.blob();
+      replaceBundle(URL.createObjectURL(blob));
+    } catch (reason) {
+      setError(reason && reason.message ? reason.message : "合并打印失败");
+    }
+  }
+
   function publish() {
     return run(async () => {
       const next = await call("/api/catalog/" + state.item.question_version_id + "/publish", {
@@ -110,7 +172,20 @@ export function TeacherPage() {
   const [openLessons, setOpenLessons] = useState(() => new Set(["loose"]));
   const [templates, setTemplates] = useState([]);
   const [templateNote, setTemplateNote] = useState("");
+  const [studentRows, setStudentRows] = useState([]);
+  const [bundleUrl, setBundleUrl] = useState("");
+  const bundleUrlRef = useRef("");
+  const batchKeyRef = useRef("");
   const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey, templateId } = state;
+  const { selectedStudentIds, batchPapers } = state;
+  const batchKey = (batchPapers || []).map((row) => row.paper_id).join("\n");
+  useEffect(() => {
+    if (batchKeyRef.current === batchKey) return;
+    batchKeyRef.current = batchKey;
+    if (!bundleUrlRef.current) return;
+    releaseBundle(bundleUrlRef);
+    setBundleUrl("");
+  }, [batchKey]);
   const { confirmation, savedPayload, message, error, errorCode, issuing } = state;
   const approved = Boolean(item && item.question_approved && item.answer_approved && !item.retired);
   const waitingReason = paper && paper.status === "待渲染" && (paper.render_code || paper.render_message);
@@ -224,14 +299,79 @@ export function TeacherPage() {
           <select value={studentId} onChange={(event) => setStudentId(event.target.value)}>
             {(session ? session.student_ids : []).map((value) => (
               <option key={value} value={value}>
-                {value}
+                {studentLabel(value, studentRows)}
               </option>
             ))}
           </select>
         </label>
+        <div className="student-picks">
+          <div className="student-pick-actions">
+            <button
+              type="button"
+              onClick={() => setSelectedStudentIds(session ? session.student_ids.slice() : [])}
+            >
+              全选
+            </button>
+            <button type="button" onClick={() => setSelectedStudentIds([])}>
+              清空
+            </button>
+            <span>已选 {selectedStudentIds.length} 名学生</span>
+          </div>
+          <ul>
+            {(session ? session.student_ids : []).map((value) => (
+              <li key={value}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={selectedStudentIds.includes(value)}
+                    onChange={() => toggleStudent(setSelectedStudentIds, selectedStudentIds, value)}
+                  />
+                  {studentLabel(value, studentRows)}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
         <button type="button" onClick={() => loop.issue()} disabled={!(approved || chosen.length >= 2)}>
-          出卷
+          {selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
         </button>
+        {batchPapers.length > 0 && (
+          <div className="batch-result">
+            <div className="batch-actions">
+              <button type="button" onClick={openBundle}>
+                合并打开打印 PDF（共 {batchPapers.length} 份）
+              </button>
+              <button type="button" onClick={() => loop.handOutAll()}>
+                全部正式发放
+              </button>
+            </div>
+            {bundleUrl && (
+              <div className="bundle-preview">
+                <p>
+                  <a href={bundleUrl} target="_blank" rel="noreferrer">
+                    新标签页打开合并 PDF
+                  </a>
+                </p>
+                <iframe title="批量打印预览" src={bundleUrl} />
+              </div>
+            )}
+            <ul>
+              {batchPapers.map((row) => (
+                <li key={row.paper_id} className="batch-card">
+                  <span>{studentLabel(row.student_id, studentRows, row.printed_external_id)}</span>
+                  <span>{row.paper_id}</span>
+                  <span>{row.status}</span>
+                  <span>{row.page_count} 页</span>
+                  {row.file_id && (
+                    <a href={"/api/practice/files/" + row.file_id} target="_blank" rel="noreferrer">
+                      打开 PDF
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {layoutNotice && <p className="error">{layoutNotice}</p>}
         {paper && (
           <dl>
@@ -240,7 +380,7 @@ export function TeacherPage() {
             <dt>状态</dt>
             <dd>{paper.status}</dd>
             <dt>学号</dt>
-            <dd>{paper.student_id}</dd>
+            <dd>{studentLabel(paper.student_id, studentRows, paper.printed_external_id)}</dd>
             <dt>文件</dt>
             <dd>{paper.file_id || "还没有"}</dd>
           </dl>
@@ -267,7 +407,7 @@ export function TeacherPage() {
             {papers.map((row) => (
               <li key={row.paper_id}>
                 <button type="button" onClick={() => loop.choosePaper(row)}>
-                  {row.student_id} · {row.status} · {row.paper_id}
+                  {studentLabel(row.student_id, studentRows, row.printed_external_id)} · {row.status} · {row.paper_id}
                   {row.source_paper_id ? " · 再练自 " + row.source_paper_id : ""}
                 </button>
               </li>
@@ -392,4 +532,34 @@ function selectLesson(set, chosen, rows) {
 
 function toggleChosen(set, chosen, id) {
   set("chosen")(chosen.includes(id) ? chosen.filter((item) => item !== id) : chosen.concat(id));
+}
+
+function toggleStudent(setSelected, selected, id) {
+  setSelected(selected.includes(id) ? selected.filter((item) => item !== id) : selected.concat(id));
+}
+
+function studentLabel(studentId, rows, printed) {
+  const row = (rows || []).find((item) => item && item.student_id === studentId);
+  const external = String(printed || (row && row.external_id) || "").trim();
+  if (!external) return studentId;
+  return external + " · " + studentId;
+}
+
+function releaseBundle(bundleUrlRef) {
+  if (!bundleUrlRef.current) return;
+  URL.revokeObjectURL(bundleUrlRef.current);
+  bundleUrlRef.current = "";
+}
+
+function readBundleError(text) {
+  if (!text) return "合并打印失败";
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && parsed.message) {
+      return parsed.code ? parsed.code + "：" + parsed.message : parsed.message;
+    }
+  } catch (reason) {
+    void reason;
+  }
+  return text;
 }

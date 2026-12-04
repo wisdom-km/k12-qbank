@@ -536,3 +536,74 @@ iframe {
   margin-top: 0.75rem;
   background: white;
 }
+
+.student-picks,
+.batch-result {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #e4dccb;
+  border-radius: 10px;
+  background: #fffdf8;
+}
+
+.batch-result {
+  background: #f7f4ec;
+}
+
+.student-pick-actions,
+.batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.student-pick-actions button,
+.batch-actions button {
+  margin: 0;
+}
+
+.student-picks ul,
+.batch-result ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.student-picks li label {
+  flex-direction: row;
+  align-items: center;
+  margin-top: 0.35rem;
+}
+
+.batch-result ul {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.batch-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: baseline;
+  padding: 0.55rem 0.7rem;
+  background: #fffdf8;
+  border: 1px solid #e4dccb;
+  border-radius: 8px;
+}
+
+.bundle-preview {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 40rem) {
+  .batch-card,
+  .student-pick-actions,
+  .batch-actions {
+    align-items: stretch;
+  }
+
+  .batch-card {
+    flex-direction: column;
+  }
+}

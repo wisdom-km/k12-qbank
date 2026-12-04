@@ -1,0 +1,316 @@
+"""Issue one paper per student, then draw those papers into one print file.
+
+Checks finish before the first paper is stored. A refusal leaves no new paper.
+The print bundle is bytes only. It does not write a file or change a paper.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Sequence
+
+from backend.catalog.api import ApprovalPort, Publications, issuable_snapshot
+from backend.kernel.logger import Logger
+from backend.kernel.result import Err, Ok
+from backend.kernel.use_log import emit
+from backend.practice.api import IssuePaperCommand, OpenedPaper
+from backend.practice.application.layout_templates import effective_layout
+from backend.practice.application.open_multi import open_multi_paper
+from backend.practice.application.open_paper import open_paper
+from backend.practice.application.ports import (
+    Authorizer,
+    ComposedPaperStore,
+    FileStore,
+    PageRenderer,
+    PracticeItems,
+    PracticeStore,
+)
+from backend.practice.application.render_paper import page_faces
+from backend.practice.application.resolve_items import _resolve_items
+from backend.practice.domain.item import PaperEmpty
+from backend.practice.domain.page_face import PaperPage
+
+
+def open_batch_papers(
+    *,
+    teacher_id: str,
+    student_ids: Sequence[str],
+    subject_id: str,
+    review_version_id: str,
+    question_version_ids: Sequence[str],
+    qr_printed: bool,
+    external_id_of: Callable[[str], str],
+    template_id: str | None,
+    approvals: ApprovalPort,
+    auth: Authorizer,
+    store: PracticeStore,
+    items: PracticeItems,
+    writer: ComposedPaperStore,
+    files: FileStore,
+    renderer: PageRenderer,
+    logger: Logger,
+    request_id: str,
+    attempt_text: str,
+    publications: Publications,
+    bind_attempt: bool = True,
+    layouts: object | None = None,
+    templates: object | None = None,
+) -> Ok[tuple[OpenedPaper, ...]] | Err:
+    """Open one independent paper for each student, in the given order."""
+    started = time.perf_counter()
+    students = _distinct(student_ids, "student_id", "学生数量必须在 1 到 100 之间")
+    if isinstance(students, Err):
+        return _refuse(logger, request_id, started, students)
+    versions = _versions(question_version_ids)
+    if isinstance(versions, Err):
+        return _refuse(logger, request_id, started, versions)
+    for student_id in students:
+        if not auth.allow(teacher_id, student_id, subject_id):
+            return _refuse(
+                logger,
+                request_id,
+                started,
+                Err("unauthorized", "this teacher cannot issue for that student and subject"),
+            )
+    resolved = effective_layout(template_id, templates)
+    if isinstance(resolved, Err):
+        return _refuse(logger, request_id, started, resolved)
+    blocked = _questions_ready(versions, subject_id, approvals, publications, logger, request_id)
+    if blocked is not None:
+        return blocked
+    opened: list[OpenedPaper] = []
+    for student_id in students:
+        result = _open_one(
+            teacher_id=teacher_id,
+            student_id=student_id,
+            subject_id=subject_id,
+            review_version_id=review_version_id,
+            question_version_ids=versions,
+            qr_printed=qr_printed,
+            printed_external_id=external_id_of(student_id),
+            template_id=template_id,
+            approvals=approvals,
+            auth=auth,
+            store=store,
+            items=items,
+            writer=writer,
+            files=files,
+            renderer=renderer,
+            logger=logger,
+            request_id=request_id,
+            attempt_text=attempt_text,
+            publications=publications,
+            bind_attempt=bind_attempt,
+            layouts=layouts,
+            templates=templates,
+        )
+        if isinstance(result, Err):
+            return result
+        opened.append(result.value)
+    emit(
+        logger,
+        level="INFO",
+        event="batch_paper_created",
+        request_id=request_id,
+        module="practice.issue",
+        outcome=str(len(opened)),
+        started=started,
+    )
+    return Ok(tuple(opened))
+
+
+def render_print_bundle(
+    *,
+    paper_ids: Sequence[str],
+    actor_teacher_id: str,
+    auth: Authorizer,
+    store: PracticeStore,
+    items: PracticeItems,
+    renderer: PageRenderer,
+    logger: Logger,
+    request_id: str,
+) -> Ok[bytes] | Err:
+    """Draw the papers in order into one PDF. Store nothing."""
+    started = time.perf_counter()
+    ids = _distinct(paper_ids, "paper_id", "卷数量必须在 1 到 100 之间")
+    if isinstance(ids, Err):
+        return _refuse(logger, request_id, started, ids)
+    faces: list[PaperPage] = []
+    for paper_id in ids:
+        loaded = store.get_paper(paper_id)
+        if loaded is None:
+            return _refuse(logger, request_id, started, Err("not_found", "the paper does not exist"))
+        if not auth.allow(actor_teacher_id, loaded.student_id, loaded.subject_id):
+            return _refuse(
+                logger,
+                request_id,
+                started,
+                Err("unauthorized", "this teacher cannot issue for that student and subject"),
+            )
+        if loaded.status == "待渲染":
+            return _refuse(logger, request_id, started, Err("not_printable", "this paper is not printable yet"))
+        try:
+            resolved = _resolve_items(paper_id, store, items)
+        except PaperEmpty:
+            return _refuse(logger, request_id, started, Err("not_printable", "this paper is not printable yet"))
+        faces.extend(page_faces(loaded, resolved))
+    drawn = renderer.render_document(tuple(faces))
+    if isinstance(drawn, Err):
+        return _refuse(logger, request_id, started, drawn)
+    return Ok(drawn)
+
+
+def _open_one(
+    *,
+    teacher_id: str,
+    student_id: str,
+    subject_id: str,
+    review_version_id: str,
+    question_version_ids: tuple[str, ...],
+    qr_printed: bool,
+    printed_external_id: str,
+    template_id: str | None,
+    approvals: ApprovalPort,
+    auth: Authorizer,
+    store: PracticeStore,
+    items: PracticeItems,
+    writer: ComposedPaperStore,
+    files: FileStore,
+    renderer: PageRenderer,
+    logger: Logger,
+    request_id: str,
+    attempt_text: str,
+    publications: Publications,
+    bind_attempt: bool,
+    layouts: object | None,
+    templates: object | None,
+) -> Ok[OpenedPaper] | Err:
+    if len(question_version_ids) >= 2:
+        return open_multi_paper(
+            teacher_id=teacher_id,
+            student_id=student_id,
+            subject_id=subject_id,
+            review_version_id=review_version_id,
+            question_version_ids=question_version_ids,
+            qr_printed=qr_printed,
+            printed_external_id=printed_external_id,
+            approvals=approvals,
+            auth=auth,
+            store=store,
+            items=items,
+            writer=writer,
+            files=files,
+            renderer=renderer,
+            logger=logger,
+            request_id=request_id,
+            attempt_text=attempt_text,
+            publications=publications,
+            slots_per_page=1,
+            layout_kind="flow",
+            bind_attempt=bind_attempt,
+            layouts=layouts,
+            template_id=template_id,
+            templates=templates,
+        )
+    return open_paper(
+        IssuePaperCommand(
+            teacher_id=teacher_id,
+            student_id=student_id,
+            subject_id=subject_id,
+            question_version_id=question_version_ids[0],
+            review_version_id=review_version_id,
+            qr_printed=qr_printed,
+            printed_external_id=printed_external_id,
+            slots_per_page=1,
+            layout_kind="flow",
+        ),
+        approvals,
+        auth,
+        store,
+        files,
+        renderer,
+        logger,
+        request_id,
+        actor_teacher_id=teacher_id,
+        attempt_text=attempt_text,
+        publications=publications,
+        items=items,
+        bind_attempt=bind_attempt,
+        layouts=layouts,
+        template_id=template_id,
+        templates=templates,
+    )
+
+
+def _questions_ready(
+    versions: tuple[str, ...],
+    subject_id: str,
+    approvals: ApprovalPort,
+    publications: Publications,
+    logger: Logger,
+    request_id: str,
+) -> Err | None:
+    started = time.perf_counter()
+    for version_id in versions:
+        snapshot = approvals.read_snapshot(version_id)
+        ready = issuable_snapshot(snapshot)
+        if isinstance(ready, Err):
+            return _refuse(logger, request_id, started, ready)
+        if ready.subject_id != subject_id:
+            return _refuse(
+                logger,
+                request_id,
+                started,
+                Err("subject_mismatch", "the requested subject does not match the catalog record"),
+            )
+        if not ready.item_order:
+            return _refuse(logger, request_id, started, Err("not_frozen", "the paper has no item order"))
+        if publications.active_of(ready.question_version_id, ready.answer_version_id) is None:
+            return _refuse(
+                logger,
+                request_id,
+                started,
+                Err(
+                    "no_active_publication",
+                    "the question version and the answer version have no active publication",
+                ),
+            )
+    return None
+
+
+def _versions(values: Sequence[str]) -> tuple[str, ...] | Err:
+    cleaned = [str(raw).strip() for raw in values]
+    if any(not value for value in cleaned):
+        return Err("validation_failed", "question_version_id 不能为空")
+    if not cleaned:
+        return Err("validation_failed", "至少选择一道题")
+    return tuple(cleaned)
+
+
+def _distinct(values: Sequence[str], label: str, count_message: str) -> tuple[str, ...] | Err:
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for raw in values:
+        value = str(raw).strip()
+        if not value:
+            return Err("validation_failed", label + " 不能为空")
+        if value in seen:
+            return Err("validation_failed", label + " 重复")
+        seen.add(value)
+        cleaned.append(value)
+    if not cleaned or len(cleaned) > 100:
+        return Err("validation_failed", count_message)
+    return tuple(cleaned)
+
+
+def _refuse(logger: Logger, request_id: str, started: float, err: Err) -> Err:
+    emit(
+        logger,
+        level="WARN",
+        event="use_case_refused",
+        request_id=request_id,
+        module="practice.issue",
+        outcome=err.code,
+        started=started,
+    )
+    return err

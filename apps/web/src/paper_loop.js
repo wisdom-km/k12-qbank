@@ -91,14 +91,18 @@ export function createPaperActions(io) {
   }
 
   function issue() {
+    const snap = io.get();
+    const picked = selectedIds(snap);
+    if (picked.length >= 2) return issueMany(picked);
     const token = beginSwitch();
     setIssuing(true);
     return run(async () => {
-      const snap = io.get();
+      const live = io.get();
+      const studentId = picked.length === 1 ? picked[0] : live.studentId;
       try {
         const opened = await io.call("/api/practice/papers", {
           method: "POST",
-          body: JSON.stringify(issueBody(snap, io.reviewVersionId)),
+          body: JSON.stringify(issueBody(live, io.reviewVersionId, studentId)),
         });
         const posted = acceptResponse(token, generation.current, opened);
         if (!posted.apply || !posted.body) return;
@@ -114,6 +118,66 @@ export function createPaperActions(io) {
       } finally {
         if (generation.current === token) setIssuing(false);
       }
+    });
+  }
+
+  function issueMany(studentIds) {
+    const token = beginSwitch();
+    setIssuing(true);
+    return run(async () => {
+      const snap = io.get();
+      try {
+        const opened = await io.call("/api/practice/papers/batch", {
+          method: "POST",
+          body: JSON.stringify(batchBody(snap, io.reviewVersionId, studentIds)),
+        });
+        const posted = acceptResponse(token, generation.current, opened);
+        if (!posted.apply || !posted.body) return;
+        const rows = Array.isArray(posted.body.papers) ? posted.body.papers : [];
+        io.setBatchPapers(rows);
+        if (rows[0]) rememberPaper(rows[0]);
+        const nextPapers = await io.call("/api/practice/papers");
+        const listed = acceptResponse(token, generation.current, nextPapers);
+        if (!listed.apply || !listed.body) return;
+        writePapers(listed.body.papers);
+        io.setMessage("已批量出卷 " + String(posted.body.count || rows.length) + " 份");
+      } finally {
+        if (generation.current === token) setIssuing(false);
+      }
+    });
+  }
+
+  function handOutAll() {
+    const snap = io.get();
+    const rows = (snap.batchPapers || []).filter((row) => row && row.status === "可打印");
+    if (!rows.length) return;
+    return run(async () => {
+      let done = 0;
+      let failed = null;
+      for (const row of rows) {
+        try {
+          const next = await io.call("/api/practice/papers/" + row.paper_id + "/handout", {
+            method: "POST",
+            body: "{}",
+          });
+          noteHanded(next);
+          done += 1;
+        } catch (reason) {
+          failed = reason;
+        }
+      }
+      const nextPapers = await io.call("/api/practice/papers");
+      writePapers(nextPapers.papers || []);
+      const listed = nextPapers.papers || [];
+      io.setBatchPapers((current) =>
+        (current || []).map((row) => {
+          const found = listed.find((item) => item && item.paper_id === row.paper_id) || row;
+          if (found && handed.has(found.paper_id)) return { ...found, status: "已发放" };
+          return found;
+        }),
+      );
+      io.setMessage("已正式发放 " + done + " / " + rows.length + " 份");
+      if (failed) throw failed;
     });
   }
 
@@ -242,14 +306,18 @@ export function createPaperActions(io) {
     });
   }
 
-  return { load, issue, handOut, choosePaper, selectQuestion, confirm, retry };
+  return { load, issue, handOut, handOutAll, choosePaper, selectQuestion, confirm, retry };
 }
 
-function issueBody(snap, reviewVersionId) {
+function selectedIds(snap) {
+  return Array.isArray(snap.selectedStudentIds) ? snap.selectedStudentIds.filter(Boolean) : [];
+}
+
+function issueBody(snap, reviewVersionId, studentId) {
   const chosen = snap.chosen || [];
   const body = {
     teacher_id: snap.session.actor_teacher_id,
-    student_id: snap.studentId,
+    student_id: studentId || snap.studentId,
     subject_id: snap.item.subject_id,
     question_version_id: snap.item.question_version_id,
     review_version_id: reviewVersionId,
@@ -263,6 +331,13 @@ function issueBody(snap, reviewVersionId) {
   } else if (chosen.length === 1) {
     body.question_version_id = chosen[0];
   }
+  return body;
+}
+
+function batchBody(snap, reviewVersionId, studentIds) {
+  const body = issueBody(snap, reviewVersionId, studentIds[0]);
+  delete body.student_id;
+  body.student_ids = studentIds;
   return body;
 }
 

@@ -13,6 +13,7 @@ from backend.bootstrap.seed import synthetic_attempt_text
 from backend.identity.application.students import get_visible_student
 from backend.kernel.result import Err
 from backend.practice.api import ConfirmCommand, IssuePaperCommand, Paper
+from backend.practice.application.batch_issue import open_batch_papers, render_print_bundle
 from backend.practice.application.confirm_attempt import confirm_attempt
 from backend.practice.application.follow_up import issue_follow_up
 from backend.practice.application.open_multi import open_multi_paper
@@ -35,6 +36,20 @@ class IssueBody(BaseModel):
     teacher_id: str = ""
     items: list[IssueItem] = []
     template_id: str | None = None
+
+
+class BatchIssueBody(BaseModel):
+    student_ids: list[str]
+    subject_id: str
+    question_version_id: str = ""
+    items: list[IssueItem] = []
+    review_version_id: str
+    template_id: str | None = None
+    teacher_id: str = ""
+
+
+class PrintBundleBody(BaseModel):
+    paper_ids: list[str]
 
 
 class FollowUpBody(BaseModel):
@@ -72,6 +87,14 @@ def register_practice(app: FastAPI) -> None:
     @app.post("/api/practice/papers")
     def issue(body: IssueBody, request: Request) -> JSONResponse:
         return _issue(body, request)
+
+    @app.post("/api/practice/papers/batch")
+    def issue_batch(body: BatchIssueBody, request: Request) -> JSONResponse:
+        return _issue_batch(body, request)
+
+    @app.post("/api/practice/papers/print-bundle")
+    def print_bundle(body: PrintBundleBody, request: Request) -> Response:
+        return _print_bundle(body, request)
 
     @app.post("/api/practice/papers/{paper_id}/handout")
     def handout(paper_id: str, request: Request) -> JSONResponse:
@@ -169,6 +192,84 @@ def _issue(body: IssueBody, request: Request) -> JSONResponse:
             request=request,
         )
     )
+
+
+def _issue_batch(body: BatchIssueBody, request: Request) -> JSONResponse:
+    loop = request.app.state.loop
+    actor = _actor(request)
+    versions = [item.question_version_id for item in body.items]
+    if not versions and body.question_version_id.strip():
+        versions = [body.question_version_id]
+    result = open_batch_papers(
+        teacher_id=actor,
+        student_ids=body.student_ids,
+        subject_id=body.subject_id,
+        review_version_id=body.review_version_id,
+        question_version_ids=versions,
+        qr_printed=paper_qr_enabled(),
+        external_id_of=lambda student_id: _copied_external_id(request, student_id),
+        template_id=body.template_id,
+        approvals=loop.approvals,
+        auth=loop.auth,
+        store=loop.practice,
+        items=loop.items,
+        writer=loop.composed,
+        files=loop.files,
+        renderer=loop.renderer,
+        logger=loop.logger,
+        request_id=request.state.request_id,
+        attempt_text=_attempt_text(),
+        publications=loop.publications,
+        bind_attempt=not _production(),
+        layouts=loop.layouts,
+        templates=loop.templates,
+    )
+    if isinstance(result, Err):
+        return _batch_error(request, result)
+    opened = result.value
+    return JSONResponse(
+        {
+            "count": len(opened),
+            "papers": [
+                _paper_body(
+                    row.paper,
+                    row.fixture_answer_id,
+                    row.render_code,
+                    row.render_message,
+                    request=request,
+                    reveal_external_id=True,
+                )
+                for row in opened
+            ],
+        }
+    )
+
+
+def _print_bundle(body: PrintBundleBody, request: Request) -> Response:
+    loop = request.app.state.loop
+    actor = _actor(request)
+    result = render_print_bundle(
+        paper_ids=body.paper_ids,
+        actor_teacher_id=actor,
+        auth=loop.auth,
+        store=loop.practice,
+        items=loop.items,
+        renderer=loop.renderer,
+        logger=loop.logger,
+        request_id=request.state.request_id,
+    )
+    if isinstance(result, Err):
+        return _batch_error(request, result)
+    return Response(
+        content=result.value,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'inline; filename="papers-bundle.pdf"'},
+    )
+
+
+def _batch_error(request: Request, result: Err) -> JSONResponse:
+    status = 403 if result.code == "unauthorized" else None
+    return error_response(request.state.request_id, result, status=status)
 
 
 def _follow_up(paper_id: str, body: FollowUpBody, request: Request) -> JSONResponse:

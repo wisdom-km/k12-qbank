@@ -6,8 +6,10 @@ export const initialPaperState = {
   chosen: [],
   item: null,
   studentId: "student-synth",
+  selectedStudentIds: [],
   paper: null,
   papers: [],
+  batchPapers: [],
   attempt: null,
   decision: "adopt",
   operationKey: "key-web-1",
@@ -36,6 +38,8 @@ export function createPaperStore(start = initialPaperState) {
     papers: (start.papers || []).map((row) => ({ ...row })),
     items: (start.items || []).map((row) => ({ ...row })),
     chosen: (start.chosen || []).slice(),
+    selectedStudentIds: (start.selectedStudentIds || []).slice(),
+    batchPapers: (start.batchPapers || []).map((row) => ({ ...row })),
   };
   function set(key) {
     return (value) => {
