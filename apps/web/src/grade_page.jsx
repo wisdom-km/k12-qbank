@@ -324,12 +324,12 @@ export function GradePage({ paperId, call }) {
                 </button>
               ) : null}
               {item.suggestion && !item.stale ? (
-                <button type="button" onClick={() => openEditor(item.order_no, "revise")}>
+                <button type="button" className="btn-secondary" onClick={() => openEditor(item.order_no, "revise")}>
                   改判
                 </button>
               ) : null}
               {!item.suggestion || item.stale ? (
-                <button type="button" onClick={() => openEditor(item.order_no, "manual")}>
+                <button type="button" className="btn-outline" onClick={() => openEditor(item.order_no, "manual")}>
                   手评
                 </button>
               ) : null}

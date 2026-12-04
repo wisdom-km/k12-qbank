@@ -84,14 +84,16 @@ export function AiPanel({ intakeId, call, initialRun }) {
 
   return (
     <div className="ai-panel">
-      <p className="note">AI 建议，老师确认前不算结果</p>
+      <div className="ai-head">
+        <p className="note">AI 建议，老师确认前不算结果</p>
+        <span className={"pill " + (failed ? "danger" : status === "succeeded" ? "ok" : "")}>状态：{statusText(status)}</span>
+        <button type="button" className={failed ? "btn-outline" : ""} onClick={start} disabled={busy}>
+          {failed ? "重试" : "AI 识别"}
+        </button>
+      </div>
       {mismatch ? <p className="error">照片上的学号或页码和这张卷对不上，请核对</p> : null}
-      <p>状态：{statusText(status)}</p>
       {failed ? <p>{label(run.error_code)}</p> : null}
       {note ? <p>{note}</p> : null}
-      <button type="button" onClick={start} disabled={busy}>
-        {failed ? "重试" : "AI 识别"}
-      </button>
       {status === "succeeded" ? (
         <ul>
           {(run.suggestions || []).map((item) => (
