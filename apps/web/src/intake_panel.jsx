@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { AiPanel } from "./ai_panel.jsx";
 import { preparePhoto, splitPayload } from "./intake_decode.js";
 
-export function IntakePanel({ papers, call, initialShots }) {
+export function IntakePanel({ papers, call, initialShots, onPapersChanged }) {
   const [shots, setShots] = useState(initialShots || []);
   const [progress, setProgress] = useState({});
   const [tick, setTick] = useState(0);
+  const [showRest, setShowRest] = useState(false);
+  const [armedId, setArmedId] = useState("");
+  const [deleteNote, setDeleteNote] = useState("");
   const busy = useRef(new Set());
   const camera = useRef(null);
   const album = useRef(null);
@@ -102,6 +105,24 @@ export function IntakePanel({ papers, call, initialShots }) {
     patch(setShots, shot.id, { manualPaperId: paperId });
   }
 
+  function removeEmpty(paperId) {
+    if (armedId !== paperId) {
+      setArmedId(paperId);
+      setDeleteNote("");
+      return;
+    }
+    call("/api/practice/papers/" + paperId, { method: "DELETE" })
+      .then(() => {
+        setArmedId("");
+        setDeleteNote("");
+        if (onPapersChanged) onPapersChanged();
+      })
+      .catch((reason) => {
+        setArmedId("");
+        setDeleteNote(reason && reason.code === "paper_in_use" ? "已收卷或已有批改记录的卷不能删除" : "删除失败");
+      });
+  }
+
   function assignPage(shot, pageNo) {
     const page = Number(pageNo);
     if (!shot.manualPaperId || !page) return;
@@ -179,35 +200,41 @@ export function IntakePanel({ papers, call, initialShots }) {
       {papers.length > 0 && (
         <>
           <h3>缺页</h3>
+          <label className="intake-filter">
+            <input type="checkbox" checked={showRest} onChange={(event) => setShowRest(event.target.checked)} />
+            显示未发放/已收齐的卷
+          </label>
+          {deleteNote ? <p className="error">{deleteNote}</p> : null}
           <ul>
-            {papers.map((paper) => {
+            {papers.filter((paper) => listed(paper, progress[paper.paper_id], showRest)).map((paper) => {
               const body = progress[paper.paper_id];
-              const received = body ? body.pages.filter((page) => page.received).length : 0;
-              const total = body ? body.page_count : paper.page_count;
+              const counts = pageCounts(paper, body);
               const missing = body ? body.pages.filter((page) => !page.received).map((page) => page.page_no) : [];
               return (
                 <li key={paper.paper_id}>
-                  {numberOf(paper)}：已收 {received} / {total} 页
+                  {numberOf(paper)} · {shortCode(paper)} · {paper.issued_on || "未记下日期"} · {paper.status || "未记下"} · 已收 {counts.received} / {counts.total} 页
                   {missing.length ? "，缺第 " + missing.join("、") + " 页" : ""}{" "}
                   <a href={"/papers/" + paper.paper_id + "/grade"}>批改</a>
+                  {body && counts.received === 0 && (
+                    <button type="button" className="intake-delete" onClick={() => removeEmpty(paper.paper_id)}>
+                      {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
+                    </button>
+                  )}
                 </li>
               );
             })}
           </ul>
           <h3>已收</h3>
           <ul>
-            {papers.flatMap((paper) => {
-              const body = progress[paper.paper_id];
-              if (!body) return [];
-              return body.pages
-                .filter((page) => page.received && page.intake_id)
-                .map((page) => (
-                  <li key={page.intake_id}>
-                    {numberOf(paper)}，第 {page.page_no} 页
-                    <AiPanel intakeId={page.intake_id} call={call} />
-                  </li>
-                ));
-            })}
+            {receivedCards(papers, progress).map(({ paper, page }) => (
+              <li key={page.intake_id}>
+                {numberOf(paper)} · {shortCode(paper)} · 第 {page.page_no} 页 · {formatUploaded(page.uploaded_at)}
+                <a className="intake-grade" href={"/papers/" + paper.paper_id + "/grade"}>
+                  去批改与确认
+                </a>
+                <AiPanel intakeId={page.intake_id} call={call} />
+              </li>
+            ))}
           </ul>
         </>
       )}
@@ -224,6 +251,44 @@ function caption(shot, papers) {
 
 function numberOf(paper) {
   return paper.printed_external_id ? "学号 " + paper.printed_external_id : "学号未记下";
+}
+
+export function formatUploaded(iso) {
+  const date = new Date(iso || "");
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value) => String(value).padStart(2, "0");
+  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
+}
+
+function shortCode(paper) {
+  return "#" + String(paper.paper_id || "").slice(0, 8);
+}
+
+function pageCounts(paper, body) {
+  const received = body ? body.pages.filter((page) => page.received).length : 0;
+  const total = body ? body.page_count : paper.page_count;
+  return { received, total };
+}
+
+function listed(paper, body, showRest) {
+  if (showRest) return true;
+  const counts = pageCounts(paper, body);
+  const partial = counts.total > 0 && counts.received > 0 && counts.received < counts.total;
+  const issuedOpen = paper.status === "已发放" && counts.received < counts.total;
+  return partial || issuedOpen;
+}
+
+function receivedCards(papers, progress) {
+  const cards = [];
+  for (const paper of papers) {
+    const body = progress[paper.paper_id];
+    if (!body) continue;
+    for (const page of body.pages) {
+      if (page.received && page.intake_id) cards.push({ paper, page });
+    }
+  }
+  cards.sort((left, right) => String(right.page.uploaded_at || "").localeCompare(String(left.page.uploaded_at || "")));
+  return cards;
 }
 
 function groups(papers) {

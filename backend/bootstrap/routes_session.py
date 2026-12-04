@@ -177,7 +177,12 @@ def _session_body(user: object, session: object, students: tuple[str, ...]) -> d
         "csrf_token": session.csrf_token,  # type: ignore[attr-defined]
         "student_ids": list(students),
         "question_version_id": QUESTION_VERSION_ID,
+        "legacy_confirm_enabled": not _production(),
     }
+
+
+def _production() -> bool:
+    return os.environ.get("K12_ENV", "").strip() == "production"
 
 
 def _cookie(response: JSONResponse, session_id: str) -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from psycopg.errors import UniqueViolation
+from psycopg.errors import ForeignKeyViolation, UniqueViolation
 
 from backend.kernel.result import Err, StoreFault
 from backend.practice.adapters.memory import _issue_inputs_ok
@@ -149,6 +149,38 @@ class PgPractice:
     def list_confirmations(self) -> tuple[Confirmation, ...]:
         statement = f"SELECT {_CONFIRM} FROM confirmations ORDER BY confirmation_id"
         return _run(self._pool, lambda conn: tuple(_confirmation(row) for row in conn.execute(statement).fetchall()))
+
+    def remove_unused(self, paper_id: str) -> None:
+        """Delete the paper and its child rows in one transaction, or leave them all."""
+
+        def work(conn: Any) -> None:
+            if _paper(conn, paper_id) is None:
+                raise StoreFault("paper_not_found")
+            if _paper_blocked(conn, paper_id):
+                raise StoreFault("paper_in_use")
+            try:
+                conn.execute("DELETE FROM practice_item_box WHERE paper_id = %s", (paper_id,))
+                conn.execute("DELETE FROM practice_item WHERE paper_id = %s", (paper_id,))
+                conn.execute("DELETE FROM paper_pages WHERE paper_id = %s", (paper_id,))
+                conn.execute("DELETE FROM attempts WHERE paper_id = %s", (paper_id,))
+                deleted = conn.execute("DELETE FROM papers WHERE paper_id = %s", (paper_id,))
+            except ForeignKeyViolation as exc:
+                raise StoreFault("paper_in_use") from exc
+            if deleted.rowcount == 0:
+                raise StoreFault("paper_not_found")
+
+        _run(self._pool, work)
+
+
+def _paper_blocked(conn: Any, paper_id: str) -> bool:
+    for statement in (
+        "SELECT 1 FROM confirmations WHERE paper_id = %s LIMIT 1",
+        "SELECT 1 FROM intake_page WHERE paper_id = %s LIMIT 1",
+        "SELECT 1 FROM teacher_decision WHERE paper_id = %s LIMIT 1",
+    ):
+        if conn.execute(statement, (paper_id,)).fetchone() is not None:
+            return True
+    return False
 
 
 def _run(pool: object, work: Callable[[Any], T]) -> T:

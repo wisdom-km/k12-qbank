@@ -15,6 +15,7 @@ from backend.kernel.result import Err
 from backend.practice.api import ConfirmCommand, IssuePaperCommand, Paper
 from backend.practice.application.batch_issue import open_batch_papers, render_print_bundle
 from backend.practice.application.confirm_attempt import confirm_attempt
+from backend.practice.application.delete_paper import delete_unused_paper
 from backend.practice.application.follow_up import issue_follow_up
 from backend.practice.application.open_multi import open_multi_paper
 from backend.practice.application.open_paper import open_paper, read_attempt
@@ -87,6 +88,10 @@ def register_practice(app: FastAPI) -> None:
     @app.post("/api/practice/papers")
     def issue(body: IssueBody, request: Request) -> JSONResponse:
         return _issue(body, request)
+
+    @app.delete("/api/practice/papers/{paper_id}")
+    def remove_paper(paper_id: str, request: Request) -> JSONResponse:
+        return _remove_paper(paper_id, request)
 
     @app.post("/api/practice/papers/batch")
     def issue_batch(body: BatchIssueBody, request: Request) -> JSONResponse:
@@ -399,6 +404,24 @@ def _confirm(body: ConfirmBody, request: Request) -> JSONResponse:
             "count": count,
         }
     )
+
+
+def _remove_paper(paper_id: str, request: Request) -> JSONResponse:
+    loop = request.app.state.loop
+    result = delete_unused_paper(
+        _actor(request),
+        paper_id,
+        loop.auth,
+        loop.practice,
+        loop.items,
+        loop.intake,
+        loop.decisions,
+        loop.logger,
+        request.state.request_id,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    return JSONResponse(result.value)
 
 
 def _production() -> bool:

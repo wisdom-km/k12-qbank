@@ -25,6 +25,7 @@ from backend.practice.domain.formula import (
     layout_math,
     layout_question,
     place_lines,
+    row_extent,
     plain_has_command,
     unsupported_commands,
 )
@@ -184,6 +185,30 @@ class FormulaLayoutTest(unittest.TestCase):
         self.assertGreater(tall[0].draw[0][4], 0)  # type: ignore[index]
         self.assertEqual(flow_place(fraction, params), tall)
         self.assertEqual(tall[0].lines, ())
+
+    def test_a_fraction_option_keeps_four_points_under_the_stem(self) -> None:
+        size = 12.0
+        line_height = 16.0
+        plain = layout_question("Q. ", (("text", "stem"),), (), size=size, first_width=400, width=400)
+        self.assertEqual(row_extent(plain[0], line_height, 0), line_height)
+        rows = layout_question(
+            "Q. ",
+            (("text", "stem ()"),),
+            (("B", (("math", r"\frac{1}{3}"),)),),
+            size=size,
+            first_width=400,
+            width=400,
+            option_cols="1",
+        )
+        self.assertEqual(len(rows), 2)
+        self.assertGreater(rows[1].ascent + rows[1].descent, line_height)
+        top = 800.0
+        previous_bottom = top - row_extent(rows[0], line_height, 0)
+        ops, _height = place_lines(rows, 40, top, line_height)
+        ones = [op for op in ops if op[0] == "g" and op[1] == "1"]
+        self.assertEqual(len(ones), 1)
+        numerator_top = float(ones[0][3]) + float(ones[0][4]) * 0.75
+        self.assertGreaterEqual(previous_bottom - numerator_top, 4.0)
 
     def test_issue_refuses_unsupported_unstructured_and_too_wide_without_writing(self) -> None:
         params = load_layout()

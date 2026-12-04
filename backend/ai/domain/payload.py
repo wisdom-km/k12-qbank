@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from backend.ai.domain.model import ModelFault
 from backend.ai.domain.records import (
     BoxRel,
@@ -64,17 +66,11 @@ def judge_document(items: tuple[JudgeAsk, ...]) -> dict[str, object]:
 def parse_transcribe(payload: object, order_nos: tuple[int, ...]) -> TranscribeResult:
     if not isinstance(payload, dict):
         raise ModelFault("model_output_invalid")
-    allowed = {"seen_external_id", "seen_page_no", "items"}
-    if not set(payload).issubset(allowed) or "items" not in payload:
+    if "items" not in payload:
         raise ModelFault("model_output_invalid")
     rows = _rows(payload.get("items"), _TRANSCRIBE_ITEM, order_nos)
     items: list[Transcribed] = []
     for row in rows:
-        confidence = row.get("confidence")
-        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
-            raise ModelFault("model_output_invalid")
-        if confidence < 0 or confidence > 1:
-            raise ModelFault("model_output_invalid")
         unreadable = row.get("unreadable")
         transcription = row.get("transcription")
         if not isinstance(unreadable, bool) or not isinstance(transcription, str):
@@ -84,7 +80,7 @@ def parse_transcribe(payload: object, order_nos: tuple[int, ...]) -> TranscribeR
                 order_no=_order(row.get("order_no")),
                 transcription=transcription,
                 unreadable=unreadable,
-                confidence=float(confidence),
+                confidence=_confidence(row.get("confidence")),
             )
         )
     return TranscribeResult(
@@ -97,7 +93,7 @@ def parse_transcribe(payload: object, order_nos: tuple[int, ...]) -> TranscribeR
 
 
 def parse_judge(payload: object, order_nos: tuple[int, ...]) -> JudgeResult:
-    if not isinstance(payload, dict) or set(payload) != {"items"}:
+    if not isinstance(payload, dict) or "items" not in payload:
         raise ModelFault("model_output_invalid")
     rows = _rows(payload.get("items"), _JUDGE_ITEM, order_nos)
     items: list[Judged] = []
@@ -132,7 +128,7 @@ def _rows(value: object, fields: frozenset[str], order_nos: tuple[int, ...]) -> 
     rows: list[dict[str, object]] = []
     seen: list[int] = []
     for item in value:
-        if not isinstance(item, dict) or set(item) != fields:
+        if not isinstance(item, dict) or not fields.issubset(item):
             raise ModelFault("model_output_invalid")
         number = _order(item.get("order_no"))
         seen.append(number)
@@ -143,9 +139,30 @@ def _rows(value: object, fields: frozenset[str], order_nos: tuple[int, ...]) -> 
 
 
 def _order(value: object) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
+    if isinstance(value, bool):
         raise ModelFault("model_output_invalid")
-    return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    raise ModelFault("model_output_invalid")
+
+
+def _confidence(value: object) -> float:
+    if isinstance(value, bool):
+        raise ModelFault("model_output_invalid")
+    if isinstance(value, (int, float)):
+        number = float(value)
+    elif isinstance(value, str):
+        try:
+            number = float(value.strip())
+        except ValueError:
+            raise ModelFault("model_output_invalid") from None
+    else:
+        raise ModelFault("model_output_invalid")
+    if not math.isfinite(number) or number < 0 or number > 1:
+        raise ModelFault("model_output_invalid")
+    return number
 
 
 def _seen_text(value: object) -> str | None:

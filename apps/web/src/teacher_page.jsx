@@ -416,8 +416,9 @@ export function TeacherPage() {
         )}
       </section>
 
-      <IntakePanel papers={papers} call={call} />
+      <IntakePanel papers={papers} call={call} onPapersChanged={() => loop.load().catch((reason) => setError(reason.message))} />
 
+      {!(session && session.legacy_confirm_enabled === false) && (
       <section>
         <h2>确认</h2>
         {attempt && (
@@ -471,6 +472,7 @@ export function TeacherPage() {
           </p>
         )}
       </section>
+      )}
     </main>
   );
 }
