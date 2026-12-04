@@ -1,5 +1,4 @@
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router-dom";
 import { call, getSession } from "./auth.js";
 import { attemptBlock, canHandOut, confirmReady, showConflictReload } from "./confirm_gate.js";
 import { groupCatalog, lessonChoiceIds } from "./lesson_groups.js";
@@ -206,19 +205,20 @@ export function TeacherPage() {
 
   return (
     <main>
-      <header>
-        <h1>有理数出卷</h1>
-        <Link to="/account">修改我的口令</Link>
+      <header className="page-head">
+        <div>
+          <h1>有理数出卷</h1>
+          <p className="note">按课时核验并勾选题目，可为一名或多名学生生成独立纸卷。</p>
+        </div>
+        {session && <p className="teacher-id">当前老师：{session.actor_teacher_id}</p>}
       </header>
-      <p className="note">按课时核验并勾选题目，可为一名或多名学生生成独立纸卷。</p>
-      {session && <p className="note">当前老师：{session.actor_teacher_id}</p>}
       {error && <p className="error">{error}</p>}
       {message && <p className="ok">{message}</p>}
 
-      <div className={view === "compose" ? "compose-grid" : "work-stack"}>
+      <div className={showVerify && showIssue ? "compose-grid" : "work-stack"}>
       {showVerify && (
       <section>
-        <h2>核验</h2>
+        <h2>核验与选题</h2>
         <div className="filter-bar">
           <label>
             搜索
@@ -230,9 +230,9 @@ export function TeacherPage() {
             />
           </label>
           <div className="segment" role="group" aria-label="核验状态">
-            <button type="button" className="btn-outline" aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>全部</button>
-            <button type="button" className="btn-outline" aria-pressed={statusFilter === "ready"} onClick={() => setStatusFilter("ready")}>可出卷</button>
-            <button type="button" className="btn-outline" aria-pressed={statusFilter === "pending"} onClick={() => setStatusFilter("pending")}>待核验</button>
+            <button type="button" aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>全部</button>
+            <button type="button" aria-pressed={statusFilter === "ready"} onClick={() => setStatusFilter("ready")}>可出卷</button>
+            <button type="button" aria-pressed={statusFilter === "pending"} onClick={() => setStatusFilter("pending")}>待核验</button>
           </div>
           <label>
             题型
@@ -373,7 +373,7 @@ export function TeacherPage() {
             ))}
           </ul>
         </div>
-        <button type="button" onClick={() => loop.issue()} disabled={!(approved || chosen.length >= 2)}>
+        <button type="button" className="issue-go" onClick={() => loop.issue()} disabled={!(approved || chosen.length >= 2)}>
           {selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
         </button>
         {batchPapers.length > 0 && (
@@ -543,7 +543,7 @@ function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onO
         <span>{count} 道可出卷</span>
       </div>
       {open && (
-        <ul>
+        <ul className="catalog-rows">
           {rows.map((row) => {
             const ready = row.question_approved && row.answer_approved && !row.retired;
             return (

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AiPanel } from "./ai_panel.jsx";
+import { Icon } from "./icons.jsx";
 import { preparePhoto, splitPayload } from "./intake_decode.js";
 
 export function IntakePanel({ papers, call, initialShots, onPapersChanged, students }) {
@@ -143,10 +144,12 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
       <p className="note">拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
       <div className="intake-capture">
         <label className="intake-file">
+          <Icon name="camera" />
           拍照
           <input ref={camera} type="file" accept="image/*" capture="environment" onChange={take} />
         </label>
-        <label className="intake-file">
+        <label className="intake-file secondary">
+          <Icon name="image" />
           从相册选
           <input ref={album} type="file" accept="image/*" multiple onChange={take} />
         </label>
@@ -221,18 +224,26 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
               const missing = body ? body.pages.filter((page) => !page.received).map((page) => page.page_no) : [];
               return (
                 <li key={paper.paper_id} className="intake-card">
-                  <span>{numberOf(paper, students)}</span>
-                  <span className="code">{shortCode(paper)}</span>
-                  <span>{paper.issued_on || "未记下日期"}</span>
-                  <span className="pill warn">{paper.status || "未记下"}</span>
-                  <span className="nums">已收 {counts.received} / {counts.total} 页</span>
-                  {missing.length ? <span>缺第 {missing.join("、")} 页</span> : null}
-                  <a href={"/papers/" + paper.paper_id + "/grade"}>批改</a>
-                  {body && counts.received === 0 && (
-                    <button type="button" className="intake-delete" onClick={() => removeEmpty(paper.paper_id)}>
-                      {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
-                    </button>
-                  )}
+                  <div className="intake-copy">
+                    <p className="intake-line">
+                      <span>{numberOf(paper, students)}</span>
+                      <span className="code">{shortCode(paper)}</span>
+                      <span className="pill warn">{paper.status || "未记下"}</span>
+                    </p>
+                    <p className="intake-line note">
+                      <span>{paper.issued_on || "未记下日期"}</span>
+                      <span className="nums">已收 {counts.received} / {counts.total} 页</span>
+                      {missing.length ? <span className="hint">缺第 {missing.join("、")} 页</span> : null}
+                    </p>
+                  </div>
+                  <div className="card-actions">
+                    <a className="btn-secondary" href={"/papers/" + paper.paper_id + "/grade"}>批改</a>
+                    {body && counts.received === 0 && (
+                      <button type="button" className={armedId === paper.paper_id ? "intake-delete armed" : "intake-delete"} onClick={() => removeEmpty(paper.paper_id)}>
+                        {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
+                      </button>
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -240,15 +251,19 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
           <h3>已收</h3>
           <ul>
             {receivedCards(papers, progress).map(({ paper, page }) => (
-              <li key={page.intake_id} className="intake-card">
-                <span>{numberOf(paper, students)}</span>
-                <span className="code">{shortCode(paper)}</span>
-                <span>第 {page.page_no} 页</span>
-                <span className="nums">{formatUploaded(page.uploaded_at)}</span>
-                <span className="pill ok">已收</span>
-                <a className="intake-grade" href={"/papers/" + paper.paper_id + "/grade"}>
-                  去批改与确认
-                </a>
+              <li key={page.intake_id} className="intake-card intake-card-received">
+                <div className="intake-top">
+                  <p className="intake-line">
+                    <span>{numberOf(paper, students)}</span>
+                    <span className="code">{shortCode(paper)}</span>
+                    <span>第 {page.page_no} 页</span>
+                    <span className="nums">{formatUploaded(page.uploaded_at)}</span>
+                    <span className="pill ok">已收</span>
+                  </p>
+                  <a className="intake-grade" href={"/papers/" + paper.paper_id + "/grade"}>
+                    去批改与确认
+                  </a>
+                </div>
                 <AiPanel intakeId={page.intake_id} call={call} />
               </li>
             ))}

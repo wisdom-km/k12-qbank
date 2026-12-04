@@ -74,7 +74,7 @@ export function AdminPage() {
   }
 
   return (
-    <main className="wide">
+    <main className="admin-screen">
       <h1>管理</h1>
       <ShellNav label="管理模块">
         {MODULES.map(([id, label]) => (
@@ -97,9 +97,11 @@ export function AdminPage() {
       {show("people") && <>
       <section>
         <h2>老师</h2>
+        <div className="form-grid">
         <label>用户名<input name="teacher-username" value={form.username} onChange={setField("username")} /></label>
         <label>口令<input name="teacher-secret" type="password" value={form.secret} onChange={setField("secret")} /></label>
         <label>老师编号<input name="teacher-id" value={form.teacherId} onChange={setField("teacherId")} /></label>
+        </div>
         <button type="button" onClick={() => write("/api/admin/teachers", { username: form.username, secret: form.secret }, { username: "", secret: "" })}>
           创建老师
         </button>
@@ -110,10 +112,12 @@ export function AdminPage() {
       </section>
       <section>
         <h2>学生</h2>
+        <div className="form-grid">
         <label>学号<input name="student-external-id" value={form.externalId} onChange={setField("externalId")} /></label>
         <label>姓名（可选）<input name="student-name" value={form.name} onChange={setField("name")} /></label>
         <label>年级<input name="student-grade" value={form.grade} onChange={setField("grade")} /></label>
         <label>学科<input name="student-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
+        </div>
         <button type="button" onClick={() => write("/api/admin/students", { external_id: form.externalId, name: form.name.trim() ? form.name.trim() : null, grade: form.grade, subject_id: form.subjectId }, { externalId: "", name: "", grade: "", subjectId: "" })}>
           创建学生
         </button>
@@ -121,18 +125,20 @@ export function AdminPage() {
       </section>
       <section>
         <h2>授权</h2>
+        <div className="form-grid">
         <label>老师编号<input name="grant-teacher" value={form.teacherId} onChange={setField("teacherId")} /></label>
         <label>学生编号<input name="grant-student" value={form.studentId} onChange={setField("studentId")} /></label>
         <label>学科<input name="grant-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
+        </div>
         <button type="button" onClick={() => write("/api/admin/grants", { teacher_id: form.teacherId, student_id: form.studentId, subject_id: form.subjectId })}>
           授权
         </button>
-        <ul>
+        <ul className="people-list">
           {grants.map((row) => (
-            <li key={row.grant_id}>
-              {row.teacher_id} · {row.student_id} · {row.subject_id} · {row.revoked ? "已撤销" : "有效"}
+            <li key={row.grant_id} className="people-row">
+              <span>{row.teacher_id} · {row.student_id} · {row.subject_id} · {row.revoked ? "已撤销" : "有效"}</span>
               {!row.revoked && (
-                <button type="button" onClick={() => write("/api/admin/grants/revoke", { teacher_id: row.teacher_id, student_id: row.student_id, subject_id: row.subject_id })}>
+                <button type="button" className="btn-danger-outline" onClick={() => write("/api/admin/grants/revoke", { teacher_id: row.teacher_id, student_id: row.student_id, subject_id: row.subject_id })}>
                   撤销
                 </button>
               )}
@@ -182,15 +188,17 @@ export function AdminPage() {
 
 function People({ rows, idKey, label, onDisable, onEnable, onArchive }) {
   return (
-    <ul>
+    <ul className="people-list">
       {rows.map((row) => {
         const id = row[idKey];
         return (
-          <li key={id}>
-            {label(row)}
-            {onDisable && <button type="button" onClick={() => onDisable(id)}>停用</button>}
-            {onEnable && <button type="button" onClick={() => onEnable(id)}>启用</button>}
-            {onArchive && <button type="button" onClick={() => onArchive(id)}>归档</button>}
+          <li key={id} className="people-row">
+            <span>{label(row)}</span>
+            <span className="card-actions">
+              {onDisable && <button type="button" className="btn-danger-outline" onClick={() => onDisable(id)}>停用</button>}
+              {onEnable && <button type="button" className="btn-outline" onClick={() => onEnable(id)}>启用</button>}
+              {onArchive && <button type="button" className="btn-danger-outline" onClick={() => onArchive(id)}>归档</button>}
+            </span>
           </li>
         );
       })}

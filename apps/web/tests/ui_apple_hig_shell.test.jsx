@@ -167,7 +167,7 @@ describe("apple hig shell", () => {
     await settle(() => document.body.textContent.includes("已登录：teacher teacher-u1"));
     expect(document.querySelector('a[href="/admin"]')).toBeNull();
     expect(buttonIncluding("注销").textContent).toBe("注销");
-    expect(document.body.textContent).toContain("工作台总览（默认）");
+    expect(document.body.textContent).toContain("工作台总览");
     expect(document.body.textContent).toContain("番茄教育");
     expect(document.body.textContent).toContain("软件出品公司：光束科技有限公司");
   });
@@ -178,14 +178,14 @@ describe("apple hig shell", () => {
     await settle(() => document.body.textContent.includes("已登录：admin admin-u1"));
     expect(document.querySelector('a[href="/admin"]')).toBeTruthy();
     expect(buttonIncluding("注销").textContent).toBe("注销");
-    expect(document.body.textContent).toContain("切换回老师工作台 (/)");
+    expect(document.body.textContent).toContain("切换回老师工作台");
   });
 
   it("focuses a teacher view and filters the real catalog", async () => {
     installFetch(teacherRoutes);
     await renderAt("/");
     await settle(() => document.querySelectorAll(".catalog-tree input[type=checkbox]").length === 1);
-    expect(buttonIncluding("工作台总览（默认）").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonIncluding("工作台总览").getAttribute("aria-pressed")).toBe("true");
     expect(buttonIncluding("题库与组卷").getAttribute("aria-pressed")).toBe("false");
     expect(buttonIncluding("收卷与缺页").getAttribute("aria-pressed")).toBe("false");
     expect(document.body.textContent).toContain("拍照或从相册选");
@@ -211,7 +211,7 @@ describe("apple hig shell", () => {
       buttonIncluding("题库与组卷").click();
     });
     expect(buttonIncluding("题库与组卷").getAttribute("aria-pressed")).toBe("true");
-    expect(buttonIncluding("工作台总览（默认）").getAttribute("aria-pressed")).toBe("false");
+    expect(buttonIncluding("工作台总览").getAttribute("aria-pressed")).toBe("false");
     expect(document.body.textContent).toContain("核验");
     expect(document.body.textContent).not.toContain("拍照或从相册选");
     await act(async () => {

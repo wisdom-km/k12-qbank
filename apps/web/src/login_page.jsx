@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login } from "./auth.js";
-import { Icon } from "./icons.jsx";
+import { BrandMark, Icon } from "./icons.jsx";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -23,12 +23,27 @@ export function LoginPage() {
 
   return (
     <main className="login-screen">
+      <div className="login-shell">
       <section className="login-brand">
-        <p className="brand-name">番茄教育</p>
-        <p className="brand-slogan">专注精准教学与学情成长</p>
+        <div className="brand">
+          <BrandMark large />
+          <div>
+            <p className="brand-name">番茄教育</p>
+            <p className="brand-slogan">专注精准教学与学情成长</p>
+          </div>
+        </div>
+        <div>
+          <h2>机构主导，高效协同</h2>
+          <p className="note">题库、出卷、收卷和批改都在同一套工作台里完成。</p>
+        </div>
+        <div>
+          <p className="role-note">老师账号 · 题库核验、出卷、收卷与批改</p>
+          <p className="role-note">管理员账号 · 整书导入、版式画布与授权管理</p>
+        </div>
       </section>
       <section className="login-card">
         <h1>登录</h1>
+        <p className="note">请输入机构分配的账号与口令</p>
         <form onSubmit={onSubmit}>
           <label>
             用户名
@@ -57,6 +72,7 @@ export function LoginPage() {
           </p>
         )}
       </section>
+      </div>
       <p className="vendor">软件出品公司：光束科技有限公司</p>
     </main>
   );

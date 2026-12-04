@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getSession, subscribe } from "./auth.js";
-import { Icon } from "./icons.jsx";
+import { BrandMark, Icon } from "./icons.jsx";
 import { focusTeacherView, getTeacherView, subscribeTeacherView } from "./nav_state.js";
 import { SessionBar } from "./session_bar.jsx";
 
@@ -32,13 +32,17 @@ export function AppShell({ children }) {
       {open ? <button type="button" className="scrim" aria-label="关闭菜单" onClick={() => setOpen(false)} /> : null}
       <aside className={open ? "sidebar open" : "sidebar"}>
         <div className="brand">
-          <p className="brand-name">番茄教育</p>
-          <p className="brand-slogan">专注精准教学与学情成长</p>
+          <BrandMark />
+          <div>
+            <p className="brand-name">番茄教育</p>
+            <p className="brand-slogan">专注精准教学与学情成长</p>
+          </div>
         </div>
+        <p className="nav-label">教学闭环</p>
         <nav className="side-nav" aria-label="主导航">
           <button type="button" aria-pressed={location.pathname === "/" && teacherView === "overview"} onClick={() => goTeacher("overview")}>
             <Icon name="home" />
-            工作台总览（默认）
+            工作台总览
           </button>
           <button type="button" aria-pressed={location.pathname === "/" && teacherView === "compose"} onClick={() => goTeacher("compose")}>
             <Icon name="book" />
@@ -51,15 +55,16 @@ export function AppShell({ children }) {
           {admin ? (
             <Link to="/admin" aria-current={onAdmin ? "page" : undefined} onClick={() => setOpen(false)}>
               <Icon name="shield" />
-              管理与排版 /admin
+              管理与排版
             </Link>
           ) : null}
         </nav>
+        {onAdmin ? <p className="nav-label">机构配置与治理</p> : null}
         <div id="shell-nav-slot" onClick={() => setOpen(false)} />
         {onAdmin ? (
           <p className="side-back">
             <Link to="/" onClick={() => goTeacher("overview")}>
-              切换回老师工作台 (/)
+              切换回老师工作台
             </Link>
           </p>
         ) : null}
