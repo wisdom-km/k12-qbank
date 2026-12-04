@@ -202,12 +202,11 @@ describe("batch issue", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows the external id and hides the name", async () => {
+  it("shows the external id with the optional name", async () => {
     installFetch(route);
     await renderAt("/");
-    await settle(() => document.body.textContent.includes("synth-0001 · student-synth"));
-    expect(document.body.textContent).toContain("synth-0002 · student-synth-2");
-    expect(document.body.textContent).not.toContain("hidden-name-synth");
+    await settle(() => document.body.textContent.includes("synth-0001 · hidden-name-synth"));
+    expect(document.body.textContent).toContain("synth-0002 · hidden-name-synth-2");
     expect(buttonNamed("出卷")).toBeTruthy();
     expect(document.body.textContent).toContain("已选 0 名学生");
   });
@@ -243,13 +242,13 @@ describe("batch issue", () => {
     expect(document.body.textContent).toContain("paper-batch-1");
     expect(document.body.textContent).toContain("paper-batch-2");
     expect(document.body.textContent).toContain("打开 PDF");
-    expect(document.body.textContent).not.toContain("hidden-name-synth");
+    expect(document.body.textContent).toContain("synth-0001 · hidden-name-synth");
   });
 
   it("opens one print file and releases the blob on unmount", async () => {
     installFetch(route);
     await renderAt("/");
-    await settle(() => document.body.textContent.includes("synth-0002 · student-synth-2"));
+    await settle(() => document.body.textContent.includes("synth-0002 · hidden-name-synth-2"));
     await act(async () => {
       buttonNamed("全选").click();
     });
@@ -284,7 +283,7 @@ describe("batch issue", () => {
   it("hands out every printable paper in the batch", async () => {
     installFetch(route);
     await renderAt("/");
-    await settle(() => document.body.textContent.includes("synth-0002 · student-synth-2"));
+    await settle(() => document.body.textContent.includes("synth-0002 · hidden-name-synth-2"));
     await act(async () => {
       buttonNamed("全选").click();
     });

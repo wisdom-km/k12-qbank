@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getSession, logout, subscribe } from "./auth.js";
+import { Icon } from "./icons.jsx";
 
 export function SessionBar() {
   const navigate = useNavigate();
@@ -23,9 +24,8 @@ export function SessionBar() {
       <p>
         已登录：{session.role} {session.display_name}
       </p>
-      <button type="button" onClick={onLogout}>
-        注销
-      </button>
+      <Link to="/account"><Icon name="user" />修改我的口令</Link>
+      <button type="button" className="btn-outline" onClick={onLogout}><Icon name="logout" />注销</button>
       {error && (
         <p className="error">
           {error.code}：{error.message}

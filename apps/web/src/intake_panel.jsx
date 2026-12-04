@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AiPanel } from "./ai_panel.jsx";
 import { preparePhoto, splitPayload } from "./intake_decode.js";
 
-export function IntakePanel({ papers, call, initialShots, onPapersChanged }) {
+export function IntakePanel({ papers, call, initialShots, onPapersChanged, students }) {
   const [shots, setShots] = useState(initialShots || []);
   const [progress, setProgress] = useState({});
   const [tick, setTick] = useState(0);
@@ -130,23 +130,32 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged }) {
     send({ ...shot, blob: shot.blob, payload: "" }, shot.manualPaperId, page, "manual", false);
   }
 
+  const totals = intakeStats(papers, progress);
   return (
     <section className="intake">
       <h2>收卷</h2>
+      <ul className="stat-grid">
+        <li><span>已发放</span><strong className="nums">{totals.issued}</strong></li>
+        <li><span>已收齐</span><strong className="nums">{totals.complete}</strong></li>
+        <li><span>缺页待补传</span><strong className="nums">{totals.missing}</strong></li>
+        <li><span>已收照片数</span><strong className="nums">{totals.photos}</strong></li>
+      </ul>
       <p className="note">拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
-      <label className="intake-file">
-        拍照
-        <input ref={camera} type="file" accept="image/*" capture="environment" onChange={take} />
-      </label>
-      <label className="intake-file">
-        从相册选
-        <input ref={album} type="file" accept="image/*" multiple onChange={take} />
-      </label>
+      <div className="intake-capture">
+        <label className="intake-file">
+          拍照
+          <input ref={camera} type="file" accept="image/*" capture="environment" onChange={take} />
+        </label>
+        <label className="intake-file">
+          从相册选
+          <input ref={album} type="file" accept="image/*" multiple onChange={take} />
+        </label>
+      </div>
       <ul>
         {shots.map((shot) => (
           <li key={shot.id}>
             {shot.thumb ? <img src={shot.thumb} alt="" /> : null}
-            <p>{caption(shot, papers)}</p>
+            <p>{caption(shot, papers, students)}</p>
             {shot.phase === "unread" && (
               <>
                 <label>
@@ -161,7 +170,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged }) {
                       <optgroup key={day} label={day}>
                         {rows.map((paper) => (
                           <option key={paper.paper_id} value={paper.paper_id}>
-                            {numberOf(paper)} · {day}
+                            {numberOf(paper, students)} · {day}
                           </option>
                         ))}
                       </optgroup>
@@ -211,9 +220,13 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged }) {
               const counts = pageCounts(paper, body);
               const missing = body ? body.pages.filter((page) => !page.received).map((page) => page.page_no) : [];
               return (
-                <li key={paper.paper_id}>
-                  {numberOf(paper)} · {shortCode(paper)} · {paper.issued_on || "未记下日期"} · {paper.status || "未记下"} · 已收 {counts.received} / {counts.total} 页
-                  {missing.length ? "，缺第 " + missing.join("、") + " 页" : ""}{" "}
+                <li key={paper.paper_id} className="intake-card">
+                  <span>{numberOf(paper, students)}</span>
+                  <span className="code">{shortCode(paper)}</span>
+                  <span>{paper.issued_on || "未记下日期"}</span>
+                  <span className="pill warn">{paper.status || "未记下"}</span>
+                  <span className="nums">已收 {counts.received} / {counts.total} 页</span>
+                  {missing.length ? <span>缺第 {missing.join("、")} 页</span> : null}
                   <a href={"/papers/" + paper.paper_id + "/grade"}>批改</a>
                   {body && counts.received === 0 && (
                     <button type="button" className="intake-delete" onClick={() => removeEmpty(paper.paper_id)}>
@@ -227,8 +240,12 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged }) {
           <h3>已收</h3>
           <ul>
             {receivedCards(papers, progress).map(({ paper, page }) => (
-              <li key={page.intake_id}>
-                {numberOf(paper)} · {shortCode(paper)} · 第 {page.page_no} 页 · {formatUploaded(page.uploaded_at)}
+              <li key={page.intake_id} className="intake-card">
+                <span>{numberOf(paper, students)}</span>
+                <span className="code">{shortCode(paper)}</span>
+                <span>第 {page.page_no} 页</span>
+                <span className="nums">{formatUploaded(page.uploaded_at)}</span>
+                <span className="pill ok">已收</span>
                 <a className="intake-grade" href={"/papers/" + paper.paper_id + "/grade"}>
                   去批改与确认
                 </a>
@@ -242,15 +259,36 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged }) {
   );
 }
 
-function caption(shot, papers) {
+function caption(shot, papers, students) {
   if (!shot.payload) return "未识别";
   const paper = papers.find((row) => row.paper_id === shot.paperId);
   if (!paper) return "读到码，但不在你出过的卷里";
-  return numberOf(paper) + "，第 " + shot.pageNo + " / " + paper.page_count + " 页";
+  return numberOf(paper, students) + "，第 " + shot.pageNo + " / " + paper.page_count + " 页";
 }
 
-function numberOf(paper) {
-  return paper.printed_external_id ? "学号 " + paper.printed_external_id : "学号未记下";
+function numberOf(paper, students) {
+  const base = paper.printed_external_id ? "学号 " + paper.printed_external_id : "学号未记下";
+  const row = (students || []).find((item) => item && item.student_id === paper.student_id);
+  const name = String((row && row.name) || "").trim();
+  if (!name) return base;
+  return base + " · " + name;
+}
+
+function intakeStats(papers, progress) {
+  let issued = 0;
+  let complete = 0;
+  let missing = 0;
+  let photos = 0;
+  for (const paper of papers) {
+    if (paper.status === "已发放") issued += 1;
+    const body = progress[paper.paper_id];
+    const counts = pageCounts(paper, body);
+    if (counts.total > 0 && counts.received >= counts.total) complete += 1;
+    const open = counts.total > 0 && counts.received < counts.total && (paper.status === "已发放" || counts.received > 0);
+    if (open) missing += 1;
+    if (body && Array.isArray(body.pages)) photos += body.pages.filter((page) => page.received).length;
+  }
+  return { issued, complete, missing, photos };
 }
 
 export function formatUploaded(iso) {

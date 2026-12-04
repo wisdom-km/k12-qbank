@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { GradePhotos } from "./grade_photos.jsx";
 import { preparePhoto } from "./intake_decode.js";
+import { namedNumber } from "./student_label.js";
 
 const VERDICT = {
   correct: "对",
@@ -59,6 +61,7 @@ export function GradePage({ paperId, call }) {
   const [followCount, setFollowCount] = useState(0);
   const [followNote, setFollowNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [identity, setIdentity] = useState("");
 
   useEffect(() => {
     let stop = false;
@@ -76,6 +79,22 @@ export function GradePage({ paperId, call }) {
       stop = true;
     };
   }, [paperId, call]);
+
+  useEffect(() => {
+    let stop = false;
+    call("/api/students")
+      .then((body) => {
+        if (stop) return;
+        const rows = body && Array.isArray(body.students) ? body.students : [];
+        setIdentity(namedNumber(review && review.student_id, rows));
+      })
+      .catch(() => {
+        if (!stop) setIdentity("");
+      });
+    return () => {
+      stop = true;
+    };
+  }, [paperId, call, review]);
 
   function refresh(body) {
     setReview(body);
@@ -203,13 +222,18 @@ export function GradePage({ paperId, call }) {
 
   return (
     <main className="grade">
+      <div className="grade-split">
+      <GradePhotos paperId={paperId} call={call} />
+      <div className="grade-work">
       <p>
         <Link to="/">返回收卷</Link>
       </p>
       <h1>批改</h1>
-      <p className="note">AI 建议只有经老师采用或改判后才算结果</p>
+      {identity ? <p className="pill">{identity}</p> : null}
+      <p className="note disclaimer">AI 建议只有经老师采用或改判后才算结果</p>
+      <p className="note disclaimer">AI 建议，老师确认前不算结果</p>
       {review ? (
-        <p>
+        <p className="pill">
           已确认 {review.confirmed} / 共 {review.total}，对 {review.correct} 题
           {review.done ? " 已批完" : ""}
         </p>
@@ -255,6 +279,7 @@ export function GradePage({ paperId, call }) {
           <li key={item.order_no} className={item.suggestion && item.suggestion.needs_review ? "needs-review" : ""}>
             <p>
               题 {item.order_no} {TYPE[item.question_type] || item.question_type} {snippet(item.stem)}
+              {item.decision ? <span className="pill ok">已确认</span> : null}
             </p>
             <p>标准答案 {item.standard_answer}</p>
             <p>收卷 {item.intake_status === "received" ? "已收" : "未收"}</p>
@@ -275,6 +300,7 @@ export function GradePage({ paperId, call }) {
               </p>
             ) : null}
             <div className="grade-actions">
+              {item.suggestion && item.suggestion.verdict === "unsure" ? <p>不确定，请手评</p> : null}
               {item.suggestion && !item.stale ? (
                 <button type="button" onClick={() => adopt(item.order_no)} disabled={item.suggestion.verdict === "unsure"}>
                   采用
@@ -371,6 +397,8 @@ export function GradePage({ paperId, call }) {
           ) : null}
         </section>
       ) : null}
+      </div>
+      </div>
     </main>
   );
 }
