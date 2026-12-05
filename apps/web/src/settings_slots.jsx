@@ -150,9 +150,11 @@ function SlotCard({ slot, onSaved }) {
           <button type="button" className={draft.key_mode === "independent" ? PRIMARY : QUIET} onClick={() => setDraft((current) => ({ ...current, key_mode: "independent" }))}>独立填写跨平台 API Key</button>
         </div>
       )}
-      <label className="font-label text-label-md text-light-on-surface">API Key
-        <input aria-label={slot.title + " API Key"} className={FIELD} type="password" autoComplete="off" value={secret} placeholder={placeholder} onChange={(event) => setSecret(event.target.value)} />
-      </label>
+      {vision || draft.key_mode !== "inherit_primary" ? (
+        <label className="font-label text-label-md text-light-on-surface">API Key
+          <input aria-label={slot.title + " API Key"} className={FIELD} type="password" autoComplete="off" value={secret} placeholder={placeholder} onChange={(event) => setSecret(event.target.value)} />
+        </label>
+      ) : null}
       {slot.has_key ? (
         <label className="font-label text-label-md text-light-on-surface">
           <input type="checkbox" checked={clearKey} onChange={(event) => setClearKey(event.target.checked)} />

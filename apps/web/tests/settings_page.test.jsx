@@ -136,7 +136,7 @@ describe("settings center", () => {
     });
     await renderAt("/settings");
     await settle(() => document.body.textContent.includes("多模态识别与批改"));
-    expect(document.body.textContent).toContain("由服务端环境变量托管（不可在网页查看或修改）");
+    expect(document.body.textContent).toContain("当前使用环境变量通道（网页不回显密钥）");
     expect(document.body.textContent).not.toContain("保存名称");
     expect(document.querySelector('[aria-label="设置二级菜单"] .rounded-full')).toBeNull();
     await act(async () => {
@@ -199,6 +199,10 @@ describe("settings center", () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent === "机构共享 AI 接口").click();
     });
     const card = document.querySelector('[data-slot="text_analysis"]');
+    expect(card.querySelector('input[type="password"]')).toBeNull();
+    await act(async () => {
+      [...card.querySelectorAll("button")].find((item) => item.textContent === "独立填写跨平台 API Key").click();
+    });
     const input = card.querySelector('input[type="password"]');
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;

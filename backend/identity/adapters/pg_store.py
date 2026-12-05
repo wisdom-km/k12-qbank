@@ -11,10 +11,12 @@ from backend.identity.application.conflict import Conflict
 from backend.identity.domain.records import AuditRecord, Grant, Session, Student, User
 
 _USER = """
-user_id, username, role, status, password_hash, password_algo, created_at, updated_at, disabled_at, must_change_password
+user_id, username, role, status, password_hash, password_algo, created_at, updated_at, disabled_at, must_change_password,
+student_roster_scope, can_view_all_subjects
 """
 _STUDENT = """
-student_id, external_id, name, grade, subject_id, status, created_by, created_at, updated_at, class_name
+student_id, external_id, name, grade, subject_id, status, created_by, created_at, updated_at, class_name,
+entry_grade_code, entry_academic_year, enrolled_on, grade_offset, auto_promote
 """
 _GRANT = """
 grant_id, teacher_id, student_id, subject_id, granted_by, granted_at, revoked_at
@@ -40,7 +42,7 @@ class PgUsers:
     def insert(self, user: User) -> None:
         _write(
             self._conn,
-            f"INSERT INTO users ({_USER}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            f"INSERT INTO users ({_USER}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 user.user_id,
                 user.username,
@@ -52,6 +54,8 @@ class PgUsers:
                 user.updated_at,
                 user.disabled_at,
                 user.must_change_password,
+                user.student_roster_scope,
+                user.can_view_all_subjects,
             ),
         )
 
@@ -88,6 +92,16 @@ class PgUsers:
             (value, at, user_id),
         )
 
+    def set_roster_flags(self, user_id: str, scope: str, can_view_all: bool, at: datetime) -> None:
+        self._conn.execute(
+            """
+            UPDATE users
+            SET student_roster_scope = %s, can_view_all_subjects = %s, updated_at = %s
+            WHERE user_id = %s
+            """,
+            (scope, can_view_all, at, user_id),
+        )
+
     def list_role(self, role: str) -> tuple[User, ...]:
         return _many(self._conn, f"SELECT {_USER} FROM users WHERE role = %s ORDER BY username", (role,), _user)
 
@@ -110,7 +124,7 @@ class PgStudents:
     def insert(self, student: Student) -> None:
         _write(
             self._conn,
-            f"INSERT INTO students ({_STUDENT}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            f"INSERT INTO students ({_STUDENT}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             _student_params(student),
         )
 
@@ -119,7 +133,9 @@ class PgStudents:
             self._conn,
             """
             UPDATE students
-            SET external_id = %s, name = %s, grade = %s, subject_id = %s, class_name = %s, updated_at = %s
+            SET external_id = %s, name = %s, grade = %s, subject_id = %s, class_name = %s, updated_at = %s,
+                entry_grade_code = %s, entry_academic_year = %s, enrolled_on = %s,
+                grade_offset = %s, auto_promote = %s
             WHERE student_id = %s
             """,
             (
@@ -129,6 +145,11 @@ class PgStudents:
                 student.subject_id,
                 student.class_name or "",
                 student.updated_at,
+                student.entry_grade_code,
+                student.entry_academic_year,
+                student.enrolled_on,
+                student.grade_offset,
+                student.auto_promote,
                 student.student_id,
             ),
         )
@@ -190,6 +211,16 @@ class PgGrants:
 
     def list_all(self) -> tuple[Grant, ...]:
         return _many(self._conn, f"SELECT {_GRANT} FROM teacher_grants ORDER BY granted_at", (), _grant)
+
+    def ever(self, teacher_id: str, student_id: str) -> bool:
+        return _count(
+            self._conn,
+            """
+            SELECT count(*) FROM teacher_grants
+            WHERE teacher_id = %s AND student_id = %s
+            """,
+            (teacher_id, student_id),
+        ) > 0
 
 
 class PgSessions:
@@ -363,12 +394,17 @@ class PgAudits:
 
 class PgDb:
     def __init__(self, conn: Any, pool: Any) -> None:
+        from backend.identity.adapters.pg_enrollment import PgAcademic, PgEvents, PgSubjects
+
         self.users = PgUsers(conn)
         self.students = PgStudents(conn)
         self.grants = PgGrants(conn)
         self.sessions = PgSessions(conn)
         self.attempts = PgAttempts(pool)
         self.audits = PgAudits(conn)
+        self.academic = PgAcademic(conn)
+        self.subjects = PgSubjects(conn)
+        self.events = PgEvents(conn)
 
 
 def _write(conn: Any, statement: str, params: tuple[object, ...]) -> None:
@@ -425,6 +461,8 @@ def _user(row: tuple[object, ...]) -> User:
         updated_at=row[7],  # type: ignore[arg-type]
         disabled_at=row[8],  # type: ignore[arg-type]
         must_change_password=bool(row[9]),
+        student_roster_scope=str(row[10] or "none"),
+        can_view_all_subjects=bool(row[11]),
     )
 
 
@@ -440,6 +478,11 @@ def _student_params(student: Student) -> tuple[object, ...]:
         student.created_at,
         student.updated_at,
         student.class_name or "",
+        student.entry_grade_code,
+        student.entry_academic_year,
+        student.enrolled_on,
+        int(student.grade_offset or 0),
+        bool(student.auto_promote),
     )
 
 
@@ -456,6 +499,11 @@ def _student(row: tuple[object, ...]) -> Student:
         created_at=row[7],  # type: ignore[arg-type]
         updated_at=row[8],  # type: ignore[arg-type]
         class_name="" if row[9] is None else str(row[9]),
+        entry_grade_code=None if row[10] is None else int(row[10]),  # type: ignore[arg-type]
+        entry_academic_year=None if row[11] is None else int(row[11]),  # type: ignore[arg-type]
+        enrolled_on=row[12],  # type: ignore[arg-type]
+        grade_offset=int(row[13] or 0),
+        auto_promote=bool(row[14]),
     )
 
 

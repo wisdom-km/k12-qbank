@@ -83,9 +83,9 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
           {papers.length > 1 ? (
             <label className="min-w-0">
               <span className="sr-only">切换纸卷</span>
-              <select className="max-w-[12rem] px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md" aria-label="切换纸卷" value={paperId} onChange={(event) => onSwitch && onSwitch(event.target.value)}>
+              <select className="max-w-full min-w-0 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md" aria-label="切换纸卷" value={paperId} onChange={(event) => onSwitch && onSwitch(event.target.value)}>
                 {papers.map((row) => (
-                  <option key={row.paper_id} value={row.paper_id}>#{String(row.paper_id || "").slice(0, 8)}</option>
+                  <option key={row.paper_id} value={row.paper_id}>{paperSwitchLabel(row)}</option>
                 ))}
               </select>
             </label>
@@ -130,4 +130,11 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
       )}
     </section>
   );
+}
+
+function paperSwitchLabel(row) {
+  const who = row.printed_external_id || row.student_id || "";
+  const title = row.paper_title || "纸卷";
+  const short = "#" + String(row.paper_id || "").slice(0, 8);
+  return who + " · " + title + "（" + short + "）";
 }

@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 
 from backend.identity.application.conflict import Conflict
+from backend.identity.adapters.memory_enrollment import MemoryAcademic, MemoryEvents, MemorySubjects
 from backend.identity.domain.records import AuditRecord, Grant, Session, Student, User
 from backend.kernel.log_event import LogEvent
 
@@ -49,6 +50,15 @@ class MemoryUsers:
     def set_must_change(self, user_id: str, value: bool, at: datetime) -> None:
         current = self._rows[user_id]
         self._rows[user_id] = replace(current, must_change_password=value, updated_at=at)
+
+    def set_roster_flags(self, user_id: str, scope: str, can_view_all: bool, at: datetime) -> None:
+        current = self._rows[user_id]
+        self._rows[user_id] = replace(
+            current,
+            student_roster_scope=scope,
+            can_view_all_subjects=can_view_all,
+            updated_at=at,
+        )
 
     def list_role(self, role: str) -> tuple[User, ...]:
         return tuple(user for user in self._rows.values() if user.role == role)
@@ -116,6 +126,12 @@ class MemoryGrants:
 
     def list_all(self) -> tuple[Grant, ...]:
         return tuple(self._rows.values())
+
+    def ever(self, teacher_id: str, student_id: str) -> bool:
+        for grant in self._rows.values():
+            if grant.teacher_id == teacher_id and grant.student_id == student_id:
+                return True
+        return False
 
 
 class MemorySessions:
@@ -214,6 +230,9 @@ class MemoryDb:
         self.sessions = MemorySessions()
         self.attempts = MemoryAttempts()
         self.audits = MemoryAuditBook()
+        self.academic = MemoryAcademic()
+        self.subjects = MemorySubjects()
+        self.events = MemoryEvents()
 
 
 def _same_grant(grant: Grant, teacher_id: str, student_id: str, subject_id: str) -> bool:

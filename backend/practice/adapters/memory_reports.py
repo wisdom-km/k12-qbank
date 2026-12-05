@@ -23,6 +23,13 @@ class MemoryReports:
         rows.sort(key=lambda row: (row.taken_on, row.score_id))
         return tuple(rows)
 
+    def score_of(self, student_id: str, score_id: str) -> ExamScore | None:
+        with self._lock:
+            found = self._scores.get(score_id)
+            if found is None or found.student_id != student_id:
+                return None
+            return found
+
     def insert_score(self, row: ExamScore) -> None:
         with self._lock:
             self._scores[row.score_id] = row

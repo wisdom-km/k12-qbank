@@ -32,6 +32,11 @@ class Paper:
     layout_params: str = ""
     issued_on: str = ""
     source_paper_id: str = ""
+    paper_title: str = ""
+    batch_id: str = ""
+    grade_snapshot: str = ""
+    term_key: str = ""
+    class_name_snapshot: str = ""
 
 
 def freeze_paper(

@@ -28,6 +28,7 @@ def read_class_analytics(
     books: object,
     group: str = "",
     issued_on: str = "",
+    batch_id: str = "",
 ) -> Ok[dict[str, object]] | Err:
     """One class snapshot. Only students and papers this actor may see are included."""
     visible = _visible_students(actor, students, grants)
@@ -35,20 +36,21 @@ def read_class_analytics(
         return visible
     chosen = group.strip() or _ALL
     when = issued_on.strip()
+    chosen_batch = batch_id.strip()
     selected = visible if chosen == _ALL else [row for row in visible if _group_key(row) == chosen]
     scores: list[float] = []
     focus: list[dict[str, object]] = []
-    lessons: dict[tuple[str, str], list[int]] = {}
+    lessons: dict[tuple[str, str], list[float]] = {}
     confirmed_items = 0
     for student in selected:
-        confirmed, correct, own = _tally(
-            actor, student, auth, practice, items, decisions, catalog, books, when
+        confirmed, points, own = _tally(
+            actor, student, auth, practice, items, decisions, catalog, books, when, chosen_batch
         )
         confirmed_items += confirmed
         _add_lessons(lessons, own)
         if confirmed <= 0:
             continue
-        score = round(correct / confirmed * 100, 1)
+        score = round(points / confirmed * 100, 1)
         scores.append(score)
         title, rate = _weakest(own)
         focus.append(_focus_row(student, confirmed, score, title, rate))
@@ -59,8 +61,9 @@ def read_class_analytics(
             "filters": {
                 "groups": _groups(visible),
                 "dates": _dates(actor, selected, auth, practice),
+                "batches": _batches(actor, selected, auth, practice),
             },
-            "selected": {"group": chosen, "issued_on": when},
+            "selected": {"group": chosen, "issued_on": when, "batch_id": chosen_batch},
             "summary": _summary(len(selected), scores, confirmed_items),
             "distribution": _distribution(scores),
             "mastery_overview": _overview(lesson_rows),
@@ -80,12 +83,16 @@ def _tally(
     catalog: object,
     books: object,
     issued_on: str,
-) -> tuple[int, int, dict[tuple[str, str], list[int]]]:
-    confirmed = correct = 0
-    lessons: dict[tuple[str, str], list[int]] = {}
+    batch_id: str,
+) -> tuple[int, float, dict[tuple[str, str], list[float]]]:
+    confirmed = 0
+    points = 0.0
+    lessons: dict[tuple[str, str], list[float]] = {}
     for paper in _papers_for(actor, str(student.student_id), auth, practice):
         stamp = str(getattr(paper, "issued_on", "") or "")
         if issued_on and stamp != issued_on:
+            continue
+        if batch_id and _batch_key(paper) != batch_id:
             continue
         current = {row.order_no: row for row in decisions.currents(paper.paper_id)}  # type: ignore[attr-defined]
         for item in _item_rows(items, paper, catalog):
@@ -95,16 +102,24 @@ def _tally(
                 continue
             snapshot = catalog.read_snapshot(item.question_version_id)  # type: ignore[attr-defined]
             book_id, title = _place(snapshot, books)
-            bucket = lessons.setdefault((book_id, title), [0, 0])
+            bucket = lessons.setdefault((book_id, title), [0.0, 0.0])
             confirmed += 1
-            bucket[0] += 1
-            if verdict == "correct":
-                correct += 1
-                bucket[1] += 1
-    return confirmed, correct, lessons
+            bucket[0] += 1.0
+            gained = _points(verdict)
+            points += gained
+            bucket[1] += gained
+    return confirmed, points, lessons
 
 
-def _add_lessons(pool: dict[tuple[str, str], list[int]], own: dict[tuple[str, str], list[int]]) -> None:
+def _points(verdict: str) -> float:
+    if verdict == "correct":
+        return 1.0
+    if verdict == "partial":
+        return 0.5
+    return 0.0
+
+
+def _add_lessons(pool: dict[tuple[str, str], list[float]], own: dict[tuple[str, str], list[float]]) -> None:
     for key, pair in own.items():
         bucket = pool.setdefault(key, [0, 0])
         bucket[0] += pair[0]
@@ -120,6 +135,7 @@ def _summary(student_total: int, scores: list[float], confirmed_items: int) -> d
         "max_score": None,
         "min_score": None,
         "pass_rate": None,
+        "score_note": "部分对按 50% 折算",
     }
     if not scores:
         return body
@@ -152,7 +168,7 @@ def _bin(score: float) -> int:
     return 5
 
 
-def _lesson_rows(pool: dict[tuple[str, str], list[int]]) -> list[dict[str, object]]:
+def _lesson_rows(pool: dict[tuple[str, str], list[float]]) -> list[dict[str, object]]:
     ordered = sorted(pool.items(), key=lambda item: (-item[1][0], item[0][1], item[0][0]))
     rows: list[dict[str, object]] = []
     for (book_id, title), (confirmed, correct) in ordered:
@@ -192,7 +208,7 @@ def _overview(lessons: list[dict[str, object]]) -> dict[str, object]:
     }
 
 
-def _weakest(lessons: dict[tuple[str, str], list[int]]) -> tuple[str, float]:
+def _weakest(lessons: dict[tuple[str, str], list[float]]) -> tuple[str, float]:
     picked: tuple[tuple[float, int, str, str], str, float] | None = None
     for (book_id, title), (confirmed, correct) in lessons.items():
         rate = round(correct / confirmed * 100, 1) if confirmed else 0.0
@@ -227,6 +243,48 @@ def _groups(visible: list[object]) -> list[dict[str, object]]:
     for key in sorted(counts):
         rows.append({"key": key, "label": _group_label(key), "student_count": counts[key]})
     return rows
+
+
+def _batches(actor: object, rows: list[object], auth: object, practice: object) -> list[dict[str, object]]:
+    grouped: dict[str, dict[str, object]] = {}
+    for student in rows:
+        for paper in _papers_for(actor, str(student.student_id), auth, practice):
+            key = _batch_key(paper)
+            slot = grouped.get(key)
+            if slot is None:
+                slot = {
+                    "batch_id": key,
+                    "paper_title": str(getattr(paper, "paper_title", "") or "") or "未命名纸卷",
+                    "issued_on": str(getattr(paper, "issued_on", "") or ""),
+                    "students": set(),
+                }
+                grouped[key] = slot
+            title = str(getattr(paper, "paper_title", "") or "").strip()
+            if title and slot["paper_title"] == "未命名纸卷":
+                slot["paper_title"] = title
+            stamp = str(getattr(paper, "issued_on", "") or "")
+            if stamp and (not slot["issued_on"] or stamp > str(slot["issued_on"])):
+                slot["issued_on"] = stamp
+            students = slot["students"]
+            if isinstance(students, set):
+                students.add(str(student.student_id))
+    ordered = sorted(grouped.values(), key=lambda row: (str(row["issued_on"]), str(row["batch_id"])), reverse=True)
+    return [
+        {
+            "batch_id": row["batch_id"],
+            "paper_title": row["paper_title"],
+            "issued_on": row["issued_on"],
+            "student_count": len(row["students"]) if isinstance(row["students"], set) else 0,
+        }
+        for row in ordered
+    ]
+
+
+def _batch_key(paper: object) -> str:
+    batch = str(getattr(paper, "batch_id", "") or "").strip()
+    if batch:
+        return batch
+    return "paper:" + str(getattr(paper, "paper_id", "") or "")
 
 
 def _dates(actor: object, rows: list[object], auth: object, practice: object) -> list[str]:

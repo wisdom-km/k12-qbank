@@ -167,7 +167,8 @@ export interface paths {
         /** Students Visible */
         get: operations["students_visible_api_students_get"];
         put?: never;
-        post?: never;
+        /** Students Create */
+        post: operations["students_create_api_students_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -183,8 +184,129 @@ export interface paths {
         };
         /** Student Visible */
         get: operations["student_visible_api_students__student_id__get"];
+        /** Students Update */
+        put: operations["students_update_api_students__student_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/institution/academic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Academic Public */
+        get: operations["academic_public_api_institution_academic_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/institution/academic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Academic Admin Read */
+        get: operations["academic_admin_read_api_admin_institution_academic_get"];
+        /** Academic Admin Save */
+        put: operations["academic_admin_save_api_admin_institution_academic_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/teachers/{user_id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Teacher Permissions */
+        put: operations["teacher_permissions_api_admin_teachers__user_id__permissions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Students Archive */
+        post: operations["students_archive_api_students__student_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Students Reactivate */
+        post: operations["students_reactivate_api_students__student_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/{student_id}/enrollment-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Students Events */
+        get: operations["students_events_api_students__student_id__enrollment_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/grants/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grants Handover */
+        post: operations["grants_handover_api_admin_grants_handover_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1345,6 +1467,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcademicBody */
+        AcademicBody: {
+            /** Enabled Subjects */
+            enabled_subjects: string[];
+            /** Max Grade Code */
+            max_grade_code: number;
+            /**
+             * Term Overrides
+             * @default {}
+             */
+            term_overrides: {
+                [key: string]: string | null;
+            };
+        };
         /** AccuracyResponse */
         AccuracyResponse: {
             /** Current Threshold */
@@ -1404,6 +1540,11 @@ export interface components {
              * @default
              */
             teacher_id: string;
+            /**
+             * Paper Title
+             * @default
+             */
+            paper_title: string;
         };
         /**
          * BookImportBody
@@ -1633,6 +1774,34 @@ export interface components {
              */
             teacher_id: string;
         };
+        /** CreateStudentBody */
+        CreateStudentBody: {
+            /** Name */
+            name?: string | null;
+            /**
+             * External Id
+             * @default
+             */
+            external_id: string;
+            /**
+             * Class Name
+             * @default
+             */
+            class_name: string;
+            /** Subject Ids */
+            subject_ids?: string[] | null;
+            /** Subject Id */
+            subject_id?: string | null;
+            /** Grade Code */
+            grade_code: number;
+            /** Enrolled On */
+            enrolled_on?: string | null;
+            /**
+             * Auto Promote
+             * @default true
+             */
+            auto_promote: boolean;
+        };
         /** DecisionBody */
         DecisionBody: {
             /** Action */
@@ -1685,6 +1854,11 @@ export interface components {
             review_version_id: string;
             /** Template Id */
             template_id?: string | null;
+            /**
+             * Paper Title
+             * @default
+             */
+            paper_title: string;
         };
         /** GrantBody */
         GrantBody: {
@@ -1699,6 +1873,17 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandoverBody */
+        HandoverBody: {
+            /** From Teacher Id */
+            from_teacher_id: string;
+            /** To Teacher Id */
+            to_teacher_id: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Student Ids */
+            student_ids?: string[] | null;
         };
         /** IssueBody */
         IssueBody: {
@@ -1725,6 +1910,11 @@ export interface components {
             items: components["schemas"]["IssueItem"][];
             /** Template Id */
             template_id?: string | null;
+            /**
+             * Paper Title
+             * @default
+             */
+            paper_title: string;
         };
         /** IssueItem */
         IssueItem: {
@@ -1859,6 +2049,13 @@ export interface components {
             /** New Secret */
             new_secret: string;
         };
+        /** PermissionBody */
+        PermissionBody: {
+            /** Student Roster Scope */
+            student_roster_scope: string;
+            /** Can View All Subjects */
+            can_view_all_subjects: boolean;
+        };
         /** PreviewBody */
         PreviewBody: {
             /** Question Version Ids */
@@ -1945,6 +2142,13 @@ export interface components {
             answer_version_id: string;
             /** Layout Template Id */
             layout_template_id?: string | null;
+        };
+        /** ReactivateBody */
+        ReactivateBody: {
+            /** Class Name */
+            class_name?: string | null;
+            /** Subject Ids */
+            subject_ids?: string[] | null;
         };
         /** RemovePublicationAssetResponse */
         RemovePublicationAssetResponse: {
@@ -2114,6 +2318,25 @@ export interface components {
             confident_accuracy: number | null;
             /** Coverage Rate */
             coverage_rate: number | null;
+        };
+        /** UpdateStudentBody */
+        UpdateStudentBody: {
+            /** Name */
+            name?: string | null;
+            /** Class Name */
+            class_name?: string | null;
+            /** Subject Ids */
+            subject_ids?: string[] | null;
+            /** Enrolled On */
+            enrolled_on?: string | null;
+            /** Auto Promote */
+            auto_promote?: boolean | null;
+            /** Grade Offset */
+            grade_offset?: number | null;
+            /** Target Grade Code */
+            target_grade_code?: number | null;
+            /** Grade Code */
+            grade_code?: number | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -2361,6 +2584,136 @@ export interface operations {
     };
     students_visible_api_students_get: {
         parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    students_create_api_students_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStudentBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    student_visible_api_students__student_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    students_update_api_students__student_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStudentBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    academic_public_api_institution_academic_get: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -2379,7 +2732,95 @@ export interface operations {
             };
         };
     };
-    student_visible_api_students__student_id__get: {
+    academic_admin_read_api_admin_institution_academic_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    academic_admin_save_api_admin_institution_academic_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcademicBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    teacher_permissions_api_admin_teachers__user_id__permissions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    students_archive_api_students__student_id__archive_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2389,6 +2830,105 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    students_reactivate_api_students__student_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReactivateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    students_events_api_students__student_id__enrollment_events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grants_handover_api_admin_grants_handover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3604,6 +4144,7 @@ export interface operations {
             query?: {
                 group?: string;
                 issued_on?: string;
+                batch_id?: string;
             };
             header?: never;
             path?: never;

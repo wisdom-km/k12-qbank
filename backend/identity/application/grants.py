@@ -6,7 +6,7 @@ import uuid
 
 from backend.identity.application.conflict import Conflict
 from backend.identity.application.deps import Deps
-from backend.identity.application.guard import admin_only
+from backend.identity.application.guard import admin_or_school
 from backend.identity.application.notes import note, started
 from backend.identity.domain.records import Grant
 from backend.identity.domain.rules import subject_ok
@@ -15,7 +15,7 @@ from backend.kernel.result import Err, Ok
 
 def grant_teacher(db: object, actor: object, teacher_id: str, student_id: str, subject_id: str, deps: Deps, request_id: str) -> Ok[Grant] | Err:
     mark = started()
-    refused = admin_only(actor)
+    refused = admin_or_school(actor)
     if refused is not None:
         return _err(deps, request_id, mark, actor, "grant_teacher", "", "permission_denied")
     if not subject_ok(subject_id):
@@ -50,7 +50,7 @@ def grant_teacher(db: object, actor: object, teacher_id: str, student_id: str, s
 
 def revoke_grant(db: object, actor: object, teacher_id: str, student_id: str, subject_id: str, deps: Deps, request_id: str) -> Ok[Grant] | Err:
     mark = started()
-    refused = admin_only(actor)
+    refused = admin_or_school(actor)
     if refused is not None:
         return _err(deps, request_id, mark, actor, "revoke_grant", "", "permission_denied")
     existing = db.grants.active(teacher_id, student_id, subject_id)  # type: ignore[attr-defined]
@@ -63,7 +63,7 @@ def revoke_grant(db: object, actor: object, teacher_id: str, student_id: str, su
 
 
 def list_grants(db: object, actor: object) -> Ok[tuple[Grant, ...]] | Err:
-    refused = admin_only(actor)
+    refused = admin_or_school(actor)
     if refused is not None:
         return refused
     return Ok(db.grants.list_all())  # type: ignore[attr-defined]

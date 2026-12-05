@@ -6,7 +6,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from backend.catalog.api import ApprovalPort, Publications, issuable_snapshot
 from backend.kernel.logger import Logger
@@ -94,6 +94,14 @@ def prepare_issue(
     )
     if isinstance(paper, Err):
         return _refuse_issue(logger, request_id, started, paper.code, paper.message)
+    paper = replace(
+        paper,
+        paper_title=command.paper_title.strip(),
+        batch_id=command.batch_id.strip(),
+        grade_snapshot=command.grade_snapshot.strip(),
+        term_key=command.term_key.strip(),
+        class_name_snapshot=command.class_name_snapshot.strip(),
+    )
     answer_text = snapshot.answer_text if snapshot is not None else ""
     stem = snapshot.stem if snapshot is not None else ""
     option_text = "" if snapshot is None else "\n".join(snapshot.options)

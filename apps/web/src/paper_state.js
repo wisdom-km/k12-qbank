@@ -20,6 +20,7 @@ export const initialPaperState = {
   errorCode: "",
   issuing: false,
   templateId: "builtin-default",
+  paperTitle: "",
 };
 
 export function paperReducer(state, action) {

@@ -37,7 +37,13 @@ def gate(request: Request) -> JSONResponse | None:
         return error_response(request.state.request_id, Err("password_change_required", "password_change_required"))
     if request.method in _WRITE and not _csrf_ok(request, session.csrf_token):
         return error_response(request.state.request_id, Err("csrf", "csrf"))
-    request.state.actor = Actor(user.user_id, user.role, user.username)
+    request.state.actor = Actor(
+        user.user_id,
+        user.role,
+        user.username,
+        student_roster_scope=str(getattr(user, "student_roster_scope", "none") or "none"),
+        can_view_all_subjects=bool(getattr(user, "can_view_all_subjects", False)),
+    )
     request.state.session = session
     return None
 

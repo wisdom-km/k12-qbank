@@ -147,7 +147,7 @@ class ClassAnalyticsHttpTest(unittest.TestCase):
         self.assertEqual(refused.code, "permission_denied")  # type: ignore[attr-defined]
         self.assertEqual(whole.status_code, 200, whole.text)
         body = whole.json()
-        self.assertEqual(body["selected"], {"group": "全部", "issued_on": ""})
+        self.assertEqual(body["selected"], {"group": "全部", "issued_on": "", "batch_id": ""})
         self.assertEqual(body["summary"]["student_total"], 6)
         self.assertEqual(body["summary"]["active_students"], 3)
         self.assertEqual(body["summary"]["confirmed_items"], 9)

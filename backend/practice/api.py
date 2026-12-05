@@ -63,6 +63,11 @@ class IssuePaperCommand:
     printed_external_id: str = ""
     slots_per_page: int = 1
     layout_kind: str = "slots"
+    paper_title: str = ""
+    batch_id: str = ""
+    grade_snapshot: str = ""
+    term_key: str = ""
+    class_name_snapshot: str = ""
 
 
 @dataclass(frozen=True)

@@ -100,6 +100,9 @@ def read_student_history(
                 "correct_items": walked["correct_items"],
                 "wrong_items": walked["wrong_items"],
                 "error_rate": walked["error_rate"],
+                "accuracy_rate": walked["accuracy_rate"],
+                "partial_items": walked["partial_items"],
+                "score_note": "部分对按 50% 折算",
                 "confirmed_papers": walked["confirmed_papers"],
                 "total_papers": walked["total_papers"],
                 "top_weak_lesson": top,
@@ -124,7 +127,7 @@ def _walk(
     detail: bool,
 ) -> dict[str, object]:
     papers = _sort_papers(_papers_for(actor, student_id, auth, practice))
-    confirmed = correct = wrong = confirmed_papers = 0
+    confirmed = correct = wrong = partial = confirmed_papers = 0
     paper_rows: list[dict[str, object]] = []
     wrong_rows: list[dict[str, object]] = []
     buckets: dict[tuple[str, str], dict[str, object]] = {}
@@ -150,6 +153,8 @@ def _walk(
             else:
                 wrong += 1
                 wrong_count += 1
+                if verdict == "partial":
+                    partial += 1
                 bucket["wrong_count"] = int(bucket["wrong_count"]) + 1
                 versions = bucket["wrong_ids"]
                 if isinstance(versions, list) and item.question_version_id not in versions:
@@ -212,6 +217,8 @@ def _walk(
         "correct_items": correct,
         "wrong_items": wrong,
         "error_rate": _rate(wrong, confirmed),
+        "accuracy_rate": None if confirmed <= 0 else round((correct + 0.5 * partial) / confirmed, 4),
+        "partial_items": partial,
         "confirmed_papers": confirmed_papers,
         "total_papers": len(papers),
         "weak_groups": weak,
@@ -386,6 +393,61 @@ def _granted(grants: object, teacher_id: str, student_id: str) -> bool:
         if grant.teacher_id == teacher_id and grant.student_id == student_id and grant.revoked_at is None:
             return True
     return False
+
+
+def _subject_granted(grants: object, teacher_id: str, student_id: str, subject_id: str) -> bool:
+    for grant in grants.list_all():  # type: ignore[attr-defined]
+        if (
+            grant.teacher_id == teacher_id
+            and grant.student_id == student_id
+            and grant.subject_id == subject_id
+            and grant.revoked_at is None
+        ):
+            return True
+    return False
+
+
+def _can_read_subject(actor: object, grants: object, student_id: str, subject_id: str) -> bool:
+    role = _role(actor)
+    if role == "admin" or bool(getattr(actor, "can_view_all_subjects", False)):
+        return True
+    if role != "teacher":
+        return False
+    return _subject_granted(grants, _actor_id(actor), student_id, subject_id)
+
+
+def _can_write_subject(actor: object, grants: object, student_id: str, subject_id: str) -> bool:
+    role = _role(actor)
+    if role == "admin":
+        return True
+    if role != "teacher":
+        return False
+    return _subject_granted(grants, _actor_id(actor), student_id, subject_id)
+
+
+def _report_students(actor: object, subject_id: str, students: object, grants: object) -> list[object] | Err:
+    role = _role(actor)
+    if role not in {"admin", "teacher"}:
+        return Err("permission_denied", "permission_denied")
+    rows = list(students.list_all())  # type: ignore[attr-defined]
+    if role == "admin" or bool(getattr(actor, "can_view_all_subjects", False)):
+        return rows
+    teacher_id = _actor_id(actor)
+    return [row for row in rows if _subject_granted(grants, teacher_id, row.student_id, subject_id)]
+
+
+def _report_papers(actor: object, student_id: str, subject_id: str, auth: object, practice: object) -> list[object]:
+    """Papers of one subject. A cross-subject reader sees every teacher's papers of that subject."""
+    role = _role(actor)
+    wide = role == "admin" or bool(getattr(actor, "can_view_all_subjects", False))
+    teacher_id = _actor_id(actor)
+    found: list[object] = []
+    for paper in practice.list_papers():  # type: ignore[attr-defined]
+        if paper.student_id != student_id or str(getattr(paper, "subject_id", "") or "") != subject_id:
+            continue
+        if wide or (paper.teacher_id == teacher_id and auth.allow(teacher_id, student_id, subject_id)):  # type: ignore[attr-defined]
+            found.append(paper)
+    return found
 
 
 def _rate(wrong: int, confirmed: int) -> float | None:

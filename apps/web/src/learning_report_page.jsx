@@ -1,24 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ALL_SUBJECTS, loadEnabledSubjects } from "./academic_subjects.js";
 import { call } from "./auth.js";
 import { AbilityRadar, ScoreTrend } from "./report_charts.jsx";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
-
-const SUBJECTS = [
-  ["math", "数学"],
-  ["chinese", "语文"],
-  ["english", "英语"],
-  ["physics", "物理"],
-  ["chemistry", "化学"],
-  ["biology", "生物"],
-  ["geography", "地理"],
-];
 const ABILITY_KEYS = ["concept", "calculation", "reasoning", "presentation", "reading", "application"];
 const chipOn = "px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-lg";
 const chipOff = "px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg";
 const rowOn = "text-left p-gutter-sm rounded bg-light-surface-container-lowest border-2 border-light-primary flex flex-col gap-gutter-xs";
 const rowOff = "text-left p-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary/50 flex flex-col gap-gutter-xs";
 const card = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+
+function sameSubjects(current, rows) {
+  if (current.length !== rows.length) return false;
+  return current.every((row, index) => row.id === rows[index].id && row.label === rows[index].label);
+}
 
 function labelOf(row) {
   const external = String((row && row.external_id) || "").trim();
@@ -61,6 +57,7 @@ export function LearningReportPage() {
   const { studentId = "" } = useParams();
   const navigate = useNavigate();
   const [subject, setSubject] = useState("math");
+  const [subjects, setSubjects] = useState(ALL_SUBJECTS);
   const [students, setStudents] = useState([]);
   const [report, setReport] = useState(null);
   const [query, setQuery] = useState("");
@@ -70,6 +67,19 @@ export function LearningReportPage() {
   const [tick, setTick] = useState(0);
   const [form, setForm] = useState({ title: "", source: "institution", score: "", max: "100", date: "" });
   const [draft, setDraft] = useState(null);
+
+  useEffect(() => {
+    let live = true;
+    loadEnabledSubjects().then((rows) => {
+      if (!live || !rows.length) return;
+      if (!sameSubjects(ALL_SUBJECTS, rows)) setSubjects(rows);
+      if (rows.length === 1 && rows[0].id !== "math") setSubject(rows[0].id);
+      else if (!rows.some((row) => row.id === "math")) setSubject(rows[0].id);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -98,7 +108,7 @@ export function LearningReportPage() {
     }
   }, [navigate, studentId, students]);
 
-  const subjectLabel = (SUBJECTS.find((row) => row[0] === subject) || SUBJECTS[0])[1];
+  const subjectLabel = (subjects.find((row) => row.id === subject) || subjects[0] || { label: "数学" }).label;
   const shown = students.filter((row) => {
     const needle = query.trim();
     if (!needle) return true;
@@ -253,8 +263,8 @@ export function LearningReportPage() {
           </div>
         </header>
         <nav aria-label="学科切换" className="flex flex-wrap items-center gap-gutter-xs pb-gutter-xs border-b border-light-outline-variant">
-          {SUBJECTS.map(([code, label]) => (
-            <button type="button" key={code} className={code === subject ? chipOn : chipOff} aria-pressed={code === subject} onClick={() => { setSubject(code); setEditing(false); }}>{label}</button>
+          {subjects.map((row) => (
+            <button type="button" key={row.id} className={row.id === subject ? chipOn : chipOff} aria-pressed={row.id === subject} onClick={() => { setSubject(row.id); setEditing(false); }}>{row.label}</button>
           ))}
         </nav>
         {entryOpen ? (
@@ -282,6 +292,7 @@ export function LearningReportPage() {
             <div className="flex flex-col gap-gutter-xs">
               <h2 className="font-title text-title-lg">{subjectLabel} · 阶段测试成绩趋势折线图</h2>
               <span className="font-body text-body-md text-light-on-surface-variant">{deltaText(summary.delta)}</span>
+              {summary.score_note ? <span className="font-label text-label-md text-light-on-surface-variant">部分对按 50% 折算</span> : null}
             </div>
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-on-primary-container text-light-primary font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true" />机构测试 / 纸卷</span>

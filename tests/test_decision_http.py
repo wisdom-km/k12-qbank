@@ -278,7 +278,7 @@ class DecisionHttpTest(unittest.TestCase):
             published = client.post("/api/catalog/q-v1/publish", headers=_csrf(token))
             self.assertEqual(published.status_code, 200, published.text)
             with mock.patch.dict(os.environ, {"K12_ENV": "production"}):
-                with mock.patch("backend.bootstrap.routes_practice.synthetic_attempt_text") as stub:
+                with mock.patch("backend.bootstrap.practice_http.synthetic_attempt_text") as stub:
                     opened = client.post("/api/practice/papers", json=_issue_body(), headers=_csrf(token))
                     multi = client.post(
                         "/api/practice/papers",

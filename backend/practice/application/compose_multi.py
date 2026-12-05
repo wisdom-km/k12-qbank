@@ -32,6 +32,11 @@ def compose_multi_item_paper(
     layout_kind: str = "slots",
     layout_params: str = "",
     source_paper_id: str = "",
+    paper_title: str = "",
+    batch_id: str = "",
+    grade_snapshot: str = "",
+    term_key: str = "",
+    class_name_snapshot: str = "",
 ) -> Ok[Paper] | Err:
     """Freeze two or more items. The paper column keeps items[0] for old readers."""
     shape = _shape_error(paper_id, items)
@@ -72,6 +77,14 @@ def compose_multi_item_paper(
     )
     if isinstance(paper, Err):
         return paper
+    paper = replace(
+        paper,
+        paper_title=paper_title.strip(),
+        batch_id=batch_id.strip(),
+        grade_snapshot=grade_snapshot.strip(),
+        term_key=term_key.strip(),
+        class_name_snapshot=class_name_snapshot.strip(),
+    )
     if plain_has_command(paper.formula):
         paper = replace(paper, formula="")
     stored = tuple(stored_item(paper_id, item) for item in items)

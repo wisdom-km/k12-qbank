@@ -29,6 +29,8 @@ class Actor:
     user_id: str
     role: str
     username: str
+    student_roster_scope: str = "none"
+    can_view_all_subjects: bool = False
 
 
 class RequireActor(Protocol):
