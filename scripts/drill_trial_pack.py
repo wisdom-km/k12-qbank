@@ -326,6 +326,7 @@ class Http:
         raw: bytes | None = None,
         content_type: str = "application/json",
         expect: int | None = None,
+        extra_headers: dict[str, str] | None = None,
     ) -> tuple[int, object]:
         data: bytes | None
         if raw is not None:
@@ -337,6 +338,8 @@ class Http:
         headers = {"X-Request-Id": "drill-r11", "Accept": "application/json"}
         if data is not None and method != "GET":
             headers["Content-Type"] = content_type
+        if extra_headers:
+            headers.update(extra_headers)
         if self.csrf and path != "/api/login":
             headers["X-K12-CSRF"] = self.csrf
         request = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
@@ -488,7 +491,16 @@ def _issuable(tree: object) -> int:
     return total
 
 
-def _start_server(port: int, dsn: str, file_dir: Path, log_dir: Path, secrets: Secrets, *, bootstrap: tuple[str, str] | None) -> subprocess.Popen[bytes]:
+def _start_server(
+    port: int,
+    dsn: str,
+    file_dir: Path,
+    log_dir: Path,
+    secrets: Secrets,
+    *,
+    bootstrap: tuple[str, str] | None,
+    config_key: str | None = None,
+) -> subprocess.Popen[bytes]:
     env = os.environ.copy()
     for name in (
         "K12_AI_API_KEY",
@@ -498,8 +510,16 @@ def _start_server(port: int, dsn: str, file_dir: Path, log_dir: Path, secrets: S
         "K12_BOOTSTRAP_ADMIN_USERNAME",
         "K12_BOOTSTRAP_ADMIN_PASSWORD",
         "K12_BACKUP_PASSPHRASE",
+        "K12_CONFIG_KEY",
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "ALL_PROXY",
+        "https_proxy",
+        "http_proxy",
+        "all_proxy",
     ):
         env.pop(name, None)
+    env["NO_PROXY"] = "127.0.0.1,localhost"
     env.update(
         {
             "K12_ENV": "production",
@@ -516,6 +536,8 @@ def _start_server(port: int, dsn: str, file_dir: Path, log_dir: Path, secrets: S
     if bootstrap is not None:
         env["K12_BOOTSTRAP_ADMIN_USERNAME"] = bootstrap[0]
         env["K12_BOOTSTRAP_ADMIN_PASSWORD"] = bootstrap[1]
+    if config_key:
+        env["K12_CONFIG_KEY"] = config_key
     log_dir.mkdir(parents=True, exist_ok=True)
     stdout = open(log_dir / "uvicorn.out", "ab")
     stderr = open(log_dir / "uvicorn.err", "ab")
@@ -685,6 +707,9 @@ def main(argv: list[str] | None = None) -> int:
     if port == 8765:
         print("DRILL FAIL: port 8765 is reserved", file=sys.stderr)
         return 2
+    for name in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy"):
+        os.environ.pop(name, None)
+    os.environ["NO_PROXY"] = "127.0.0.1,localhost"
     secrets = Secrets()
     secrets.add(fields["password"])
     container: str | None = None
@@ -726,7 +751,7 @@ def main(argv: list[str] | None = None) -> int:
         _wait_ready(server, http, secrets, "1")
         versions = [str(row[0]) for row in _query(src_dsn, "SELECT version FROM schema_migrations ORDER BY version")]
         shipped = _shipped()
-        if tuple(versions) != shipped or len(shipped) != 20:
+        if tuple(versions) != shipped or "V028" not in shipped:
             raise DrillFail("1", "migrations")
         preset = _query(
             src_dsn,
@@ -908,6 +933,39 @@ def main(argv: list[str] | None = None) -> int:
         follow_pdf = _pdf(teacher_http, str(follow_body["file_id"]))
         if follow_id == paper_id or not follow_pdf:
             raise DrillFail("3", "follow_pdf")
+
+        def _restart(config_key: str) -> None:
+            nonlocal server
+            _stop(server)
+            os.environ["K12_CONFIG_KEY"] = config_key
+            secrets.add(config_key)
+            server = _start_server(
+                port,
+                src_dsn,
+                src_files,
+                logs,
+                secrets,
+                bootstrap=None,
+                config_key=config_key,
+            )
+            _wait_ready(server, http, secrets, "3")
+            http.login(_ADMIN, admin_next)
+            teacher_http.login(_TEACHER, teacher_secret)
+
+        from scripts.drill_trial_v2 import run_phase_v2, v2_fingerprint
+
+        run_phase_v2(
+            admin=http,
+            teacher=teacher_http,
+            src_dsn=src_dsn,
+            secrets=secrets,
+            student_id=str(student["student_id"]),
+            teacher_id=str(teacher["user_id"]),
+            question_ids=question_ids,
+            paper_id=paper_id,
+            restart=_restart,
+        )
+        v2_before = v2_fingerprint(src_dsn)
         before = _snapshot(teacher_http, http, paper_id, follow_id, intake_id)
         _phase_line(3)
         _stop(server)
@@ -948,7 +1006,7 @@ def main(argv: list[str] | None = None) -> int:
         teacher_again.phase = "5"
         teacher_again.login(_TEACHER, teacher_secret)
         after = _snapshot(teacher_again, again, paper_id, follow_id, intake_id)
-        if after != before:
+        if after != before or v2_fingerprint(dst_dsn) != v2_before:
             raise DrillFail("5", "restored_match")
         _phase_line(5)
         again.phase = "6"
@@ -1041,8 +1099,8 @@ def main(argv: list[str] | None = None) -> int:
         elapsed_ms = int((time.perf_counter() - started) * 1000)
         print(
             "TRIAL PACK DRILL PASS "
-            f"migrations=20 books=1 papers=2 backup_verified=yes restored_match=yes "
-            f"archived=1 elapsed_ms={elapsed_ms}"
+            f"migrations={len(shipped)} books=1 papers=2 backup_verified=yes restored_match=yes "
+            f"v2_restored=yes archived=1 elapsed_ms={elapsed_ms}"
         )
     return code
 
