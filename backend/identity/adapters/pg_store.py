@@ -405,6 +405,7 @@ class PgDb:
         self.academic = PgAcademic(conn)
         self.subjects = PgSubjects(conn)
         self.events = PgEvents(conn)
+        self.conn = conn
 
 
 def _write(conn: Any, statement: str, params: tuple[object, ...]) -> None:

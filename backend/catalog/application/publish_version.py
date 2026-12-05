@@ -159,6 +159,59 @@ def retire_version(
     )
 
 
+def restore_version(
+    question_version_id: str,
+    approvals: ApprovalWriter,
+    logger: Logger,
+    request_id: str,
+) -> Ok[ApprovalSnapshot] | Err:
+    """Clear the retired flag. Papers already stored keep their file id."""
+    started = time.perf_counter()
+    for _ in range(_SAVE_ATTEMPTS):
+        loaded = read_store(
+            lambda: approvals.read_snapshot(question_version_id),
+            logger,
+            request_id,
+            "catalog.restore",
+            started,
+        )
+        if isinstance(loaded, Err):
+            return loaded
+        snapshot = loaded.value
+        if snapshot is None:
+            return _refuse(logger, request_id, started, "not_found", "the question version does not exist")
+        if not snapshot.retired:
+            return Ok(snapshot)
+        updated = replace(snapshot, retired=False)
+        saved = read_store(
+            lambda row=updated, current=snapshot: approvals.replace_if_current(current, row),
+            logger,
+            request_id,
+            "catalog.restore",
+            started,
+        )
+        if isinstance(saved, Err):
+            return saved
+        if saved.value:
+            emit(
+                logger,
+                level="INFO",
+                event="question_published",
+                request_id=request_id,
+                module="catalog.restore",
+                outcome=updated.question_version_id,
+                started=started,
+            )
+            return Ok(updated)
+    return _refuse(
+        logger,
+        request_id,
+        started,
+        "version_conflict",
+        "the question version changed while it was being saved",
+    )
+
+
 def parts_for_revise(
     raw_stem: object,
     raw_options: object,

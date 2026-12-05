@@ -12,7 +12,9 @@
 
 2026-12-05 增加构建期 `tailwindcss` 3.4.19、`postcss` 8.5.34、`autoprefixer` 10.7.1、`@tailwindcss/forms` 0.5.11。见 ADR 0052。四者与它们的传递依赖只在构建网页时使用，不进 Python 运行时。`caniuse-lite` 随这次锁文件变为 1.0.30001830。新出现的 ISC 传递依赖是 `anymatch` 3.1.3、`fastq` 1.20.3、`glob-parent` 6.0.2，待人审。
 
-2026-12-05 增加运行依赖 `cryptography` 51.0.1，许可证是 Apache-2.0 OR BSD-3-Clause，用于服务端 AES-256-GCM。它复用已在锁里的 `cffi`。增加构建依赖 `@heroicons/react` 2.2.0（MIT），只打包用到的 24/outline 图标，不进 Python 运行时。见 ADR 0053。
+2026-12-05 增加运行依赖 `cryptography` 51.0.1，许可证是 Apache-2.0 OR BSD-3-Clause，用于服务端 AES-256-GCM。它复用已在锁里的 `cffi`。当时增加的构建依赖 `@heroicons/react` 2.2.0 已在 2026-12-06 卸下。见 ADR 0053 与 ADR 0054。
+
+2026-12-06 构建依赖改为 `@tabler/icons-react` 3.55.0（MIT）。传递依赖 `@tabler/icons` 3.55.0 也是 MIT。只在网页构建期按单个图标文件引入，不进 Python 运行时。见 ADR 0054。没有新的 Python 包。
 
 名单以外的许可证标为待人审。这项决定不挡住其余合成路径上的修复。
 
@@ -66,7 +68,7 @@
 | postcss | 8.5.34 | Tailwind 的构建期编译器。见 ADR 0052。不进页面运行 | MIT |
 | autoprefixer | 10.7.1 | 构建期给静态 CSS 加浏览器前缀。见 ADR 0052。不进页面运行 | MIT |
 | @tailwindcss/forms | 0.5.11 | 构建期表单基础样式。见 ADR 0052。不进页面运行 | MIT |
-| @heroicons/react | 2.2.0 | 构建期按需打包 24/outline 线性图标。见 ADR 0053。不进 Python 进程 | MIT |
+| @tabler/icons-react | 3.55.0 | 构建期按单个图标文件打包线性图标，stroke 1.75。见 ADR 0054。不进 Python 进程 | MIT |
 
 没有加入 reportlab 或 WeasyPrint。合成 PDF 仍由标准库写成一页 Helvetica，字体编码是 WinAnsi。中文用部署环境提供的字体，见 ADR 0024。字体文件不进仓库。
 

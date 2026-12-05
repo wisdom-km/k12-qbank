@@ -188,10 +188,13 @@ def register_catalog(app: FastAPI) -> None:
 
     @app.get("/api/catalog/{question_version_id}")
     def catalog_get(question_version_id: str, request: Request) -> JSONResponse:
-        snapshot = request.app.state.loop.approvals.read_snapshot(question_version_id)
+        from backend.bootstrap.routes_maintain import _detail
+
+        loop = request.app.state.loop
+        snapshot = loop.approvals.read_snapshot(question_version_id)
         if snapshot is None:
             return error_response(request.state.request_id, Err("not_found", "the question version does not exist"))
-        return JSONResponse(_snapshot_body(snapshot))
+        return JSONResponse(_detail(loop, snapshot))
 
     @app.post("/api/catalog/{question_version_id}/publish")
     def catalog_publish(question_version_id: str, request: Request) -> JSONResponse:
@@ -225,12 +228,16 @@ def register_catalog(app: FastAPI) -> None:
 
     @app.post("/api/catalog/{question_version_id}/retire")
     def catalog_retire(question_version_id: str, request: Request) -> JSONResponse:
+        from backend.bootstrap.routes_maintain import audit_retired
+
         result = retire_version(
             question_version_id,
             request.app.state.loop.approvals,
             request.app.state.loop.logger,
             request.state.request_id,
         )
+        if not isinstance(result, Err):
+            audit_retired(request, result.value.question_version_id)
         return _finish(request, result)
 
 

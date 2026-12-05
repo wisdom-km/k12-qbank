@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { call } from "./auth.js";
+import { Icon } from "./icons.jsx";
 import { SUBJECTS, studentOption } from "./admin_labels.js";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 
@@ -56,7 +57,7 @@ export function HandoverPanel({ teachers, students, grants, subjects, onDone }) 
 
   return (
     <details className="border border-light-outline-variant rounded-lg p-gutter-md">
-      <summary className="font-title text-title-md text-light-on-surface cursor-pointer">批量移交学生</summary>
+      <summary className="font-title text-title-md text-light-on-surface cursor-pointer"><Icon name="handover" />批量移交学生</summary>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm mt-gutter-sm">
         <label className="font-label text-label-md">源老师
           <select className={field} aria-label="源老师" value={fromId} onChange={(event) => setFromId(event.target.value)}>
@@ -89,7 +90,7 @@ export function HandoverPanel({ teachers, students, grants, subjects, onDone }) 
       </ul>
       <div className="mt-gutter-sm flex flex-wrap gap-gutter-sm">
         <button type="button" className={btnOutline} onClick={() => setChecked(matched.slice())}>全选</button>
-        <button type="button" className={btnPrimary} disabled={busy} onClick={handover}>一键移交</button>
+        <button type="button" className={btnPrimary} disabled={busy} onClick={handover}><Icon name="handover" />一键移交</button>
       </div>
       {note ? <p className="font-body text-body-md text-success" role="status">{note}</p> : null}
       {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}

@@ -1,8 +1,7 @@
 """Memory contract for the knowledge ports.
 
-PostgreSQL is reserved for the first real knowledge write. That later batch
-owns V006 and a second adapter. This file does not read K12_PG_DSN, and CI
-must not apply a knowledge migration. The cases below run on memory every time.
+PostgreSQL persistence is V028. This file stays on memory and does not read
+K12_PG_DSN. The postgres CI job runs tests.knowledge.test_knowledge_pg.
 """
 
 from __future__ import annotations

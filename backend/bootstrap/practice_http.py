@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 
@@ -11,6 +12,7 @@ from fastapi.responses import JSONResponse, Response
 from backend.bootstrap.http_errors import error_response, run_use
 from backend.bootstrap.seed import synthetic_attempt_text
 from backend.identity.application.academic_admin import issue_stamp
+from backend.identity.application.notes import note, started
 from backend.identity.application.students import get_visible_student
 from backend.kernel.result import Err, Ok
 from backend.practice.api import IssuePaperCommand, Paper
@@ -18,9 +20,9 @@ from backend.practice.application.batch_issue import open_batch_papers
 from backend.practice.application.class_analytics import read_class_analytics
 from backend.practice.application.follow_up import issue_follow_up
 from backend.practice.application.intake_photo import pages_of
+from backend.practice.application.growth_archive import read_growth_report
 from backend.practice.application.learning_report import (
     list_report_students,
-    read_learning_report,
     record_exam_score,
     remove_exam_score,
     save_report_review,
@@ -59,8 +61,17 @@ def report_students_response(request: Request, subject_id: str) -> JSONResponse:
     return _json(request, run_use(request, lambda db: _report_students(request, db, subject_id)))
 
 
-def student_report_response(student_id: str, request: Request, subject_id: str) -> JSONResponse:
-    return _json(request, run_use(request, lambda db: _report(request, db, student_id, subject_id)))
+def student_report_response(
+    student_id: str,
+    request: Request,
+    subject_id: str,
+    scope: str = "term",
+    term_key: str = "",
+) -> JSONResponse:
+    return _json(
+        request,
+        run_use(request, lambda db: _report(request, db, student_id, subject_id, scope, term_key)),
+    )
 
 
 def exam_score_response(student_id: str, body: object, request: Request) -> JSONResponse:
@@ -108,10 +119,14 @@ def report_review_response(student_id: str, body: object, request: Request) -> J
     loop = request.app.state.loop
 
     def work(db: object) -> Ok[object] | Err:
+        payload = body.model_dump()  # type: ignore[attr-defined]
+        if not str(payload.get("term_key") or "").strip():
+            stamp = issue_stamp(db, student_id, request.app.state.deps.clock.now().date())
+            payload["term_key"] = stamp["term_key"]
         return save_report_review(
             request.state.actor,
             student_id,
-            body.model_dump(),  # type: ignore[attr-defined]
+            payload,
             loop.auth,
             loop.practice,
             loop.approvals,
@@ -128,13 +143,38 @@ def report_review_response(student_id: str, body: object, request: Request) -> J
     return _json(request, run_use(request, work))
 
 
-def report_pdf_response(student_id: str, request: Request, subject_id: str) -> Response:
-    result = run_use(request, lambda db: _report(request, db, student_id, subject_id))
+def report_pdf_response(
+    student_id: str,
+    request: Request,
+    subject_id: str,
+    *,
+    include_name: bool = False,
+    scope: str = "term",
+    term_key: str = "",
+) -> Response:
+    def work(db: object) -> Ok[object] | Err:
+        found = _report(request, db, student_id, subject_id, scope, term_key)
+        if isinstance(found, Err) or not include_name:
+            return found
+        note(
+            request.app.state.deps,
+            request.state.request_id,
+            started(),
+            action="report_pdf_exported_with_name",
+            actor=request.state.actor,
+            target_kind="student",
+            target_id=student_id,
+            outcome="ok",
+            detail=json.dumps({"student_id": student_id, "subject_id": subject_id}, ensure_ascii=True),
+        )
+        return found
+
+    result = run_use(request, work)
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
     brand = request.app.state.loop.branding.read()
     org_name = str(getattr(brand, "org_name", "") or "")
-    drawn = render_report_pdf(result.value, org_name)
+    drawn = render_report_pdf(result.value, org_name, include_name=include_name)
     if isinstance(drawn, Err):
         return error_response(request.state.request_id, drawn)
     student = result.value["student"]  # type: ignore[index]
@@ -444,9 +484,18 @@ def _report_students(request: Request, db: object, subject_id: str) -> Ok[object
     )
 
 
-def _report(request: Request, db: object, student_id: str, subject_id: str) -> Ok[object] | Err:
+def _report(
+    request: Request,
+    db: object,
+    student_id: str,
+    subject_id: str,
+    scope: str = "term",
+    term_key: str = "",
+) -> Ok[object] | Err:
     loop = request.app.state.loop
-    return read_learning_report(
+    stamp = issue_stamp(db, student_id, request.app.state.deps.clock.now().date())
+    active = term_key.strip() or str(stamp.get("term_key") or "")
+    return read_growth_report(
         request.state.actor,
         student_id,
         subject_id,
@@ -459,6 +508,10 @@ def _report(request: Request, db: object, student_id: str, subject_id: str) -> O
         decisions=loop.decisions,
         books=loop.books,
         reports=loop.reports,
+        scope=scope or "term",
+        term_key=active,
+        knowledge_points=loop.knowledge_points,
+        knowledge_tagger=loop.knowledge_tagger,
     )
 
 

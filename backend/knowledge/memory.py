@@ -64,6 +64,21 @@ class MemoryKnowledgePoints:
     def by_id(self, knowledge_point_id: str) -> KnowledgePoint | None:
         return self._rows.get(knowledge_point_id)
 
+    def list_points(self, subject_id: str = "", grade_band: str = "") -> tuple[KnowledgePoint, ...]:
+        rows = list(self._rows.values())
+        if subject_id:
+            rows = [row for row in rows if row.subject_id == subject_id]
+        if grade_band:
+            rows = [row for row in rows if row.grade_band == grade_band]
+        rows.sort(key=lambda row: row.knowledge_point_id)
+        return tuple(rows)
+
+    def save(self, point: KnowledgePoint) -> None:
+        _refuse_blank(point.knowledge_point_id, point.subject_id, point.display_name)
+        if point.grade_band not in {"primary", "junior", "senior"}:
+            raise KnowledgeFault("invalid")
+        self._rows[point.knowledge_point_id] = point
+
 
 class MemoryMethods:
     def __init__(self) -> None:
@@ -174,6 +189,22 @@ class MemoryTagger:
 
     def _method_cited(self, method_id: str) -> bool:
         return any(link.method_id == method_id for link in self._method_links)
+
+    def force_points(self, question_version_id: str, point_ids: tuple[str, ...], subject_id: str) -> None:
+        """Replace tags on one version. Maintenance may tag a draft that is not approved yet."""
+        cleaned: list[str] = []
+        for point_id in point_ids:
+            point = self._points.by_id(point_id)
+            if point is None:
+                raise KnowledgeFault("not_found")
+            if subject_id and point.subject_id != subject_id:
+                raise KnowledgeFault("subject_mismatch")
+            if point_id not in cleaned:
+                cleaned.append(point_id)
+        self._point_links = [link for link in self._point_links if link.question_version_id != question_version_id]
+        for index, point_id in enumerate(cleaned):
+            role = PRIMARY if index == 0 else "support"
+            self._point_links.append(QuestionKnowledge(question_version_id, point_id, role))
 
 
 def _point_pair(links: list[QuestionKnowledge], link: QuestionKnowledge) -> bool:

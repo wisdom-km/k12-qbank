@@ -1,51 +1,79 @@
-/** Outline icons from @heroicons/react. BrandMark stays a local mark. No remote font. */
+/** One Tabler outline icon per file. No barrel import, so the bundle stays small. BrandMark stays local. */
 
-import {
-  AcademicCapIcon,
-  ArrowPathIcon,
-  ArrowRightStartOnRectangleIcon,
-  Bars3Icon,
-  BookOpenIcon,
-  CameraIcon,
-  ChartBarIcon,
-  CheckCircleIcon,
-  ChevronDownIcon,
-  Cog6ToothIcon,
-  EyeIcon,
-  EyeSlashIcon,
-  HomeIcon,
-  InboxIcon,
-  KeyIcon,
-  MagnifyingGlassIcon,
-  PhotoIcon,
-  ShieldCheckIcon,
-  SignalIcon,
-  UserIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import IconArchive from "@tabler/icons-react/dist/esm/icons/IconArchive.mjs";
+import IconArrowsExchange from "@tabler/icons-react/dist/esm/icons/IconArrowsExchange.mjs";
+import IconBooks from "@tabler/icons-react/dist/esm/icons/IconBooks.mjs";
+import IconCamera from "@tabler/icons-react/dist/esm/icons/IconCamera.mjs";
+import IconChevronDown from "@tabler/icons-react/dist/esm/icons/IconChevronDown.mjs";
+import IconCircleCheck from "@tabler/icons-react/dist/esm/icons/IconCircleCheck.mjs";
+import IconDatabase from "@tabler/icons-react/dist/esm/icons/IconDatabase.mjs";
+import IconEye from "@tabler/icons-react/dist/esm/icons/IconEye.mjs";
+import IconEyeOff from "@tabler/icons-react/dist/esm/icons/IconEyeOff.mjs";
+import IconFileSpreadsheet from "@tabler/icons-react/dist/esm/icons/IconFileSpreadsheet.mjs";
+import IconFileTypePdf from "@tabler/icons-react/dist/esm/icons/IconFileTypePdf.mjs";
+import IconHeartbeat from "@tabler/icons-react/dist/esm/icons/IconHeartbeat.mjs";
+import IconHome from "@tabler/icons-react/dist/esm/icons/IconHome.mjs";
+import IconInbox from "@tabler/icons-react/dist/esm/icons/IconInbox.mjs";
+import IconKey from "@tabler/icons-react/dist/esm/icons/IconKey.mjs";
+import IconLink from "@tabler/icons-react/dist/esm/icons/IconLink.mjs";
+import IconLogout from "@tabler/icons-react/dist/esm/icons/IconLogout.mjs";
+import IconMenu2 from "@tabler/icons-react/dist/esm/icons/IconMenu2.mjs";
+import IconPencil from "@tabler/icons-react/dist/esm/icons/IconPencil.mjs";
+import IconPhoto from "@tabler/icons-react/dist/esm/icons/IconPhoto.mjs";
+import IconPhotoSearch from "@tabler/icons-react/dist/esm/icons/IconPhotoSearch.mjs";
+import IconQrcode from "@tabler/icons-react/dist/esm/icons/IconQrcode.mjs";
+import IconRefresh from "@tabler/icons-react/dist/esm/icons/IconRefresh.mjs";
+import IconReportAnalytics from "@tabler/icons-react/dist/esm/icons/IconReportAnalytics.mjs";
+import IconRestore from "@tabler/icons-react/dist/esm/icons/IconRestore.mjs";
+import IconRobot from "@tabler/icons-react/dist/esm/icons/IconRobot.mjs";
+import IconSchool from "@tabler/icons-react/dist/esm/icons/IconSchool.mjs";
+import IconSearch from "@tabler/icons-react/dist/esm/icons/IconSearch.mjs";
+import IconSettings from "@tabler/icons-react/dist/esm/icons/IconSettings.mjs";
+import IconShieldCheck from "@tabler/icons-react/dist/esm/icons/IconShieldCheck.mjs";
+import IconStairsDown from "@tabler/icons-react/dist/esm/icons/IconStairsDown.mjs";
+import IconTag from "@tabler/icons-react/dist/esm/icons/IconTag.mjs";
+import IconTimeline from "@tabler/icons-react/dist/esm/icons/IconTimeline.mjs";
+import IconUser from "@tabler/icons-react/dist/esm/icons/IconUser.mjs";
+import IconUserPlus from "@tabler/icons-react/dist/esm/icons/IconUserPlus.mjs";
+import IconX from "@tabler/icons-react/dist/esm/icons/IconX.mjs";
 
 const ICONS = {
-  menu: Bars3Icon,
-  close: XMarkIcon,
-  home: HomeIcon,
-  book: BookOpenIcon,
-  inbox: InboxIcon,
-  shield: ShieldCheckIcon,
-  user: UserIcon,
-  logout: ArrowRightStartOnRectangleIcon,
-  eye: EyeIcon,
-  "eye-off": EyeSlashIcon,
-  search: MagnifyingGlassIcon,
-  camera: CameraIcon,
-  image: PhotoIcon,
-  chevron: ChevronDownIcon,
-  settings: Cog6ToothIcon,
-  students: AcademicCapIcon,
-  report: ChartBarIcon,
-  grade: CheckCircleIcon,
-  refresh: ArrowPathIcon,
-  link: SignalIcon,
-  key: KeyIcon,
+  menu: IconMenu2,
+  close: IconX,
+  home: IconHome,
+  book: IconBooks,
+  inbox: IconInbox,
+  shield: IconShieldCheck,
+  user: IconUser,
+  "user-plus": IconUserPlus,
+  logout: IconLogout,
+  eye: IconEye,
+  "eye-off": IconEyeOff,
+  search: IconSearch,
+  camera: IconCamera,
+  image: IconPhoto,
+  photo: IconPhotoSearch,
+  qr: IconQrcode,
+  chevron: IconChevronDown,
+  settings: IconSettings,
+  students: IconSchool,
+  report: IconReportAnalytics,
+  grade: IconRobot,
+  refresh: IconRefresh,
+  link: IconLink,
+  key: IconKey,
+  edit: IconPencil,
+  archive: IconArchive,
+  restore: IconRestore,
+  tag: IconTag,
+  spreadsheet: IconFileSpreadsheet,
+  database: IconDatabase,
+  timeline: IconTimeline,
+  heartbeat: IconHeartbeat,
+  pdf: IconFileTypePdf,
+  handover: IconArrowsExchange,
+  stairs: IconStairsDown,
+  check: IconCircleCheck,
 };
 
 export function BrandMark({ src = "" }) {
@@ -66,6 +94,6 @@ export function BrandMark({ src = "" }) {
 }
 
 export function Icon({ name }) {
-  const Glyph = ICONS[name] || HomeIcon;
-  return <Glyph className="icon" aria-hidden="true" />;
+  const Glyph = ICONS[name] || IconHome;
+  return <Glyph className="icon" stroke={1.75} aria-hidden="true" />;
 }

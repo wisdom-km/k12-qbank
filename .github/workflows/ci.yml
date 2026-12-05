@@ -165,6 +165,12 @@ jobs:
           K12_PG_DSN: postgresql://k12:changeme@localhost:5432/k12
         run: python -m unittest tests.test_migrate_lock -v
 
+      - name: Knowledge contract on PostgreSQL
+        env:
+          K12_PG_DSN: postgresql://k12:changeme@localhost:5432/k12
+          GITHUB_ACTIONS: "true"
+        run: python -m unittest tests.knowledge.test_knowledge_pg -v
+
   deps-audit:
     name: deps-audit
     runs-on: ubuntu-latest

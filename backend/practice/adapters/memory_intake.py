@@ -27,6 +27,16 @@ class MemoryIntake:
             rows = [row for row in self._rows.values() if row.paper_id == paper_id and row.superseded_at is None]
         return tuple(sorted(rows, key=lambda row: row.page_no))
 
+    def all_pages(self) -> tuple[IntakePage, ...]:
+        with self._lock:
+            return tuple(self._rows.values())
+
+    def drop_paper(self, paper_id: str) -> tuple[str, ...]:
+        with self._lock:
+            gone = [row.file_id for row in self._rows.values() if row.paper_id == paper_id]
+            self._rows = {key: row for key, row in self._rows.items() if row.paper_id != paper_id}
+        return tuple(gone)
+
     def history(self, paper_id: str) -> tuple[IntakePage, ...]:
         """Every photo for this paper, including replaced ones."""
         with self._lock:

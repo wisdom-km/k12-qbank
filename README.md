@@ -69,8 +69,8 @@ job `review-import` 安装核对页 main，用合成页生成这两份草稿再�
 | 题目草稿导入 | 接受 `k12-question-draft` 第 1 版。操作入口是整书导入，见下方「导入一本书」 |
 | 答案草稿导入 | 接受 `k12-answer-draft` 第 1 版。运行中的核准可同时写入 V004 的 `answers` 和 V005 的 `answer_part`、`answer_asset`。`answer_decision` 仍未建。操作入口是整书导入 |
 | 契约校验 | JSON Schema 在 `backend/catalog/contracts/`。不新增包。见 [docs/adr/0017-contract-schema.md](docs/adr/0017-contract-schema.md) |
-| 发布、知识点和多题练习 | 列写在 ADR 0015。知识点的内存端口已接，表未建。V006 已建 `practice_item`，V007 已建 `publication`，V008 已建 `publication_asset`，V009 已换上 `publication_one_active`。多题冻结在 `compose_multi_item_paper`。新卷按题型排版：选择题是字母框，填空题每空一个小框，解答题是大框。参数见 [docs/ops/paper-layout.md](docs/ops/paper-layout.md)。`K12_PAPER_QR` 默认印码，`off` 关闭。已发出的卷保留出卷时的题目、答案、是否印码、版式参数和答题框坐标 |
-| 解题方法与错因 | 列写在 [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md)。解题方法的内存端口已接。错因是建议。表未建 |
+| 发布、知识点和多题练习 | 列写在 ADR 0015。知识点的内存端口已接。V028 已建 `knowledge_points` 与 `question_knowledge_tags`。V006 已建 `practice_item`，V007 已建 `publication`，V008 已建 `publication_asset`，V009 已换上 `publication_one_active`。多题冻结在 `compose_multi_item_paper`。新卷按题型排版：选择题是字母框，填空题每空一个小框，解答题是大框。参数见 [docs/ops/paper-layout.md](docs/ops/paper-layout.md)。`K12_PAPER_QR` 默认印码，`off` 关闭。已发出的卷保留出卷时的题目、答案、是否印码、版式参数和答题框坐标 |
+| 解题方法与错因 | 列写在 [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md)。解题方法的内存端口已接。V028 已建 `knowledge_methods`。错因是建议。 |
 
 ## 命令
 

@@ -234,9 +234,18 @@ describe("learning report", () => {
     for (const label of ["数学", "语文", "英语", "物理", "化学", "生物", "地理"]) {
       expect(document.body.textContent).toContain(label);
     }
-    const pdf = [...document.querySelectorAll("a")].find((item) => item.textContent.includes("导出 PDF 详细报告"));
-    expect(pdf.getAttribute("href")).toBe("/api/practice/students/stu-a/report.pdf?subject_id=math");
-    expect(pdf.getAttribute("target")).toBe("_blank");
+    const pdf = [...document.querySelectorAll("button")].find((item) => item.textContent.includes("导出 PDF 详细报告"));
+    expect(pdf).toBeTruthy();
+    await act(async () => {
+      pdf.click();
+    });
+    const nameBox = document.querySelector("input[name=include-name]");
+    expect(nameBox).toBeTruthy();
+    expect(nameBox.checked).toBe(false);
+    await act(async () => {
+      clickText("取消");
+    });
+    expect(document.querySelector("input[name=include-name]")).toBeNull();
 
     await act(async () => {
       clickText("语文");

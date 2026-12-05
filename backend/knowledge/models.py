@@ -25,12 +25,18 @@ FAULT_CODES = frozenset({
 })
 
 
+GRADE_BANDS = frozenset({"primary", "junior", "senior"})
+
+
 @dataclass(frozen=True)
 class KnowledgePoint:
     knowledge_point_id: str
     subject_id: str
     display_name: str
     chapter_name: str
+    grade_band: str = "junior"
+    parent_id: str = ""
+    prerequisite_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

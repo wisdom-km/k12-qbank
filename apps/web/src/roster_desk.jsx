@@ -1,6 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { gradeChoices, loadAcademic, loadEnabledSubjects, maxGradeOf, pairsFrom, subjectIdsOf, subjectLabel } from "./academic_subjects.js";
 import { call, getSession, subscribe } from "./auth.js";
+import { Icon } from "./icons.jsx";
+import { RosterImportCard } from "./roster_import_card.jsx";
 import { StudentCreateForm } from "./student_create_form.jsx";
 import { btnDangerOutline, btnOutline, btnPrimary, field } from "./ui_tone.js";
 
@@ -95,9 +97,10 @@ export function RosterDesk({ onChanged }) {
         <h2 className="font-title text-title-md text-light-on-surface">学生名册</h2>
         <div className="flex flex-wrap gap-gutter-sm">
           <button type="button" className={btnOutline} aria-pressed={showArchived} onClick={toggleArchived}>{showArchived ? "隐藏已休学" : "查看已休学"}</button>
-          {canWrite ? <button type="button" className={btnPrimary} onClick={() => setCreating((value) => !value)}>新增学生</button> : null}
+          {canWrite ? <button type="button" className={btnPrimary} onClick={() => setCreating((value) => !value)}><Icon name="user-plus" />新增学生</button> : null}
         </div>
       </div>
+      {scope === "school" || role === "admin" ? <RosterImportCard onImported={() => refresh(showArchived)} /> : null}
       {creating && canWrite ? <StudentCreateForm onCreate={createStudent} submitLabel="新增学生" /> : null}
       {notice ? <p className="font-body text-body-md text-success" role="status">{notice}</p> : null}
       {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}
@@ -174,7 +177,7 @@ function RosterRow({ row, subjects, maxGrade, canWrite, archived, onChanged, onN
         {canWrite ? (
           <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
             {archived ? null : <button type="button" className={btnOutline} onClick={() => { setDraft(draftOf(row)); setOpen((value) => !value); }}>编辑</button>}
-            {archived ? <button type="button" className={btnPrimary} onClick={reactivate}>一键复学</button> : <button type="button" className={btnDangerOutline} onClick={archive}>休学归档</button>}
+            {archived ? <button type="button" className={btnPrimary} onClick={reactivate}><Icon name="restore" />一键复学</button> : <button type="button" className={btnDangerOutline} onClick={archive}><Icon name="archive" />休学归档</button>}
           </span>
         ) : null}
       </div>
@@ -206,7 +209,7 @@ function EditForm({ row, draft, setDraft, subjects, maxGrade, onSave }) {
       <label className="font-label text-label-md">入学日期
         <input type="date" className={field} aria-label={"名册入学日期 " + row.student_id} value={draft.enrolled_on} onChange={(event) => setDraft({ ...draft, enrolled_on: event.target.value })} />
       </label>
-      <label className="font-label text-label-md">调级/蹲级
+      <label className="font-label text-label-md"><Icon name="stairs" />调级/蹲级
         <select className={field} aria-label={"调级蹲级 " + row.student_id} value={draft.target_grade_code} onChange={(event) => setDraft({ ...draft, target_grade_code: event.target.value })}>
           <option value="">不调整</option>
           {grades.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}

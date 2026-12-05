@@ -96,6 +96,9 @@ class MemoryStudents:
     def list_all(self) -> tuple[Student, ...]:
         return tuple(self._rows.values())
 
+    def remove(self, student_id: str) -> None:
+        self._rows.pop(student_id, None)
+
 
 class MemoryGrants:
     def __init__(self) -> None:
@@ -126,6 +129,9 @@ class MemoryGrants:
 
     def list_all(self) -> tuple[Grant, ...]:
         return tuple(self._rows.values())
+
+    def drop_student(self, student_id: str) -> None:
+        self._rows = {key: grant for key, grant in self._rows.items() if grant.student_id != student_id}
 
     def ever(self, teacher_id: str, student_id: str) -> bool:
         for grant in self._rows.values():

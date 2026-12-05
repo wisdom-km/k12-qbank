@@ -87,6 +87,7 @@ class ReviewBody(BaseModel):
     strengths: str = ""
     weaknesses: str = ""
     suggestions: str = ""
+    term_key: str = ""
 
 
 class ConfirmBody(BaseModel):
@@ -109,12 +110,32 @@ def register_practice(app: FastAPI) -> None:
         return report_students_response(request, subject_id)
 
     @app.get("/api/practice/students/{student_id}/report.pdf")
-    def report_pdf(student_id: str, request: Request, subject_id: str = "math") -> Response:
-        return report_pdf_response(student_id, request, subject_id)
+    def report_pdf(
+        student_id: str,
+        request: Request,
+        subject_id: str = "math",
+        include_name: str = "",
+        scope: str = "term",
+        term_key: str = "",
+    ) -> Response:
+        return report_pdf_response(
+            student_id,
+            request,
+            subject_id,
+            include_name=include_name == "1",
+            scope=scope,
+            term_key=term_key,
+        )
 
     @app.get("/api/practice/students/{student_id}/report")
-    def student_report(student_id: str, request: Request, subject_id: str = "math") -> JSONResponse:
-        return student_report_response(student_id, request, subject_id)
+    def student_report(
+        student_id: str,
+        request: Request,
+        subject_id: str = "math",
+        scope: str = "term",
+        term_key: str = "",
+    ) -> JSONResponse:
+        return student_report_response(student_id, request, subject_id, scope, term_key)
 
     @app.post("/api/practice/students/{student_id}/exam-scores")
     def exam_score(student_id: str, body: ExamScoreBody, request: Request) -> JSONResponse:

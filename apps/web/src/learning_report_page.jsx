@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ALL_SUBJECTS, loadEnabledSubjects } from "./academic_subjects.js";
 import { call } from "./auth.js";
 import { AbilityRadar, ScoreTrend } from "./report_charts.jsx";
+import { GrowthPanel, PdfExportDialog } from "./report_panels.jsx";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 const ABILITY_KEYS = ["concept", "calculation", "reasoning", "presentation", "reading", "application"];
 const chipOn = "px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-lg";
@@ -67,6 +68,9 @@ export function LearningReportPage() {
   const [tick, setTick] = useState(0);
   const [form, setForm] = useState({ title: "", source: "institution", score: "", max: "100", date: "" });
   const [draft, setDraft] = useState(null);
+  const [scope, setScope] = useState("term");
+  const [termKey, setTermKey] = useState("");
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -85,7 +89,7 @@ export function LearningReportPage() {
     let live = true;
     const listUrl = "/api/practice/reports/students?subject_id=" + encodeURIComponent(subject);
     const reportUrl = studentId
-      ? "/api/practice/students/" + studentId + "/report?subject_id=" + encodeURIComponent(subject)
+      ? "/api/practice/students/" + studentId + "/report?subject_id=" + encodeURIComponent(subject) + "&scope=" + encodeURIComponent(scope) + "&term_key=" + encodeURIComponent(termKey)
       : "";
     Promise.all([call(listUrl), reportUrl ? call(reportUrl) : Promise.resolve(null)])
       .then(([list, body]) => {
@@ -100,7 +104,7 @@ export function LearningReportPage() {
     return () => {
       live = false;
     };
-  }, [subject, studentId, tick]);
+  }, [subject, studentId, tick, scope, termKey]);
 
   useEffect(() => {
     if (!studentId && students.length > 0) {
@@ -120,9 +124,29 @@ export function LearningReportPage() {
   const auto = report && report.auto_summary ? report.auto_summary : {};
   const trajectory = report && report.trajectory ? report.trajectory : [];
   const dimensions = report && report.abilities ? report.abilities.dimensions : [];
-  const pdfHref = studentId
-    ? "/api/practice/students/" + studentId + "/report.pdf?subject_id=" + encodeURIComponent(subject)
-    : "";
+  async function downloadPdf(includeName) {
+    const params = new URLSearchParams({
+      subject_id: subject,
+      scope,
+      term_key: termKey,
+      include_name: includeName ? "1" : "0",
+    });
+    const response = await fetch("/api/practice/students/" + studentId + "/report.pdf?" + params.toString(), { credentials: "same-origin" });
+    if (!response.ok) {
+      setError("导出失败");
+      return;
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "report.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setPdfOpen(false);
+  }
 
   async function submitScore(event) {
     event.preventDefault();
@@ -178,6 +202,7 @@ export function LearningReportPage() {
           strengths: draft.strengths,
           weaknesses: draft.weaknesses,
           suggestions: draft.suggestions,
+          term_key: scope === "term" ? termKey : "",
         }),
       });
       setEditing(false);
@@ -234,8 +259,8 @@ export function LearningReportPage() {
             <p className="font-label text-label-md text-light-on-surface-variant truncate">{student ? labelOf(student) + (room ? " · " + room : "") : "选择学生"}</p>
             <h1 className="font-headline text-display-lg-mobile">阶段学习报告</h1>
           </div>
-          {pdfHref ? (
-            <a className="shrink-0 min-h-11 px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center" href={pdfHref} target="_blank" rel="noreferrer">导出 PDF</a>
+          {studentId ? (
+            <button type="button" className="shrink-0 min-h-11 px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center" onClick={() => setPdfOpen(true)}>导出 PDF</button>
           ) : null}
         </header>
         <div className="lg:hidden flex flex-col gap-gutter-xs">
@@ -259,14 +284,16 @@ export function LearningReportPage() {
           </div>
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <button type="button" className={btnOutline} onClick={() => setEntryOpen((open) => !open)}>录入阶段/学校成绩</button>
-            {pdfHref ? <a className={btnPrimary} href={pdfHref} target="_blank" rel="noreferrer">导出 PDF 详细报告</a> : null}
+            {studentId ? <button type="button" className={btnPrimary} onClick={() => setPdfOpen(true)}>导出 PDF 详细报告</button> : null}
           </div>
         </header>
         <nav aria-label="学科切换" className="flex flex-wrap items-center gap-gutter-xs pb-gutter-xs border-b border-light-outline-variant">
           {subjects.map((row) => (
-            <button type="button" key={row.id} className={row.id === subject ? chipOn : chipOff} aria-pressed={row.id === subject} onClick={() => { setSubject(row.id); setEditing(false); }}>{row.label}</button>
+            <button type="button" key={row.id} className={row.id === subject ? chipOn : chipOff} aria-pressed={row.id === subject} onClick={() => { setSubject(row.id); setEditing(false); setTermKey(""); }}>{row.label}</button>
           ))}
         </nav>
+        <GrowthPanel report={report} scope={scope} onScope={setScope} termKey={termKey} onTerm={setTermKey} />
+        <PdfExportDialog open={pdfOpen} onClose={() => setPdfOpen(false)} onSave={(includeName) => downloadPdf(includeName)} />
         {entryOpen ? (
           <form className={card} onSubmit={submitScore}>
             <h2 className="font-title text-title-md">录入阶段/学校成绩</h2>
