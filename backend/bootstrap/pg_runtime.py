@@ -71,6 +71,7 @@ def open_postgres() -> Loop:
         templates=PgLayoutTemplates(pool),
         branding=PgBranding(pool),
         reports=_reports(pool),
+        parent_shares=_parent_shares(pool),
         ai_slots=_slots(pool),
         knowledge_points=points,
         knowledge_tagger=tagger,
@@ -110,6 +111,12 @@ def _reports(pool: object) -> object:
     from backend.practice.adapters.pg_reports import PgReports
 
     return PgReports(pool)
+
+
+def _parent_shares(pool: object) -> object:
+    from backend.practice.adapters.pg_parent_shares import PgParentShares
+
+    return PgParentShares(pool)
 
 
 def _catalog_stores(pool: object) -> tuple[object, object, object, object, object]:

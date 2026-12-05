@@ -52,6 +52,11 @@ _STATUS = {
     "paper_in_use": 409,
     "confirmations_retired": 410,
     "intake_archived": 410,
+    "text_slot_unconfigured": 409,
+    "model_output_invalid": 409,
+    "share_locked": 429,
+    "share_unavailable": 410,
+    "passcode_rejected": 400,
 }
 _GENERIC = {"invalid_credentials", "unauthenticated"}
 

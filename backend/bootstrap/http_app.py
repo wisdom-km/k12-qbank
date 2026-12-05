@@ -40,6 +40,7 @@ from backend.bootstrap.routes_governance import register_governance
 from backend.bootstrap.routes_import import register_import
 from backend.bootstrap.routes_maintain import register_maintain
 from backend.bootstrap.routes_practice import register_practice
+from backend.bootstrap.routes_report_share import register_report_share
 from backend.bootstrap.routes_roster import register_roster
 from backend.bootstrap.routes_session import register_session
 from backend.bootstrap.seed import bootstrap_from_env, load_fixture
@@ -89,6 +90,7 @@ def create_app(
     register_import(app)
     register_governance(app)
     register_practice(app)
+    register_report_share(app)
     register_decision(app)
     register_intake(app)
     register_ai(app)
@@ -142,6 +144,7 @@ def _mount_web(app: FastAPI) -> None:
         "/intake",
         "/grading",
         "/papers/{paper_id}/grade",
+        "/share/{token}",
     ):
         app.add_api_route(path, page, methods=["GET"], include_in_schema=False)
 

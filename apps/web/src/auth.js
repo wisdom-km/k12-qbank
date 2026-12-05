@@ -84,7 +84,7 @@ async function request(path, options) {
     error.status = response.status;
     error.request_id = body.request_id || response.headers.get("X-Request-Id") || "";
     error.body = body;
-    if (response.status === 401 && path !== "/api/login" && routePath !== "/login") {
+    if (response.status === 401 && path !== "/api/login" && routePath !== "/login" && !routePath.startsWith("/share")) {
       dropSession();
       unauthenticated();
     }

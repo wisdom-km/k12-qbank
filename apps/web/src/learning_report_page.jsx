@@ -4,6 +4,8 @@ import { ALL_SUBJECTS, loadEnabledSubjects } from "./academic_subjects.js";
 import { call } from "./auth.js";
 import { AbilityRadar, ScoreTrend } from "./report_charts.jsx";
 import { GrowthPanel, PdfExportDialog } from "./report_panels.jsx";
+import { AiDraftButton } from "./report_ai_draft.jsx";
+import { ShareDrawer } from "./report_share_drawer.jsx";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 const ABILITY_KEYS = ["concept", "calculation", "reasoning", "presentation", "reading", "application"];
 const chipOn = "px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-lg";
@@ -71,6 +73,7 @@ export function LearningReportPage() {
   const [scope, setScope] = useState("term");
   const [termKey, setTermKey] = useState("");
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [aiBanner, setAiBanner] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -182,6 +185,31 @@ export function LearningReportPage() {
       ...scores,
     });
     setEditing(true);
+    setAiBanner(false);
+  }
+
+  function applyAiDraft(body) {
+    const scores = {};
+    for (const row of dimensions) scores[row.key] = row.score === null || row.score === undefined ? "" : String(row.score);
+    setDraft({
+      rating: review.teacher_rating === null || review.teacher_rating === undefined ? "" : String(review.teacher_rating),
+      strengths: body.strengths || "",
+      weaknesses: body.weaknesses || "",
+      suggestions: body.suggestions || "",
+      suggested: body.suggested_abilities || {},
+      ...scores,
+    });
+    setEditing(true);
+    setAiBanner(true);
+  }
+
+  function adoptSuggested() {
+    if (!draft || !draft.suggested) return;
+    const next = { ...draft };
+    for (const key of ABILITY_KEYS) {
+      if (draft.suggested[key] !== undefined && draft.suggested[key] !== null) next[key] = String(draft.suggested[key]);
+    }
+    setDraft(next);
   }
 
   async function saveReview(event) {
@@ -206,6 +234,7 @@ export function LearningReportPage() {
         }),
       });
       setEditing(false);
+      setAiBanner(false);
       setTick((value) => value + 1);
     } catch (reason) {
       setError(reason && reason.message ? reason.message : "保存失败");
@@ -289,7 +318,7 @@ export function LearningReportPage() {
         </header>
         <nav aria-label="学科切换" className="flex flex-wrap items-center gap-gutter-xs pb-gutter-xs border-b border-light-outline-variant">
           {subjects.map((row) => (
-            <button type="button" key={row.id} className={row.id === subject ? chipOn : chipOff} aria-pressed={row.id === subject} onClick={() => { setSubject(row.id); setEditing(false); setTermKey(""); }}>{row.label}</button>
+            <button type="button" key={row.id} className={row.id === subject ? chipOn : chipOff} aria-pressed={row.id === subject} onClick={() => { setSubject(row.id); setEditing(false); setTermKey(""); setAiBanner(false); }}>{row.label}</button>
           ))}
         </nav>
         <GrowthPanel report={report} scope={scope} onScope={setScope} termKey={termKey} onTerm={setTermKey} />
@@ -347,9 +376,12 @@ export function LearningReportPage() {
                 老师综合评分：{review.teacher_rating === null || review.teacher_rating === undefined ? "未评分" : review.teacher_rating + " / 100"}
               </span>
               <button type="button" className={btnOutline} onClick={openEditor}>编辑评价</button>
+              {studentId ? <AiDraftButton studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} onDraft={applyAiDraft} /> : null}
+              {studentId ? <ShareDrawer studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} /> : null}
             </div>
             {editing && draft ? (
               <form className="flex flex-col gap-gutter-xs" onSubmit={saveReview}>
+                {aiBanner ? <p role="status" className="p-gutter-sm rounded bg-light-primary-container/40 border border-light-outline-variant font-body text-body-md text-light-on-surface">以上为 AI 草稿，请老师审阅修改后点击保存才正式生效</p> : null}
                 <label className="font-label text-label-md">老师综合评分<input name="review-rating" className={field} inputMode="numeric" value={draft.rating} onChange={(event) => setDraft({ ...draft, rating: event.target.value })} /></label>
                 {ABILITY_KEYS.map((key) => (
                   <label key={key} className="font-label text-label-md">{(dimensions.find((row) => row.key === key) || {}).label || key}
@@ -362,6 +394,7 @@ export function LearningReportPage() {
                 <div className="flex flex-wrap items-center gap-gutter-sm">
                   <button type="submit" className={btnPrimary}>保存评价</button>
                   <button type="button" className={btnOutline} onClick={() => setDraft({ ...draft, strengths: auto.strengths || "", weaknesses: auto.weaknesses || "", suggestions: auto.suggestions || "" })}>一键填入数据摘要</button>
+                  {draft.suggested && Object.keys(draft.suggested).length ? <button type="button" className={btnOutline} onClick={adoptSuggested}>采用参考六维分</button> : null}
                   <button type="button" className={btnOutline} onClick={() => setEditing(false)}>取消</button>
                 </div>
               </form>
