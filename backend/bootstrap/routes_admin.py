@@ -55,6 +55,7 @@ class StudentBody(BaseModel):
     grade: str
     subject_id: str
     name: str | None = None
+    class_name: str | None = None
 
 
 class GrantBody(BaseModel):
@@ -105,6 +106,10 @@ def register_admin(app: FastAPI) -> None:
 
     @app.post("/api/admin/students/{student_id}")
     def students_update(student_id: str, body: StudentBody, request: Request) -> JSONResponse:
+        return _student_update(student_id, body, request)
+
+    @app.put("/api/admin/students/{student_id}")
+    def students_update_put(student_id: str, body: StudentBody, request: Request) -> JSONResponse:
         return _student_update(student_id, body, request)
 
     @app.post("/api/admin/students/{student_id}/archive")
@@ -399,7 +404,7 @@ def _student_create(body: StudentBody, request: Request) -> JSONResponse:
     result = run_use(
         request,
         lambda db: create_student(
-            db, actor, body.external_id, body.grade, body.subject_id, deps, request.state.request_id, body.name
+            db, actor, body.external_id, body.grade, body.subject_id, deps, request.state.request_id, body.name, body.class_name
         ),
     )
     return _student_result(request, result)
@@ -427,6 +432,7 @@ def _student_update(student_id: str, body: StudentBody, request: Request) -> JSO
             deps,
             request.state.request_id,
             body.name,
+            body.class_name,
         ),
     )
     return _student_result(request, result)
@@ -524,6 +530,7 @@ def _student_body(student: object) -> dict[str, object]:
         "name": name or None,
         "grade": student.grade,  # type: ignore[attr-defined]
         "subject_id": student.subject_id,  # type: ignore[attr-defined]
+        "class_name": str(getattr(student, "class_name", "") or ""),
         "status": student.status,  # type: ignore[attr-defined]
     }
 

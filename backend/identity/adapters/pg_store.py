@@ -14,7 +14,7 @@ _USER = """
 user_id, username, role, status, password_hash, password_algo, created_at, updated_at, disabled_at, must_change_password
 """
 _STUDENT = """
-student_id, external_id, name, grade, subject_id, status, created_by, created_at, updated_at
+student_id, external_id, name, grade, subject_id, status, created_by, created_at, updated_at, class_name
 """
 _GRANT = """
 grant_id, teacher_id, student_id, subject_id, granted_by, granted_at, revoked_at
@@ -110,7 +110,7 @@ class PgStudents:
     def insert(self, student: Student) -> None:
         _write(
             self._conn,
-            f"INSERT INTO students ({_STUDENT}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            f"INSERT INTO students ({_STUDENT}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             _student_params(student),
         )
 
@@ -119,7 +119,7 @@ class PgStudents:
             self._conn,
             """
             UPDATE students
-            SET external_id = %s, name = %s, grade = %s, subject_id = %s, updated_at = %s
+            SET external_id = %s, name = %s, grade = %s, subject_id = %s, class_name = %s, updated_at = %s
             WHERE student_id = %s
             """,
             (
@@ -127,6 +127,7 @@ class PgStudents:
                 student.name or None,
                 student.grade,
                 student.subject_id,
+                student.class_name or "",
                 student.updated_at,
                 student.student_id,
             ),
@@ -438,6 +439,7 @@ def _student_params(student: Student) -> tuple[object, ...]:
         student.created_by,
         student.created_at,
         student.updated_at,
+        student.class_name or "",
     )
 
 
@@ -453,6 +455,7 @@ def _student(row: tuple[object, ...]) -> Student:
         created_by=str(row[6]),
         created_at=row[7],  # type: ignore[arg-type]
         updated_at=row[8],  # type: ignore[arg-type]
+        class_name="" if row[9] is None else str(row[9]),
     )
 
 
