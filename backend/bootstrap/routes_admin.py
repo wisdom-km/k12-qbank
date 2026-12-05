@@ -37,7 +37,7 @@ from backend.identity.application.teachers import (
     enable_teacher,
     list_teachers,
 )
-from backend.kernel.result import Err, StoreFault
+from backend.kernel.result import Err, Ok, StoreFault
 from backend.kernel.use_log import emit
 
 
@@ -411,10 +411,19 @@ def _student_create(body: StudentBody, request: Request) -> JSONResponse:
 
 
 def _students(request: Request) -> JSONResponse:
-    result = run_use(request, lambda db: list_students(db, request.state.actor))
+    def work(db: object) -> Ok[object] | Err:
+        found = list_students(db, request.state.actor)
+        if isinstance(found, Err):
+            return found
+        from backend.identity.application.roster import student_card
+
+        today = request.app.state.deps.clock.now().date()
+        return Ok([student_card(db, row, today) for row in found.value])
+
+    result = run_use(request, work)
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
-    return JSONResponse({"students": [_student_body(row) for row in result.value]})
+    return JSONResponse({"students": result.value})
 
 
 def _student_update(student_id: str, body: StudentBody, request: Request) -> JSONResponse:
@@ -519,6 +528,8 @@ def _user_body(user: object) -> dict[str, object]:
         "username": user.username,  # type: ignore[attr-defined]
         "role": user.role,  # type: ignore[attr-defined]
         "status": user.status,  # type: ignore[attr-defined]
+        "student_roster_scope": str(getattr(user, "student_roster_scope", "none") or "none"),
+        "can_view_all_subjects": bool(getattr(user, "can_view_all_subjects", False)),
     }
 
 

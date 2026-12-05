@@ -4,7 +4,9 @@ import { AiAccuracyPanel } from "./ai_accuracy_panel.jsx";
 import { BookImportPanel } from "./book_import_panel.jsx";
 import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
-import { StudentList, TeacherList, tone } from "./admin_people.jsx";
+import { HandoverPanel } from "./admin_handover.jsx";
+import { TeacherList, tone } from "./admin_people.jsx";
+import { AdminRoster } from "./admin_roster.jsx";
 import { SUBJECTS, actionLabel, studentOption } from "./admin_labels.js";
 import { Icon } from "./icons.jsx";
 import { focusAdminView, getAdminView, subscribeAdminView } from "./nav_state.js";
@@ -21,11 +23,13 @@ const MODULES = [
   ["audit", "会话与审计"],
 ];
 
-const EMPTY = { username: "", secret: "", externalId: "", name: "", grade: "", className: "", subjectId: "", teacherId: "", studentId: "" };
+const EMPTY = { username: "", secret: "", subjectId: "", teacherId: "", studentId: "" };
 
 export function AdminPage() {
   const [teachers, setTeachers] = useState([]);
   const [students, setStudents] = useState([]);
+  const [rosterActive, setRosterActive] = useState(null);
+  const [rosterArchived, setRosterArchived] = useState([]);
   const [grants, setGrants] = useState([]);
   const [audit, setAudit] = useState([]);
   const [errors, setErrors] = useState([]);
@@ -39,7 +43,7 @@ export function AdminPage() {
   const show = (id) => view === "all" || view === id;
 
   async function reload() {
-    const [teacherRows, studentRows, grantRows, auditRows, errorRows, sessionRow, ownRows] = await Promise.all([
+    const [teacherRows, studentRows, grantRows, auditRows, errorRows, sessionRow, ownRows, activeBody, archivedBody] = await Promise.all([
       call("/api/admin/teachers"),
       call("/api/admin/students"),
       call("/api/admin/grants"),
@@ -47,6 +51,8 @@ export function AdminPage() {
       call("/api/admin/errors"),
       call("/api/session"),
       call("/api/account/sessions"),
+      call("/api/students?status=active").catch(() => null),
+      call("/api/students?status=archived").catch(() => null),
     ]);
     setTeachers(teacherRows.teachers || []);
     setStudents(studentRows.students || []);
@@ -55,6 +61,8 @@ export function AdminPage() {
     setErrors(errorRows.errors || []);
     setUserId(sessionRow.user_id || "");
     setSessions(ownRows.sessions || []);
+    setRosterActive(activeBody && Array.isArray(activeBody.students) ? activeBody.students : null);
+    setRosterArchived(archivedBody && Array.isArray(archivedBody.students) ? archivedBody.students : []);
   }
 
   useEffect(() => {
@@ -73,8 +81,10 @@ export function AdminPage() {
       setNotice("request_id " + (result.requestId || ""));
       if (clear) setForm((current) => ({ ...current, ...clear }));
       await reload();
+      return true;
     } catch (reason) {
       setError(reason);
+      return false;
     }
   }
 
@@ -111,24 +121,17 @@ export function AdminPage() {
           创建老师
         </button>
         </div>
-        <TeacherList rows={teachers} onDisable={(id) => write("/api/admin/teachers/" + id + "/disable", {})} onEnable={(id) => write("/api/admin/teachers/" + id + "/enable", {})} onReset={(id, secret) => write("/api/admin/teachers/" + id + "/password", { secret }, {})} onKick={(id) => write("/api/admin/users/" + id + "/sessions/revoke", {})} />
+        <TeacherList rows={teachers} onDisable={(id) => write("/api/admin/teachers/" + id + "/disable", {})} onEnable={(id) => write("/api/admin/teachers/" + id + "/enable", {})} onReset={(id, secret) => write("/api/admin/teachers/" + id + "/password", { secret }, {})} onKick={(id) => write("/api/admin/users/" + id + "/sessions/revoke", {})} onPermissions={(id, scope, allSubjects) => write("/api/admin/teachers/" + id + "/permissions", { student_roster_scope: scope, can_view_all_subjects: allSubjects }, {}, "PUT")} />
       </section>
-      <section className={card}>
-        <h2 className="font-headline text-headline-md">学生</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
-        <label>学号<input className={field} name="student-external-id" value={form.externalId} onChange={setField("externalId")} /></label>
-        <label>姓名（可选）<input className={field} name="student-name" value={form.name} onChange={setField("name")} /></label>
-        <label>年级<input className={field} name="student-grade" value={form.grade} onChange={setField("grade")} /></label>
-        <label>班级（可选）<input className={field} name="student-class" value={form.className} onChange={setField("className")} /></label>
-        <label>学科<input className={field} name="student-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
-        </div>
-        <div className="flex flex-wrap items-center gap-gutter-sm">
-          <button type="button" className={btnPrimary} onClick={() => write("/api/admin/students", { external_id: form.externalId, name: form.name.trim() ? form.name.trim() : null, grade: form.grade, class_name: form.className.trim(), subject_id: form.subjectId }, { externalId: "", name: "", grade: "", className: "", subjectId: "" })}>
-            创建学生
-          </button>
-        </div>
-        <StudentList rows={students} onArchive={(id) => write("/api/admin/students/" + id + "/archive", {})} onSave={(id, draft) => write("/api/admin/students/" + id, { external_id: draft.external_id, name: String(draft.name || "").trim() ? String(draft.name).trim() : null, grade: draft.grade, class_name: String(draft.class_name || "").trim(), subject_id: draft.subject_id }, {}, "PUT")} />
-      </section>
+      <AdminRoster
+        activeRows={rosterActive || students}
+        archivedRows={rosterArchived}
+        onCreate={(body) => write("/api/students", body)}
+        onArchive={(id) => write("/api/admin/students/" + id + "/archive", {})}
+        onSave={(id, draft) => write("/api/admin/students/" + id, { external_id: draft.external_id, name: String(draft.name || "").trim() ? String(draft.name).trim() : null, grade: draft.grade, class_name: String(draft.class_name || "").trim(), subject_id: draft.subject_id }, {}, "PUT")}
+        onReactivate={(id) => write("/api/students/" + id + "/reactivate", {})}
+        onEvents={(id) => call("/api/students/" + id + "/enrollment-events")}
+      />
       <section className={card}>
         <h2 className="font-headline text-headline-md">授权</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
@@ -141,7 +144,7 @@ export function AdminPage() {
         <label>学生
           <select className={field} name="grant-student" aria-label="授权学生" value={form.studentId} onChange={setField("studentId")}>
             <option value="">选择学生</option>
-            {students.map((row) => <option key={row.student_id} value={row.student_id}>{studentOption(row)}</option>)}
+            {(rosterActive || students).map((row) => <option key={row.student_id} value={row.student_id}>{studentOption(row)}</option>)}
           </select>
         </label>
         <label>学科
@@ -159,7 +162,7 @@ export function AdminPage() {
         <ul className="list-none p-0 m-0">
           {grants.map((row) => {
             const teacher = teachers.find((item) => item.user_id === row.teacher_id);
-            const student = students.find((item) => item.student_id === row.student_id);
+            const student = (rosterActive || students).find((item) => item.student_id === row.student_id);
             const teacherName = teacher && teacher.username ? teacher.username : row.teacher_id;
             const external = student && student.external_id ? student.external_id : row.student_id;
             const name = student && String(student.name || "").trim();
@@ -179,6 +182,7 @@ export function AdminPage() {
             );
           })}
         </ul>
+        <HandoverPanel teachers={teachers} students={rosterActive || students} grants={grants} onDone={() => reload().catch(setError)} />
       </section>
       </>}
       {show("audit") && <>

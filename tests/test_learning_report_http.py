@@ -220,10 +220,13 @@ class LearningReportHttpTest(unittest.TestCase):
             )
             self.assertEqual(review.status_code, 400)
             chinese = client.get("/api/practice/students/" + STUDENT + "/report?subject_id=chinese")
-            self.assertEqual(chinese.status_code, 200)
-            self.assertEqual(chinese.json()["abilities"]["source"], "empty")
-            self.assertEqual(chinese.json()["summary"]["record_count"], 0)
-            codes = [row["id"] for row in chinese.json()["subjects"]]
+            self.assertEqual(chinese.status_code, 403)
+            self.assertEqual(chinese.json()["code"], "permission_denied")
+            math = client.get("/api/practice/students/" + STUDENT + "/report?subject_id=math")
+            self.assertEqual(math.status_code, 200)
+            self.assertEqual(math.json()["abilities"]["source"], "empty")
+            self.assertEqual(math.json()["summary"]["record_count"], 0)
+            codes = [row["id"] for row in math.json()["subjects"]]
             self.assertEqual(codes, ["math", "chinese", "english", "physics", "chemistry", "biology", "geography"])
 
 

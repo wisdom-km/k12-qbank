@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 
 @dataclass(frozen=True)
@@ -18,6 +18,8 @@ class User:
     updated_at: datetime
     disabled_at: datetime | None = None
     must_change_password: bool = False
+    student_roster_scope: str = "none"
+    can_view_all_subjects: bool = False
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,11 @@ class Student:
     created_at: datetime
     updated_at: datetime
     class_name: str = ""
+    entry_grade_code: int | None = None
+    entry_academic_year: int | None = None
+    enrolled_on: date | None = None
+    grade_offset: int = 0
+    auto_promote: bool = True
 
 
 @dataclass(frozen=True)
@@ -56,6 +63,19 @@ class Grant:
     granted_by: str
     granted_at: datetime
     revoked_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class EnrollmentEvent:
+    event_id: str
+    student_id: str
+    event_type: str
+    occurred_at: datetime
+    grade_label: str = ""
+    class_name: str = ""
+    grade_offset: int = 0
+    actor_user_id: str = ""
+    note: str = ""
 
 
 @dataclass(frozen=True)

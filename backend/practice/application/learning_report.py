@@ -13,12 +13,13 @@ from backend.kernel.use_log import emit
 from backend.practice.application.student_history import (
     _MODULE_VERDICTS,
     _actor_id,
-    _granted,
+    _can_read_subject,
+    _can_write_subject,
     _item_rows,
-    _papers_for,
     _place,
+    _report_papers,
+    _report_students,
     _role,
-    _visible_students,
 )
 from backend.practice.domain.report import ExamScore, ReportReview
 
@@ -67,7 +68,7 @@ def list_report_students(
     subject = _subject(subject_id)
     if subject is None:
         return Err("validation_failed", "validation_failed")
-    visible = _visible_students(actor, students, grants)
+    visible = _report_students(actor, subject, students, grants)
     if isinstance(visible, Err):
         return visible
     rows: list[dict[str, object]] = []
@@ -121,7 +122,7 @@ def read_learning_report(
     subject = _subject(subject_id)
     if subject is None:
         return Err("validation_failed", "validation_failed")
-    student = _open_student(actor, student_id, students, grants)
+    student = _open_report(actor, student_id, subject, students, grants, write=False)
     if isinstance(student, Err):
         return student
     return Ok(
@@ -152,15 +153,18 @@ def record_exam_score(
     request_id: str,
 ) -> Ok[dict[str, object]] | Err:
     started = time.perf_counter()
-    student = _open_student(actor, student_id, students, grants)
-    if isinstance(student, Err):
-        _audit(logger, request_id, started, actor, "exam_score", student_id, "err", student.code)
-        return student
     cleaned = _score_fields(payload)
     if isinstance(cleaned, Err):
         _audit(logger, request_id, started, actor, "exam_score", student_id, "err", cleaned.code)
         return cleaned
     subject, source, title, score, max_score, taken_on = cleaned
+    student = _open_report(actor, student_id, subject, students, grants, write=True)
+    if isinstance(student, Err):
+        _audit(logger, request_id, started, actor, "exam_score", student_id, "err", student.code)
+        return student
+    if isinstance(cleaned, Err):
+        _audit(logger, request_id, started, actor, "exam_score", student_id, "err", cleaned.code)
+        return cleaned
     row = ExamScore(
         score_id="score-" + uuid.uuid4().hex,
         student_id=student_id,
@@ -172,6 +176,8 @@ def record_exam_score(
         taken_on=taken_on,
         recorded_by=_actor_id(actor),
         created_at=datetime.now(timezone.utc),
+        grade_snapshot=str(payload.get("grade_snapshot") or ""),
+        term_key=str(payload.get("term_key") or ""),
     )
     reports.insert_score(row)  # type: ignore[attr-defined]
     _audit(logger, request_id, started, actor, "exam_score_recorded", row.score_id, "ok", "", subject, source)
@@ -194,10 +200,17 @@ def remove_exam_score(
     subject = _subject(subject_id)
     if subject is None:
         return Err("validation_failed", "validation_failed")
-    student = _open_student(actor, student_id, students, grants)
+    student = _open_report(actor, student_id, subject, students, grants, write=True)
     if isinstance(student, Err):
         _audit(logger, request_id, started, actor, "exam_score_deleted", score_id, "err", student.code)
         return student
+    found = reports.score_of(student_id, score_id)  # type: ignore[attr-defined]
+    if found is None:
+        _audit(logger, request_id, started, actor, "exam_score_deleted", score_id, "err", "not_found")
+        return Err("not_found", "not_found")
+    if str(found.subject_id) != subject:
+        _audit(logger, request_id, started, actor, "exam_score_deleted", score_id, "err", "permission_denied")
+        return Err("permission_denied", "permission_denied")
     removed = bool(reports.delete_score(student_id, score_id))  # type: ignore[attr-defined]
     if not removed:
         _audit(logger, request_id, started, actor, "exam_score_deleted", score_id, "err", "not_found")
@@ -224,15 +237,20 @@ def save_report_review(
     request_id: str,
 ) -> Ok[dict[str, object]] | Err:
     started = time.perf_counter()
-    student = _open_student(actor, student_id, students, grants)
-    if isinstance(student, Err):
-        _audit(logger, request_id, started, actor, "report_review_saved", student_id, "err", student.code)
-        return student
     cleaned = _review_fields(payload)
     if isinstance(cleaned, Err):
         _audit(logger, request_id, started, actor, "report_review_saved", student_id, "err", cleaned.code)
         return cleaned
-    subject, rating, abilities, strengths, weaknesses, suggestions = cleaned
+    subject = cleaned[0]
+    student = _open_report(actor, student_id, subject, students, grants, write=True)
+    if isinstance(student, Err):
+        _audit(logger, request_id, started, actor, "report_review_saved", student_id, "err", student.code)
+        return student
+    if isinstance(cleaned, Err):
+        _audit(logger, request_id, started, actor, "report_review_saved", student_id, "err", cleaned.code)
+        return cleaned
+    _subject_id, rating, abilities, strengths, weaknesses, suggestions = cleaned
+    subject = _subject_id
     row = ReportReview(
         student_id=student_id,
         subject_id=subject,
@@ -298,7 +316,8 @@ def _assemble(
     latest = None if not trajectory else float(trajectory[-1]["pct_score"])
     first = None if not trajectory else float(trajectory[0]["pct_score"])
     delta = None if latest is None or first is None or len(trajectory) < 2 else round(latest - first, 1)
-    avg_paper = None if confirmed <= 0 else round(correct / confirmed * 100, 1)
+    earned = correct + 0.5 * partial
+    avg_paper = None if confirmed <= 0 else round(earned / confirmed * 100, 1)
     stored = reports.review_of(student_id, subject)  # type: ignore[attr-defined]
     abilities = _abilities(stored, confirmed, correct, partial, blank, by_type)
     review = _review_body(stored)
@@ -315,6 +334,7 @@ def _assemble(
             "confirmed_items": confirmed,
             "avg_paper_rate": avg_paper,
             "record_count": len(trajectory),
+            "score_note": "部分对按 50% 折算",
         },
         "abilities": abilities,
         "review": review,
@@ -334,11 +354,7 @@ def _confirmed(
     catalog: object,
     books: object,
 ) -> tuple[list[dict[str, object]], int, int, int, int, dict[str, list[int]], dict[str, list[int]]]:
-    papers = [
-        paper
-        for paper in _papers_for(actor, student_id, auth, practice)
-        if str(getattr(paper, "subject_id", "") or "") == subject
-    ]
+    papers = _report_papers(actor, student_id, subject, auth, practice)
     points: list[dict[str, object]] = []
     confirmed = correct = partial = blank = 0
     by_type: dict[str, list[int]] = {}
@@ -346,7 +362,8 @@ def _confirmed(
     for paper in papers:
         rows = _item_rows(items, paper, catalog)
         current = {row.order_no: row for row in decisions.currents(paper.paper_id)}  # type: ignore[attr-defined]
-        page_confirmed = page_correct = 0
+        page_confirmed = 0
+        page_points = 0.0
         for item in rows:
             decision = current.get(item.order_no)
             verdict = "" if decision is None else str(decision.verdict)
@@ -363,15 +380,18 @@ def _confirmed(
             lesson[0] += 1
             if verdict == "correct":
                 correct += 1
-                page_correct += 1
+                page_points += 1
                 typed[1] += 1
                 lesson[1] += 1
             elif verdict == "partial":
                 partial += 1
+                page_points += 0.5
+                typed[1] += 0.5
+                lesson[1] += 0.5
             elif verdict == "blank":
                 blank += 1
         if page_confirmed > 0:
-            pct = round(page_correct / page_confirmed * 100, 1)
+            pct = round(page_points / page_confirmed * 100, 1)
             issued = str(getattr(paper, "issued_on", "") or "")
             points.append(
                 {
@@ -422,7 +442,7 @@ def _derived(
     blank: int,
     by_type: dict[str, list[int]],
 ) -> dict[str, int]:
-    overall = 0 if confirmed <= 0 else int(round(correct / confirmed * 100))
+    overall = 0 if confirmed <= 0 else int(round((correct + 0.5 * partial) / confirmed * 100))
     typed: dict[str, list[int]] = {key: [0, 0] for key, _label in ABILITIES}
     for kind, counts in by_type.items():
         dim = _TYPE_DIM.get(kind)
@@ -520,14 +540,23 @@ def _student_body(student: object, subject: str) -> dict[str, object]:
     }
 
 
-def _open_student(actor: object, student_id: str, students: object, grants: object) -> object | Err:
+def _open_report(
+    actor: object,
+    student_id: str,
+    subject_id: str,
+    students: object,
+    grants: object,
+    *,
+    write: bool,
+) -> object | Err:
     role = _role(actor)
     if role not in {"admin", "teacher"}:
         return Err("permission_denied", "permission_denied")
     student = students.by_id(student_id)  # type: ignore[attr-defined]
     if student is None:
         return Err("not_found", "not_found")
-    if role == "teacher" and not _granted(grants, _actor_id(actor), student_id):
+    allowed = _can_write_subject(actor, grants, student_id, subject_id) if write else _can_read_subject(actor, grants, student_id, subject_id)
+    if not allowed:
         return Err("permission_denied", "permission_denied")
     return student
 

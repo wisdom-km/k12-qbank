@@ -15,7 +15,7 @@ from backend.identity.application.client_hash import client_hashes
 from backend.identity.application.login import login, logout
 from backend.identity.application.passwords import change_own_password
 from backend.identity.application.sessions import list_own_sessions
-from backend.bootstrap.routes_admin import _student_body
+from backend.identity.application.roster import list_roster_students, student_card
 from backend.identity.application.students import get_visible_student, list_visible_students
 from backend.identity.application.synthetic_seed import session_students
 from backend.kernel.result import Err, Ok
@@ -53,8 +53,8 @@ def register_session(app: FastAPI) -> None:
         return _own_sessions(request)
 
     @app.get("/api/students")
-    def students_visible(request: Request) -> JSONResponse:
-        return _students_visible(request)
+    def students_visible(request: Request, status: str = "") -> JSONResponse:
+        return _students_visible(request, status)
 
     @app.get("/api/students/{student_id}")
     def student_visible(student_id: str, request: Request) -> JSONResponse:
@@ -126,18 +126,18 @@ def _own_sessions(request: Request) -> JSONResponse:
     return JSONResponse({"sessions": rows})
 
 
-def _students_visible(request: Request) -> JSONResponse:
-    result = run_use(request, lambda db: list_visible_students(db, request.state.actor))
+def _students_visible(request: Request, status: str = "") -> JSONResponse:
+    result = run_use(request, lambda db: _visible_cards(db, request, status))
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
-    return JSONResponse({"students": [_student_body(row) for row in result.value]})
+    return JSONResponse({"students": result.value})
 
 
 def _student_visible(student_id: str, request: Request) -> JSONResponse:
-    result = run_use(request, lambda db: get_visible_student(db, request.state.actor, student_id))
+    result = run_use(request, lambda db: _visible_card(db, request, student_id))
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
-    return JSONResponse(_student_body(result.value))
+    return JSONResponse(result.value)
 
 
 def _public_session(row: object) -> dict[str, str]:
@@ -178,7 +178,28 @@ def _session_body(user: object, session: object, students: tuple[str, ...]) -> d
         "student_ids": list(students),
         "question_version_id": QUESTION_VERSION_ID,
         "legacy_confirm_enabled": not _production(),
+        "student_roster_scope": "school" if str(getattr(user, "role", "")) == "admin" else str(getattr(user, "student_roster_scope", "none") or "none"),
+        "can_view_all_subjects": bool(getattr(user, "can_view_all_subjects", False)),
     }
+
+
+def _visible_cards(db: object, request: Request, status: str) -> Ok[object] | Err:
+    if status.strip():
+        found = list_roster_students(db, request.state.actor, status.strip())
+    else:
+        found = list_visible_students(db, request.state.actor)
+    if isinstance(found, Err):
+        return found
+    today = request.app.state.deps.clock.now().date()
+    return Ok([student_card(db, row, today) for row in found.value])
+
+
+def _visible_card(db: object, request: Request, student_id: str) -> Ok[object] | Err:
+    found = get_visible_student(db, request.state.actor, student_id)
+    if isinstance(found, Err):
+        return found
+    today = request.app.state.deps.clock.now().date()
+    return Ok(student_card(db, found.value, today))
 
 
 def _production() -> bool:

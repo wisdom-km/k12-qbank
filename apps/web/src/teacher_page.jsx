@@ -182,7 +182,7 @@ export function TeacherPage() {
   const [bundleUrl, setBundleUrl] = useState("");
   const bundleUrlRef = useRef("");
   const batchKeyRef = useRef("");
-  const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey, templateId } = state;
+  const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey, templateId, paperTitle } = state;
   const { selectedStudentIds, batchPapers } = state;
   const batchKey = (batchPapers || []).map((row) => row.paper_id).join("\n");
   useEffect(() => {
@@ -406,6 +406,10 @@ export function TeacherPage() {
             ))}
           </ul>
         </div>
+        <label>
+          纸卷名称
+          <input className={field} aria-label="纸卷名称" value={paperTitle || ""} onChange={(event) => set("paperTitle")(event.target.value)} />
+        </label>
         <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={!(approved || chosen.length >= 2)}>
           {selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
         </button>

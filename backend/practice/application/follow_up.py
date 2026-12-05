@@ -13,6 +13,7 @@ from backend.kernel.use_log import emit, read_store
 from backend.practice.api import IssuePaperCommand, OpenedPaper
 from backend.practice.application.open_multi import open_multi_paper
 from backend.practice.application.open_paper import open_paper
+from backend.practice.application.paper_face import face_kwargs, follow_title
 from backend.practice.application.ports import Authorizer, ComposedPaperStore, FileStore, PageRenderer, PracticeItems, PracticeStore
 from backend.practice.domain.decision import TeacherDecision
 from backend.practice.domain.item import PracticeItem
@@ -46,6 +47,7 @@ def issue_follow_up(
     layouts: object | None = None,
     template_id: str | None = None,
     templates: object | None = None,
+    face: dict[str, str] | None = None,
 ) -> Ok[OpenedPaper] | Err:
     """Copy confirmed items onto a new paper. The source paper is not rewritten."""
     started = time.perf_counter()
@@ -85,6 +87,11 @@ def issue_follow_up(
         if snapshot is not None and snapshot.retired:
             return _refuse(logger, request_id, started, "retired", "the question version is retired")
     review = review_version_id.strip() or source.review_version_id
+    painted = face_kwargs(face)
+    if not painted["paper_title"]:
+        from datetime import datetime, timezone
+
+        painted["paper_title"] = follow_title(datetime.now(timezone.utc).date().isoformat())
     if len(selected) == 1:
         opened = open_paper(
             IssuePaperCommand(
@@ -97,6 +104,11 @@ def issue_follow_up(
                 printed_external_id=printed_external_id,
                 slots_per_page=1,
                 layout_kind="flow",
+                paper_title=painted["paper_title"],
+                batch_id=painted["batch_id"],
+                grade_snapshot=painted["grade_snapshot"],
+                term_key=painted["term_key"],
+                class_name_snapshot=painted["class_name_snapshot"],
             ),
             approvals,
             auth,
@@ -142,6 +154,11 @@ def issue_follow_up(
             layouts=layouts,
             template_id=template_id,
             templates=templates,
+            paper_title=painted["paper_title"],
+            batch_id=painted["batch_id"],
+            grade_snapshot=painted["grade_snapshot"],
+            term_key=painted["term_key"],
+            class_name_snapshot=painted["class_name_snapshot"],
         )
     if isinstance(opened, Err):
         return opened

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
 
 from backend.identity.application.conflict import Conflict
 from backend.identity.application.deps import Deps
@@ -92,15 +93,12 @@ def update_student(
         note(deps, request_id, mark, action="update_student", actor=actor, target_kind="student", target_id=student_id, outcome="err", reason_code="external_id_taken")
         return Err("external_id_taken", "external_id_taken")
     now = deps.clock.now()
-    saved = Student(
-        student_id=current.student_id,
+    saved = replace(
+        current,
         external_id=cleaned,
         name=stored_name,
         grade=grade.strip(),
         subject_id=subject_id,
-        status=current.status,
-        created_by=current.created_by,
-        created_at=current.created_at,
         updated_at=now,
         class_name=stored_class,
     )

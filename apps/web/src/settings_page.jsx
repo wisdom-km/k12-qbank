@@ -4,6 +4,7 @@ import { call, getSession, logout, subscribe } from "./auth.js";
 import { getBranding, loadBranding, resetLogo, saveBranding, subscribeBranding, uploadLogo } from "./branding.js";
 import { Icon } from "./icons.jsx";
 import { getDensity, getTheme, setDensity, setTheme } from "./preferences.js";
+import { AcademicPanel } from "./academic_panel.jsx";
 import { SlotBoard } from "./settings_slots.jsx";
 
 const NAV_ON = "text-left px-gutter-sm py-gutter-xs rounded bg-light-surface-container text-light-on-surface font-label text-label-lg";
@@ -172,6 +173,7 @@ export function SettingsPage() {
           {active === "api" ? <AiSection status={status} probe={probe} admin={admin} onProbe={onProbe} /> : null}
           {active === "general" ? <GeneralSection theme={theme} density={density} onTheme={(id) => { setTheme(id); setThemeState(id); }} onDensity={(id) => { setDensity(id); setDensityState(id); }} /> : null}
           {active === "org" ? <OrgSection admin={admin} brand={brand} name={name} slogan={slogan} setName={setName} setSlogan={setSlogan} onSaveName={onSaveName} onSaveSlogan={onSaveSlogan} onLogo={onLogo} onResetLogo={onResetLogo} /> : null}
+          {active === "org" && admin ? <AcademicPanel /> : null}
           {active === "account" ? <AccountSection session={session} initial={initial} role={role} onLogout={onLogout} /> : null}
           {notice ? <p className="font-body text-body-md text-success">{notice}</p> : null}
           {error ? <p className="font-body text-body-md text-light-error">{error}</p> : null}
@@ -189,9 +191,16 @@ function AiSection({ status, probe, admin, onProbe }) {
     : (configured ? "已连通" : "未配置");
   const used = status ? String(status.used_today) + " / " + String(status.daily_limit) : "—";
   const provider = configured && status.provider === "volcengine" ? "火山引擎方舟" : "未配置";
-  const hosted = status && status.key_managed_by === "server_env"
-    ? "由服务端环境变量托管（不可在网页查看或修改）"
-    : "服务端尚未配置 AI 通道环境变量";
+  const hosted = status && status.live_channel === "web_slot"
+    ? "当前使用已启用的网页配置槽位（网页不回显密钥）"
+    : status && status.key_managed_by === "server_env"
+      ? "当前使用环境变量通道（网页不回显密钥）"
+      : "服务端尚未配置 AI 通道环境变量";
+  const modelNote = status && status.live_channel === "web_slot"
+    ? "当前模型来自已启用的网页配置槽位，管理员可在下方槽位切换。"
+    : status && status.live_channel === "env"
+      ? "当前使用环境变量通道。启用网页槽位后改走网页配置。"
+      : "启用网页槽位或配置环境变量后即可使用。";
   return (
     <div id="section-api" className="flex flex-col gap-gutter-sm">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
@@ -216,7 +225,7 @@ function AiSection({ status, probe, admin, onProbe }) {
         </div>
       </div>
       <div className="border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant">
-        <Row title="当前识别模型" note="只读。模型由服务端环境变量决定，网页不能切换。" value={status && status.model ? status.model : "未配置"} />
+        <Row title="当前识别模型" note={modelNote} value={status && status.model ? status.model : "未配置"} />
         <Row title="置信度阈值" note="只读。低于该值的识别建议留给老师确认。" value={status ? String(status.confidence_threshold) : "—"} />
         <div className="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex flex-col">

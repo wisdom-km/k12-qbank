@@ -20,6 +20,15 @@ class SlotVision:
     def judge(self, items: tuple[JudgeAsk, ...]) -> JudgeResult:
         return self._pick().judge(items)  # type: ignore[no-any-return]
 
+    def channel_kind(self) -> str:
+        """web_slot, env, or unconfigured. The key stays inside the adapter."""
+        resolved = resolve(self._slots, self._cipher, "vision_grading")
+        if resolved is None:
+            return "unconfigured"
+        if resolved.source == "db":
+            return "web_slot"
+        return "env"
+
     def _pick(self) -> object:
         resolved = resolve(self._slots, self._cipher, "vision_grading")
         if resolved is None or resolved.source != "db":

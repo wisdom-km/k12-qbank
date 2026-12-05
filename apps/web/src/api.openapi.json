@@ -237,12 +237,68 @@
       "get": {
         "summary": "Students Visible",
         "operationId": "students_visible_api_students_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Status"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Students Create",
+        "operationId": "students_create_api_students_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStudentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -264,6 +320,321 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Students Update",
+        "operationId": "students_update_api_students__student_id__put",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStudentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/institution/academic": {
+      "get": {
+        "summary": "Academic Public",
+        "operationId": "academic_public_api_institution_academic_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/institution/academic": {
+      "get": {
+        "summary": "Academic Admin Read",
+        "operationId": "academic_admin_read_api_admin_institution_academic_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Academic Admin Save",
+        "operationId": "academic_admin_save_api_admin_institution_academic_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademicBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/teachers/{user_id}/permissions": {
+      "put": {
+        "summary": "Teacher Permissions",
+        "operationId": "teacher_permissions_api_admin_teachers__user_id__permissions_put",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{student_id}/archive": {
+      "post": {
+        "summary": "Students Archive",
+        "operationId": "students_archive_api_students__student_id__archive_post",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{student_id}/reactivate": {
+      "post": {
+        "summary": "Students Reactivate",
+        "operationId": "students_reactivate_api_students__student_id__reactivate_post",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactivateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{student_id}/enrollment-events": {
+      "get": {
+        "summary": "Students Events",
+        "operationId": "students_events_api_students__student_id__enrollment_events_get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/grants/handover": {
+      "post": {
+        "summary": "Grants Handover",
+        "operationId": "grants_handover_api_admin_grants_handover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1814,6 +2185,16 @@
               "default": "",
               "title": "Issued On"
             }
+          },
+          {
+            "name": "batch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Batch Id"
+            }
           }
         ],
         "responses": {
@@ -3136,6 +3517,42 @@
   },
   "components": {
     "schemas": {
+      "AcademicBody": {
+        "properties": {
+          "enabled_subjects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Enabled Subjects"
+          },
+          "max_grade_code": {
+            "type": "integer",
+            "title": "Max Grade Code"
+          },
+          "term_overrides": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Term Overrides",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled_subjects",
+          "max_grade_code"
+        ],
+        "title": "AcademicBody"
+      },
       "AccuracyResponse": {
         "properties": {
           "current_threshold": {
@@ -3282,6 +3699,11 @@
           "teacher_id": {
             "type": "string",
             "title": "Teacher Id",
+            "default": ""
+          },
+          "paper_title": {
+            "type": "string",
+            "title": "Paper Title",
             "default": ""
           }
         },
@@ -3695,6 +4117,81 @@
         ],
         "title": "ConfirmBody"
       },
+      "CreateStudentBody": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "external_id": {
+            "type": "string",
+            "title": "External Id",
+            "default": ""
+          },
+          "class_name": {
+            "type": "string",
+            "title": "Class Name",
+            "default": ""
+          },
+          "subject_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Ids"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Id"
+          },
+          "grade_code": {
+            "type": "integer",
+            "title": "Grade Code"
+          },
+          "enrolled_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrolled On"
+          },
+          "auto_promote": {
+            "type": "boolean",
+            "title": "Auto Promote",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "grade_code"
+        ],
+        "title": "CreateStudentBody"
+      },
       "DecisionBody": {
         "properties": {
           "action": {
@@ -3786,6 +4283,11 @@
               }
             ],
             "title": "Template Id"
+          },
+          "paper_title": {
+            "type": "string",
+            "title": "Paper Title",
+            "default": ""
           }
         },
         "type": "object",
@@ -3826,6 +4328,43 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HandoverBody": {
+        "properties": {
+          "from_teacher_id": {
+            "type": "string",
+            "title": "From Teacher Id"
+          },
+          "to_teacher_id": {
+            "type": "string",
+            "title": "To Teacher Id"
+          },
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "student_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_teacher_id",
+          "to_teacher_id",
+          "subject_id"
+        ],
+        "title": "HandoverBody"
       },
       "IssueBody": {
         "properties": {
@@ -3869,6 +4408,11 @@
               }
             ],
             "title": "Template Id"
+          },
+          "paper_title": {
+            "type": "string",
+            "title": "Paper Title",
+            "default": ""
           }
         },
         "type": "object",
@@ -4316,6 +4860,24 @@
         ],
         "title": "PasswordBody"
       },
+      "PermissionBody": {
+        "properties": {
+          "student_roster_scope": {
+            "type": "string",
+            "title": "Student Roster Scope"
+          },
+          "can_view_all_subjects": {
+            "type": "boolean",
+            "title": "Can View All Subjects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_roster_scope",
+          "can_view_all_subjects"
+        ],
+        "title": "PermissionBody"
+      },
       "PreviewBody": {
         "properties": {
           "question_version_ids": {
@@ -4553,6 +5115,37 @@
           "answer_version_id"
         ],
         "title": "PublishPublicationBody"
+      },
+      "ReactivateBody": {
+        "properties": {
+          "class_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Name"
+          },
+          "subject_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Ids"
+          }
+        },
+        "type": "object",
+        "title": "ReactivateBody"
       },
       "RemovePublicationAssetResponse": {
         "properties": {
@@ -4985,6 +5578,103 @@
           "coverage_rate"
         ],
         "title": "ThresholdRow"
+      },
+      "UpdateStudentBody": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "class_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Name"
+          },
+          "subject_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Ids"
+          },
+          "enrolled_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrolled On"
+          },
+          "auto_promote": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Promote"
+          },
+          "grade_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Offset"
+          },
+          "target_grade_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Grade Code"
+          },
+          "grade_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Code"
+          }
+        },
+        "type": "object",
+        "title": "UpdateStudentBody"
       },
       "ValidationError": {
         "properties": {

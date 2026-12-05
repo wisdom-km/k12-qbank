@@ -15,12 +15,13 @@ const BAR = {
   "≥95": "w-full max-w-10 rounded-t bg-light-primary/75",
 };
 const RING = 2 * Math.PI * 46;
-const selectClass = "px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface max-w-full";
+const selectClass = "px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface max-w-full min-w-0";
 
 export function ClassAnalyticsPage() {
   const navigate = useNavigate();
   const [group, setGroup] = useState("全部");
   const [issuedOn, setIssuedOn] = useState("");
+  const [batchId, setBatchId] = useState("");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
@@ -28,6 +29,7 @@ export function ClassAnalyticsPage() {
     const params = new URLSearchParams();
     if (group && group !== "全部") params.set("group", group);
     if (issuedOn) params.set("issued_on", issuedOn);
+    if (batchId) params.set("batch_id", batchId);
     const query = params.toString();
     let live = true;
     call("/api/practice/analytics/class" + (query ? "?" + query : ""))
@@ -40,7 +42,7 @@ export function ClassAnalyticsPage() {
     return () => {
       live = false;
     };
-  }, [group, issuedOn]);
+  }, [group, issuedOn, batchId]);
 
   const summary = (data && data.summary) || {};
   const overview = (data && data.mastery_overview) || {};
@@ -49,6 +51,7 @@ export function ClassAnalyticsPage() {
   const focus = (data && data.focus_students) || [];
   const groups = (data && data.filters && data.filters.groups) || [];
   const dates = (data && data.filters && data.filters.dates) || [];
+  const batches = batchOptions((data && data.filters && data.filters.batches) || [], batchId);
   const dateOptions = issuedOn && !dates.includes(issuedOn) ? [issuedOn].concat(dates) : dates;
   const empty = data && Number(summary.active_students) === 0;
   const maxCount = distribution.reduce((max, row) => Math.max(max, row.count), 0);
@@ -62,7 +65,7 @@ export function ClassAnalyticsPage() {
     <main className="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg bg-light-surface min-w-0">
       <header className="hidden lg:flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-sm">
         <AnalyticsTabs current="class" />
-        <Filters group={group} groups={groups} issuedOn={issuedOn} dates={dateOptions} onGroup={setGroup} onDate={setIssuedOn} />
+        <Filters group={group} groups={groups} issuedOn={issuedOn} dates={dateOptions} batchId={batchId} batches={batches} onGroup={setGroup} onDate={setIssuedOn} onBatch={setBatchId} />
       </header>
       <header className="lg:hidden sticky top-0 z-10 bg-light-surface border-b border-light-outline-variant px-gutter-md pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
@@ -78,6 +81,10 @@ export function ClassAnalyticsPage() {
           <option value="">全部批次</option>
           {dateOptions.map((date) => <option key={date} value={date}>{date}</option>)}
         </select>
+        <select aria-label="按测验批次筛选" className={selectClass} value={batchId} onChange={(event) => setBatchId(event.target.value)}>
+          <option value="">全部测验</option>
+          {batches.map((row) => <option key={row.batch_id} value={row.batch_id}>{batchLabel(row)}</option>)}
+        </select>
       </header>
       {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
       {!data && !error ? <p className="font-body text-body-md">正在读取班级学情</p> : null}
@@ -87,6 +94,7 @@ export function ClassAnalyticsPage() {
             <div className="rounded-xl bg-light-primary text-light-on-primary p-gutter-md flex flex-col gap-gutter-xs min-w-0">
               <span className="font-label text-label-md opacity-90">班级平均正确率</span>
               <span className="font-headline text-headline-lg lg:text-display-lg tabular-nums">{scoreText(summary.avg_score)}</span>
+              {summary.score_note ? <span className="font-label text-label-sm opacity-90">部分对按 50% 折算</span> : null}
               <span className="font-label text-label-sm opacity-90 tabular-nums">已确认 {summary.confirmed_items || 0} 题 · {summary.active_students || 0} 名学生</span>
             </div>
             <WhiteKpi label="最高正确率" value={scoreText(summary.max_score)} />
@@ -160,9 +168,9 @@ export function ClassAnalyticsPage() {
   );
 }
 
-function Filters({ group, groups, issuedOn, dates, onGroup, onDate }) {
+function Filters({ group, groups, issuedOn, dates, batchId, batches, onGroup, onDate, onBatch }) {
   return (
-    <div className="flex flex-wrap items-center gap-gutter-sm">
+    <div className="flex flex-wrap items-center gap-gutter-sm min-w-0">
       <label className="flex items-center gap-gutter-xs">
         <span className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap">年级班级</span>
         <select aria-label="选择年级班级" className={selectClass} value={group} onChange={(event) => onGroup(event.target.value)}>
@@ -178,8 +186,26 @@ function Filters({ group, groups, issuedOn, dates, onGroup, onDate }) {
           {dates.map((date) => <option key={date} value={date}>{date}</option>)}
         </select>
       </label>
+      <label className="flex items-center gap-gutter-xs min-w-0">
+        <span className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap">测验批次</span>
+        <select aria-label="按测验批次筛选" className={selectClass} value={batchId} onChange={(event) => onBatch(event.target.value)}>
+          <option value="">全部测验</option>
+          {batches.map((row) => <option key={row.batch_id} value={row.batch_id}>{batchLabel(row)}</option>)}
+        </select>
+      </label>
     </div>
   );
+}
+
+function batchOptions(rows, batchId) {
+  if (batchId && !rows.some((row) => row.batch_id === batchId)) {
+    return [{ batch_id: batchId, paper_title: batchId, issued_on: "", student_count: "" }].concat(rows);
+  }
+  return rows;
+}
+
+function batchLabel(row) {
+  return [row.paper_title, row.issued_on, row.student_count].filter((part) => part !== undefined && part !== null && part !== "").join(" ");
 }
 
 function WhiteKpi({ label, value }) {

@@ -42,6 +42,7 @@ class MigrationFilesTest(unittest.TestCase):
                 "V024",
                 "V025",
                 "V026",
+                "V027",
             ],
         )
         self.assertTrue(found[0].down.is_file())
@@ -419,4 +420,24 @@ class MigrationFilesTest(unittest.TestCase):
         self.assertNotIn("schema_migrations", up)
         self.assertNotIn("pg_advisory", up)
         self.assertIn("DROP TABLE IF EXISTS ai_slot_configs", down)
+        self.assertNotIn("schema_migrations", down)
+
+    def test_v027_adds_enrollment_and_snapshots_without_a_lock(self) -> None:
+        found = discover(ROOT)
+        item = next(row for row in found if row.version == "V027")
+        up = "\n".join(sql_statements(item.up.read_text(encoding="utf-8")))
+        down = "\n".join(sql_statements(item.down.read_text(encoding="utf-8")))
+        self.assertIn("enabled_subjects", up)
+        self.assertIn("max_grade_code IN (6, 9, 12)", up)
+        self.assertIn("student_roster_scope IN ('none', 'own', 'school')", up)
+        self.assertIn("CREATE TABLE student_subjects", up)
+        self.assertIn("CREATE TABLE student_enrollment_events", up)
+        self.assertIn("paper_title", up)
+        self.assertIn("grade_snapshot", up)
+        self.assertNotIn("REFERENCES", up)
+        self.assertNotIn("schema_migrations", up)
+        self.assertNotIn("pg_advisory", up)
+        self.assertIn("DROP TABLE IF EXISTS student_enrollment_events", down)
+        self.assertIn("DROP TABLE IF EXISTS student_subjects", down)
+        self.assertIn("DROP COLUMN IF EXISTS paper_title", down)
         self.assertNotIn("schema_migrations", down)

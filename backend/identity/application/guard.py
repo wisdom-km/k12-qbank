@@ -11,6 +11,16 @@ def admin_only(actor: object | None) -> Err | None:
     return None
 
 
+def admin_or_school(actor: object | None) -> Err | None:
+    """Admin, or a teacher the admin marked as the school registrar."""
+    if actor is not None and getattr(actor, "role", "") == "admin":
+        return None
+    if actor is not None and getattr(actor, "role", "") == "teacher":
+        if getattr(actor, "student_roster_scope", "none") == "school":
+            return None
+    return Err("permission_denied", "permission_denied")
+
+
 def signed_in(actor: object | None) -> Err | None:
     if actor is None or getattr(actor, "role", "") not in {"admin", "teacher"}:
         return Err("permission_denied", "permission_denied")

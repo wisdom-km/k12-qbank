@@ -37,6 +37,7 @@ from backend.bootstrap.routes_branding import register_branding
 from backend.bootstrap.routes_intake import register_intake
 from backend.bootstrap.routes_decision import register_decision
 from backend.bootstrap.routes_practice import register_practice
+from backend.bootstrap.routes_roster import register_roster
 from backend.bootstrap.routes_session import register_session
 from backend.bootstrap.seed import bootstrap_from_env, load_fixture
 from backend.kernel.result import Err
@@ -76,6 +77,7 @@ def create_app(
     _cors(app, origins)
     register_observability(app)
     register_session(app)
+    register_roster(app)
     register_admin(app)
     register_layout(app)
     register_layout_templates(app)

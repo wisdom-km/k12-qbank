@@ -17,6 +17,7 @@ from backend.practice.api import IssuePaperCommand, OpenedPaper
 from backend.practice.application.layout_templates import effective_layout
 from backend.practice.application.open_multi import open_multi_paper
 from backend.practice.application.open_paper import open_paper
+from backend.practice.application.paper_face import face_kwargs
 from backend.practice.application.ports import (
     Authorizer,
     ComposedPaperStore,
@@ -55,6 +56,7 @@ def open_batch_papers(
     bind_attempt: bool = True,
     layouts: object | None = None,
     templates: object | None = None,
+    face_of: Callable[[str], dict[str, str]] | None = None,
 ) -> Ok[tuple[OpenedPaper, ...]] | Err:
     """Open one independent paper for each student, in the given order."""
     started = time.perf_counter()
@@ -103,6 +105,7 @@ def open_batch_papers(
             bind_attempt=bind_attempt,
             layouts=layouts,
             templates=templates,
+            face=(None if face_of is None else face_of(student_id)),
         )
         if isinstance(result, Err):
             return result
@@ -184,6 +187,7 @@ def _open_one(
     bind_attempt: bool,
     layouts: object | None,
     templates: object | None,
+    face: dict[str, str] | None = None,
 ) -> Ok[OpenedPaper] | Err:
     if len(question_version_ids) >= 2:
         return open_multi_paper(
@@ -211,7 +215,9 @@ def _open_one(
             layouts=layouts,
             template_id=template_id,
             templates=templates,
+            **face_kwargs(face),
         )
+    painted = face_kwargs(face)
     return open_paper(
         IssuePaperCommand(
             teacher_id=teacher_id,
@@ -223,6 +229,11 @@ def _open_one(
             printed_external_id=printed_external_id,
             slots_per_page=1,
             layout_kind="flow",
+            paper_title=painted["paper_title"],
+            batch_id=painted["batch_id"],
+            grade_snapshot=painted["grade_snapshot"],
+            term_key=painted["term_key"],
+            class_name_snapshot=painted["class_name_snapshot"],
         ),
         approvals,
         auth,

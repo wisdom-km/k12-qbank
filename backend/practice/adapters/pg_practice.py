@@ -25,7 +25,7 @@ _PAPER = """
 paper_id, teacher_id, student_id, subject_id, question_version_id, answer_version_id,
 asset_ids, layout_template_id, review_version_id, file_id, status, item_order, file_checksum, formula,
 qr_printed, printed_external_id, slots_per_page, layout_kind, layout_params, issued_on,
-source_paper_id
+source_paper_id, paper_title, batch_id, grade_snapshot, term_key, class_name_snapshot
 """
 _ANSWER = """
 fixture_answer_id, paper_id, sub_question_id, review_version_id, student_id, status, answer_text
@@ -229,7 +229,7 @@ def _save_paper(conn: Any, paper: Paper) -> None:
     conn.execute(
         f"""
         INSERT INTO papers ({_PAPER})
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NULLIF(%s, '')::date, NULLIF(%s, ''))
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NULLIF(%s, '')::date, NULLIF(%s, ''), %s, %s, %s, %s, %s)
         ON CONFLICT (paper_id) DO UPDATE SET
             teacher_id = EXCLUDED.teacher_id,
             student_id = EXCLUDED.student_id,
@@ -406,6 +406,11 @@ def _paper_params(paper: Paper) -> tuple[object, ...]:
         paper.layout_params or None,
         paper.issued_on,
         paper.source_paper_id,
+        paper.paper_title,
+        paper.batch_id,
+        paper.grade_snapshot,
+        paper.term_key,
+        paper.class_name_snapshot,
     )
 
 
@@ -432,6 +437,11 @@ def _paper_row(row: tuple[object, ...]) -> Paper:
         layout_params="" if row[18] is None else str(row[18]),
         issued_on="" if row[19] is None else str(row[19]),
         source_paper_id="" if row[20] is None else str(row[20]),
+        paper_title="" if len(row) < 22 or row[21] is None else str(row[21]),
+        batch_id="" if len(row) < 23 or row[22] is None else str(row[22]),
+        grade_snapshot="" if len(row) < 24 or row[23] is None else str(row[23]),
+        term_key="" if len(row) < 25 or row[24] is None else str(row[24]),
+        class_name_snapshot="" if len(row) < 26 or row[25] is None else str(row[25]),
     )
 
 

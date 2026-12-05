@@ -338,6 +338,7 @@ function issueBody(snap, reviewVersionId, studentId) {
     question_version_id: snap.item.question_version_id,
     review_version_id: reviewVersionId,
     template_id: snap.templateId || "builtin-default",
+    paper_title: snap.paperTitle || "",
   };
   if (chosen.length >= 2) {
     body.items = chosen.map((id) => ({ question_version_id: id }));
@@ -354,6 +355,7 @@ function batchBody(snap, reviewVersionId, studentIds) {
   const body = issueBody(snap, reviewVersionId, studentIds[0]);
   delete body.student_id;
   body.student_ids = studentIds;
+  body.paper_title = snap.paperTitle || "";
   return body;
 }
 

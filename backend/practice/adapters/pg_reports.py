@@ -21,7 +21,7 @@ class PgReports:
             rows = conn.execute(
                 """
                 SELECT score_id, student_id, subject_id, source, title, score, max_score,
-                       taken_on, recorded_by, created_at
+                       taken_on, recorded_by, created_at, grade_snapshot, term_key
                 FROM student_exam_scores
                 WHERE student_id = %s AND subject_id = %s
                 ORDER BY taken_on, score_id
@@ -32,15 +32,32 @@ class PgReports:
 
         return _run(self._pool, work)
 
+    def score_of(self, student_id: str, score_id: str) -> ExamScore | None:
+        def work(conn: Any) -> ExamScore | None:
+            row = conn.execute(
+                """
+                SELECT score_id, student_id, subject_id, source, title, score, max_score,
+                       taken_on, recorded_by, created_at, grade_snapshot, term_key
+                FROM student_exam_scores
+                WHERE student_id = %s AND score_id = %s
+                """,
+                (student_id, score_id),
+            ).fetchone()
+            if row is None:
+                return None
+            return _score(row)
+
+        return _run(self._pool, work)
+
     def insert_score(self, row: ExamScore) -> None:
         def work(conn: Any) -> None:
             conn.execute(
                 """
                 INSERT INTO student_exam_scores (
                     score_id, student_id, subject_id, source, title, score, max_score,
-                    taken_on, recorded_by, created_at
+                    taken_on, recorded_by, created_at, grade_snapshot, term_key
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     row.score_id,
@@ -53,6 +70,8 @@ class PgReports:
                     row.taken_on,
                     row.recorded_by,
                     row.created_at,
+                    row.grade_snapshot,
+                    row.term_key,
                 ),
             )
 
@@ -136,6 +155,8 @@ def _score(row: tuple[object, ...]) -> ExamScore:
         taken_on=str(row[7]),
         recorded_by=str(row[8]),
         created_at=moment,
+        grade_snapshot="" if len(row) < 11 or row[10] is None else str(row[10]),
+        term_key="" if len(row) < 12 or row[11] is None else str(row[11]),
     )
 
 

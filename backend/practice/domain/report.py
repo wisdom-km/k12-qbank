@@ -18,6 +18,8 @@ class ExamScore:
     taken_on: str
     recorded_by: str
     created_at: datetime
+    grade_snapshot: str = ""
+    term_key: str = ""
 
 
 @dataclass(frozen=True)

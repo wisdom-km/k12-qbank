@@ -4,6 +4,7 @@ import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
 import { call } from "./auth.js";
 import { formatMathText } from "./math_text.js";
 import { focusTeacherView } from "./nav_state.js";
+import { RosterDesk } from "./roster_desk.jsx";
 import { studentLabel } from "./student_label.js";
 import { btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
 
@@ -31,6 +32,7 @@ export function StudentHistoryPage() {
   const [issued, setIssued] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [listTick, setListTick] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -47,7 +49,7 @@ export function StudentHistoryPage() {
     return () => {
       live = false;
     };
-  }, [navigate, studentId]);
+  }, [navigate, studentId, listTick]);
 
   useEffect(() => {
     if (!studentId) {
@@ -175,6 +177,7 @@ export function StudentHistoryPage() {
           </select>
           <AnalyticsSegments current="student" />
         </div>
+        <RosterDesk onChanged={() => setListTick((value) => value + 1)} />
         {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
         {students && students.length === 0 ? <EmptyState /> : null}
         {studentId && history ? (
@@ -200,6 +203,7 @@ export function StudentHistoryPage() {
               <Kpi label="已确认纸卷" value={history.summary.confirmed_papers + " / " + history.summary.total_papers + " 份"} />
               <Kpi label="薄弱课时定位" value={history.summary.top_weak_lesson || "暂无薄弱课时"} />
             </section>
+            {history.summary && history.summary.score_note ? <p className="font-label text-label-md text-light-on-surface-variant">部分对按 50% 折算</p> : null}
             <section className={section}>
               <h2 className="font-title text-title-lg">薄弱课时分析与同类题抽选</h2>
               {history.weak_groups.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无已确认错题，还不能定位薄弱课时。</p> : (

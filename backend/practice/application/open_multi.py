@@ -47,6 +47,11 @@ def open_multi_paper(
     layouts: object | None = None,
     template_id: str | None = None,
     templates: object | None = None,
+    paper_title: str = "",
+    batch_id: str = "",
+    grade_snapshot: str = "",
+    term_key: str = "",
+    class_name_snapshot: str = "",
 ) -> Ok[OpenedPaper] | Err:
     """Copy each approved stem and answer, then draw the packed pages."""
     started = time.perf_counter()
@@ -121,6 +126,11 @@ def open_multi_paper(
         layout_kind=layout_kind,
         layout_params=layout_params,
         source_paper_id=source_paper_id,
+        paper_title=paper_title,
+        batch_id=batch_id,
+        grade_snapshot=grade_snapshot,
+        term_key=term_key,
+        class_name_snapshot=class_name_snapshot,
     )
     if isinstance(composed, Err):
         return _refuse(logger, request_id, started, composed.code, composed.message)

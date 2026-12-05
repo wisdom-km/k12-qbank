@@ -21,7 +21,10 @@ def register_ai_channel(app: FastAPI) -> None:
             return error_response(request.state.request_id, refused)
         loop = request.app.state.loop
         moment = request.app.state.deps.clock.now()
-        return JSONResponse(channel_status(loop.ai_runs, moment))
+        body = channel_status(loop.ai_runs, moment)
+        kind = getattr(loop.model, "channel_kind", None)
+        body["live_channel"] = kind() if callable(kind) else "unconfigured"
+        return JSONResponse(body)
 
     @app.post("/api/admin/ai/test-connection")
     def test_connection(request: Request) -> JSONResponse:
