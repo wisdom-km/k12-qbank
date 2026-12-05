@@ -149,8 +149,8 @@ export function SettingsPage() {
 
   return (
     <div className="bg-light-surface w-full min-h-screen">
-      <section role="region" aria-label="系统设置" className="w-full max-w-[1440px] mx-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="设置二级菜单" className="bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+      <section role="region" aria-label="系统设置" className="w-full min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+        <nav aria-label="设置二级菜单" className="bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
             <span className="px-gutter-sm pb-gutter-xs font-label text-label-md text-light-on-surface-variant">设置</span>
             {TABS.map((item) => (
@@ -160,7 +160,7 @@ export function SettingsPage() {
             ))}
           </div>
         </nav>
-        <div className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface-container-lowest">
+        <div className="bg-light-surface p-gutter-lg flex flex-col gap-gutter-lg min-w-0">
           <header className="flex items-start justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs">
               <h1 id="settings-heading" className="font-headline text-headline-md text-light-on-surface">{section.title}</h1>

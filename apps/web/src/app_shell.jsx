@@ -96,9 +96,11 @@ export function AppShell({ children }) {
                 <NavLink to="/analytics" on={onStudents} icon="students" label="学生学情" onClick={close} />
                 <NavLink to="/reports" on={onReports} icon="report" label="学习报告" onClick={close} />
               </nav>
-              <div className="border-t border-light-outline-variant" />
-              <nav className="flex flex-col gap-gutter-xs" aria-label="更多">
-                <NavLink to="/settings" on={onSettings} icon="settings" label="设置" onClick={close} />
+              <div className={admin ? "border-t border-light-outline-variant" : "border-t border-light-outline-variant lg:hidden"} />
+              <nav className={admin ? "flex flex-col gap-gutter-xs" : "flex flex-col gap-gutter-xs lg:hidden"} aria-label="更多">
+                <div className="lg:hidden">
+                  <NavLink to="/settings" on={onSettings} icon="settings" label="设置" onClick={close} />
+                </div>
                 {admin ? <NavLink to="/admin" on={false} icon="shield" label="管理与排版" onClick={close} /> : null}
               </nav>
             </>

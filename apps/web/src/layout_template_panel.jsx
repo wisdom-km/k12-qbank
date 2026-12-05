@@ -4,6 +4,12 @@ import { LayoutCanvas } from "./layout_canvas.jsx";
 import { LAYOUT_PRESETS, clampDragPatch, computePageGeometry, detectLayoutIssues, formatPtCm } from "./layout_canvas_math.js";
 import { btnDangerOutline, btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
 
+function pdfFrameSrc(url) {
+  if (!url) return "";
+  if (String(url).includes("navpanes=0")) return url;
+  return url + "#navpanes=0&view=FitH";
+}
+
 const FIELDS = [
   ["page_width", "纸张宽"],
   ["page_height", "纸张高"],
@@ -452,7 +458,7 @@ export function LayoutTemplatePanel() {
                   新标签页打开预览
                 </a>
               </p>
-              <iframe className="w-full max-w-full min-h-[28rem] border border-light-outline-variant rounded bg-light-surface-container-lowest mt-gutter-sm" title="模板预览" src={previewUrl} />
+              <iframe className="w-full max-w-full border border-light-outline-variant rounded bg-light-surface-container-lowest lg:sticky lg:top-4 h-[calc(100vh-260px)] min-h-[680px]" title="模板预览" src={pdfFrameSrc(previewUrl)} />
             </div>
           ) : (
             <div className="preview-placeholder min-h-64 grid place-items-center text-center text-light-on-surface-variant border border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-lowest">拖动左侧画布元素或点击『预览模板 PDF』查看可打印效果</div>

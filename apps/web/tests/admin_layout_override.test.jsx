@@ -219,7 +219,12 @@ describe("admin layout override", () => {
     await act(async () => {
       button("预览 PDF").click();
     });
-    await settle(() => document.querySelector("iframe") && document.querySelector("iframe").getAttribute("src") === "blob:preview-synth");
+    await settle(() => document.querySelector("iframe") && document.querySelector("iframe").getAttribute("src") === "blob:preview-synth#navpanes=0&view=FitH");
+    expect(document.querySelector(".review-bar").className).toContain("items-end");
+    expect(document.querySelector("select[name=layout-lesson]").className).toContain("h-11");
+    expect(document.querySelector(".layout-studio").className).toContain("lg:grid-cols-[minmax(380px,460px)_minmax(0,1fr)]");
+    expect(document.querySelector("iframe").className).toContain("min-h-[680px]");
+    expect(document.querySelector("iframe").className).toContain("lg:sticky");
     expect(document.body.textContent).toContain("预览未保存");
     expect(document.body.textContent).toContain("新标签页打开");
 
@@ -261,7 +266,7 @@ describe("admin layout override", () => {
     await act(async () => {
       button("预览 PDF").click();
     });
-    await settle(() => document.querySelector("iframe") && document.querySelector("iframe").getAttribute("src") === "blob:preview-synth");
+    await settle(() => document.querySelector("iframe") && document.querySelector("iframe").getAttribute("src") === "blob:preview-synth#navpanes=0&view=FitH");
     URL.revokeObjectURL.mockClear();
     await act(async () => {
       select.value = "qv-synth-l2-b";

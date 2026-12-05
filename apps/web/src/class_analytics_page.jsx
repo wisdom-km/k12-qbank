@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { call } from "./auth.js";
 import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
 import { focusTeacherView } from "./nav_state.js";
@@ -19,6 +19,8 @@ const selectClass = "px-gutter-sm py-gutter-xs rounded bg-light-surface-containe
 
 export function ClassAnalyticsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const knowledgeFocus = location.hash === "#knowledge-mastery";
   const [group, setGroup] = useState("全部");
   const [issuedOn, setIssuedOn] = useState("");
   const [batchId, setBatchId] = useState("");
@@ -44,6 +46,13 @@ export function ClassAnalyticsPage() {
     };
   }, [group, issuedOn, batchId]);
 
+  useEffect(() => {
+    if (!knowledgeFocus) return undefined;
+    const node = document.getElementById("knowledge-mastery");
+    if (node && typeof node.scrollIntoView === "function") node.scrollIntoView();
+    return undefined;
+  }, [knowledgeFocus, data]);
+
   const summary = (data && data.summary) || {};
   const overview = (data && data.mastery_overview) || {};
   const distribution = binsOf(data);
@@ -62,9 +71,9 @@ export function ClassAnalyticsPage() {
   }
 
   return (
-    <main className="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg bg-light-surface min-w-0">
+    <main className="w-full min-h-screen p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg bg-light-surface min-w-0">
       <header className="hidden lg:flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-sm">
-        <AnalyticsTabs current="class" />
+        <AnalyticsTabs current={knowledgeFocus ? "knowledge" : "class"} />
         <Filters group={group} groups={groups} issuedOn={issuedOn} dates={dateOptions} batchId={batchId} batches={batches} onGroup={setGroup} onDate={setIssuedOn} onBatch={setBatchId} />
       </header>
       <header className="lg:hidden sticky top-0 z-10 bg-light-surface border-b border-light-outline-variant px-gutter-md pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm">
@@ -90,6 +99,8 @@ export function ClassAnalyticsPage() {
       {!data && !error ? <p className="font-body text-body-md">正在读取班级学情</p> : null}
       {data ? (
         <>
+          {knowledgeFocus ? null : (
+          <>
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md" aria-label="班级指标">
             <div className="rounded-xl bg-light-primary text-light-on-primary p-gutter-md flex flex-col gap-gutter-xs min-w-0">
               <span className="font-label text-label-md opacity-90">班级平均正确率</span>
@@ -130,10 +141,12 @@ export function ClassAnalyticsPage() {
               {empty ? <EmptyHint onCompose={compose} /> : <Donut overview={overview} />}
             </article>
           </section>
+          </>
+          )}
           <section id="knowledge-mastery" className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
             <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md min-w-0">
               <div className="flex items-center justify-between gap-gutter-sm">
-                <h2 className="font-title text-title-lg text-light-on-surface">课时掌握度（前6项）</h2>
+                <h2 className="font-title text-title-lg text-light-on-surface">{knowledgeFocus ? "班级课时与知识点掌握" : "课时掌握度（前6项）"}</h2>
                 <button type="button" className="px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap" onClick={compose}>针对薄弱项组卷</button>
               </div>
               {lessons.length === 0 ? <EmptyHint onCompose={compose} /> : (

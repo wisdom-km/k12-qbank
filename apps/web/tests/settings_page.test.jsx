@@ -93,8 +93,10 @@ describe("settings center", () => {
     });
     await renderAt("/settings");
     await settle(() => document.body.textContent.includes("合成机构"));
-    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("lg:grid-cols-[220px_minmax(0,1fr)]");
-    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("max-w-[1440px]");
+    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("lg:grid-cols-[240px_minmax(0,1fr)]");
+    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("w-full");
+    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("min-h-screen");
+    expect(document.querySelector('[aria-label="系统设置"]').className).not.toContain("max-w-[1440px]");
     expect(document.querySelector('[aria-label="设置二级菜单"] .rounded-full')).toBeNull();
     expect(document.body.textContent).toContain("机构共享 AI 接口");
     expect(document.body.textContent).toContain("常规与外观");

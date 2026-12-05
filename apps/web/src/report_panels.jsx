@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "./icons.jsx";
-import { btnOutline, btnPrimary, card, field } from "./ui_tone.js";
+import { btnOutline, btnPrimary, card } from "./ui_tone.js";
 
 export function GrowthPanel({ report, scope, onScope, termKey, onTerm }) {
   const terms = report && Array.isArray(report.available_terms) ? report.available_terms : [];
@@ -10,15 +10,13 @@ export function GrowthPanel({ report, scope, onScope, termKey, onTerm }) {
   return (
     <section className={card} aria-label="成长档案范围">
       <div className="flex flex-wrap items-center gap-gutter-sm">
-        <button type="button" className={scope === "term" ? btnPrimary : btnOutline} aria-pressed={scope === "term"} onClick={() => onScope("term")}><Icon name="timeline" />单学期</button>
-        <button type="button" className={scope === "all" ? btnPrimary : btnOutline} aria-pressed={scope === "all"} onClick={() => onScope("all")}><Icon name="heartbeat" />全周期</button>
+        <button type="button" className={(scope === "term" ? btnPrimary : btnOutline) + " h-11 min-h-11"} aria-pressed={scope === "term"} onClick={() => onScope("term")}><Icon name="timeline" />单学期</button>
+        <button type="button" className={(scope === "all" ? btnPrimary : btnOutline) + " h-11 min-h-11"} aria-pressed={scope === "all"} onClick={() => onScope("all")}><Icon name="heartbeat" />全周期</button>
         {scope === "term" ? (
-          <label className="font-label text-label-md">学期
-            <select className={field} name="term-key" aria-label="选择学期" value={termKey} onChange={(event) => onTerm(event.target.value)}>
-              <option value="">当前学期</option>
-              {terms.filter((row) => row.term_key).map((row) => <option key={row.term_key} value={row.term_key}>{row.label}</option>)}
-            </select>
-          </label>
+          <select className="h-11 min-h-11 w-auto min-w-[9.5rem] px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface" name="term-key" aria-label="选择学期" value={termKey} onChange={(event) => onTerm(event.target.value)}>
+            <option value="">当前学期</option>
+            {terms.filter((row) => row.term_key).map((row) => <option key={row.term_key} value={row.term_key}>{row.label}</option>)}
+          </select>
         ) : <p className="font-body text-body-md text-light-on-surface-variant">全周期把小学到高中的已确认轨迹放在同一条时间轴上。</p>}
       </div>
       {scope === "all" ? (

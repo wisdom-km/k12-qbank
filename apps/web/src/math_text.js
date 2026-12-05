@@ -24,6 +24,7 @@ export function formatMathText(raw) {
     return match;
   });
   text = replaceFractions(text);
+  text = unwrapTextCommands(text);
   for (const pair of SYMBOLS) text = text.split(pair[0]).join(pair[1]);
   let guard = 0;
   let previous = "";
@@ -50,6 +51,18 @@ export function mathSnippet(raw, maxLen) {
     }
   }
   return text.slice(0, end);
+}
+
+function unwrapTextCommands(text) {
+  const pattern = /\\(?:operatorname|mathrm|text)\s*\{([^{}]*)\}/g;
+  let guard = 0;
+  let previous = "";
+  while (previous !== text && guard < 6) {
+    previous = text;
+    text = text.replace(pattern, "$1");
+    guard += 1;
+  }
+  return text;
 }
 
 function replaceFractions(text) {

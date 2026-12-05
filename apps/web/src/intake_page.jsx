@@ -29,7 +29,7 @@ export function IntakePage() {
   }, [tick]);
 
   return (
-    <main>
+    <main className="w-full min-h-screen bg-light-surface">
       {error ? <p className="p-gutter-lg font-body text-body-md text-light-error">{error}</p> : null}
       <IntakePanel papers={papers} students={students} call={call} onPapersChanged={() => setTick((value) => value + 1)} />
     </main>
