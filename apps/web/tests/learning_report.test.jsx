@@ -331,6 +331,7 @@ describe("learning report", () => {
     const radar = document.querySelector("svg[aria-label=学生综合能力六边形雷达图]");
     expect([...radar.querySelectorAll("circle")].some((node) => node.getAttribute("fill") === "#BA1A1A")).toBe(true);
     expect(radar.textContent).toContain("逻辑思维 40");
+    expect([...radar.querySelectorAll("text")].every((node) => Number(node.getAttribute("font-size")) >= 12)).toBe(true);
     expect(document.body.textContent).toContain("老师综合评分：78 / 100");
     expect(document.body.textContent).toContain("计算稳定");
   });

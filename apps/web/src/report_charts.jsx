@@ -60,7 +60,7 @@ export function ScoreTrend({ points }) {
       {marks.map((row) => (
         <g key={row.x + "-" + row.y}>
           <circle cx={row.x} cy={row.y} r={row.radius} fill={row.fill} />
-          <text x={row.x} y="152" textAnchor="middle" fill={row.text} fontSize="11">{row.label}</text>
+          <text x={row.x} y="152" textAnchor="middle" fill={row.text} fontSize="12">{row.label}</text>
         </g>
       ))}
     </svg>
@@ -90,13 +90,13 @@ export function AbilityRadar({ dimensions }) {
         return (
           <g key={row.key}>
             <circle cx={x} cy={y} r={weak ? 4 : 3.5} fill={weak ? "#BA1A1A" : "#004E9F"} />
-            <text x={labelX} y={labelY} textAnchor={anchor} fill={weak ? "#BA1A1A" : "#181C22"} fontSize="11" fontWeight="600">
+            <text x={labelX} y={labelY} textAnchor={anchor} fill={weak ? "#BA1A1A" : "#181C22"} fontSize="12" fontWeight="600">
               {row.label} {row.score}
             </text>
           </g>
         );
       }) : (
-        <text x="160" y="125" textAnchor="middle" fill="#414753" fontSize="11">暂无完整能力分</text>
+        <text x="160" y="125" textAnchor="middle" fill="#414753" fontSize="12">暂无完整能力分</text>
       )}
     </svg>
   );

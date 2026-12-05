@@ -11,7 +11,8 @@ from pathlib import Path
 from unittest import mock
 
 from backend.practice.domain.intake_image import image_kind, strip_jpeg_capture
-from scripts.drill_trial_pack import guard, main, minimal_jpeg, refused_name
+from scripts.drill_trial_pack import DrillFail, guard, main, minimal_jpeg, refused_name
+from scripts.drill_trial_v2 import v2_fingerprint
 
 _ROOT = Path(__file__).resolve().parents[1]
 _PLANTED = "drill-placeholder-value"
@@ -49,6 +50,13 @@ class DrillGuardTest(unittest.TestCase):
                 self.assertEqual(code, 2)
                 self.assertIn("refusing database " + name, err)
                 self.assertNotIn(_PLANTED, out + err)
+
+    def test_v2_fingerprint_refuses_live_databases_before_connect(self) -> None:
+        for name in ("k12", "k12_trial", "postgres", "k12_d5_schema"):
+            with self.subTest(name=name):
+                with self.assertRaises(DrillFail) as caught:
+                    v2_fingerprint(_DSN + name)
+                self.assertEqual(caught.exception.code, "fingerprint_target")
 
     def test_port_8765_exits_2_without_leaking_the_password(self) -> None:
         code, out, err = _run(["--port", "8765"], {"K12_PG_DSN": _DSN + "k12_d5_schema"})
