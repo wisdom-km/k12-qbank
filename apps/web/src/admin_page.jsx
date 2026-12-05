@@ -91,7 +91,7 @@ export function AdminPage() {
   }
 
   return (
-    <main className="max-w-[1440px] w-full mx-auto p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
+    <main className="w-full min-h-screen p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
       <h1 className="font-headline text-headline-lg">管理</h1>
       <ShellNav label="管理模块">
         {MODULES.map(([id, label]) => (

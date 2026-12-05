@@ -3,6 +3,14 @@ import { call, getSession } from "./auth.js";
 import { formatPtCm } from "./layout_canvas_math.js";
 import { btnDangerOutline, btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
 
+const reviewControl = "h-11 min-h-11 w-auto min-w-[9.5rem] px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface";
+
+function pdfFrameSrc(url) {
+  if (!url) return "";
+  if (String(url).includes("navpanes=0")) return url;
+  return url + "#navpanes=0&view=FitH";
+}
+
 const SPACES = [
   ["", "跟随默认"],
   ["letter", "letter"],
@@ -318,10 +326,10 @@ export function LayoutOverridePanel() {
           {error.code}：{error.message}
         </p>
       )}
-      <div className="review-bar flex flex-wrap gap-gutter-sm items-center">
-        <label>
+      <div className="review-bar flex flex-wrap items-end gap-gutter-sm">
+        <label className="flex flex-col justify-end gap-gutter-xs font-label text-label-md">
           课时
-          <select className={field} name="layout-lesson" value={lesson} onChange={(event) => setLesson(event.target.value)}>
+          <select className={reviewControl} name="layout-lesson" value={lesson} onChange={(event) => setLesson(event.target.value)}>
             <option value="">全部课时</option>
             {lessons.map((key) => (
               <option key={key} value={key}>
@@ -330,21 +338,21 @@ export function LayoutOverridePanel() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="flex flex-col justify-end gap-gutter-xs font-label text-label-md">
           状态
-          <select className={field} name="layout-status" value={status} onChange={(event) => setStatus(event.target.value)}>
+          <select className={reviewControl} name="layout-status" value={status} onChange={(event) => setStatus(event.target.value)}>
             <option value="all">全部</option>
             <option value="open">未覆写</option>
             <option value="saved">已有覆写</option>
           </select>
         </label>
-        <button type="button" className={btnOutline} onClick={() => move(-1)}>
+        <button type="button" className={btnOutline + " h-11 min-h-11"} onClick={() => move(-1)}>
           上一题
         </button>
-        <button type="button" className={btnOutline} onClick={() => move(1)}>
+        <button type="button" className={btnOutline + " h-11 min-h-11"} onClick={() => move(1)}>
           下一题
         </button>
-        <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-sm whitespace-nowrap">{progress}</span>
+        <span className="inline-flex items-center h-11 min-h-11 px-gutter-sm rounded-full bg-light-surface-container font-label text-label-sm whitespace-nowrap">{progress}</span>
       </div>
       <label>
         题目
@@ -358,7 +366,7 @@ export function LayoutOverridePanel() {
         </select>
       </label>
       {view && (
-        <div className="layout-studio grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)] gap-gutter-md items-start mt-gutter-md">
+        <div className="layout-studio grid grid-cols-1 lg:grid-cols-[minmax(380px,460px)_minmax(0,1fr)] gap-gutter-lg items-start mt-gutter-md">
           <div>
             <p className="note">
               有效档位 {view.effective_space} · 当前实际样式 {styleLabel} · 空数 {view.blank_count} · 默认空宽 {view.default_blank_width}（
@@ -512,7 +520,7 @@ export function LayoutOverridePanel() {
                     新标签页打开
                   </a>
                 </p>
-                <iframe className="w-full max-w-full min-h-[28rem] border border-light-outline-variant rounded bg-light-surface-container-lowest mt-gutter-sm" title="版式预览" src={previewUrl} />
+                <iframe className="w-full max-w-full border border-light-outline-variant rounded bg-light-surface-container-lowest lg:sticky lg:top-4 h-[calc(100vh-220px)] min-h-[680px]" title="版式预览" src={pdfFrameSrc(previewUrl)} />
               </div>
             ) : (
               <div className="preview-placeholder min-h-64 grid place-items-center text-center text-light-on-surface-variant border border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-lowest">选择档位后可预览这道题的可打印效果</div>

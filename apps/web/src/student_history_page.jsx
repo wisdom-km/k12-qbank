@@ -33,6 +33,7 @@ export function StudentHistoryPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [listTick, setListTick] = useState(0);
+  const [pane, setPane] = useState("overview");
 
   useEffect(() => {
     let live = true;
@@ -147,7 +148,7 @@ export function StudentHistoryPage() {
   }
 
   return (
-    <div className="lg:grid lg:grid-cols-[300px_1fr] min-h-screen">
+    <div className="w-full lg:grid lg:grid-cols-[300px_1fr] min-h-screen">
       <aside className="hidden lg:flex flex-col bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md gap-gutter-md">
         <h2 className="font-title text-title-md">授权学生列表 ({students ? students.length : 0})</h2>
         <input className={field} placeholder="搜学号或姓名" aria-label="搜学号或姓名" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -165,7 +166,7 @@ export function StudentHistoryPage() {
       </aside>
       <div className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface min-w-0">
         <header className="hidden lg:flex items-center justify-between border-b border-light-outline-variant pb-gutter-sm">
-          <AnalyticsTabs current="student" />
+          <AnalyticsTabs current={pane === "knowledge" ? "knowledge" : "student"} onStudent={() => setPane("overview")} onKnowledge={() => setPane("knowledge")} />
         </header>
         <div className="lg:hidden flex flex-col gap-gutter-sm">
           <h1 className="font-headline text-display-lg-mobile">学生学情</h1>
@@ -197,10 +198,14 @@ export function StudentHistoryPage() {
             </header>
             {notice ? <p className="font-body text-body-md" role="status">{notice}</p> : null}
             {issued ? <IssuedCard paper={issued} busy={busy} onHandout={handout} /> : null}
+            {pane === "knowledge" ? (
+              <KnowledgePane history={history} picked={picked} busy={busy} onToggle={toggleWrong} onLesson={takeLesson} onSimilar={takeSimilar} onIssue={() => issueVersions(picked.map((item) => item.question_version_id))} />
+            ) : (
+            <>
             <section className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm" aria-label="学情摘要">
               <Kpi label="历史累计答题" value={history.summary.confirmed_items + " 题"} />
               <Kpi label="累计错题率" value={percent(history.summary.error_rate)} />
-              <Kpi label="已确认纸卷" value={history.summary.confirmed_papers + " / " + history.summary.total_papers + " 份"} />
+              <Kpi label="全部批完纸卷" value={history.summary.confirmed_papers + " / " + history.summary.total_papers + " 份"} note={gradingNote(history)} />
               <Kpi label="薄弱课时定位" value={history.summary.top_weak_lesson || "暂无薄弱课时"} />
             </section>
             {history.summary && history.summary.score_note ? <p className="font-label text-label-md text-light-on-surface-variant">部分对按 50% 折算</p> : null}
@@ -271,6 +276,8 @@ export function StudentHistoryPage() {
                 </div>
               ))}
             </section>
+            </>
+            )}
           </>
         ) : null}
         {students && students.length > 0 && !history && !error ? <p className="font-body text-body-md">正在读取学情</p> : null}
@@ -279,12 +286,112 @@ export function StudentHistoryPage() {
   );
 }
 
-function Kpi({ label, value }) {
+function Kpi({ label, value, note = "" }) {
   return (
     <article className={kpi}>
       <p className="font-label text-label-md text-light-on-surface-variant">{label}</p>
       <p className="font-headline text-headline-lg tabular-nums">{value}</p>
+      {note ? <p className="font-label text-label-sm text-light-on-surface-variant">{note}</p> : null}
     </article>
+  );
+}
+
+function gradingNote(history) {
+  const papers = history && Array.isArray(history.papers) ? history.papers : [];
+  const partial = papers.filter((paper) => {
+    const confirmed = Number(paper.confirmed_count) || 0;
+    const total = Number(paper.item_count) || 0;
+    return confirmed > 0 && total > 0 && confirmed < total && paper.done !== true;
+  }).length;
+  return partial > 0 ? "另有 " + partial + " 份批改中" : "";
+}
+
+function masteryPct(row) {
+  if (row && row.mastery !== undefined && row.mastery !== null && row.mastery !== "") {
+    const direct = Number(row.mastery);
+    if (!Number.isNaN(direct)) return Math.max(0, Math.min(100, direct));
+  }
+  const total = Number(row && row.total_confirmed) || 0;
+  const wrong = Number(row && row.wrong_count) || 0;
+  if (!total) return 0;
+  return Math.max(0, Math.min(100, Math.round((1 - wrong / total) * 1000) / 10));
+}
+
+function pointRows(history) {
+  const rows = history && Array.isArray(history.knowledge_points) ? history.knowledge_points : [];
+  return rows.filter((row) => row && (row.name || row.point_name));
+}
+
+function KnowledgePane({ history, picked, busy, onToggle, onLesson, onSimilar, onIssue }) {
+  const points = pointRows(history);
+  const lessons = history.weak_groups || [];
+  const wrongs = history.wrong_questions || [];
+  return (
+    <section className={section} aria-label="知识点掌握">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <h2 className="font-title text-title-lg">知识点与课时掌握度</h2>
+        <button type="button" className={btnPrimary} disabled={picked.length < 1 || busy} onClick={onIssue}>
+          生成错题再练卷 (已选 {picked.length} 题)
+        </button>
+      </div>
+      {points.length > 0 ? (
+        <div className="flex flex-col gap-gutter-sm">
+          {points.map((row) => (
+            <MasteryBar key={row.point_id || row.name || row.point_name} label={row.name || row.point_name} rate={masteryPct(row)} />
+          ))}
+        </div>
+      ) : (
+        <>
+          <p className="font-body text-body-md text-light-on-surface-variant">暂无知识点打标数据。下面按已确认课时展示掌握度。</p>
+          {lessons.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">还没有已确认的课时掌握记录。</p> : (
+            <div className="flex flex-col gap-gutter-sm">
+              {lessons.map((group) => (
+                <MasteryBar key={group.group_key} label={group.lesson_title} rate={masteryPct(group)} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      <h3 className="font-title text-title-md">薄弱项与失分题</h3>
+      {lessons.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无已确认错题，还不能定位薄弱课时。</p> : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
+          {lessons.map((group) => (
+            <article key={group.group_key} className={weakCard}>
+              <h4 className="font-title text-title-md">{group.lesson_title}</h4>
+              <p className="font-label text-label-md text-light-on-surface-variant">失分 {group.wrong_count} / 共 {group.total_confirmed}</p>
+              <div className="flex flex-wrap gap-gutter-sm">
+                <button type="button" className={btnOutline} onClick={() => onLesson(group)}>勾选本课时错题</button>
+                {group.similar_question_version_ids && group.similar_question_version_ids.length > 0 ? (
+                  <button type="button" className={btnOutline} onClick={() => onSimilar(group)}>抽同类巩固题（{group.similar_question_version_ids.length} 道可选）</button>
+                ) : null}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      {wrongs.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">错题本是空的。未确认的建议不会出现在这里。</p> : wrongs.map((row) => (
+        <article key={row.paper_id + "-" + row.order_no} className={wrongCard}>
+          <label className="inline-flex items-center gap-gutter-sm font-label text-label-md">
+            <input type="checkbox" aria-label={"加入再练 " + row.paper_short_code + " 第 " + row.order_no + " 题"} disabled={!row.can_retry} checked={picked.some((item) => item.key === wrongKey(row))} onChange={() => onToggle(row)} />
+            <span>{row.lesson_title} · 第 {row.order_no} 题</span>
+          </label>
+          <p className="font-body text-body-md">{formatMathText(row.stem)}</p>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function MasteryBar({ label, rate }) {
+  const width = Math.max(0, Math.min(100, Number(rate) || 0));
+  return (
+    <div className="grid grid-cols-[120px_1fr_48px] items-center gap-gutter-sm">
+      <span className="font-body text-body-md truncate">{label}</span>
+      <div className="h-2.5 rounded-full bg-light-surface-container overflow-hidden">
+        <div className="h-full rounded-full bg-light-primary" style={{ width: width + "%" }} />
+      </div>
+      <span className="font-mono text-mono-sm text-right tabular-nums">{width.toFixed(1)}%</span>
+    </div>
   );
 }
 

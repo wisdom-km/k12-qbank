@@ -8,6 +8,16 @@ import {
   screenDeltaToPdfDelta,
 } from "./layout_canvas_math.js";
 
+function safeLabelPoint(safe, header) {
+  let y = safe.y + 16;
+  const headerBottom = header.y + header.h;
+  const overlaps = header.x < safe.x + 80 && header.x + header.w > safe.x && header.y < y + 4 && headerBottom > safe.y;
+  if (overlaps) y = headerBottom + 16;
+  const limit = safe.y + Math.max(16, safe.h - 8);
+  if (y > limit) y = limit;
+  return { x: safe.x + 8, y };
+}
+
 const HANDLES = {
   header: "页眉",
   "margin-left": "左边距",
@@ -94,7 +104,7 @@ export function LayoutCanvas({ params, geometry, badIds, onChange, onCommit }) {
       >
         <rect x="0" y="0" width={pageWidth} height={pageHeight} className="layout-sheet" />
         <rect x={safe.x} y={safe.y} width={safe.w} height={safe.h} className="layout-safe" />
-        <text x={safe.x + 6} y={safe.y + 14} className="layout-safe-label">
+        <text x={safeLabelPoint(safe, header).x} y={safeLabelPoint(safe, header).y} className="layout-safe-label">
           安全区
         </text>
         {geometry.marks.map((mark, index) => {

@@ -74,6 +74,7 @@ export function LearningReportPage() {
   const [termKey, setTermKey] = useState("");
   const [pdfOpen, setPdfOpen] = useState(false);
   const [aiBanner, setAiBanner] = useState(false);
+  const [phase, setPhase] = useState("loading");
 
   useEffect(() => {
     let live = true;
@@ -90,24 +91,61 @@ export function LearningReportPage() {
 
   useEffect(() => {
     let live = true;
+    setPhase("loading");
+    setError("");
     const listUrl = "/api/practice/reports/students?subject_id=" + encodeURIComponent(subject);
-    const reportUrl = studentId
-      ? "/api/practice/students/" + studentId + "/report?subject_id=" + encodeURIComponent(subject) + "&scope=" + encodeURIComponent(scope) + "&term_key=" + encodeURIComponent(termKey)
-      : "";
-    Promise.all([call(listUrl), reportUrl ? call(reportUrl) : Promise.resolve(null)])
-      .then(([list, body]) => {
+    call(listUrl)
+      .then(async (list) => {
         if (!live) return;
-        setStudents(list.students || []);
-        setReport(body);
-        setError("");
+        const rows = list && Array.isArray(list.students) ? list.students : [];
+        setStudents(rows);
+        if (rows.length === 0) {
+          setReport(null);
+          setError("");
+          setPhase("empty");
+          return;
+        }
+        const visible = Boolean(studentId) && rows.some((row) => row.student_id === studentId);
+        if (!visible) {
+          setReport(null);
+          setPhase("loading");
+          navigate("/reports/" + rows[0].student_id, { replace: true });
+          return;
+        }
+        try {
+          const body = await call("/api/practice/students/" + studentId + "/report?subject_id=" + encodeURIComponent(subject) + "&scope=" + encodeURIComponent(scope) + "&term_key=" + encodeURIComponent(termKey));
+          if (!live) return;
+          setReport(body);
+          setError("");
+          setPhase("ready");
+        } catch (reason) {
+          if (!live) return;
+          setReport(null);
+          if (reason && (reason.status === 403 || reason.code === "permission_denied")) {
+            setError("");
+            setPhase("denied");
+            return;
+          }
+          setError(reason && reason.message ? reason.message : "加载失败");
+          setPhase("failed");
+        }
       })
       .catch((reason) => {
-        if (live) setError(reason && reason.message ? reason.message : "加载失败");
+        if (!live) return;
+        setStudents([]);
+        setReport(null);
+        if (reason && (reason.status === 403 || reason.code === "permission_denied")) {
+          setError("");
+          setPhase("denied");
+          return;
+        }
+        setError(reason && reason.message ? reason.message : "加载失败");
+        setPhase("failed");
       });
     return () => {
       live = false;
     };
-  }, [subject, studentId, tick, scope, termKey]);
+  }, [subject, studentId, tick, scope, termKey, navigate]);
 
   useEffect(() => {
     if (!studentId && students.length > 0) {
@@ -259,7 +297,7 @@ export function LearningReportPage() {
   const room = student ? [student.grade, student.class_name].filter((item) => String(item || "").trim()).join(" ") : "";
 
   return (
-    <div className="lg:grid lg:grid-cols-[280px_1fr] min-h-screen">
+    <div className="w-full lg:grid lg:grid-cols-[280px_1fr] min-h-screen">
       <section aria-label="授权学生列表" className="hidden lg:flex min-h-screen bg-light-surface-container-low/50 border-r border-light-outline-variant p-gutter-md flex-col gap-gutter-md">
         <div className="flex items-center justify-between">
           <h2 className="font-title text-title-md">授权学生列表 ({students.length})</h2>
@@ -288,7 +326,7 @@ export function LearningReportPage() {
             <p className="font-label text-label-md text-light-on-surface-variant truncate">{student ? labelOf(student) + (room ? " · " + room : "") : "选择学生"}</p>
             <h1 className="font-headline text-display-lg-mobile">阶段学习报告</h1>
           </div>
-          {studentId ? (
+          {phase === "ready" && studentId ? (
             <button type="button" className="shrink-0 min-h-11 px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center" onClick={() => setPdfOpen(true)}>导出 PDF</button>
           ) : null}
         </header>
@@ -302,7 +340,19 @@ export function LearningReportPage() {
             ))}
           </div>
         </div>
-        {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
+        {phase === "failed" && error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
+        {phase === "empty" ? (
+          <section className={card} aria-label="学科空态">
+            <h2 className="font-title text-title-lg">当前学科暂无已授权学生或学习数据</h2>
+            <p className="font-body text-body-md text-light-on-surface-variant">换一个学科，或等管理员授权后再查看报告。</p>
+          </section>
+        ) : null}
+        {phase === "denied" ? (
+          <section className={card} aria-label="学科权限提示">
+            <h2 className="font-title text-title-lg">暂未开通该生此学科权限或暂无数据</h2>
+            <p className="font-body text-body-md text-light-on-surface-variant">这份报告暂时不能打开。可以换学科，或请管理员开通该学科授权。</p>
+          </section>
+        ) : null}
         <header className="hidden lg:flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs min-w-0">
             <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -312,16 +362,16 @@ export function LearningReportPage() {
             <p className="font-body text-body-md text-light-on-surface-variant">分学科追踪已确认成绩与老师评价。数据摘要只汇总已确认答题，供老师修改后保存。</p>
           </div>
           <div className="flex flex-wrap items-center gap-gutter-sm">
-            <button type="button" className={btnOutline} onClick={() => setEntryOpen((open) => !open)}>录入阶段/学校成绩</button>
-            {studentId ? <button type="button" className={btnPrimary} onClick={() => setPdfOpen(true)}>导出 PDF 详细报告</button> : null}
+            {phase === "ready" ? <button type="button" className={btnOutline} onClick={() => setEntryOpen((open) => !open)}>录入阶段/学校成绩</button> : null}
+            {phase === "ready" && studentId ? <button type="button" className={btnPrimary} onClick={() => setPdfOpen(true)}>导出 PDF 详细报告</button> : null}
           </div>
         </header>
         <nav aria-label="学科切换" className="flex flex-wrap items-center gap-gutter-xs pb-gutter-xs border-b border-light-outline-variant">
           {subjects.map((row) => (
-            <button type="button" key={row.id} className={row.id === subject ? chipOn : chipOff} aria-pressed={row.id === subject} onClick={() => { setSubject(row.id); setEditing(false); setTermKey(""); setAiBanner(false); }}>{row.label}</button>
+            <button type="button" key={row.id} className={row.id === subject ? chipOn : chipOff} aria-pressed={row.id === subject} onClick={() => { setSubject(row.id); setEditing(false); setTermKey(""); setAiBanner(false); setEntryOpen(false); }}>{row.label}</button>
           ))}
         </nav>
-        <GrowthPanel report={report} scope={scope} onScope={setScope} termKey={termKey} onTerm={setTermKey} />
+        {phase === "ready" ? <GrowthPanel report={report} scope={scope} onScope={setScope} termKey={termKey} onTerm={setTermKey} /> : null}
         <PdfExportDialog open={pdfOpen} onClose={() => setPdfOpen(false)} onSave={(includeName) => downloadPdf(includeName)} />
         {entryOpen ? (
           <form className={card} onSubmit={submitScore}>
@@ -342,7 +392,10 @@ export function LearningReportPage() {
             </div>
           </form>
         ) : null}
-        <button type="button" className="lg:hidden min-h-11 w-full rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={() => setEntryOpen((open) => !open)}>录入阶段/学校成绩</button>
+        {phase === "ready" ? <button type="button" className="lg:hidden min-h-11 w-full rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={() => setEntryOpen((open) => !open)}>录入阶段/学校成绩</button> : null}
+        {phase === "loading" ? <p className="font-body text-body-md">正在读取学习报告</p> : null}
+        {phase === "ready" ? (
+        <>
         <section className={card}>
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex flex-col gap-gutter-xs">
@@ -375,7 +428,7 @@ export function LearningReportPage() {
               <span className="px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md tabular-nums">
                 老师综合评分：{review.teacher_rating === null || review.teacher_rating === undefined ? "未评分" : review.teacher_rating + " / 100"}
               </span>
-              <button type="button" className={btnOutline} onClick={openEditor}>编辑评价</button>
+              {studentId ? <button type="button" className={btnOutline} onClick={openEditor}>编辑评价</button> : null}
               {studentId ? <AiDraftButton studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} onDraft={applyAiDraft} /> : null}
               {studentId ? <ShareDrawer studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} /> : null}
             </div>
@@ -423,6 +476,8 @@ export function LearningReportPage() {
             </div>
           )}
         </section>
+        </>
+        ) : null}
         <p className="lg:hidden font-label text-label-sm text-light-on-surface-variant">
           <Link to="/students">返回学生个人视图</Link>
         </p>

@@ -218,7 +218,7 @@ export function TeacherPage() {
   }
 
   return (
-    <main className="bg-light-surface">
+    <main className="w-full min-h-screen bg-light-surface">
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] min-h-screen">
       <section className="min-w-0 p-gutter-lg flex flex-col gap-gutter-md">
         <header className="flex flex-col gap-gutter-sm sm:flex-row sm:items-end sm:justify-between">

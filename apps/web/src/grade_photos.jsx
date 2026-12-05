@@ -1,7 +1,8 @@
 /** Left column of the grading desk. A missing photo never blocks the teacher. */
 
 import { useEffect, useState } from "react";
-import { segOff, segOn } from "./ui_tone.js";
+const pageTabOn = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded bg-light-surface-container-lowest text-light-primary font-label text-label-md";
+const pageTabOff = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded text-light-on-surface-variant font-label text-label-md";
 
 export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitch }) {
   const [pages, setPages] = useState([]);
@@ -93,14 +94,14 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
         </div>
         <div className="flex items-center gap-gutter-sm">
           {pages.length ? (
-            <div role="tablist" aria-label="纸卷页码切换" className="inline-flex items-center p-gutter-xs rounded-md bg-light-surface-container-high">
+            <div role="tablist" aria-label="纸卷页码切换" className="inline-flex items-center h-10 min-h-10 rounded-md bg-light-surface-container-high">
               {pages.map((row) => (
                 <button
                   key={row.intake_id}
                   type="button"
                   role="tab"
                   aria-selected={row.intake_id === current}
-                  className={row.intake_id === current ? segOn : segOff}
+                  className={row.intake_id === current ? pageTabOn : pageTabOff}
                   onClick={() => {
                     setZoom(false);
                     setCurrent(row.intake_id);
@@ -111,7 +112,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
               ))}
             </div>
           ) : null}
-          <button type="button" aria-label={zoom ? "还原原图" : "放大原图"} className="w-9 h-9 rounded bg-light-surface-container-lowest border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface" onClick={() => setZoom((value) => !value)}>
+          <button type="button" aria-label={zoom ? "还原原图" : "放大原图"} className="px-gutter-md h-10 min-h-10 inline-flex items-center justify-center gap-gutter-xs whitespace-nowrap rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface" onClick={() => setZoom((value) => !value)}>
             {zoom ? "还原" : "放大"}
           </button>
         </div>
@@ -119,11 +120,11 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
       {url ? (
         <button
           type="button"
-          className={zoom ? "w-full overflow-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex justify-center" : "w-full overflow-hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex justify-center max-h-[70vh]"}
+          className={zoom ? "w-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md overflow-auto max-h-[80vh] flex items-start justify-start" : "w-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md overflow-hidden flex items-center justify-center"}
           aria-pressed={zoom}
           onClick={() => setZoom((value) => !value)}
         >
-          <img className={zoom ? "w-auto max-w-none" : "w-full h-auto"} src={url} alt={page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图"} />
+          <img className={zoom ? "w-auto h-auto max-w-none block" : "max-w-full max-h-[75vh] w-auto h-auto object-contain block"} src={url} alt={page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图"} />
         </button>
       ) : (
         <p className="font-body text-body-md text-light-on-surface-variant">{note || "这张卷还没有收卷照片，可以先手评。"}</p>

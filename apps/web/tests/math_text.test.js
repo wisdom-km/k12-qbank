@@ -19,6 +19,13 @@ describe("formatMathText", () => {
     expect(formatMathText("\\textcircled{21}")).toBe("\\textcircled{21}");
   });
 
+  it("unwraps text, mathrm, and operatorname", () => {
+    expect(formatMathText("245 \\text{g}")).toBe("245 g");
+    expect(formatMathText("\\mathrm{cm}")).toBe("cm");
+    expect(formatMathText("\\operatorname{sin}")).toBe("sin");
+    expect(formatMathText("\\text{\\mathrm{kg}}")).toBe("kg");
+  });
+
   it("replaces relation and operator commands", () => {
     expect(formatMathText("\\pm \\times \\div \\le \\leq \\ge \\geq \\neq \\pi \\cdot \\approx")).toBe(
       "± × ÷ ≤ ≤ ≥ ≥ ≠ π · ≈",
