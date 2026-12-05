@@ -160,7 +160,7 @@ describe("session pages", () => {
       document.querySelector("form").requestSubmit();
     });
     await settle(() => document.body.textContent.includes("unauthenticated：sign in"));
-    expect(document.querySelector("h1").textContent).toBe("登录");
+    expect(document.querySelector("h1").textContent).toBe("机构账号登录");
     expect(document.body.textContent).not.toContain("有理数出卷");
   });
 
@@ -172,7 +172,7 @@ describe("session pages", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/admin");
-    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "登录");
+    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "机构账号登录");
     expect(document.body.textContent).not.toContain("创建老师");
   });
 
@@ -292,6 +292,10 @@ describe("session pages", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/admin");
+    await settle(() => [...document.querySelectorAll("button")].some((item) => item.textContent === "会话与审计"));
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "会话与审计").click();
+    });
     await settle(() => document.body.textContent.includes("活跃会话") && document.body.textContent.includes("abcdef01"));
     expect(document.body.textContent).toContain("2026-11-18T08:00:00+00:00");
     expect(document.body.textContent).toContain("2026-11-18T08:05:00+00:00");
@@ -299,7 +303,7 @@ describe("session pages", () => {
       const button = [...document.querySelectorAll("button")].find((item) => item.textContent === "一键吊销");
       button.click();
     });
-    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "登录");
+    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "机构账号登录");
     const revokeCall = fetch.mock.calls.find((call) => call[0] === "/api/admin/users/admin-1/sessions/revoke");
     expect(revokeCall[1].method).toBe("POST");
     expect(revokeCall[1].headers["X-K12-CSRF"]).toBe("csrf-admin");
@@ -416,7 +420,7 @@ describe("session pages", () => {
       [...lesson.querySelectorAll("button")].find((item) => item.textContent.startsWith("展开")).click();
     });
     await act(async () => {
-      [...lesson.querySelectorAll("button")].find((item) => item.textContent === "选中本课时全部可出卷的题").click();
+      [...lesson.querySelectorAll("button")].find((item) => item.textContent === "全选本课时可出卷题").click();
     });
     const checked = [...lesson.querySelectorAll('input[type="checkbox"]')].filter((box) => box.checked);
     expect(checked).toHaveLength(2);

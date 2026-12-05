@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { segOff, segOn } from "./ui_tone.js";
 
-export function GradePhotos({ paperId, call }) {
+export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitch }) {
   const [pages, setPages] = useState([]);
   const [current, setCurrent] = useState("");
   const [url, setUrl] = useState("");
@@ -72,37 +72,55 @@ export function GradePhotos({ paperId, call }) {
 
   const page = pages.find((row) => row.intake_id === current);
 
+  const shortId = "#" + String(paperId || "").slice(0, 8);
+
   return (
-    <aside className="bg-light-surface-container p-gutter-lg lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto flex flex-col gap-gutter-md" aria-label="收卷原图">
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <h2 className="font-headline text-headline-md">收卷原图</h2>
-        {pages.length > 1 ? (
-          <div className="bg-light-surface-container-low p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs">
-            {pages.map((row) => (
-              <button
-                key={row.intake_id}
-                type="button"
-                className={row.intake_id === current ? segOn : segOff}
-                aria-pressed={row.intake_id === current}
-                onClick={() => {
-                  setZoom(false);
-                  setCurrent(row.intake_id);
-                }}
-              >
-                第 {row.page_no} 页
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="font-label text-label-sm text-light-on-surface-variant">点击图片缩放 / 还原</p>
-        )}
-      </div>
+    <section className="bg-light-surface-container p-gutter-lg lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto flex flex-col gap-gutter-md min-w-0" aria-label="收卷原图">
+      <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div className="flex flex-wrap items-center gap-gutter-sm min-w-0">
+          <h1 className="font-headline text-headline-md text-light-on-surface">{identity || "收卷原图"}</h1>
+          <span className="font-mono text-mono-sm text-light-on-surface-variant">{shortId}</span>
+          {papers.length > 1 ? (
+            <label className="min-w-0">
+              <span className="sr-only">切换纸卷</span>
+              <select className="max-w-[12rem] px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md" aria-label="切换纸卷" value={paperId} onChange={(event) => onSwitch && onSwitch(event.target.value)}>
+                {papers.map((row) => (
+                  <option key={row.paper_id} value={row.paper_id}>#{String(row.paper_id || "").slice(0, 8)}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-gutter-sm">
+          {pages.length ? (
+            <div role="tablist" aria-label="纸卷页码切换" className="inline-flex items-center p-gutter-xs rounded-md bg-light-surface-container-high">
+              {pages.map((row) => (
+                <button
+                  key={row.intake_id}
+                  type="button"
+                  role="tab"
+                  aria-selected={row.intake_id === current}
+                  className={row.intake_id === current ? segOn : segOff}
+                  onClick={() => {
+                    setZoom(false);
+                    setCurrent(row.intake_id);
+                  }}
+                >
+                  第 {row.page_no} 页
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <button type="button" aria-label={zoom ? "还原原图" : "放大原图"} className="w-9 h-9 rounded bg-light-surface-container-lowest border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface" onClick={() => setZoom((value) => !value)}>
+            {zoom ? "还原" : "放大"}
+          </button>
+        </div>
+      </header>
       {url ? (
         <button
           type="button"
-          className={zoom ? "w-full overflow-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-md p-gutter-md flex justify-center" : "w-full overflow-hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-md p-gutter-md flex justify-center max-h-[70vh]"}
+          className={zoom ? "w-full overflow-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex justify-center" : "w-full overflow-hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex justify-center max-h-[70vh]"}
           aria-pressed={zoom}
-          aria-label={zoom ? "还原原图" : "放大原图"}
           onClick={() => setZoom((value) => !value)}
         >
           <img className={zoom ? "w-auto max-w-none" : "w-full h-auto"} src={url} alt={page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图"} />
@@ -110,6 +128,6 @@ export function GradePhotos({ paperId, call }) {
       ) : (
         <p className="font-body text-body-md text-light-on-surface-variant">{note || "这张卷还没有收卷照片，可以先手评。"}</p>
       )}
-    </aside>
+    </section>
   );
 }

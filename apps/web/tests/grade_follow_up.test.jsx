@@ -121,7 +121,7 @@ describe("follow-up on the grade page", () => {
     await act(async () => {
       second.click();
     });
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "再出一份练习");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent.startsWith("按错题生成再练纸卷"));
     await act(async () => {
       button.click();
     });
@@ -143,11 +143,11 @@ describe("follow-up on the grade page", () => {
   it("disables the button when nothing confirmed is still wrong", async () => {
     const correct = review([item(1, { decision: decision("correct") })]);
     const host = await renderGrade(correct);
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "再出一份练习");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent.startsWith("按错题生成再练纸卷"));
     expect(button.disabled).toBe(true);
     expect(host.textContent).toContain("暂无可再练的已确认错题");
     const bare = await renderGrade(review([item(1)]));
-    const bareButton = [...bare.querySelectorAll("button")].find((item) => item.textContent === "再出一份练习");
+    const bareButton = [...bare.querySelectorAll("button")].find((item) => item.textContent.startsWith("按错题生成再练纸卷"));
     expect(bareButton.disabled).toBe(true);
     expect(bare.textContent).toContain("暂无可再练的已确认错题");
   });
@@ -161,7 +161,7 @@ describe("follow-up on the grade page", () => {
       }
       return mixed;
     });
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "再出一份练习");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent.startsWith("按错题生成再练纸卷"));
     await act(async () => {
       button.click();
     });

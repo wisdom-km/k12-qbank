@@ -1,11 +1,13 @@
 /** In-page focus shared by the sidebar and the page. Default keeps every block mounted. */
 
 let teacherView = "overview";
-let adminView = "all";
+let adminView = "import";
 let intakeBadge = 0;
+let gradingBadge = 0;
 const teacherListeners = new Set();
 const adminListeners = new Set();
 const badgeListeners = new Set();
+const gradingListeners = new Set();
 
 function emit(listeners) {
   for (const listener of listeners) listener();
@@ -45,7 +47,7 @@ export function focusAdminView(value) {
 }
 
 export function resetAdminView() {
-  adminView = "all";
+  adminView = "import";
   emit(adminListeners);
 }
 
@@ -63,4 +65,20 @@ export function setIntakeBadge(value) {
   if (next === intakeBadge) return;
   intakeBadge = next;
   emit(badgeListeners);
+}
+
+export function getGradingBadge() {
+  return gradingBadge;
+}
+
+export function subscribeGradingBadge(listener) {
+  gradingListeners.add(listener);
+  return () => gradingListeners.delete(listener);
+}
+
+export function setGradingBadge(value) {
+  const next = Number(value) || 0;
+  if (next === gradingBadge) return;
+  gradingBadge = next;
+  emit(gradingListeners);
 }

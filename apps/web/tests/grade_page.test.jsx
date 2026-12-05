@@ -109,9 +109,9 @@ describe("grade page", () => {
     );
     const rows = [...host.querySelectorAll("ol li")];
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining("题 1"),
-      expect.stringContaining("题 3"),
-      expect.stringContaining("题 2"),
+      expect.stringContaining("第 1 题"),
+      expect.stringContaining("第 3 题"),
+      expect.stringContaining("第 2 题"),
     ]);
     expect(rows[0].className).toContain("needs-review");
     expect(rows[1].className).toContain("needs-review");
@@ -119,8 +119,8 @@ describe("grade page", () => {
     expect(rows[0].textContent).toContain("需要老师看");
     expect(rows[2].textContent).toContain("模型判");
     expect(rows[2].textContent).not.toContain("需要老师看");
-    const unsure = [...rows[1].querySelectorAll("button")].find((button) => button.textContent === "采用");
-    expect(unsure.disabled).toBe(true);
+    expect([...rows[1].querySelectorAll("button")].some((button) => button.textContent === "确认采纳")).toBe(false);
+    expect([...rows[1].querySelectorAll("button")].some((button) => button.textContent === "手评批注")).toBe(true);
     expect(host.textContent).toContain(DISCLAIMER);
     expect(host.textContent).not.toContain(HIDDEN);
   });
@@ -136,15 +136,18 @@ describe("grade page", () => {
     const host = await renderGrade(first, async (url, options) => {
       calls.push({ url: String(url), method: options && options.method, body: options && options.body });
       if (options && options.method === "PUT") return {};
-      reads += 1;
-      return reads > 1 ? second : first;
+      if (String(url).endsWith("/review")) {
+        reads += 1;
+        return reads > 1 ? second : first;
+      }
+      return { papers: [], students: [], pages: [] };
     });
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "采用");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "确认采纳");
     await act(async () => {
       button.click();
     });
     expect(calls.some((call) => call.method === "PUT" && call.body === JSON.stringify({ action: "adopt" }))).toBe(true);
-    expect(host.textContent).toContain("老师结论 对");
+    expect(host.textContent).toContain("老师已确认 · 对");
     expect(host.textContent).not.toContain(HIDDEN);
   });
 
@@ -190,7 +193,7 @@ describe("grade page", () => {
     );
     expect(host.textContent).toContain("没有 AI 建议");
     expect([...host.querySelectorAll("button")].some((button) => button.textContent === "采用")).toBe(false);
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "手评");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "手评批注");
     await act(async () => {
       button.click();
     });
@@ -216,7 +219,7 @@ describe("grade page", () => {
       calls.push({ url: String(url), method: options && options.method, body: options && options.body });
       return body;
     });
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "采用全部高把握的本机判结果");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent.startsWith("采用全部高把握本机判结果"));
     await act(async () => {
       button.click();
     });
@@ -239,7 +242,7 @@ describe("grade page", () => {
         { confirmed: 1, total: 1, correct: 1, done: true },
       ),
     );
-    expect(host.textContent).toContain("已确认 1 / 共 1，对 1 题");
+    expect(host.textContent).toContain("已确认 1 / 1");
     expect(host.textContent).toContain("已批完");
     expect(host.textContent).toContain(DISCLAIMER);
   });

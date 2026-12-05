@@ -151,7 +151,7 @@ describe("intake panel", () => {
     expect(text).toContain("缺第 1 页");
     expect(text).not.toContain("student-hidden-r5");
     const grade = host.querySelector('a[href="/papers/paper-synth-r5/grade"]');
-    expect(grade && grade.textContent).toBe("批改");
+    expect(grade && grade.textContent).toBe("去批改");
   });
 
   it("shows the student number and page when the code matches an issued paper", async () => {
@@ -229,14 +229,17 @@ describe("intake panel", () => {
         },
       ],
     });
-    const text = host.textContent;
-    expect(text).toContain("学号 synth-0008");
-    expect(text).toContain("#received");
-    expect(text).toContain(formatUploaded(newer));
-    expect(text).toContain(formatUploaded(older));
-    expect(text.indexOf(formatUploaded(newer))).toBeLessThan(text.indexOf(formatUploaded(older)));
-    expect(text).not.toContain("student-hidden-sort");
-    const grade = [...host.querySelectorAll("a")].find((item) => item.textContent === "去批改与确认");
+    await act(async () => {
+      [...host.querySelectorAll("button")].find((item) => item.textContent === "已收齐待批改").click();
+    });
+    const shown = host.textContent;
+    expect(shown).toContain("学号 synth-0008");
+    expect(shown).toContain("#received");
+    expect(shown).toContain(formatUploaded(newer));
+    expect(shown).toContain(formatUploaded(older));
+    expect(shown.indexOf(formatUploaded(newer))).toBeLessThan(shown.indexOf(formatUploaded(older)));
+    expect(shown).not.toContain("student-hidden-sort");
+    const grade = [...host.querySelectorAll("a")].find((item) => item.textContent === "去批改");
     expect(grade && grade.getAttribute("href")).toBe("/papers/received-sort-p3a/grade");
   });
 
@@ -319,9 +322,9 @@ describe("intake panel", () => {
     expect(deleted.path).toBe("/api/practice/papers/issued-empty-p3a");
     expect(deleted.headers["X-K12-CSRF"]).toBe("csrf-p3a");
     expect(refreshed).toBe(1);
-    const box = [...host.querySelectorAll("label")].find((item) => item.textContent.includes("显示未发放/已收齐的卷"));
+    const all = [...host.querySelectorAll("button")].find((item) => item.textContent === "全部");
     await act(async () => {
-      box.querySelector("input").click();
+      all.click();
     });
     expect(host.textContent).toContain("学号 synth-0004");
     expect(host.textContent).toContain("#draft-em");

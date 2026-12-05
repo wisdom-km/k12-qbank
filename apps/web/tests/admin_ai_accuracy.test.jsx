@@ -63,6 +63,10 @@ async function renderAdmin() {
     act(() => root.unmount());
     host.remove();
   };
+  await settle(() => button("AI 识别率对账"));
+  await act(async () => {
+    button("AI 识别率对账").click();
+  });
 }
 
 async function settle(predicate) {

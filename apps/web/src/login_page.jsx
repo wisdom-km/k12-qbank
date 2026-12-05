@@ -48,9 +48,13 @@ export function LoginPage() {
           </div>
         </section>
         <section className="bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
-          <h1 className="font-headline text-headline-lg text-light-on-surface">登录</h1>
+          <h1 className="font-headline text-headline-lg text-light-on-surface">机构账号登录</h1>
           <p className="font-body text-body-md text-light-on-surface-variant">请输入机构分配的账号与密码</p>
           <form className="flex flex-col gap-gutter-md" onSubmit={onSubmit}>
+            <label>
+              当前机构名称
+              <input className={field} name="org-name" value={brand.org_name} readOnly />
+            </label>
             <label>
               账号
               <input className={field} name="username" value={username} onChange={(event) => setUsername(event.target.value)} />
@@ -64,7 +68,7 @@ export function LoginPage() {
                 </button>
               </span>
             </label>
-            <button type="submit" className={btnWide}>登录</button>
+            <button type="submit" className={btnWide}>登录进入工作台</button>
           </form>
           {error && (
             <p className="font-body text-body-md text-light-error">
