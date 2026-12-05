@@ -8,6 +8,7 @@ import { LoginPage } from "./login_page.jsx";
 import { GradePage } from "./grade_page.jsx";
 import { SettingsPage } from "./settings_page.jsx";
 import { ClassAnalyticsPage } from "./class_analytics_page.jsx";
+import { LearningReportPage } from "./learning_report_page.jsx";
 import { StudentHistoryPage } from "./student_history_page.jsx";
 import { TeacherPage } from "./teacher_page.jsx";
 
@@ -32,6 +33,8 @@ export function AppRoutes() {
       <Route path="/analytics" element={<Guard><ClassAnalyticsPage /></Guard>} />
       <Route path="/students" element={<Guard><StudentHistoryPage /></Guard>} />
       <Route path="/students/:studentId" element={<Guard><StudentHistoryPage /></Guard>} />
+      <Route path="/reports" element={<Guard><LearningReportPage /></Guard>} />
+      <Route path="/reports/:studentId" element={<Guard><LearningReportPage /></Guard>} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );

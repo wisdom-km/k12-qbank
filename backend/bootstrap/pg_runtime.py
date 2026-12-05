@@ -69,7 +69,14 @@ def open_postgres() -> Loop:
         layouts=PgLayoutOverrides(pool),
         templates=PgLayoutTemplates(pool),
         branding=PgBranding(pool),
+        reports=_reports(pool),
     )
+
+
+def _reports(pool: object) -> object:
+    from backend.practice.adapters.pg_reports import PgReports
+
+    return PgReports(pool)
 
 
 def _catalog_stores(pool: object) -> tuple[object, object, object, object, object]:

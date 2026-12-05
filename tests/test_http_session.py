@@ -195,6 +195,8 @@ class HttpSessionTest(unittest.TestCase):
                 "/analytics",
                 "/students",
                 "/students/student-synth",
+                "/reports",
+                "/reports/student-synth",
                 "/papers/paper-synth/grade",
             ):
                 page = client.get(path)
@@ -214,5 +216,7 @@ class HttpSessionTest(unittest.TestCase):
         self.assertNotIn("/analytics", paths)
         self.assertNotIn("/students", paths)
         self.assertNotIn("/students/{student_id}", paths)
+        self.assertNotIn("/reports", paths)
+        self.assertNotIn("/reports/{student_id}", paths)
         self.assertNotIn("/papers/{paper_id}/grade", paths)
         self.assertIn("/api/account/sessions", paths)

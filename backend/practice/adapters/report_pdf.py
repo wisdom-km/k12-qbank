@@ -1,0 +1,171 @@
+"""One A4 stage report. The page header has no student name."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from backend.kernel.result import Err
+from backend.practice.adapters.pdf_page import StdPdf
+from backend.practice.domain.page_face import PaperPage
+
+_LABELS = {
+    "math": "数学",
+    "chinese": "语文",
+    "english": "英语",
+    "physics": "物理",
+    "chemistry": "化学",
+    "biology": "生物",
+    "geography": "地理",
+}
+_SOURCE = {"institution": "机构测试", "school": "学校统考", "paper": "已确认纸卷"}
+
+
+def render_report_pdf(report: dict[str, object], org_name: str) -> bytes | Err:
+    """Draw the report. A missing CJK face falls back to a Latin page that still opens."""
+    lines = _lines(report, org_name)
+    drawn = _draw(lines)
+    if isinstance(drawn, Err) and drawn.code == "pdf_font_missing":
+        drawn = _draw([_latin(line) for line in lines])
+    return drawn
+
+
+def report_filename(external_id: str, subject_id: str) -> str:
+    safe = "".join(ch for ch in external_id if ch.isascii() and (ch.isalnum() or ch in "-_"))
+    subject = subject_id if subject_id in _LABELS else "subject"
+    return "report-" + (safe or "student") + "-" + subject + ".pdf"
+
+
+def _draw(lines: list[str]) -> bytes | Err:
+    pages = _pages(lines)
+    return StdPdf().render_document(pages)
+
+
+def _lines(report: dict[str, object], org_name: str) -> list[str]:
+    student = report.get("student") if isinstance(report.get("student"), dict) else {}
+    assert isinstance(student, dict)
+    subject = str(report.get("subject_id") or "")
+    grade = str(student.get("grade") or "").strip()
+    room = str(student.get("class_name") or "").strip()
+    klass = (grade + " " + room).strip() or "-"
+    summary = report.get("summary") if isinstance(report.get("summary"), dict) else {}
+    review = report.get("review") if isinstance(report.get("review"), dict) else {}
+    auto = report.get("auto_summary") if isinstance(report.get("auto_summary"), dict) else {}
+    abilities = report.get("abilities") if isinstance(report.get("abilities"), dict) else {}
+    lines = [
+        org_name.strip() or "机构",
+        "阶段性学习报告",
+        "学号 " + str(student.get("external_id") or "-"),
+        "年级班级 " + klass,
+        "学科 " + _LABELS.get(subject, subject or "-"),
+        "生成日期 " + datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "阶段成绩汇总",
+        "最新 " + _num(summary.get("latest_score") if isinstance(summary, dict) else None),
+        "首次 " + _num(summary.get("first_score") if isinstance(summary, dict) else None),
+        "变化 " + _num(summary.get("delta") if isinstance(summary, dict) else None),
+        "已确认题数 " + str(summary.get("confirmed_items") if isinstance(summary, dict) else 0),
+        "轨迹",
+    ]
+    trajectory = report.get("trajectory") if isinstance(report.get("trajectory"), list) else []
+    if not trajectory:
+        lines.append("暂无成绩")
+    for point in trajectory:
+        if not isinstance(point, dict):
+            continue
+        source = _SOURCE.get(str(point.get("source") or ""), str(point.get("source") or ""))
+        lines.append(
+            str(point.get("date") or "-")
+            + " "
+            + source
+            + " "
+            + str(point.get("title") or "")
+            + " "
+            + _num(point.get("score"))
+            + "/"
+            + _num(point.get("max_score"))
+        )
+    lines.append("综合能力")
+    dimensions = abilities.get("dimensions") if isinstance(abilities, dict) else []
+    if isinstance(dimensions, list):
+        for item in dimensions:
+            if not isinstance(item, dict):
+                continue
+            lines.append(str(item.get("label") or item.get("key") or "") + " " + _num(item.get("score")))
+    rating = review.get("teacher_rating") if isinstance(review, dict) else None
+    lines.append("老师综合评分 " + ("未评分" if rating is None else str(rating)))
+    lines.extend(_block("优势", review, auto, "strengths"))
+    lines.extend(_block("薄弱", review, auto, "weaknesses"))
+    lines.extend(_block("建议", review, auto, "suggestions"))
+    return lines
+
+
+def _block(title: str, review: object, auto: object, key: str) -> list[str]:
+    saved = str(review.get(key) or "").strip() if isinstance(review, dict) else ""
+    generated = str(auto.get(key) or "").strip() if isinstance(auto, dict) else ""
+    if saved:
+        body = saved
+        mark = "老师已保存"
+    elif generated:
+        body = generated
+        mark = "基于已确认答题数据汇总"
+    else:
+        body = "待评估"
+        mark = "待评估"
+    return [title + " " + mark, *(_wrap(body))]
+
+
+def _pages(lines: list[str]) -> tuple[PaperPage, ...]:
+    chunks: list[list[str]] = []
+    current: list[str] = []
+    for line in lines:
+        for part in _wrap(line):
+            current.append(part)
+            if len(current) >= 34:
+                chunks.append(current)
+                current = []
+    if current or not chunks:
+        chunks.append(current)
+    count = len(chunks)
+    faces: list[PaperPage] = []
+    for index, chunk in enumerate(chunks, start=1):
+        y = 800.0
+        rows: list[tuple[str, float, float, float]] = []
+        for text in chunk:
+            rows.append((text, 48.0, y, 12.0))
+            y -= 20.0
+        faces.append(
+            PaperPage(
+                question_version_id="",
+                answer_version_id="",
+                formula="",
+                student_id="",
+                page_number=index,
+                item_order=(),
+                asset_ids=(),
+                layout_template_id="",
+                paper_id="report",
+                page_count=count,
+                flow=True,
+                flow_lines=tuple(rows),
+            )
+        )
+    return tuple(faces)
+
+
+def _wrap(text: str) -> list[str]:
+    raw = " ".join(str(text).split())
+    if not raw:
+        return ["-"]
+    size = 28
+    return [raw[index : index + size] for index in range(0, len(raw), size)]
+
+
+def _num(value: object) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return "-"
+    return f"{float(value):.1f}"
+
+
+def _latin(text: str) -> str:
+    kept = "".join(ch if 32 <= ord(ch) <= 126 else " " for ch in text)
+    compact = " ".join(kept.split())
+    return compact or "-"
