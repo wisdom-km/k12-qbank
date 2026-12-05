@@ -36,6 +36,7 @@ from backend.ai.adapters.mock_model import MockModel
 from backend.practice.adapters.memory import MemoryPractice
 from backend.practice.adapters.memory_intake import MemoryIntake
 from backend.practice.adapters.memory_layout import MemoryLayoutOverrides
+from backend.practice.adapters.memory_parent_shares import MemoryParentShares
 from backend.practice.adapters.memory_reports import MemoryReports
 from backend.practice.adapters.memory_templates import MemoryLayoutTemplates
 from backend.practice.adapters.memory_items import MemoryComposedWriter, MemoryPracticeItems
@@ -72,6 +73,7 @@ class Loop:
     templates: object = field(default_factory=MemoryLayoutTemplates)
     branding: object = field(default_factory=MemoryBranding)
     reports: object = field(default_factory=MemoryReports)
+    parent_shares: object = field(default_factory=MemoryParentShares)
     ai_slots: object = field(default_factory=MemoryAiSlotConfigs)
     knowledge_points: object | None = None
     knowledge_tagger: object | None = None

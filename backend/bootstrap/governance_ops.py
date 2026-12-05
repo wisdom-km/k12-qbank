@@ -94,6 +94,10 @@ def _erase_memory(loop: object, db: object, student_id: str) -> None:
         loop.intake.drop_paper(paper_id)  # type: ignore[attr-defined]
     file_ids.extend(loop.practice.drop_student(student_id))  # type: ignore[attr-defined]
     loop.reports.drop_student(student_id)  # type: ignore[attr-defined]
+    shares = getattr(loop, "parent_shares", None)
+    drop_shares = getattr(shares, "drop_student", None)
+    if drop_shares is not None:
+        drop_shares(student_id)
     for file_id in file_ids:
         if not file_id:
             continue

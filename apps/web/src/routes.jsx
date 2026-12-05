@@ -11,6 +11,7 @@ import { IntakePage } from "./intake_page.jsx";
 import { SettingsPage } from "./settings_page.jsx";
 import { ClassAnalyticsPage } from "./class_analytics_page.jsx";
 import { LearningReportPage } from "./learning_report_page.jsx";
+import { ParentSharePage } from "./parent_share_page.jsx";
 import { StudentHistoryPage } from "./student_history_page.jsx";
 import { TeacherPage } from "./teacher_page.jsx";
 
@@ -20,7 +21,9 @@ export function AppRoutes() {
   notePath(location.pathname);
   useEffect(() => {
     bindUnauthenticated(() => {
-      if (location.pathname !== "/login") navigate("/login", { replace: true });
+      if (location.pathname !== "/login" && !location.pathname.startsWith("/share/")) {
+        navigate("/login", { replace: true });
+      }
     });
   }, [location.pathname, navigate]);
 
@@ -39,6 +42,7 @@ export function AppRoutes() {
       <Route path="/students/:studentId" element={<Guard><StudentHistoryPage /></Guard>} />
       <Route path="/reports" element={<Guard><LearningReportPage /></Guard>} />
       <Route path="/reports/:studentId" element={<Guard><LearningReportPage /></Guard>} />
+      <Route path="/share/:token" element={<ParentSharePage />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );

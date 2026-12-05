@@ -51,6 +51,7 @@ def purge_student_sql(conn: object, student_id: str) -> list[str]:
         conn.execute("DELETE FROM attempts WHERE student_id = %s", (student_id,))  # type: ignore[attr-defined]
     conn.execute("DELETE FROM student_exam_scores WHERE student_id = %s", (student_id,))  # type: ignore[attr-defined]
     conn.execute("DELETE FROM student_report_reviews WHERE student_id = %s", (student_id,))  # type: ignore[attr-defined]
+    conn.execute("DELETE FROM parent_share_links WHERE student_id = %s", (student_id,))  # type: ignore[attr-defined]
     conn.execute("DELETE FROM teacher_grants WHERE student_id = %s", (student_id,))  # type: ignore[attr-defined]
     conn.execute("DELETE FROM student_subjects WHERE student_id = %s", (student_id,))  # type: ignore[attr-defined]
     conn.execute("DELETE FROM student_enrollment_events WHERE student_id = %s", (student_id,))  # type: ignore[attr-defined]

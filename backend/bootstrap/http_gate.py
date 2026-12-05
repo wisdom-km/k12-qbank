@@ -71,6 +71,8 @@ def _public(request: Request) -> bool:
         return True
     if request.method == "GET" and path in {"/api/branding", "/api/branding/logo"}:
         return True
+    if path.startswith("/api/public/shares/") and request.method in {"GET", "POST"}:
+        return True
     return not path.startswith("/api/")
 
 
