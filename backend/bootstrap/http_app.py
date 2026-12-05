@@ -99,9 +99,24 @@ def _mount_web(app: FastAPI) -> None:
     assets = _WEB / "assets"
     if assets.is_dir():
         app.mount("/assets", StaticFiles(directory=assets), name="web-assets")
+    icons = _WEB / "icons"
+    if icons.is_dir():
+        app.mount("/icons", StaticFiles(directory=icons), name="web-icons")
 
     def page() -> FileResponse:
         return FileResponse(index)
+
+    manifest = _WEB / "manifest.webmanifest"
+    if manifest.is_file():
+        def webmanifest() -> FileResponse:
+            return FileResponse(manifest, media_type="application/manifest+json")
+
+        app.add_api_route(
+            "/manifest.webmanifest",
+            webmanifest,
+            methods=["GET"],
+            include_in_schema=False,
+        )
 
     for path in (
         "/",

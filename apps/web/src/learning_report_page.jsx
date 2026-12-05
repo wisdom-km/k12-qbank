@@ -270,7 +270,10 @@ export function LearningReportPage() {
             <label className="font-label text-label-md">分数<input name="exam-score" className={field} inputMode="decimal" value={form.score} onChange={(event) => setForm({ ...form, score: event.target.value })} required /></label>
             <label className="font-label text-label-md">满分<input name="exam-max" className={field} inputMode="decimal" value={form.max} onChange={(event) => setForm({ ...form, max: event.target.value })} /></label>
             <label className="font-label text-label-md">测试日期<input name="exam-date" type="date" className={field} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /></label>
-            <button type="submit" className={btnPrimary}>保存成绩</button>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <button type="submit" className={btnPrimary}>保存成绩</button>
+              <button type="button" className={btnOutline} onClick={() => setEntryOpen(false)}>取消</button>
+            </div>
           </form>
         ) : null}
         <button type="button" className="lg:hidden min-h-11 w-full rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={() => setEntryOpen((open) => !open)}>录入阶段/学校成绩</button>
@@ -280,9 +283,9 @@ export function LearningReportPage() {
               <h2 className="font-title text-title-lg">{subjectLabel} · 阶段测试成绩趋势折线图</h2>
               <span className="font-body text-body-md text-light-on-surface-variant">{deltaText(summary.delta)}</span>
             </div>
-            <div className="flex items-center gap-gutter-sm">
-              <span className="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">机构测试</span>
-              <span className="px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">学校统考录入</span>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-on-primary-container text-light-primary font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true" />机构测试 / 纸卷</span>
+              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true" />学校统考录入</span>
             </div>
           </div>
           <div className="w-full bg-light-surface-container-low rounded-md p-gutter-sm">
@@ -300,13 +303,13 @@ export function LearningReportPage() {
             </div>
           </section>
           <section className={card}>
-            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex flex-wrap items-center gap-gutter-sm">
               <h2 className="font-title text-title-lg">学情基础分析</h2>
               <span className="px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md tabular-nums">
                 老师综合评分：{review.teacher_rating === null || review.teacher_rating === undefined ? "未评分" : review.teacher_rating + " / 100"}
               </span>
+              <button type="button" className={btnOutline} onClick={openEditor}>编辑评价</button>
             </div>
-            <button type="button" className={btnOutline} onClick={openEditor}>编辑评价</button>
             {editing && draft ? (
               <form className="flex flex-col gap-gutter-xs" onSubmit={saveReview}>
                 <label className="font-label text-label-md">老师综合评分<input name="review-rating" className={field} inputMode="numeric" value={draft.rating} onChange={(event) => setDraft({ ...draft, rating: event.target.value })} /></label>
@@ -318,8 +321,11 @@ export function LearningReportPage() {
                 <label className="font-label text-label-md">优势<input name="review-strengths" className={field} value={draft.strengths} onChange={(event) => setDraft({ ...draft, strengths: event.target.value })} /></label>
                 <label className="font-label text-label-md">薄弱<input name="review-weaknesses" className={field} value={draft.weaknesses} onChange={(event) => setDraft({ ...draft, weaknesses: event.target.value })} /></label>
                 <label className="font-label text-label-md">建议<input name="review-suggestions" className={field} value={draft.suggestions} onChange={(event) => setDraft({ ...draft, suggestions: event.target.value })} /></label>
-                <button type="button" className={btnOutline} onClick={() => setDraft({ ...draft, strengths: auto.strengths || "", weaknesses: auto.weaknesses || "", suggestions: auto.suggestions || "" })}>一键填入数据摘要</button>
-                <button type="submit" className={btnPrimary}>保存评价</button>
+                <div className="flex flex-wrap items-center gap-gutter-sm">
+                  <button type="submit" className={btnPrimary}>保存评价</button>
+                  <button type="button" className={btnOutline} onClick={() => setDraft({ ...draft, strengths: auto.strengths || "", weaknesses: auto.weaknesses || "", suggestions: auto.suggestions || "" })}>一键填入数据摘要</button>
+                  <button type="button" className={btnOutline} onClick={() => setEditing(false)}>取消</button>
+                </div>
               </form>
             ) : null}
             <Analysis text={strengths} title="优势亮点" tone="p-gutter-sm rounded bg-success-container/60 border border-light-outline-variant" labelClass="font-label text-label-md text-on-success-container" />

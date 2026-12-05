@@ -94,6 +94,10 @@ python -m uvicorn backend.bootstrap.http_app:app --host 127.0.0.1 --port 8765 --
 
 浏览器打开 `http://127.0.0.1:8765/login`。未登录会到登录页。登录后老师在 `/`，管理员在 `/admin`。老师页有「修改我的口令」，打开 `/account`。出卷老师来自会话 cookie。停用、启用和重置口令会吊销尚未过期的会话。过期会话和登录尝试按保留天数清理。学情天数仍不写。引导创建的管理员必须先改掉启动口令，才能调用其他接口。合成账号仍是 `teacher-synth`。development 启动时读取 `docs/fixtures/rational-number-min.json`，并把题目和答案的核准标志改成未核准。不需要另跑装载命令。`K12_ENV=production` 时不加载这份合成夹具，也不创建合成账号。不带合成数据的本机试用库见 [docs/ops/local-trial.md](docs/ops/local-trial.md)。单机 HTTPS 试用、容器和联合加密备份见 [docs/ops/trial-deploy.md](docs/ops/trial-deploy.md)。交给机构前的勾选清单是 [docs/ops/trial-handoff-checklist.md](docs/ops/trial-handoff-checklist.md)，操作录屏分镜是 [docs/ops/trial-recording-script.md](docs/ops/trial-recording-script.md)。空库全链路演练是 `python scripts/drill_trial_pack.py`。开发用的 `docker/compose.yml` 仍只启动本机 PostgreSQL。第二名合成学生 `student-synth-2` 只在服务端授权里，不改夹具的六块。
 
+用 Edge 或 Chrome 打开站点后，点地址栏右侧的「安装应用」，即可生成独立桌面窗口。
+窗口没有地址栏，也不需要另装安装包。
+安装只用本站的 manifest 和本地图标，已登录的 `/api` 响应仍是 `Cache-Control: no-store`，不会被离线缓存。
+
 ## 收卷
 
 老师页有「收卷」。可以拍照，也可以从相册选。浏览器里用 jsQR 读二维码，缩小后重新编码成 JPEG，再上传。读不出码时，从自己出过的卷里选卷和页。服务端核对卷号、页码和出卷老师。只有出卷老师和管理员能看照片，每次读取写审计。操作步骤、缺页和手机连本机见 [docs/ops/intake.md](docs/ops/intake.md)。已收的照片可以点「AI 识别」。默认是 mock，不访问网络。两步识别、本机判分和切到方舟见 [docs/ops/ai.md](docs/ops/ai.md)。建议在老师确认前不是结果。收卷照片在全卷确认满 `K12_INTAKE_RETENTION_DAYS` 天（未设时 30 天）后加密归档，或在被替换满同样天数后归档，然后删除在线字节。已归档再读或再识别返回 410 `intake_archived`。命令是 `scripts/archive_intake.py`。按题裁切还没做。

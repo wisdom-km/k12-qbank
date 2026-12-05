@@ -216,6 +216,18 @@ describe("learning report", () => {
     await settle(() => document.body.textContent.includes("ext-a · 合成甲"));
     expect(document.body.textContent).toContain("暂未录入该学科成绩，点击上方『录入阶段/学校成绩』即可生成趋势图");
     expect(document.body.textContent).not.toContain("NaN");
+    const blueLegend = [...document.querySelectorAll("span")].find((node) => node.textContent.includes("机构测试 / 纸卷"));
+    const greenLegend = [...document.querySelectorAll("span")].find((node) => node.textContent.includes("学校统考录入"));
+    expect(blueLegend.className).toContain("bg-light-on-primary-container");
+    expect(blueLegend.className).toContain("text-light-primary");
+    expect(blueLegend.querySelector("span").className).toContain("bg-light-primary");
+    expect(greenLegend.className).toContain("bg-success-container");
+    expect(greenLegend.className).toContain("text-on-success-container");
+    expect(greenLegend.querySelector("span").className).toContain("bg-success");
+    const editButton = [...document.querySelectorAll("button")].find((node) => node.textContent.trim() === "编辑评价");
+    expect(editButton.className).not.toContain("w-full");
+    expect(editButton.parentElement.className).toContain("flex-wrap");
+    expect(editButton.parentElement.className).toContain("gap-gutter-sm");
     const nav = [...document.querySelectorAll("a")].find((item) => item.textContent.includes("学习报告"));
     expect(nav.getAttribute("href")).toBe("/reports");
     expect(nav.className).toContain("bg-light-primary");
@@ -252,6 +264,14 @@ describe("learning report", () => {
     await act(async () => {
       clickText("录入阶段/学校成绩");
     });
+    expect(document.querySelector("input[name=exam-title]")).toBeTruthy();
+    await act(async () => {
+      clickText("取消");
+    });
+    expect(document.querySelector("input[name=exam-title]")).toBeNull();
+    await act(async () => {
+      clickText("录入阶段/学校成绩");
+    });
     setValue(document.querySelector("input[name=exam-title]"), "机构阶段测");
     setValue(document.querySelector("input[name=exam-score]"), "60");
     setValue(document.querySelector("input[name=exam-date]"), "2026-11-01");
@@ -277,6 +297,15 @@ describe("learning report", () => {
     expect(document.body.textContent).toContain("较首次 +20.0");
     expect(document.body.textContent).toContain("学校统考");
 
+    await act(async () => {
+      clickText("编辑评价");
+    });
+    const reviewForm = document.querySelector("input[name=review-rating]").closest("form");
+    expect([...reviewForm.querySelectorAll("button")].map((node) => node.textContent.trim())).toEqual(["保存评价", "一键填入数据摘要", "取消"]);
+    await act(async () => {
+      clickText("取消");
+    });
+    expect(document.querySelector("input[name=review-rating]")).toBeNull();
     await act(async () => {
       clickText("编辑评价");
     });
