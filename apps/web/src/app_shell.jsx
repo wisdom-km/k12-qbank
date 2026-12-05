@@ -23,6 +23,7 @@ export function AppShell({ children }) {
   const admin = Boolean(session && session.role === "admin");
   const onAdmin = location.pathname === "/admin";
   const onStudents = location.pathname === "/analytics" || location.pathname === "/students" || location.pathname.startsWith("/students/");
+  const onReports = location.pathname === "/reports" || location.pathname.startsWith("/reports/");
 
   function goTeacher(view) {
     setOpen(false);
@@ -63,6 +64,9 @@ export function AppShell({ children }) {
             <Link to="/analytics" className={onStudents ? navOn : navOff} aria-current={onStudents ? "page" : undefined} onClick={() => setOpen(false)}>
               <span className="inline-flex items-center gap-gutter-sm"><Icon name="students" />学生学情</span>
             </Link>
+            <Link to="/reports" className={onReports ? navOn : navOff} aria-current={onReports ? "page" : undefined} onClick={() => setOpen(false)}>
+              <span className="inline-flex items-center gap-gutter-sm"><Icon name="report" />学习报告</span>
+            </Link>
             {admin ? (
               <Link to="/admin" className={onAdmin ? navSoft : navOff} aria-current={onAdmin ? "page" : undefined} onClick={() => setOpen(false)}>
                 <span className="inline-flex items-center gap-gutter-sm"><Icon name="shield" />管理与排版</span>
@@ -83,6 +87,7 @@ export function AppShell({ children }) {
         <Link to="/" className={location.pathname === "/" && teacherView === "compose" ? tabOn : tabOff} aria-current={location.pathname === "/" && teacherView === "compose" ? "page" : undefined} onClick={() => goTeacher("compose")}>题库</Link>
         <Link to="/" className={location.pathname === "/" && teacherView === "intake" ? tabOn : tabOff} aria-current={location.pathname === "/" && teacherView === "intake" ? "page" : undefined} onClick={() => goTeacher("intake")}>收卷</Link>
         <Link to="/analytics" className={onStudents ? tabOn : tabOff} aria-current={onStudents ? "page" : undefined}>学情</Link>
+        <Link to="/reports" className={onReports ? tabOn : tabOff} aria-current={onReports ? "page" : undefined}>报告</Link>
         {admin ? <Link to="/admin" className={onAdmin ? tabOn : tabOff} aria-current={onAdmin ? "page" : undefined}>管理</Link> : null}
       </nav>
     </div>

@@ -185,9 +185,12 @@ export function StudentHistoryPage() {
                 <p className="inline-flex w-fit px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">{history.student.grade || "未填年级"} · {history.student.subject_id || "未填学科"}</p>
                 <p className="font-body text-body-md text-light-on-surface-variant">汇总已确认答题记录与薄弱课时，支持勾选跨卷错题一键生成再练纸卷。</p>
               </div>
-              <button type="button" className={btnPrimary} disabled={picked.length < 1 || busy} onClick={() => issueVersions(picked.map((item) => item.question_version_id))}>
-                生成错题再练卷 (已选 {picked.length} 题)
-              </button>
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <Link to={"/reports/" + studentId} className="px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs">查看学习报告</Link>
+                <button type="button" className={btnPrimary} disabled={picked.length < 1 || busy} onClick={() => issueVersions(picked.map((item) => item.question_version_id))}>
+                  生成错题再练卷 (已选 {picked.length} 题)
+                </button>
+              </div>
             </header>
             {notice ? <p className="font-body text-body-md" role="status">{notice}</p> : null}
             {issued ? <IssuedCard paper={issued} busy={busy} onHandout={handout} /> : null}

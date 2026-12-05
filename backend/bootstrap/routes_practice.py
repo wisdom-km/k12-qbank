@@ -22,7 +22,15 @@ from backend.practice.application.open_paper import open_paper, read_attempt
 from backend.practice.application.paper_qr import paper_qr_enabled
 from backend.practice.application.render_paper import hand_out_paper, read_file
 from backend.practice.application.intake_photo import pages_of
+from backend.practice.adapters.report_pdf import render_report_pdf, report_filename
 from backend.practice.application.class_analytics import read_class_analytics
+from backend.practice.application.learning_report import (
+    list_report_students,
+    read_learning_report,
+    record_exam_score,
+    remove_exam_score,
+    save_report_review,
+)
 from backend.practice.application.student_history import list_student_summaries, read_student_history
 from backend.practice.application.visible import visible_confirmation_count, visible_papers
 
@@ -61,6 +69,24 @@ class FollowUpBody(BaseModel):
     template_id: str | None = None
 
 
+class ExamScoreBody(BaseModel):
+    subject_id: str
+    source: str
+    title: str
+    score: float
+    max_score: float = 100
+    taken_on: str
+
+
+class ReviewBody(BaseModel):
+    subject_id: str
+    teacher_rating: int | None = None
+    ability_scores: dict[str, int] = {}
+    strengths: str = ""
+    weaknesses: str = ""
+    suggestions: str = ""
+
+
 class ConfirmBody(BaseModel):
     operation_key: str
     paper_id: str
@@ -75,6 +101,30 @@ def register_practice(app: FastAPI) -> None:
     @app.get("/api/practice/analytics/class")
     def class_analytics(request: Request, group: str = "", issued_on: str = "") -> JSONResponse:
         return _class_analytics(request, group, issued_on)
+
+    @app.get("/api/practice/reports/students")
+    def report_students(request: Request, subject_id: str = "math") -> JSONResponse:
+        return _report_students(request, subject_id)
+
+    @app.get("/api/practice/students/{student_id}/report.pdf")
+    def report_pdf(student_id: str, request: Request, subject_id: str = "math") -> Response:
+        return _report_pdf(student_id, request, subject_id)
+
+    @app.get("/api/practice/students/{student_id}/report")
+    def student_report(student_id: str, request: Request, subject_id: str = "math") -> JSONResponse:
+        return _student_report(student_id, request, subject_id)
+
+    @app.post("/api/practice/students/{student_id}/exam-scores")
+    def exam_score(student_id: str, body: ExamScoreBody, request: Request) -> JSONResponse:
+        return _exam_score(student_id, body, request)
+
+    @app.delete("/api/practice/students/{student_id}/exam-scores/{score_id}")
+    def exam_score_delete(student_id: str, score_id: str, request: Request, subject_id: str = "math") -> JSONResponse:
+        return _exam_score_delete(student_id, score_id, request, subject_id)
+
+    @app.put("/api/practice/students/{student_id}/report-review")
+    def report_review(student_id: str, body: ReviewBody, request: Request) -> JSONResponse:
+        return _report_review(student_id, body, request)
 
     @app.get("/api/practice/students/summary")
     def student_summaries(request: Request) -> JSONResponse:
@@ -154,6 +204,141 @@ def _class_analytics(request: Request, group: str, issued_on: str) -> JSONRespon
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
     return JSONResponse(result.value)
+
+
+def _report_students(request: Request, subject_id: str) -> JSONResponse:
+    loop = request.app.state.loop
+    result = list_report_students(
+        request.state.actor,
+        subject_id,
+        loop.auth,
+        loop.practice,
+        loop.approvals,
+        students=loop.identity.students,
+        grants=loop.identity.grants,
+        items=loop.items,
+        decisions=loop.decisions,
+        books=loop.books,
+        reports=loop.reports,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    return JSONResponse(result.value)
+
+
+def _student_report(student_id: str, request: Request, subject_id: str) -> JSONResponse:
+    loop = request.app.state.loop
+    result = read_learning_report(
+        request.state.actor,
+        student_id,
+        subject_id,
+        loop.auth,
+        loop.practice,
+        loop.approvals,
+        students=loop.identity.students,
+        grants=loop.identity.grants,
+        items=loop.items,
+        decisions=loop.decisions,
+        books=loop.books,
+        reports=loop.reports,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    return JSONResponse(result.value)
+
+
+def _exam_score(student_id: str, body: ExamScoreBody, request: Request) -> JSONResponse:
+    loop = request.app.state.loop
+    result = record_exam_score(
+        request.state.actor,
+        student_id,
+        body.model_dump(),
+        students=loop.identity.students,
+        grants=loop.identity.grants,
+        reports=loop.reports,
+        logger=loop.logger,
+        request_id=request.state.request_id,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    return JSONResponse(result.value)
+
+
+def _exam_score_delete(student_id: str, score_id: str, request: Request, subject_id: str) -> JSONResponse:
+    loop = request.app.state.loop
+    result = remove_exam_score(
+        request.state.actor,
+        student_id,
+        score_id,
+        subject_id,
+        students=loop.identity.students,
+        grants=loop.identity.grants,
+        reports=loop.reports,
+        logger=loop.logger,
+        request_id=request.state.request_id,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    return JSONResponse(result.value)
+
+
+def _report_review(student_id: str, body: ReviewBody, request: Request) -> JSONResponse:
+    loop = request.app.state.loop
+    result = save_report_review(
+        request.state.actor,
+        student_id,
+        body.model_dump(),
+        loop.auth,
+        loop.practice,
+        loop.approvals,
+        students=loop.identity.students,
+        grants=loop.identity.grants,
+        items=loop.items,
+        decisions=loop.decisions,
+        books=loop.books,
+        reports=loop.reports,
+        logger=loop.logger,
+        request_id=request.state.request_id,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    return JSONResponse(result.value)
+
+
+def _report_pdf(student_id: str, request: Request, subject_id: str) -> Response:
+    loop = request.app.state.loop
+    result = read_learning_report(
+        request.state.actor,
+        student_id,
+        subject_id,
+        loop.auth,
+        loop.practice,
+        loop.approvals,
+        students=loop.identity.students,
+        grants=loop.identity.grants,
+        items=loop.items,
+        decisions=loop.decisions,
+        books=loop.books,
+        reports=loop.reports,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    brand = loop.branding.read()
+    org_name = str(getattr(brand, "org_name", "") or "")
+    drawn = render_report_pdf(result.value, org_name)
+    if isinstance(drawn, Err):
+        return error_response(request.state.request_id, drawn)
+    student = result.value["student"]
+    external = "" if not isinstance(student, dict) else str(student.get("external_id") or "")
+    filename = report_filename(external, subject_id)
+    return Response(
+        content=drawn,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'inline; filename="' + filename + '"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 def _student_summaries(request: Request) -> JSONResponse:

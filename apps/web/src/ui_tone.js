@@ -61,7 +61,7 @@ export const sideOpen =
   "translate-x-0 fixed inset-y-0 left-0 w-[240px] overflow-y-auto lg:fixed lg:inset-y-0 lg:left-0 lg:w-[240px] lg:overflow-y-auto bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-lg z-40 lg:z-20";
 
 export const tabOn =
-  "min-h-12 flex-1 inline-flex items-center justify-center px-gutter-xs bg-light-primary text-light-on-primary font-label text-label-md";
+  "min-h-12 flex-1 inline-flex items-center justify-center px-gutter-xs whitespace-nowrap bg-light-primary text-light-on-primary font-label text-label-md";
 
 export const tabOff =
-  "min-h-12 flex-1 inline-flex items-center justify-center px-gutter-xs text-light-on-surface-variant font-label text-label-md";
+  "min-h-12 flex-1 inline-flex items-center justify-center px-gutter-xs whitespace-nowrap text-light-on-surface-variant font-label text-label-md";

@@ -110,6 +110,8 @@ def _mount_web(app: FastAPI) -> None:
         "/account",
         "/settings",
         "/analytics",
+        "/reports",
+        "/reports/{student_id}",
         "/students",
         "/students/{student_id}",
         "/papers/{paper_id}/grade",
