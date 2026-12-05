@@ -12,6 +12,8 @@
 
 2026-12-05 增加构建期 `tailwindcss` 3.4.19、`postcss` 8.5.34、`autoprefixer` 10.7.1、`@tailwindcss/forms` 0.5.11。见 ADR 0052。四者与它们的传递依赖只在构建网页时使用，不进 Python 运行时。`caniuse-lite` 随这次锁文件变为 1.0.30001830。新出现的 ISC 传递依赖是 `anymatch` 3.1.3、`fastq` 1.20.3、`glob-parent` 6.0.2，待人审。
 
+2026-12-05 增加运行依赖 `cryptography` 51.0.1，许可证是 Apache-2.0 OR BSD-3-Clause，用于服务端 AES-256-GCM。它复用已在锁里的 `cffi`。增加构建依赖 `@heroicons/react` 2.2.0（MIT），只打包用到的 24/outline 图标，不进 Python 运行时。见 ADR 0053。
+
 名单以外的许可证标为待人审。这项决定不挡住其余合成路径上的修复。
 
 ## 运行依赖
@@ -43,6 +45,7 @@
 | psycopg-binary | 3.2.13 | psycopg 的二进制包 | LGPL-3.0 | 已审。用户已于 2026-11-18 接受 LGPL-3.0。按未修改的依赖使用 |
 | psycopg-pool | 3.2.8 | 连接池。ADR 0028 把它视为该驱动的池 | LGPL-3.0 | 已审。用户已于 2026-11-18 接受 LGPL-3.0。按未修改的依赖使用 |
 | tzdata | 2026.6 | psycopg 在部分系统上的时区数据 | Apache-2.0 | 不单独调用 |
+| cryptography | 51.0.1 | 服务端 AES-256-GCM，加密机构 AI API Key。见 ADR 0053 | Apache-2.0 OR BSD-3-Clause | 标准库没有 AES-GCM |
 
 ## 构建依赖
 
@@ -63,6 +66,7 @@
 | postcss | 8.5.34 | Tailwind 的构建期编译器。见 ADR 0052。不进页面运行 | MIT |
 | autoprefixer | 10.7.1 | 构建期给静态 CSS 加浏览器前缀。见 ADR 0052。不进页面运行 | MIT |
 | @tailwindcss/forms | 0.5.11 | 构建期表单基础样式。见 ADR 0052。不进页面运行 | MIT |
+| @heroicons/react | 2.2.0 | 构建期按需打包 24/outline 线性图标。见 ADR 0053。不进 Python 进程 | MIT |
 
 没有加入 reportlab 或 WeasyPrint。合成 PDF 仍由标准库写成一页 Helvetica，字体编码是 WinAnsi。中文用部署环境提供的字体，见 ADR 0024。字体文件不进仓库。
 

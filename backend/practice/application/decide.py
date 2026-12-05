@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import time
 import uuid
 from collections.abc import Callable
@@ -21,7 +20,6 @@ from backend.practice.domain.decision import (
     confident_local,
     needs_review,
     plan_decision,
-    review_threshold,
     same_decision,
 )
 
@@ -370,7 +368,9 @@ def _audit(
 
 
 def _threshold() -> float:
-    return review_threshold(os.environ.get("K12_AI_REVIEW_THRESHOLD", ""))
+    from backend.practice.api import current_review_threshold
+
+    return current_review_threshold()
 
 
 def _now() -> str:

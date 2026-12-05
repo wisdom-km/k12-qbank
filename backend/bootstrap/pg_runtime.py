@@ -70,7 +70,14 @@ def open_postgres() -> Loop:
         templates=PgLayoutTemplates(pool),
         branding=PgBranding(pool),
         reports=_reports(pool),
+        ai_slots=_slots(pool),
     )
+
+
+def _slots(pool: object) -> object:
+    from backend.ai.adapters.pg_slots import PgAiSlotConfigs
+
+    return PgAiSlotConfigs(pool)
 
 
 def _reports(pool: object) -> object:

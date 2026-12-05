@@ -41,6 +41,7 @@ class MigrationFilesTest(unittest.TestCase):
                 "V023",
                 "V024",
                 "V025",
+                "V026",
             ],
         )
         self.assertTrue(found[0].down.is_file())
@@ -403,4 +404,19 @@ class MigrationFilesTest(unittest.TestCase):
         self.assertNotIn("pg_advisory", up)
         self.assertIn("DROP TABLE IF EXISTS student_report_reviews", down)
         self.assertIn("DROP TABLE IF EXISTS student_exam_scores", down)
+        self.assertNotIn("schema_migrations", down)
+
+    def test_v026_creates_ai_slots_without_a_lock(self) -> None:
+        found = discover(ROOT)
+        item = next(row for row in found if row.version == "V026")
+        up = "\n".join(sql_statements(item.up.read_text(encoding="utf-8")))
+        down = "\n".join(sql_statements(item.down.read_text(encoding="utf-8")))
+        self.assertIn("CREATE TABLE IF NOT EXISTS ai_slot_configs", up)
+        self.assertIn("vision_grading", up)
+        self.assertIn("tutor_chat", up)
+        self.assertIn("api_key_ciphertext", up)
+        self.assertNotIn("REFERENCES", up)
+        self.assertNotIn("schema_migrations", up)
+        self.assertNotIn("pg_advisory", up)
+        self.assertIn("DROP TABLE IF EXISTS ai_slot_configs", down)
         self.assertNotIn("schema_migrations", down)

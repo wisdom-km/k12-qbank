@@ -64,7 +64,7 @@ export function LoginPage() {
               <span className="relative block w-full">
                 <input className="w-full px-gutter-sm py-gutter-sm pr-24 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface" name="secret" type={shown ? "text" : "password"} value={secret} onChange={(event) => setSecret(event.target.value)} />
                 <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary" aria-label={shown ? "隐藏密码" : "显示密码"} onClick={() => setShown((value) => !value)}>
-                  <Icon name="eye" />{shown ? "隐藏" : "显示"}
+                  <Icon name={shown ? "eye-off" : "eye"} />{shown ? "隐藏" : "显示"}
                 </button>
               </span>
             </label>

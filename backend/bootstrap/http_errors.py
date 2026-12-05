@@ -17,6 +17,8 @@ _STATUS = {
     "account_locked": 429,
     "ip_throttled": 429,
     "validation_failed": 400,
+    "base_url_rejected": 400,
+    "config_key_missing": 409,
     "weak_password": 400,
     "not_found": 404,
     "snapshot_not_found": 404,

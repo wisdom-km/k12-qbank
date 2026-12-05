@@ -44,6 +44,9 @@ services:
       K12_AI_TIMEOUT_SECONDS: ${K12_AI_TIMEOUT_SECONDS:-60}
       K12_AI_DAILY_LIMIT: ${K12_AI_DAILY_LIMIT:-500}
       K12_AI_REVIEW_THRESHOLD: ${K12_AI_REVIEW_THRESHOLD:-}
+      # 32-byte key for AES-256-GCM. Leave empty to refuse new API keys without stopping the process.
+      # python -c "import base64,secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())"
+      K12_CONFIG_KEY: ${K12_CONFIG_KEY:-}
       K12_PAPER_QR: ${K12_PAPER_QR:-on}
       K12_PAPER_LAYOUT_PATH: ${K12_PAPER_LAYOUT_PATH:-}
       K12_PDF_FONT_PATH: ${K12_PDF_FONT_PATH:-/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc}

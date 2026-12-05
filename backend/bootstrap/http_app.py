@@ -32,6 +32,7 @@ from backend.bootstrap.routes_catalog import register_catalog
 from backend.bootstrap.routes_observability import register_observability
 from backend.bootstrap.routes_ai import register_ai
 from backend.bootstrap.routes_ai_channel import register_ai_channel
+from backend.bootstrap.routes_ai_slots import register_ai_slots
 from backend.bootstrap.routes_branding import register_branding
 from backend.bootstrap.routes_intake import register_intake
 from backend.bootstrap.routes_decision import register_decision
@@ -84,6 +85,7 @@ def create_app(
     register_intake(app)
     register_ai(app)
     register_ai_channel(app)
+    register_ai_slots(app)
     register_branding(app)
     _mount_web(app)
     return app
@@ -172,33 +174,58 @@ def _middleware(app: FastAPI, wired: Loop) -> None:
         request_id = _request_id(request.headers.get("x-request-id"))
         request.state.request_id = request_id
         started = time.perf_counter()
+        token = _slot_threshold(wired)
         try:
-            blocked = gate(request)
-            response = blocked if blocked is not None else await call_next(request)
-        except Exception:
+            try:
+                blocked = gate(request)
+                response = blocked if blocked is not None else await call_next(request)
+            except Exception:
+                emit(
+                    wired.logger,
+                    level="ERROR",
+                    event="use_case_failed",
+                    request_id=request_id,
+                    module="http",
+                    outcome="store_failed",
+                    started=started,
+                )
+                response = error_response(request_id, Err("store_failed", "the store failed"), status=500)
+            route = request.scope.get("route")
+            template = getattr(route, "path", "unmatched")
             emit(
                 wired.logger,
-                level="ERROR",
-                event="use_case_failed",
+                level="INFO",
+                event="http_completed",
                 request_id=request_id,
-                module="http",
-                outcome="store_failed",
+                module=str(template),
+                outcome=str(response.status_code),
                 started=started,
             )
-            response = error_response(request_id, Err("store_failed", "the store failed"), status=500)
-        route = request.scope.get("route")
-        template = getattr(route, "path", "unmatched")
-        emit(
-            wired.logger,
-            level="INFO",
-            event="http_completed",
-            request_id=request_id,
-            module=str(template),
-            outcome=str(response.status_code),
-            started=started,
-        )
-        _headers(response, request_id)
-        return response
+            _headers(response, request_id)
+            return response
+        finally:
+            _reset_slot_threshold(token)
+
+
+def _slot_threshold(wired: Loop) -> object:
+    from backend.ai.api import push_slot_threshold
+    from backend.ai.application.slots import active_confidence
+
+    value = None
+    try:
+        slots = getattr(wired, "ai_slots", None)
+        if slots is not None:
+            moment = wired.deps.clock.now() if wired.deps is not None else None
+            value = active_confidence(slots, moment)
+    except Exception:
+        value = None
+    return push_slot_threshold(value)
+
+
+def _reset_slot_threshold(token: object) -> None:
+    from backend.ai.api import reset_slot_threshold
+
+    reset_slot_threshold(token)  # type: ignore[arg-type]
 
 
 def _request_id(header: str | None) -> str:

@@ -30,6 +30,7 @@ from backend.kernel.log_event import LogEvent
 from backend.kernel.logger import CompositeLogger, Logger
 from backend.practice.adapters.files import MemoryFiles
 from backend.ai.adapters.memory_runs import MemoryRuns
+from backend.ai.adapters.memory_slots import MemoryAiSlotConfigs
 from backend.practice.adapters.memory_decision import MemoryDecisions
 from backend.ai.adapters.mock_model import MockModel
 from backend.practice.adapters.memory import MemoryPractice
@@ -71,6 +72,7 @@ class Loop:
     templates: object = field(default_factory=MemoryLayoutTemplates)
     branding: object = field(default_factory=MemoryBranding)
     reports: object = field(default_factory=MemoryReports)
+    ai_slots: object = field(default_factory=MemoryAiSlotConfigs)
 
 
 def compose() -> Loop:
@@ -143,6 +145,14 @@ def _loop(**kwargs: object) -> Loop:
         from backend.bootstrap.ai_wire import build_model
 
         values["model"] = build_model()
+    if "ai_slots" not in values:
+        values["ai_slots"] = MemoryAiSlotConfigs()
+    model = values["model"]
+    if type(model).__name__ != "SlotVision":
+        from backend.ai.adapters.config_cipher import AesSlotCipher
+        from backend.ai.adapters.slot_vision import SlotVision
+
+        values["model"] = SlotVision(values["ai_slots"], AesSlotCipher(), model)
     loop = Loop(**values)  # type: ignore[arg-type]
     if loop.composed is None:
         loop = replace(loop, composed=MemoryComposedWriter(loop.practice, loop.items))  # type: ignore[arg-type]

@@ -33,7 +33,19 @@ $env:K12_AI_DAILY_LIMIT = "500"
 
 `K12_AI_PROVIDER` 空着就是 mock。production 下选了 `volcengine`，但这三个里有空的：`K12_AI_BASE_URL`、`K12_AI_MODEL`、`K12_AI_API_KEY`，进程启动失败。标准错误里只有缺的变量名。
 
-改完变量要重启进程。已经起来的进程不会重新读。
+改完变量要重启进程。已经起来的进程不会重新读这些环境变量。
+
+## 网页里的四个槽位
+
+管理员可以在 `/settings` 的「机构共享 AI 接口」里保存四个槽位。已启用且填写完整的 `vision_grading` 立即覆盖上面的环境变量，不用重启容器。其它槽位不会占用这条视觉通道。
+
+API Key 用 `K12_CONFIG_KEY` 做 AES-256-GCM 后入库。网页、日志和审计只保留末四位提示。把下面这一行的输出放进部署环境，不要写进仓库：
+
+```text
+python -c "import base64,secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())"
+```
+
+`K12_ENV=production` 且没有 `K12_CONFIG_KEY` 时，进程仍会启动。读取会标明密钥未就绪，保存新的 API Key 会被拒绝，库里不会出现明文。开发环境没有这把密钥时，进程用一把临时密钥，重启后旧密文解不开。
 
 ## 怎么运行 scripts/ai_probe.py
 

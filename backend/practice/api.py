@@ -32,7 +32,12 @@ __all__ = [
 
 
 def current_review_threshold() -> float:
-    """The cutoff adopt-confident already uses. Empty or unusable values stay at 0.6."""
+    """The cutoff adopt-confident already uses. A request may override the environment."""
+    from backend.ai.api import slot_review_threshold
+
+    override = slot_review_threshold()
+    if override is not None:
+        return override
     return review_threshold(os.environ.get("K12_AI_REVIEW_THRESHOLD", ""))
 
 
