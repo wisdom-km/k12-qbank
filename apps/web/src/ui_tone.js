@@ -30,6 +30,9 @@ export const card =
 export const navOn =
   "flex items-center justify-between px-gutter-sm py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg";
 
+export const navSoft =
+  "flex items-center justify-between px-gutter-sm py-gutter-sm rounded bg-light-on-primary-container text-light-primary font-semibold font-label text-label-lg";
+
 export const navOff =
   "flex items-center justify-between px-gutter-sm py-gutter-sm rounded text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change font-label text-label-lg";
 

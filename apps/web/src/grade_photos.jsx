@@ -73,30 +73,34 @@ export function GradePhotos({ paperId, call }) {
   const page = pages.find((row) => row.intake_id === current);
 
   return (
-    <aside className="bg-light-surface-container p-gutter-lg lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto flex flex-col gap-gutter-md" aria-label="收卷原图">
-      <h2 className="font-headline text-headline-md">收卷原图</h2>
-      {pages.length > 1 ? (
-        <div className="bg-light-surface-container-low p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs">
-          {pages.map((row) => (
-            <button
-              key={row.intake_id}
-              type="button"
-              className={row.intake_id === current ? segOn : segOff}
-              aria-pressed={row.intake_id === current}
-              onClick={() => {
-                setZoom(false);
-                setCurrent(row.intake_id);
-              }}
-            >
-              第 {row.page_no} 页
-            </button>
-          ))}
-        </div>
-      ) : null}
+    <aside className="bg-light-surface-container p-gutter-lg lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto flex flex-col gap-gutter-md" aria-label="收卷原图">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <h2 className="font-headline text-headline-md">收卷原图</h2>
+        {pages.length > 1 ? (
+          <div className="bg-light-surface-container-low p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs">
+            {pages.map((row) => (
+              <button
+                key={row.intake_id}
+                type="button"
+                className={row.intake_id === current ? segOn : segOff}
+                aria-pressed={row.intake_id === current}
+                onClick={() => {
+                  setZoom(false);
+                  setCurrent(row.intake_id);
+                }}
+              >
+                第 {row.page_no} 页
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="font-label text-label-sm text-light-on-surface-variant">点击图片缩放 / 还原</p>
+        )}
+      </div>
       {url ? (
         <button
           type="button"
-          className={zoom ? "w-full overflow-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant" : "w-full overflow-hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant max-h-[70vh]"}
+          className={zoom ? "w-full overflow-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-md p-gutter-md flex justify-center" : "w-full overflow-hidden rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-md p-gutter-md flex justify-center max-h-[70vh]"}
           aria-pressed={zoom}
           aria-label={zoom ? "还原原图" : "放大原图"}
           onClick={() => setZoom((value) => !value)}

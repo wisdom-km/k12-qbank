@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { call, getSession } from "./auth.js";
 import { LayoutCanvas } from "./layout_canvas.jsx";
 import { LAYOUT_PRESETS, clampDragPatch, computePageGeometry, detectLayoutIssues, formatPtCm } from "./layout_canvas_math.js";
+import { btnDangerOutline, btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
 
 const FIELDS = [
   ["page_width", "纸张宽"],
@@ -312,7 +313,7 @@ export function LayoutTemplatePanel() {
           {error.code}：{error.message}
         </p>
       )}
-      <ul className="layout-presets">
+      <ul className="flex flex-wrap gap-gutter-sm list-none p-0 m-0">
         {rows.map((row) => (
           <li key={row.template_id}>
             <button type="button" className={row.template_id === selected ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => choose(row)}>
@@ -324,30 +325,30 @@ export function LayoutTemplatePanel() {
       </ul>
       <label>
         模板名称
-        <input name="template-name" value={name} onChange={(event) => setName(event.target.value)} />
+        <input className={field} name="template-name" value={name} onChange={(event) => setName(event.target.value)} />
       </label>
-      <div className="layout-presets">
+      <div className="flex flex-wrap items-center gap-gutter-xs">
         <span>快速预设：</span>
         {LAYOUT_PRESETS.map((preset) => (
-          <button key={preset.id} type="button" onClick={() => applyPreset(preset)} disabled={busy}>
+          <button key={preset.id} type="button" className={btnSoft} onClick={() => applyPreset(preset)} disabled={busy}>
             {preset.title}
           </button>
         ))}
       </div>
-      <div className="layout-actions">
-        <button type="button" onClick={copyNew} disabled={busy}>
-          基于当前复制新建
-        </button>
-        <button type="button" onClick={preview} disabled={busy}>
-          预览模板 PDF
-        </button>
-        <button type="button" onClick={save} disabled={busy}>
+      <div className="flex flex-wrap items-center gap-gutter-sm">
+        <button type="button" className={btnPrimary} onClick={save} disabled={busy}>
           保存模板
         </button>
-        <button type="button" onClick={makeDefault} disabled={busy || !selected}>
+        <button type="button" className={btnSoft} onClick={preview} disabled={busy}>
+          预览模板 PDF
+        </button>
+        <button type="button" className={btnOutline} onClick={copyNew} disabled={busy}>
+          基于当前复制新建
+        </button>
+        <button type="button" className={btnOutline} onClick={makeDefault} disabled={busy || !selected}>
           设为默认
         </button>
-        <button type="button" onClick={remove} disabled={busy || locked}>
+        <button type="button" className={btnDangerOutline} onClick={remove} disabled={busy || locked}>
           删除模板
         </button>
       </div>
@@ -362,11 +363,11 @@ export function LayoutTemplatePanel() {
               onCommit={(next) => applyForm(formFrom(next))}
             />
           )}
-          <p className="layout-hint">
-            <button type="button" onClick={clearQr} disabled={busy || qrAuto}>
+          <p className="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" className={btnOutline} onClick={clearQr} disabled={busy || qrAuto}>
               恢复二维码自动右上角
             </button>
-            拖动页边距、页眉、二维码和答题框，松手后刷新预览。
+            <span>拖动页边距、页眉、二维码和答题框，松手后刷新预览。</span>
           </p>
           {guard.issues.length > 0 && (
             <div className="layout-issues bg-light-error-container text-light-error border border-light-error rounded p-gutter-sm">
@@ -406,6 +407,7 @@ export function LayoutTemplatePanel() {
                 <label key={key}>
                   {label}
                   <input
+                    className={field}
                     name={"template-" + key}
                     value={form[key]}
                     onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}

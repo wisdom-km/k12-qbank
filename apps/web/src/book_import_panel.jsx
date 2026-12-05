@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { callWithId } from "./auth.js";
 import { filesFromDataTransfer, filesFromInput, packBook } from "./book_import_pack.js";
+import { btnOutline, btnPrimary, btnSoft } from "./ui_tone.js";
 
 export function importPreviewClean(report) {
   if (!report || typeof report !== "object") return false;
@@ -120,7 +121,7 @@ export function BookImportPanel({ onImported }) {
       <h2>整书导入</h2>
       <p className="note">把书文件夹拖进来，或选择文件夹。先预演，预演没有拦截再确认写入。规则在服务端。</p>
       <div
-        className={over ? "book-drop over border-2 border-dashed border-light-primary rounded-md p-gutter-md bg-light-on-primary-container flex flex-col gap-gutter-sm" : "book-drop border-2 border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-low flex flex-col gap-gutter-sm"}
+        className={over ? "book-drop over border-2 border-dashed border-light-primary rounded-md p-gutter-lg min-h-40 bg-light-on-primary-container flex flex-col items-center justify-center text-center gap-gutter-sm" : "book-drop border-2 border-dashed border-light-outline-variant rounded-md p-gutter-lg min-h-40 bg-light-surface-container-low flex flex-col items-center justify-center text-center gap-gutter-sm"}
         onDragEnter={(event) => {
           event.preventDefault();
           setOver(true);
@@ -136,32 +137,44 @@ export function BookImportPanel({ onImported }) {
         onDrop={onDrop}
       >
         <p>把书文件夹拖到这里</p>
-        <button type="button" onClick={() => inputRef.current && inputRef.current.click()}>
+        <button type="button" className={btnOutline} onClick={() => inputRef.current && inputRef.current.click()}>
           选择书文件夹
         </button>
         <input ref={inputRef} className="book-file-input sr-only" type="file" multiple onChange={onPick} />
       </div>
       {readError && <p className="error">{readError}</p>}
       {summary && (
-        <dl className="book-summary">
-          <dt>book_id</dt>
-          <dd>{summary.book_id || "（空）"}</dd>
-          <dt>subject_id</dt>
-          <dd>{typeof summary.subject_id === "string" ? summary.subject_id : ""}</dd>
-          <dt>题目页</dt>
-          <dd>{summary.question_pages}</dd>
-          <dt>答案页</dt>
-          <dd>{summary.answer_pages}</dd>
-          <dt>目录页</dt>
-          <dd>{summary.toc_pages}</dd>
+        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
+          <div className="bg-light-surface-container-low rounded-md p-gutter-sm">
+            <dt className="font-label text-label-sm text-light-on-surface-variant">book_id</dt>
+            <dd className="font-mono">{summary.book_id || "（空）"}</dd>
+          </div>
+          <div className="bg-light-surface-container-low rounded-md p-gutter-sm">
+            <dt className="font-label text-label-sm text-light-on-surface-variant">subject_id</dt>
+            <dd>{typeof summary.subject_id === "string" ? summary.subject_id : ""}</dd>
+          </div>
+          <div className="bg-light-surface-container-low rounded-md p-gutter-sm">
+            <dt className="font-label text-label-sm text-light-on-surface-variant">题目页</dt>
+            <dd>{summary.question_pages}</dd>
+          </div>
+          <div className="bg-light-surface-container-low rounded-md p-gutter-sm">
+            <dt className="font-label text-label-sm text-light-on-surface-variant">答案页</dt>
+            <dd>{summary.answer_pages}</dd>
+          </div>
+          <div className="bg-light-surface-container-low rounded-md p-gutter-sm">
+            <dt className="font-label text-label-sm text-light-on-surface-variant">目录页</dt>
+            <dd>{summary.toc_pages}</dd>
+          </div>
         </dl>
       )}
-      <button type="button" disabled={!pack || busy !== ""} onClick={runPreview}>
-        {busy === "preview" ? "正在预演…" : "预演导入"}
-      </button>
-      <button type="button" disabled={!canWrite} onClick={runWrite}>
-        {busy === "write" ? "正在写入…" : "确认写入"}
-      </button>
+      <div className="flex flex-wrap items-center gap-gutter-sm">
+        <button type="button" className={btnSoft} disabled={!pack || busy !== ""} onClick={runPreview}>
+          {busy === "preview" ? "正在预演…" : "预演导入"}
+        </button>
+        <button type="button" className={btnPrimary} disabled={!canWrite} onClick={runWrite}>
+          {busy === "write" ? "正在写入…" : "确认写入"}
+        </button>
+      </div>
       {httpError && (
         <p className="error">
           {httpError.code}：{httpError.message} {httpError.request_id}
@@ -173,8 +186,12 @@ export function BookImportPanel({ onImported }) {
             request_id {report.requestId} · <span className="book-status">{statusLabel(data)}</span>
             {data.reason ? " · " + data.reason : ""}
           </p>
-          <p>
-            staged {countOf(data, "staged")} · kept {countOf(data, "kept")} · skipped {countOf(data, "skipped")} · conflict {countOf(data, "conflict")} · space_changed {countOf(data, "space_changed")}
+          <p className="flex flex-wrap items-center gap-gutter-xs">
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-sm">staged {countOf(data, "staged")}</span>
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-sm">kept {countOf(data, "kept")}</span>
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-sm">skipped {countOf(data, "skipped")}</span>
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-sm">conflict {countOf(data, "conflict")}</span>
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-sm">space_changed {countOf(data, "space_changed")}</span>
           </p>
           <p>按课时自动配对 {countOf(data, "auto_paired")} 条</p>
           {showToc && (

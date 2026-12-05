@@ -14,25 +14,36 @@ body {
   font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 }
 
-label {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  min-width: 0;
-}
+@layer base {
+  label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    min-width: 0;
+  }
 
-label:has(input[type="checkbox"]),
-label:has(input[type="radio"]) {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-}
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]) {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
-select,
-textarea {
-  width: 100%;
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    width: 100%;
+  }
+
+  fieldset,
+  details.advanced-params {
+    border: 1px solid #c1c6d5;
+    border-radius: 12px;
+    margin-top: 0.75rem;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+  }
 }
 
 .formula {
@@ -74,6 +85,15 @@ input[type="range"] {
   white-space: nowrap;
 }
 
+.report-scroll th {
+  background: #eceef3;
+}
+
+.hint {
+  color: #ba1a1a;
+  font-weight: 600;
+}
+
 button:not([class]) {
   display: inline-flex;
   align-items: center;
@@ -85,15 +105,6 @@ button:not([class]) {
   background: #004e9f;
   color: #fff;
   font-weight: 600;
-}
-
-fieldset,
-details.advanced-params {
-  border: 1px solid #c1c6d5;
-  border-radius: 12px;
-  margin-top: 0.75rem;
-  min-width: 0;
-  padding: 0.5rem 0.75rem;
 }
 
 .error {

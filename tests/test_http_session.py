@@ -17,7 +17,7 @@ from backend.bootstrap.synthetic import ACTOR_TEACHER_ID, SYNTH_SECRET
 from http_client import signed_client
 
 _CSP = (
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
     "connect-src 'self'; frame-src 'self' blob:; object-src 'self' blob:; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 )
@@ -126,7 +126,12 @@ class HttpSessionTest(unittest.TestCase):
     def test_security_headers_are_on_unless_the_switch_is_zero(self) -> None:
         with TestClient(create_app(seed=True)) as client:
             health = client.get("/health")
-            self.assertEqual(health.headers["content-security-policy"], _CSP)
+            policy = health.headers["content-security-policy"]
+            self.assertEqual(policy, _CSP)
+            self.assertIn("img-src 'self' data: blob:", policy)
+            self.assertNotIn("unsafe-eval", policy)
+            self.assertNotRegex(policy, r"https?://")
+            self.assertNotIn("*", policy)
             self.assertEqual(health.headers["permissions-policy"], _PERMISSIONS)
             denied = client.get("/api/session")
             self.assertEqual(denied.status_code, 401)

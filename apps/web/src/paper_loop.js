@@ -107,9 +107,14 @@ export function createPaperActions(io) {
         const posted = acceptResponse(token, generation.current, opened);
         if (!posted.apply || !posted.body) return;
         rememberPaper(posted.body);
-        const nextAttempt = await io.call("/api/practice/papers/" + posted.body.paper_id + "/attempt");
-        const applied = acceptLoad(token, generation.current, nextAttempt);
-        if (applied.apply) io.setAttempt(applied.attempt);
+        if (legacyOff(io.get())) {
+          const applied = acceptLoad(token, generation.current, null);
+          if (applied.apply) io.setAttempt(null);
+        } else {
+          const nextAttempt = await io.call("/api/practice/papers/" + posted.body.paper_id + "/attempt");
+          const applied = acceptLoad(token, generation.current, nextAttempt);
+          if (applied.apply) io.setAttempt(applied.attempt);
+        }
         const nextPapers = await io.call("/api/practice/papers");
         const listed = acceptResponse(token, generation.current, nextPapers);
         if (!listed.apply || !listed.body) return;
@@ -249,6 +254,13 @@ export function createPaperActions(io) {
     const token = beginSwitch();
     rememberPaper(row);
     return run(async () => {
+      if (legacyOff(io.get())) {
+        const applied = acceptLoad(token, generation.current, null);
+        if (!applied.apply) return;
+        io.setAttempt(null);
+        io.setMessage("已打开卷 #" + String(row.paper_id || "").slice(0, 8));
+        return;
+      }
       try {
         const nextAttempt = await io.call("/api/practice/papers/" + row.paper_id + "/attempt");
         const applied = acceptLoad(token, generation.current, nextAttempt);
@@ -311,6 +323,10 @@ export function createPaperActions(io) {
 
 function selectedIds(snap) {
   return Array.isArray(snap.selectedStudentIds) ? snap.selectedStudentIds.filter(Boolean) : [];
+}
+
+function legacyOff(snap) {
+  return Boolean(snap && snap.session && snap.session.legacy_confirm_enabled === false);
 }
 
 function issueBody(snap, reviewVersionId, studentId) {

@@ -4,7 +4,7 @@ import { getSession, subscribe } from "./auth.js";
 import { BrandMark, Icon } from "./icons.jsx";
 import { focusTeacherView, getIntakeBadge, getTeacherView, subscribeIntakeBadge, subscribeTeacherView } from "./nav_state.js";
 import { SessionBar } from "./session_bar.jsx";
-import { navOff, navOn, sideClosed, sideOpen, tabOff, tabOn } from "./ui_tone.js";
+import { navOff, navOn, navSoft, sideClosed, sideOpen, tabOff, tabOn } from "./ui_tone.js";
 
 export function AppShell({ children }) {
   const navigate = useNavigate();
@@ -53,7 +53,7 @@ export function AppShell({ children }) {
               {intakeBadge > 0 ? <span className="min-w-5 px-gutter-xs rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums text-center">{intakeBadge}</span> : null}
             </button>
             {admin ? (
-              <Link to="/admin" className={onAdmin ? navOn : navOff} aria-current={onAdmin ? "page" : undefined} onClick={() => setOpen(false)}>
+              <Link to="/admin" className={onAdmin ? navSoft : navOff} aria-current={onAdmin ? "page" : undefined} onClick={() => setOpen(false)}>
                 <span className="inline-flex items-center gap-gutter-sm"><Icon name="shield" />管理与排版</span>
               </Link>
             ) : null}

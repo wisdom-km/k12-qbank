@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { call, getSession } from "./auth.js";
 import { formatPtCm } from "./layout_canvas_math.js";
+import { btnDangerOutline, btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
 
 const SPACES = [
   ["", "跟随默认"],
@@ -320,7 +321,7 @@ export function LayoutOverridePanel() {
       <div className="review-bar flex flex-wrap gap-gutter-sm items-center">
         <label>
           课时
-          <select name="layout-lesson" value={lesson} onChange={(event) => setLesson(event.target.value)}>
+          <select className={field} name="layout-lesson" value={lesson} onChange={(event) => setLesson(event.target.value)}>
             <option value="">全部课时</option>
             {lessons.map((key) => (
               <option key={key} value={key}>
@@ -331,23 +332,23 @@ export function LayoutOverridePanel() {
         </label>
         <label>
           状态
-          <select name="layout-status" value={status} onChange={(event) => setStatus(event.target.value)}>
+          <select className={field} name="layout-status" value={status} onChange={(event) => setStatus(event.target.value)}>
             <option value="all">全部</option>
             <option value="open">未覆写</option>
             <option value="saved">已有覆写</option>
           </select>
         </label>
-        <button type="button" onClick={() => move(-1)}>
+        <button type="button" className={btnOutline} onClick={() => move(-1)}>
           上一题
         </button>
-        <button type="button" onClick={() => move(1)}>
+        <button type="button" className={btnOutline} onClick={() => move(1)}>
           下一题
         </button>
-        <span className="layout-progress">{progress}</span>
+        <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-sm whitespace-nowrap">{progress}</span>
       </div>
       <label>
         题目
-        <select name="layout-question" value={picked} onChange={(event) => setSelected(event.target.value)}>
+        <select className={field} name="layout-question" value={picked} onChange={(event) => setSelected(event.target.value)}>
           <option value="">选择一道题</option>
           {shown.map((item) => (
             <option key={item.question_version_id} value={item.question_version_id}>
@@ -364,29 +365,37 @@ export function LayoutOverridePanel() {
               {formatPtCm(view.default_blank_width)}） · 默认框高 {view.default_box_height == null ? "随页" : view.default_box_height} · 内容宽度{" "}
               {view.content_width}（{formatPtCm(view.content_width)}） · {view.has_override ? "已有覆写" : "尚未覆写"}
             </p>
-            <div className="layout-chip-group">
-              <span>作答样式</span>
-              {STYLES.map(([value, label]) => (
-                <button key={value || "auto"} type="button" className={style === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseStyle(value)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="layout-chip-group">
-              <span>答题区档位</span>
-              {SPACES.map(([value, label]) => (
-                <button key={value || "default"} type="button" className={space === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseSpace(value)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="layout-chip-group">
-              <span>选项列数</span>
-              {COLS.map(([value, label]) => (
-                <button key={value || "default"} type="button" className={cols === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseCols(value)}>
-                  {label}
-                </button>
-              ))}
+            <div className="flex flex-col gap-gutter-md">
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-light-on-surface-variant">作答样式</span>
+                <div className="flex flex-wrap gap-2">
+                  {STYLES.map(([value, label]) => (
+                    <button key={value || "auto"} type="button" className={style === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseStyle(value)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-light-on-surface-variant">答题区档位</span>
+                <div className="flex flex-wrap gap-2">
+                  {SPACES.map(([value, label]) => (
+                    <button key={value || "default"} type="button" className={space === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseSpace(value)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-light-on-surface-variant">选项列数</span>
+                <div className="flex flex-wrap gap-2">
+                  {COLS.map(([value, label]) => (
+                    <button key={value || "default"} type="button" className={cols === value ? "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md" : "layout-chip inline-flex items-center justify-center min-h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md"} onClick={() => chooseCols(value)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
             {effective === "blanks" && (
               <div className="layout-sliders">
@@ -405,7 +414,7 @@ export function LayoutOverridePanel() {
                     />
                   </label>
                 ))}
-                <button type="button" onClick={() => changeWidths("")}>
+                <button type="button" className={btnOutline} onClick={() => changeWidths("")}>
                   清空各空宽度
                 </button>
               </div>
@@ -424,20 +433,20 @@ export function LayoutOverridePanel() {
                 onChange={(event) => changeHeight(event.target.value)}
               />
             </label>
-            <div className="layout-actions">
-              <button type="button" disabled={busy} onClick={saveAndNext}>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" className={btnPrimary} disabled={busy} onClick={saveAndNext}>
                 保存并看下一题
               </button>
-              <button type="button" disabled={busy} onClick={skipNext}>
-                没问题，下一题
-              </button>
-              <button type="button" disabled={busy} onClick={preview}>
-                预览 PDF
-              </button>
-              <button type="button" disabled={busy} onClick={save}>
+              <button type="button" className={btnSoft} disabled={busy} onClick={save}>
                 保存（全员复用）
               </button>
-              <button type="button" disabled={busy} onClick={reset}>
+              <button type="button" className={btnOutline} disabled={busy} onClick={skipNext}>
+                没问题，下一题
+              </button>
+              <button type="button" className={btnOutline} disabled={busy} onClick={preview}>
+                预览 PDF
+              </button>
+              <button type="button" className={btnDangerOutline} disabled={busy} onClick={reset}>
                 恢复默认
               </button>
             </div>
@@ -445,7 +454,7 @@ export function LayoutOverridePanel() {
               <summary>高级数值微调</summary>
               <label>
                 作答样式
-                <select name="layout-style" value={style} onChange={(event) => setStyle(event.target.value)}>
+                <select className={field} name="layout-style" value={style} onChange={(event) => setStyle(event.target.value)}>
                   {STYLES.map(([value, label]) => (
                     <option key={value || "auto"} value={value}>
                       {label}
@@ -455,7 +464,7 @@ export function LayoutOverridePanel() {
               </label>
               <label>
                 答题区档位
-                <select name="layout-space" value={space} onChange={(event) => setSpace(event.target.value)}>
+                <select className={field} name="layout-space" value={space} onChange={(event) => setSpace(event.target.value)}>
                   {SPACES.map(([value, label]) => (
                     <option key={value || "default"} value={value}>
                       {label}
@@ -465,7 +474,7 @@ export function LayoutOverridePanel() {
               </label>
               <label>
                 选项列数
-                <select name="layout-cols" value={cols} onChange={(event) => setCols(event.target.value)}>
+                <select className={field} name="layout-cols" value={cols} onChange={(event) => setCols(event.target.value)}>
                   {COLS.map(([value, label]) => (
                     <option key={value || "default"} value={value}>
                       {label}
@@ -475,11 +484,11 @@ export function LayoutOverridePanel() {
               </label>
               <label>
                 各空宽度
-                <input name="layout-widths" value={widths} onChange={(event) => setWidths(event.target.value)} placeholder="逗号分隔，留空为默认" />
+                <input className={field} name="layout-widths" value={widths} onChange={(event) => setWidths(event.target.value)} placeholder="逗号分隔，留空为默认" />
               </label>
               <label>
                 自定义框高
-                <input name="layout-height" value={height} onChange={(event) => setHeight(event.target.value)} placeholder="pt，留空为默认" />
+                <input className={field} name="layout-height" value={height} onChange={(event) => setHeight(event.target.value)} placeholder="pt，留空为默认" />
               </label>
             </details>
           </div>
