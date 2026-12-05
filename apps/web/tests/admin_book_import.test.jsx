@@ -221,6 +221,9 @@ describe("admin book import", () => {
       button("预演导入").click();
     });
     await settle(() => document.body.textContent.includes("预演未写入") && document.body.textContent.includes("req-preview"));
+    await act(async () => {
+      button("全部模块").click();
+    });
     expect(document.body.textContent).toContain("staged 1");
     expect(document.body.textContent).toContain("课时 2");
     expect(document.body.textContent).toContain("qv-synth");

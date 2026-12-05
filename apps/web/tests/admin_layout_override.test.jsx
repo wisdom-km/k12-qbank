@@ -94,6 +94,10 @@ async function renderAdmin() {
     act(() => root.unmount());
     host.remove();
   };
+  await settle(() => button("逐题排版复核"));
+  await act(async () => {
+    button("逐题排版复核").click();
+  });
 }
 
 async function settle(predicate) {

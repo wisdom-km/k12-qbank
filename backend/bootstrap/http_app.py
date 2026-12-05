@@ -129,6 +129,8 @@ def _mount_web(app: FastAPI) -> None:
         "/reports/{student_id}",
         "/students",
         "/students/{student_id}",
+        "/intake",
+        "/grading",
         "/papers/{paper_id}/grade",
     ):
         app.add_api_route(path, page, methods=["GET"], include_in_schema=False)

@@ -112,6 +112,10 @@ async function renderAdmin() {
     act(() => root.unmount());
     host.remove();
   };
+  await settle(() => button("卷面模板画布"));
+  await act(async () => {
+    button("卷面模板画布").click();
+  });
 }
 
 async function settle(predicate) {

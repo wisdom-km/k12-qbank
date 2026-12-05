@@ -6,6 +6,8 @@ import { AdminPage } from "./admin_page.jsx";
 import { AppShell } from "./app_shell.jsx";
 import { LoginPage } from "./login_page.jsx";
 import { GradePage } from "./grade_page.jsx";
+import { GradingHub } from "./grading_hub.jsx";
+import { IntakePage } from "./intake_page.jsx";
 import { SettingsPage } from "./settings_page.jsx";
 import { ClassAnalyticsPage } from "./class_analytics_page.jsx";
 import { LearningReportPage } from "./learning_report_page.jsx";
@@ -26,6 +28,8 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<Guard><TeacherPage /></Guard>} />
+      <Route path="/intake" element={<Guard><IntakePage /></Guard>} />
+      <Route path="/grading" element={<Guard><GradingHubRoute /></Guard>} />
       <Route path="/papers/:paperId/grade" element={<Guard><GradeRoute /></Guard>} />
       <Route path="/admin" element={<Guard admin><AdminPage /></Guard>} />
       <Route path="/account" element={<Guard><AccountPage /></Guard>} />
@@ -43,6 +47,10 @@ export function AppRoutes() {
 function GradeRoute() {
   const { paperId } = useParams();
   return <GradePage paperId={paperId} call={call} />;
+}
+
+function GradingHubRoute() {
+  return <GradingHub call={call} />;
 }
 
 function Guard({ children, admin = false }) {

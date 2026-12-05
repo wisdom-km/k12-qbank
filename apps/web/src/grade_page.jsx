@@ -1,12 +1,12 @@
 /** One paper, one conclusion per item. A suggestion is not a result until the teacher saves it. */
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { GradePhotos } from "./grade_photos.jsx";
 import { preparePhoto } from "./intake_decode.js";
 import { studentLabel } from "./student_label.js";
 import { formatMathText, mathSnippet } from "./math_text.js";
-import { btnOutline, btnPrimary, btnSoft, card, field } from "./ui_tone.js";
+import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 
 const VERDICT = {
   correct: "对",
@@ -68,7 +68,8 @@ function quietCall(call, path) {
   }
 }
 
-export function GradePage({ paperId, call }) {
+export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }) {
+  const navigate = useNavigate();
   const [review, setReview] = useState(null);
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState(null);
@@ -80,7 +81,7 @@ export function GradePage({ paperId, call }) {
   const [followCount, setFollowCount] = useState(0);
   const [followNote, setFollowNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [roster, setRoster] = useState({ paper: null, rows: [] });
+  const [roster, setRoster] = useState({ paper: null, rows: [], papers: [] });
 
   useEffect(() => {
     let stop = false;
@@ -106,7 +107,7 @@ export function GradePage({ paperId, call }) {
       const list = papersBody && Array.isArray(papersBody.papers) ? papersBody.papers : [];
       const paper = list.find((row) => row && row.paper_id === paperId) || null;
       const rows = studentsBody && Array.isArray(studentsBody.students) ? studentsBody.students : [];
-      setRoster({ paper, rows });
+      setRoster({ paper, rows, papers: list });
     });
     return () => {
       stop = true;
@@ -235,39 +236,46 @@ export function GradePage({ paperId, call }) {
 
   const items = review ? ranked(review.items || []) : [];
   const confirmed = items.filter((item) => item.decision);
+  const pending = items.filter((item) => !item.decision);
+  const firstPending = pending.length ? pending[0].order_no : 0;
   const mismatch = review ? review.mismatch_pages || [] : [];
   const studentId = (roster.paper && roster.paper.student_id) || (review && review.student_id) || "";
   const printed = (roster.paper && roster.paper.printed_external_id) || "";
   const identity = visibleIdentity(studentId, roster.rows, printed);
+  const switchPapers = papers || roster.papers || [];
+  const confident = confidentOrders(review);
+
+  function switchPaper(next) {
+    if (!next || next === paperId) return;
+    if (onSwitchPaper) onSwitchPaper(next);
+    else navigate("/papers/" + next + "/grade");
+  }
 
   return (
     <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] min-h-screen bg-light-surface">
-      <GradePhotos paperId={paperId} call={call} />
-      <div className="bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md min-w-0">
-      <p>
-        <Link to="/" className="font-label text-label-lg text-light-primary">返回收卷</Link>
-      </p>
-      <h1 className="font-headline text-headline-lg">批改</h1>
-      {identity ? <p className="inline-flex w-fit items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-md">{identity}</p> : null}
-      <p className="rounded-md bg-warning-container text-on-warning-container px-gutter-sm py-gutter-sm font-body text-body-md">AI 建议只有经老师采用或改判后才算结果</p>
-      {review ? (
-        <p className="inline-flex w-fit items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container font-label text-label-md tabular-nums">
-          已确认 {review.confirmed} / 共 {review.total}，对 {review.correct} 题
-          {review.done ? " 已批完" : ""}
-        </p>
-      ) : null}
+      <GradePhotos paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} />
+      <aside className="min-w-0 bg-light-surface border-l border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+      <div className="flex flex-col gap-gutter-md">
+      <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <span className="font-title text-title-lg text-light-on-surface">逐题复核与确认</span>
+        {review ? <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">已确认 {review.confirmed} / {review.total}</span> : null}
+      </div>
+      <p className="font-body text-body-md text-light-on-surface-variant">AI 建议只有经老师采用或改判后才算结果</p>
+      {review && review.done ? <p className="font-label text-label-md text-success">已批完</p> : null}
+      <button type="button" className="w-full min-h-11 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={askBulk}>
+        采用全部高把握本机判结果 ({confident.length} 题)
+      </button>
       {mismatch.length ? (
         <p className="text-light-error font-body text-body-md">照片上的学号或页码和这张卷对不上，请核对</p>
       ) : null}
       {mismatch.length ? (
-        <div>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
           <label>
             页
             <select className={field} aria-label="重新定位的页" value={pageNo} onChange={(event) => setPageNo(event.target.value)}>
               {mismatch.map((page) => (
-                <option key={page} value={page}>
-                  第 {page} 页
-                </option>
+                <option key={page} value={page}>第 {page} 页</option>
               ))}
             </select>
           </label>
@@ -277,161 +285,165 @@ export function GradePage({ paperId, call }) {
           </label>
         </div>
       ) : null}
-      <button type="button" className={btnPrimary} onClick={askBulk}>
-        采用全部高把握的本机判结果
-      </button>
       {preview ? (
         <div role="dialog" aria-label="确认采用" className="border border-light-primary rounded-md p-gutter-md bg-light-on-primary-container flex flex-col gap-gutter-sm">
           <p>{preview.length ? "将采用第 " + preview.join("、") + " 题" : "没有可一次采用的题"}</p>
           <div className="flex flex-wrap items-center gap-gutter-sm">
-            <button type="button" className={btnPrimary} onClick={confirmBulk} disabled={!preview.length}>
-              确认采用
-            </button>
-            <button type="button" className={btnOutline} onClick={() => setPreview(null)}>
-              取消
-            </button>
+            <button type="button" className={btnPrimary} onClick={confirmBulk} disabled={!preview.length}>确认采用</button>
+            <button type="button" className={btnOutline} onClick={() => setPreview(null)}>取消</button>
           </div>
         </div>
       ) : null}
       {note ? <p className="text-light-error font-body text-body-md">{note}</p> : null}
+      </div>
       <ol className="flex flex-col gap-gutter-sm list-none p-0 m-0">
         {items.map((item) => (
-          <li key={item.order_no} className={item.suggestion && item.suggestion.needs_review ? "needs-review" : ""}>
-            <article className={item.decision ? "bg-light-surface-container-lowest border border-success rounded-lg p-gutter-md flex flex-col gap-gutter-sm" : "bg-light-surface-container-lowest border-2 border-warning rounded-lg p-gutter-md flex flex-col gap-gutter-sm"}>
-            <p>
-              题 {item.order_no} {TYPE[item.question_type] || item.question_type} {snippet(item.stem)}
-              {item.decision ? (
-                <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">
-                  已确认 · {VERDICT[item.decision.verdict] || item.decision.verdict}
-                </span>
-              ) : null}
-            </p>
-            <p>标准答案 {formatMathText(item.standard_answer)}</p>
-            <p>收卷 {item.intake_status === "received" ? "已收" : "未收"}</p>
-            {item.stale ? <p>这张照片已经换过，请重新识别或手评</p> : null}
-            {item.suggestion ? (
-              <p>
-                转写 {item.suggestion.transcription} 建议 {VERDICT[item.suggestion.verdict] || item.suggestion.verdict}{" "}
-                置信度 {item.suggestion.confidence} {JUDGED[item.suggestion.judged_by] || item.suggestion.judged_by}
-                {item.suggestion.needs_review ? " 需要老师看" : ""}
-              </p>
-            ) : (
-              <p>没有 AI 建议</p>
-            )}
-            {item.decision ? (
-              <p>
-                老师结论 {VERDICT[item.decision.verdict] || item.decision.verdict}
-                {item.decision.comment ? " 评语 " + item.decision.comment : ""}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              {item.suggestion && item.suggestion.verdict === "unsure" ? <p>不确定，请手评</p> : null}
-              {item.suggestion && !item.stale ? (
-                <button type="button" className={item.decision ? btnOutline : btnPrimary} onClick={() => adopt(item.order_no)} disabled={item.suggestion.verdict === "unsure"}>
-                  采用
-                </button>
-              ) : null}
-              {item.suggestion && !item.stale ? (
-                <button type="button" className={btnSoft} onClick={() => openEditor(item.order_no, "revise")}>
-                  改判
-                </button>
-              ) : null}
-              {!item.suggestion || item.stale ? (
-                <button type="button" className={btnOutline} onClick={() => openEditor(item.order_no, "manual")}>
-                  手评
-                </button>
-              ) : null}
-            </div>
-            {editing && editing.orderNo === item.order_no ? (
-              <form className="bg-light-surface-container-low rounded-md p-gutter-sm flex flex-col gap-gutter-sm" onSubmit={saveEditor}>
-                <label>
-                  结论
-                  <select
-                    className={field}
-                    aria-label="结论"
-                    value={draft.verdict}
-                    onChange={(event) => setDraft({ ...draft, verdict: event.target.value })}
-                  >
-                    <option value="correct">对</option>
-                    <option value="incorrect">错</option>
-                    <option value="partial">部分对</option>
-                    <option value="blank">空白</option>
-                  </select>
-                </label>
-                <label>
-                  修正转写
-                  <input
-                    className={field}
-                    aria-label="修正转写"
-                    value={draft.transcript}
-                    onChange={(event) => setDraft({ ...draft, transcript: event.target.value })}
-                  />
-                </label>
-                <label>
-                  评语
-                  <input
-                    className={field}
-                    aria-label="评语"
-                    value={draft.comment}
-                    onChange={(event) => setDraft({ ...draft, comment: event.target.value })}
-                  />
-                </label>
-                <div className="flex flex-wrap items-center gap-gutter-sm">
-                  <button type="submit" className={btnPrimary}>{editing.action === "manual" ? "保存手评" : "保存改判"}</button>
-                  <button type="button" className={btnOutline} onClick={() => setEditing(null)}>取消</button>
-                </div>
-              </form>
-            ) : null}
-            </article>
-          </li>
+          <GradeCard
+            key={item.order_no}
+            item={item}
+            loud={!item.decision && (item.order_no === firstPending || Boolean(item.suggestion && item.suggestion.needs_review))}
+            editing={editing && editing.orderNo === item.order_no ? editing : null}
+            draft={draft}
+            setDraft={setDraft}
+            onAdopt={() => adopt(item.order_no)}
+            onRevise={() => openEditor(item.order_no, "revise")}
+            onManual={() => openEditor(item.order_no, "manual")}
+            onSave={saveEditor}
+            onCancel={() => setEditing(null)}
+          />
         ))}
       </ol>
+      </div>
       {review ? (
-        <section className={card} aria-label="再出一份练习">
-          <h2 className="font-headline text-headline-md">再出一份练习</h2>
-          <ul>
+        <div className="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm" aria-label="按错题生成再练纸卷">
+          <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
             {confirmed.map((item) => (
               <li key={item.order_no}>
-                <label>
-                  <input
-                    type="checkbox"
-                    aria-label={"再练题 " + item.order_no}
-                    checked={picked.includes(item.order_no)}
-                    onChange={() => toggleRetry(item.order_no)}
-                  />
-                  题 {item.order_no} {VERDICT[item.decision.verdict] || item.decision.verdict}
+                <label className="inline-flex items-center gap-gutter-sm font-body text-body-md">
+                  <input type="checkbox" aria-label={"再练题 " + item.order_no} checked={picked.includes(item.order_no)} onChange={() => toggleRetry(item.order_no)} />
+                  第 {item.order_no} 题 {VERDICT[item.decision.verdict] || item.decision.verdict}
                 </label>
               </li>
             ))}
           </ul>
-          {picked.length === 0 ? <p>暂无可再练的已确认错题</p> : null}
+          {picked.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无可再练的已确认错题</p> : null}
           <button type="button" className={btnPrimary} onClick={followUp} disabled={picked.length === 0 || busy}>
-            再出一份练习
+            按错题生成再练纸卷 ({picked.length} 题)
           </button>
-          {followNote ? <p className="error">{followNote}</p> : null}
+          {followNote ? <p className="text-light-error font-body text-body-md">{followNote}</p> : null}
           {follow ? (
-            <div>
+            <div className="flex flex-col gap-gutter-sm">
               <p>新卷号 {follow.paper_id}</p>
               <p>包含 {followCount} 题</p>
               <p>状态 {follow.status}</p>
-              {follow.file_id ? (
-                <p>
-                  <a href={"/api/practice/files/" + follow.file_id}>打开 PDF</a>
-                </p>
-              ) : null}
-              <button type="button" className={btnPrimary} onClick={handFollow} disabled={busy}>
-                正式发放
-              </button>
-              <p>
-                <Link to="/">返回老师页</Link>
-              </p>
+              {follow.file_id ? <p><a href={"/api/practice/files/" + follow.file_id}>打开 PDF</a></p> : null}
+              <button type="button" className={btnPrimary} onClick={handFollow} disabled={busy}>正式发放</button>
+              <p><Link to="/">返回老师页</Link></p>
             </div>
           ) : null}
-        </section>
+        </div>
       ) : null}
-      </div>
+      </aside>
     </main>
   );
+}
+
+function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, onManual, onSave, onCancel }) {
+  const suggestion = item.suggestion;
+  const usable = Boolean(suggestion && !item.stale && suggestion.verdict !== "unsure");
+  const canRevise = Boolean(suggestion && !item.stale);
+  const actions = item.decision ? [] : actionButtons({ usable, canRevise, onAdopt, onRevise, onManual });
+  const shell = item.decision
+    ? "bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm"
+    : loud
+      ? "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm"
+      : "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+  return (
+    <li className={suggestion && suggestion.needs_review ? "needs-review" : ""}>
+      <article className={shell}>
+        <div className="flex items-start justify-between gap-gutter-sm">
+          <p className="font-title text-title-md">第 {item.order_no} 题 · {TYPE[item.question_type] || item.question_type}</p>
+          {item.decision ? (
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">
+              老师已确认 · {VERDICT[item.decision.verdict] || item.decision.verdict}
+            </span>
+          ) : (
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">
+              {suggestion ? "AI 建议 " + (VERDICT[suggestion.verdict] || suggestion.verdict) + " · 置信度 " + confidencePercent(suggestion.confidence) + "%" : "待手评"}
+              {suggestion && suggestion.needs_review ? " · 需要老师看" : ""}
+            </span>
+          )}
+        </div>
+        {item.decision ? (
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            {snippet(item.stem)} · 标准答案 {formatMathText(item.standard_answer)}
+            {item.decision.comment ? " · 评语 " + item.decision.comment : ""}
+          </p>
+        ) : (
+          <div className="bg-light-surface-container-low rounded-md p-gutter-sm flex flex-col gap-gutter-xs font-body text-body-md">
+            <p>{formatMathText(item.stem)}</p>
+            {suggestion ? <p>识别转写 {suggestion.transcription || "（空）"} · {JUDGED[suggestion.judged_by] || suggestion.judged_by}</p> : <p>没有 AI 建议</p>}
+            <p>标准答案 {formatMathText(item.standard_answer)}</p>
+            {item.stale ? <p>这张照片已经换过，请重新识别或手评</p> : null}
+            {suggestion && suggestion.verdict === "unsure" ? <p>不确定，请手评</p> : null}
+          </div>
+        )}
+        {item.decision ? (
+          <div className="flex justify-end">
+            <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={canRevise ? onRevise : onManual}>修改</button>
+          </div>
+        ) : (
+          <div className={actions.length >= 3 ? "grid grid-cols-3 gap-gutter-sm" : "grid grid-cols-2 gap-gutter-sm"}>{actions}</div>
+        )}
+        {editing ? (
+          <form className="bg-light-surface-container-low rounded-md p-gutter-sm flex flex-col gap-gutter-sm" onSubmit={onSave}>
+            <label>
+              结论
+              <select className={field} aria-label="结论" value={draft.verdict} onChange={(event) => setDraft({ ...draft, verdict: event.target.value })}>
+                <option value="correct">对</option>
+                <option value="incorrect">错</option>
+                <option value="partial">部分对</option>
+                <option value="blank">空白</option>
+              </select>
+            </label>
+            <label>
+              修正转写
+              <input className={field} aria-label="修正转写" value={draft.transcript} onChange={(event) => setDraft({ ...draft, transcript: event.target.value })} />
+            </label>
+            <label>
+              评语
+              <input className={field} aria-label="评语" value={draft.comment} onChange={(event) => setDraft({ ...draft, comment: event.target.value })} />
+            </label>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <button type="submit" className={btnPrimary}>{editing.action === "manual" ? "保存手评" : "保存改判"}</button>
+              <button type="button" className={btnOutline} onClick={onCancel}>取消</button>
+            </div>
+          </form>
+        ) : null}
+      </article>
+    </li>
+  );
+}
+
+function actionButtons({ usable, canRevise, onAdopt, onRevise, onManual }) {
+  const buttons = [];
+  if (usable) {
+    buttons.push(<button key="adopt" type="button" className={btnPrimary} onClick={onAdopt}>确认采纳</button>);
+  }
+  if (canRevise) {
+    buttons.push(<button key="revise" type="button" className={btnOutline} onClick={onRevise}>改判</button>);
+  }
+  if (!usable || canRevise) {
+    buttons.push(<button key="manual" type="button" className={btnOutline} onClick={onManual}>手评批注</button>);
+  }
+  return buttons;
+}
+
+function confidencePercent(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "0";
+  const percent = number <= 1 ? number * 100 : number;
+  return String(Math.round(percent));
 }
 
 function ranked(items) {

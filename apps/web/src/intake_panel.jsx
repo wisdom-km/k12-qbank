@@ -5,13 +5,14 @@ import { AiPanel } from "./ai_panel.jsx";
 import { Icon } from "./icons.jsx";
 import { preparePhoto, splitPayload } from "./intake_decode.js";
 import { setIntakeBadge } from "./nav_state.js";
-import { btnDangerOutline, btnDangerSolid, btnOutline, btnPrimary, field } from "./ui_tone.js";
+import { btnDangerOutline, btnDangerSolid, btnOutline, btnPrimary, field, segOff, segOn } from "./ui_tone.js";
 
 export function IntakePanel({ papers, call, initialShots, onPapersChanged, students }) {
   const [shots, setShots] = useState(initialShots || []);
   const [progress, setProgress] = useState({});
   const [tick, setTick] = useState(0);
-  const [showRest, setShowRest] = useState(false);
+  const [filter, setFilter] = useState("missing");
+  const [selectedId, setSelectedId] = useState("");
   const [armedId, setArmedId] = useState("");
   const [deleteNote, setDeleteNote] = useState("");
   const busy = useRef(new Set());
@@ -134,153 +135,153 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
   }
 
   const totals = intakeStats(papers, progress);
+  const visible = papers.filter((paper) => matchesFilter(paper, progress[paper.paper_id], filter));
+  useEffect(() => {
+    if (!visible.length) return;
+    if (!visible.some((paper) => paper.paper_id === selectedId)) setSelectedId(visible[0].paper_id);
+  }, [papers, progress, filter, selectedId]);
   useEffect(() => {
     setIntakeBadge(totals.missing);
     return () => setIntakeBadge(0);
   }, [totals.missing]);
+  const selected = papers.find((paper) => paper.paper_id === selectedId) || null;
+  const selectedPages = slotsOf(selected, selected ? progress[selected.paper_id] : null);
+  const selectedReceived = receivedCards(selected ? [selected] : [], progress);
   return (
-    <section className="flex flex-col gap-gutter-md">
-      <h2 className="font-headline text-headline-md">收卷</h2>
+    <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] min-h-screen">
+      <div className="min-w-0 p-gutter-lg flex flex-col gap-gutter-md">
+      <header className="flex flex-col gap-gutter-sm lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="font-headline text-headline-lg">收卷与缺页追踪</h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">点一张纸卷，在右侧补传缺页或查看识别建议。</p>
+        </div>
+        <div className="bg-light-surface-container p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs" role="group" aria-label="收卷状态">
+          <button type="button" className={filter === "all" ? segOn : segOff} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>全部</button>
+          <button type="button" className={filter === "missing" ? segOn : segOff} aria-pressed={filter === "missing"} onClick={() => setFilter("missing")}>缺页待补传</button>
+          <button type="button" className={filter === "ready" ? segOn : segOff} aria-pressed={filter === "ready"} onClick={() => setFilter("ready")}>已收齐待批改</button>
+        </div>
+      </header>
       <ul className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm list-none p-0 m-0">
         <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">已发放</span><strong className="font-headline text-headline-lg tabular-nums text-light-on-surface">{totals.issued}</strong></li>
         <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">已收齐</span><strong className="font-headline text-headline-lg tabular-nums text-success">{totals.complete}</strong></li>
         <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">缺页待补传</span><strong className="font-headline text-headline-lg tabular-nums text-light-error">{totals.missing}</strong></li>
         <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">已收照片数</span><strong className="font-headline text-headline-lg tabular-nums text-light-primary">{totals.photos}</strong></li>
       </ul>
-      <p className="font-body text-body-md text-light-on-surface-variant">拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
-      <div className="flex flex-col sm:flex-row gap-gutter-sm sm:items-center">
-        <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full sm:w-auto px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">
-          <Icon name="camera" />拍照
-          <input ref={camera} className="sr-only" type="file" accept="image/*" capture="environment" onChange={take} />
-        </label>
-        <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full sm:w-auto px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">
-          <Icon name="image" />从相册选
-          <input ref={album} className="sr-only" type="file" accept="image/*" multiple onChange={take} />
-        </label>
-      </div>
+      {deleteNote ? <p className="text-light-error font-body text-body-md">{deleteNote}</p> : null}
       <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
-        {shots.map((shot) => (
-          <li key={shot.id}>
-            {shot.thumb ? <img src={shot.thumb} alt="" /> : null}
-            <p>{caption(shot, papers, students)}</p>
-            {shot.phase === "unread" && (
-              <>
-                <label>
-                  选择卷
-                  <select
-                    className={field}
-                    aria-label="选择卷"
-                    value={shot.manualPaperId || ""}
-                    onChange={(event) => assignPaper(shot, event.target.value)}
-                  >
-                    <option value="">选择卷</option>
-                    {groups(papers).map(([day, rows]) => (
-                      <optgroup key={day} label={day}>
-                        {rows.map((paper) => (
-                          <option key={paper.paper_id} value={paper.paper_id}>
-                            {numberOf(paper, students)} · {day}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  选择页
-                  <select
-                    className={field}
-                    aria-label="选择页"
-                    value=""
-                    onChange={(event) => assignPage(shot, event.target.value)}
-                  >
-                    <option value="">选择页</option>
-                    {pageOptions(papers, shot.manualPaperId).map((page) => (
-                      <option key={page} value={page}>
-                        第 {page} 页
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            )}
-            {shot.note ? <p>{shot.note}</p> : null}
-            {shot.phase === "ask-replace" && (
-              <button
-                type="button"
-                className={btnOutline}
-                onClick={() => send(shot, shot.holdPaper, shot.holdPage, shot.holdBy, true)}
-              >
-                替换
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {papers.length > 0 && (
-        <>
-          <h3>缺页</h3>
-          <label className="intake-filter">
-            <input type="checkbox" checked={showRest} onChange={(event) => setShowRest(event.target.checked)} />
-            显示未发放/已收齐的卷
-          </label>
-          {deleteNote ? <p className="text-light-error font-body text-body-md">{deleteNote}</p> : null}
-          <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
-            {papers.filter((paper) => listed(paper, progress[paper.paper_id], showRest)).map((paper) => {
-              const body = progress[paper.paper_id];
-              const counts = pageCounts(paper, body);
-              const missing = body ? body.pages.filter((page) => !page.received).map((page) => page.page_no) : [];
-              return (
-                <li key={paper.paper_id}>
-                  <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
-                  <div className="min-w-0 flex flex-col gap-gutter-xs">
-                    <p className="flex flex-wrap items-center gap-gutter-sm">
-                      <span className="font-title text-title-md">{numberOf(paper, students)}</span>
-                      <span className="font-mono text-mono-sm text-light-on-surface-variant">{shortCode(paper)}</span>
-                      <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">{paper.status || "未记下"}</span>
-                    </p>
-                    <p className="flex flex-wrap items-center gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
-                      <span>{paper.issued_on || "未记下日期"}</span>
-                      <span className="tabular-nums">已收 {counts.received} / {counts.total} 页</span>
-                      {missing.length ? <span>缺第 {missing.join("、")} 页</span> : null}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
-                    <a className={btnPrimary} href={"/papers/" + paper.paper_id + "/grade"}>批改</a>
-                    {body && counts.received === 0 && (
-                      <button type="button" className={armedId === paper.paper_id ? btnDangerSolid : btnDangerOutline} onClick={() => removeEmpty(paper.paper_id)}>
-                        {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
-                      </button>
-                    )}
-                  </div>
-                  </article>
-                </li>
-              );
-            })}
-          </ul>
-          <h3>已收</h3>
-          <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
-            {receivedCards(papers, progress).map(({ paper, page }) => (
-              <li key={page.intake_id}>
-                <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
-                <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
-                  <p className="flex flex-wrap items-center gap-gutter-sm min-w-0">
+        {visible.map((paper) => {
+          const body = progress[paper.paper_id];
+          const counts = pageCounts(paper, body);
+          const missing = body ? body.pages.filter((page) => !page.received).map((page) => page.page_no) : [];
+          const active = paper.paper_id === selectedId;
+          return (
+            <li key={paper.paper_id}>
+              <article className={active ? "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm" : "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm"} onClick={() => setSelectedId(paper.paper_id)}>
+                <div className="min-w-0 flex flex-col gap-gutter-xs">
+                  <p className="flex flex-wrap items-center gap-gutter-sm">
                     <span className="font-title text-title-md">{numberOf(paper, students)}</span>
                     <span className="font-mono text-mono-sm text-light-on-surface-variant">{shortCode(paper)}</span>
-                    <span>第 {page.page_no} 页</span>
-                    <span className="tabular-nums">{formatUploaded(page.uploaded_at)}</span>
-                    <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">已收</span>
+                    <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">{counts.received} / {counts.total} 页</span>
                   </p>
-                  <a className={btnPrimary} href={"/papers/" + paper.paper_id + "/grade"}>去批改与确认</a>
+                  <p className="flex flex-wrap items-center gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                    <span>{paper.issued_on || "未记下日期"}</span>
+                    <span>{paper.status || "未记下"}</span>
+                    {missing.length ? <span>缺第 {missing.join("、")} 页</span> : null}
+                  </p>
                 </div>
+                <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
+                  <a className={btnPrimary} href={"/papers/" + paper.paper_id + "/grade"}>去批改</a>
+                  {body && counts.received === 0 && (
+                    <button type="button" className={armedId === paper.paper_id ? btnDangerSolid : btnDangerOutline} onClick={(event) => { event.stopPropagation(); removeEmpty(paper.paper_id); }}>
+                      {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
+                    </button>
+                  )}
+                </div>
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+      </div>
+      <aside className="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto bg-light-surface-container-low border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <p className="font-title text-title-md">补传与识别</p>
+        <p className="font-body text-body-md text-light-on-surface-variant">拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
+        <div className="border-2 border-dashed border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+            <Icon name="camera" />拍照
+            <input ref={camera} className="sr-only" type="file" accept="image/*" capture="environment" onChange={take} />
+          </label>
+          <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">
+            <Icon name="image" />从相册选
+            <input ref={album} className="sr-only" type="file" accept="image/*" multiple onChange={take} />
+          </label>
+        </div>
+        <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
+          {shots.map((shot) => (
+            <li key={shot.id}>
+              {shot.thumb ? <img src={shot.thumb} alt="" /> : null}
+              <p>{caption(shot, papers, students)}</p>
+              {shot.phase === "unread" && (
+                <>
+                  <label>
+                    选择卷
+                    <select className={field} aria-label="选择卷" value={shot.manualPaperId || ""} onChange={(event) => assignPaper(shot, event.target.value)}>
+                      <option value="">选择卷</option>
+                      {groups(papers).map(([day, rows]) => (
+                        <optgroup key={day} label={day}>
+                          {rows.map((paper) => (
+                            <option key={paper.paper_id} value={paper.paper_id}>{numberOf(paper, students)} · {day}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    选择页
+                    <select className={field} aria-label="选择页" value="" onChange={(event) => assignPage(shot, event.target.value)}>
+                      <option value="">选择页</option>
+                      {pageOptions(papers, shot.manualPaperId).map((page) => (
+                        <option key={page} value={page}>第 {page} 页</option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+              {shot.note ? <p>{shot.note}</p> : null}
+              {shot.phase === "ask-replace" && (
+                <button type="button" className={btnOutline} onClick={() => send(shot, shot.holdPaper, shot.holdPage, shot.holdBy, true)}>替换</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {selected ? (
+          <div className="flex flex-col gap-gutter-sm">
+            <p className="font-label text-label-md text-light-on-surface-variant">页码接收状态</p>
+            <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
+              {selectedPages.map((page) => (
+                <li key={page.page_no} className="flex items-center justify-between gap-gutter-sm font-body text-body-md">
+                  <span>第 {page.page_no} 页</span>
+                  <span className={page.received ? "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm" : "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm"}>{page.received ? "已收" : "缺页"}</span>
+                </li>
+              ))}
+            </ul>
+            {selectedReceived.map(({ page }) => (
+              <article key={page.intake_id} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+                <p className="flex flex-wrap items-center gap-gutter-sm">
+                  <span>第 {page.page_no} 页</span>
+                  <span className="tabular-nums">{formatUploaded(page.uploaded_at)}</span>
+                  <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">已收</span>
+                </p>
                 <div className="bg-light-surface-container-low rounded-md p-gutter-sm">
                   <AiPanel intakeId={page.intake_id} call={call} />
                 </div>
-                </article>
-              </li>
+              </article>
             ))}
-          </ul>
-        </>
-      )}
+          </div>
+        ) : (
+          <p className="font-body text-body-md text-light-on-surface-variant">还没有选中的纸卷。</p>
+        )}
+      </aside>
     </section>
   );
 }
@@ -340,6 +341,22 @@ function listed(paper, body, showRest) {
   const partial = counts.total > 0 && counts.received > 0 && counts.received < counts.total;
   const issuedOpen = paper.status === "已发放" && counts.received < counts.total;
   return partial || issuedOpen;
+}
+
+function matchesFilter(paper, body, filter) {
+  if (filter === "all") return true;
+  if (filter === "ready") {
+    const counts = pageCounts(paper, body);
+    return paper.status === "已发放" && counts.total > 0 && counts.received >= counts.total;
+  }
+  return listed(paper, body, false);
+}
+
+function slotsOf(paper, body) {
+  if (!paper) return [];
+  if (body && Array.isArray(body.pages) && body.pages.length) return body.pages;
+  const count = paper.page_count ? Number(paper.page_count) : 0;
+  return Array.from({ length: count }, (_, index) => ({ page_no: index + 1, received: false }));
 }
 
 function receivedCards(papers, progress) {
