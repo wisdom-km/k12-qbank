@@ -31,6 +31,7 @@ class Student:
     created_by: str
     created_at: datetime
     updated_at: datetime
+    class_name: str = ""
 
 
 @dataclass(frozen=True)

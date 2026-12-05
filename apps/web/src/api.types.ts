@@ -286,7 +286,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Students Update Put */
+        put: operations["students_update_put_api_admin_students__student_id__put"];
         /** Students Update */
         post: operations["students_update_api_admin_students__student_id__post"];
         delete?: never;
@@ -703,6 +704,23 @@ export interface paths {
         put?: never;
         /** Catalog Retire */
         post: operations["catalog_retire_api_catalog__question_version_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/analytics/class": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Class Analytics */
+        get: operations["class_analytics_api_practice_analytics_class_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1829,6 +1847,8 @@ export interface components {
             subject_id: string;
             /** Name */
             name?: string | null;
+            /** Class Name */
+            class_name?: string | null;
         };
         /** TeacherBody */
         TeacherBody: {
@@ -2365,6 +2385,41 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    students_update_put_api_admin_students__student_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -3320,6 +3375,38 @@ export interface operations {
             path: {
                 question_version_id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    class_analytics_api_practice_analytics_class_get: {
+        parameters: {
+            query?: {
+                group?: string;
+                issued_on?: string;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

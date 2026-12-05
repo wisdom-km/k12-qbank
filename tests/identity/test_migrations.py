@@ -39,6 +39,7 @@ class MigrationFilesTest(unittest.TestCase):
                 "V021",
                 "V022",
                 "V023",
+                "V024",
             ],
         )
         self.assertTrue(found[0].down.is_file())
@@ -373,4 +374,16 @@ class MigrationFilesTest(unittest.TestCase):
         self.assertNotIn("schema_migrations", up)
         self.assertNotIn("pg_advisory", up)
         self.assertIn("DROP TABLE IF EXISTS institution_settings", down)
+        self.assertNotIn("schema_migrations", down)
+
+    def test_v024_adds_optional_class_name_without_a_lock(self) -> None:
+        found = discover(ROOT)
+        item = next(row for row in found if row.version == "V024")
+        up = "\n".join(sql_statements(item.up.read_text(encoding="utf-8")))
+        down = "\n".join(sql_statements(item.down.read_text(encoding="utf-8")))
+        self.assertIn("ADD COLUMN IF NOT EXISTS class_name text NOT NULL DEFAULT ''", up)
+        self.assertNotIn("REFERENCES", up)
+        self.assertNotIn("schema_migrations", up)
+        self.assertNotIn("pg_advisory", up)
+        self.assertIn("DROP COLUMN IF EXISTS class_name", down)
         self.assertNotIn("schema_migrations", down)

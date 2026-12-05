@@ -18,7 +18,7 @@ const MODULES = [
   ["audit", "会话与审计"],
 ];
 
-const EMPTY = { username: "", secret: "", externalId: "", name: "", grade: "", subjectId: "", teacherId: "", studentId: "" };
+const EMPTY = { username: "", secret: "", externalId: "", name: "", grade: "", className: "", subjectId: "", teacherId: "", studentId: "" };
 
 export function AdminPage() {
   const [teachers, setTeachers] = useState([]);
@@ -119,10 +119,11 @@ export function AdminPage() {
         <label>学号<input className={field} name="student-external-id" value={form.externalId} onChange={setField("externalId")} /></label>
         <label>姓名（可选）<input className={field} name="student-name" value={form.name} onChange={setField("name")} /></label>
         <label>年级<input className={field} name="student-grade" value={form.grade} onChange={setField("grade")} /></label>
+        <label>班级（可选）<input className={field} name="student-class" value={form.className} onChange={setField("className")} /></label>
         <label>学科<input className={field} name="student-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <button type="button" className={btnPrimary} onClick={() => write("/api/admin/students", { external_id: form.externalId, name: form.name.trim() ? form.name.trim() : null, grade: form.grade, subject_id: form.subjectId }, { externalId: "", name: "", grade: "", subjectId: "" })}>
+          <button type="button" className={btnPrimary} onClick={() => write("/api/admin/students", { external_id: form.externalId, name: form.name.trim() ? form.name.trim() : null, grade: form.grade, class_name: form.className.trim(), subject_id: form.subjectId }, { externalId: "", name: "", grade: "", className: "", subjectId: "" })}>
             创建学生
           </button>
         </div>
@@ -262,7 +263,7 @@ function tone(text) {
 }
 
 function studentBits(row) {
-  return [row.external_id || "", row.name || "", row.grade || "", row.subject_id || ""].filter((part) => String(part).trim()).join(" · ");
+  return [row.external_id || "", row.name || "", row.grade || "", row.class_name || "", row.subject_id || ""].filter((part) => String(part).trim()).join(" · ");
 }
 
 function People({ rows, idKey, label, statusText, quiet, onDisable, onEnable, onArchive }) {

@@ -22,7 +22,7 @@ export function AppShell({ children }) {
   const [open, setOpen] = useState(false);
   const admin = Boolean(session && session.role === "admin");
   const onAdmin = location.pathname === "/admin";
-  const onStudents = location.pathname === "/students" || location.pathname.startsWith("/students/");
+  const onStudents = location.pathname === "/analytics" || location.pathname === "/students" || location.pathname.startsWith("/students/");
 
   function goTeacher(view) {
     setOpen(false);
@@ -60,7 +60,7 @@ export function AppShell({ children }) {
               <span className="inline-flex items-center gap-gutter-sm"><Icon name="inbox" />收卷与缺页</span>
               {intakeBadge > 0 ? <span className="min-w-5 px-gutter-xs rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums text-center">{intakeBadge}</span> : null}
             </button>
-            <Link to="/students" className={onStudents ? navOn : navOff} aria-current={onStudents ? "page" : undefined} onClick={() => setOpen(false)}>
+            <Link to="/analytics" className={onStudents ? navOn : navOff} aria-current={onStudents ? "page" : undefined} onClick={() => setOpen(false)}>
               <span className="inline-flex items-center gap-gutter-sm"><Icon name="students" />学生学情</span>
             </Link>
             {admin ? (
@@ -82,7 +82,7 @@ export function AppShell({ children }) {
         <Link to="/" className={location.pathname === "/" && teacherView === "overview" ? tabOn : tabOff} aria-current={location.pathname === "/" && teacherView === "overview" ? "page" : undefined} onClick={() => goTeacher("overview")}>总览</Link>
         <Link to="/" className={location.pathname === "/" && teacherView === "compose" ? tabOn : tabOff} aria-current={location.pathname === "/" && teacherView === "compose" ? "page" : undefined} onClick={() => goTeacher("compose")}>题库</Link>
         <Link to="/" className={location.pathname === "/" && teacherView === "intake" ? tabOn : tabOff} aria-current={location.pathname === "/" && teacherView === "intake" ? "page" : undefined} onClick={() => goTeacher("intake")}>收卷</Link>
-        <Link to="/students" className={onStudents ? tabOn : tabOff} aria-current={onStudents ? "page" : undefined}>学情</Link>
+        <Link to="/analytics" className={onStudents ? tabOn : tabOff} aria-current={onStudents ? "page" : undefined}>学情</Link>
         {admin ? <Link to="/admin" className={onAdmin ? tabOn : tabOff} aria-current={onAdmin ? "page" : undefined}>管理</Link> : null}
       </nav>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
 import { call } from "./auth.js";
 import { formatMathText } from "./math_text.js";
 import { focusTeacherView } from "./nav_state.js";
@@ -161,6 +162,9 @@ export function StudentHistoryPage() {
         </div>
       </aside>
       <div className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface min-w-0">
+        <header className="hidden lg:flex items-center justify-between border-b border-light-outline-variant pb-gutter-sm">
+          <AnalyticsTabs current="student" />
+        </header>
         <div className="lg:hidden flex flex-col gap-gutter-sm">
           <h1 className="font-headline text-display-lg-mobile">学生学情</h1>
           <select className="shrink-0 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md" aria-label="切换学生" value={studentId} onChange={(event) => navigate("/students/" + event.target.value)}>
@@ -169,6 +173,7 @@ export function StudentHistoryPage() {
               <option key={row.student_id} value={row.student_id}>{labelOf(row)}</option>
             ))}
           </select>
+          <AnalyticsSegments current="student" />
         </div>
         {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
         {students && students.length === 0 ? <EmptyState /> : null}
@@ -276,7 +281,8 @@ function Kpi({ label, value }) {
   );
 }
 
-function IssuedCard({ paper, busy, onHandout }) {
+export function IssuedCard({ paper, busy, onHandout }) {
+  const handed = paper.status === "已发放";
   return (
     <section className={section} aria-label="新卷">
       <p className="font-title text-title-md">新卷 #{String(paper.paper_id || "").slice(0, 8)}</p>
@@ -284,7 +290,7 @@ function IssuedCard({ paper, busy, onHandout }) {
       <span className={chipNeutral}>{paper.status}</span>
       <div className="flex flex-wrap gap-gutter-sm">
         {paper.file_id ? <a className={btnSoft} href={"/api/practice/files/" + paper.file_id} target="_blank" rel="noreferrer">打开 PDF</a> : null}
-        <button type="button" className={btnPrimary} disabled={busy} onClick={onHandout}>正式发放</button>
+        <button type="button" className={btnPrimary} disabled={busy || handed} onClick={onHandout}>正式发放</button>
         <Link className={btnOutline} to={"/papers/" + paper.paper_id + "/grade"}>去批改</Link>
       </div>
     </section>

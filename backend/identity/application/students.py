@@ -22,6 +22,7 @@ def create_student(
     deps: Deps,
     request_id: str,
     name: str | None = None,
+    class_name: str | None = None,
 ) -> Ok[Student] | Err:
     mark = started()
     refused = admin_only(actor)
@@ -29,8 +30,9 @@ def create_student(
         note(deps, request_id, mark, action="create_student", actor=actor, target_kind="student", target_id="", outcome="err", reason_code="permission_denied")
         return refused
     stored_name = _stored_name(name)
+    stored_class = _stored_class(class_name)
     cleaned = external_id.strip()
-    if stored_name is None or not external_id_ok(cleaned) or not label_ok(grade, 32) or not subject_ok(subject_id):
+    if stored_name is None or stored_class is None or not external_id_ok(cleaned) or not label_ok(grade, 32) or not subject_ok(subject_id):
         note(deps, request_id, mark, action="create_student", actor=actor, target_kind="student", target_id="", outcome="err", reason_code="validation_failed")
         return Err("validation_failed", "validation_failed")
     if db.students.by_external_id(cleaned) is not None:  # type: ignore[attr-defined]
@@ -47,6 +49,7 @@ def create_student(
         created_by=getattr(actor, "user_id", ""),
         created_at=now,
         updated_at=now,
+        class_name=stored_class,
     )
     try:
         db.students.insert(student)  # type: ignore[attr-defined]
@@ -67,6 +70,7 @@ def update_student(
     deps: Deps,
     request_id: str,
     name: str | None = None,
+    class_name: str | None = None,
 ) -> Ok[Student] | Err:
     mark = started()
     refused = admin_only(actor)
@@ -78,8 +82,9 @@ def update_student(
         note(deps, request_id, mark, action="update_student", actor=actor, target_kind="student", target_id=student_id, outcome="err", reason_code="not_found")
         return Err("not_found", "not_found")
     stored_name = current.name if name is None else _stored_name(name)
+    stored_class = _stored_class(class_name, keep=str(getattr(current, "class_name", "") or ""))
     cleaned = external_id.strip()
-    if stored_name is None or not external_id_ok(cleaned) or not label_ok(grade, 32) or not subject_ok(subject_id):
+    if stored_name is None or stored_class is None or not external_id_ok(cleaned) or not label_ok(grade, 32) or not subject_ok(subject_id):
         note(deps, request_id, mark, action="update_student", actor=actor, target_kind="student", target_id=student_id, outcome="err", reason_code="validation_failed")
         return Err("validation_failed", "validation_failed")
     other = db.students.by_external_id(cleaned)  # type: ignore[attr-defined]
@@ -97,6 +102,7 @@ def update_student(
         created_by=current.created_by,
         created_at=current.created_at,
         updated_at=now,
+        class_name=stored_class,
     )
     try:
         db.students.update(saved)  # type: ignore[attr-defined]
@@ -159,6 +165,17 @@ def get_visible_student(db: object, actor: object, student_id: str) -> Ok[Studen
     if student is None or not _granted(db, teacher_id, student_id):
         return Err("not_found", "not_found")
     return Ok(student)
+
+
+def _stored_class(class_name: str | None, keep: str | None = None) -> str | None:
+    if class_name is None:
+        return "" if keep is None else keep
+    text = class_name.strip()
+    if not text:
+        return ""
+    if not label_ok(text, 32):
+        return None
+    return text
 
 
 def _stored_name(name: str | None) -> str | None:
