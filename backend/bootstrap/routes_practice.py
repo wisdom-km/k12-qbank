@@ -22,6 +22,7 @@ from backend.practice.application.open_paper import open_paper, read_attempt
 from backend.practice.application.paper_qr import paper_qr_enabled
 from backend.practice.application.render_paper import hand_out_paper, read_file
 from backend.practice.application.intake_photo import pages_of
+from backend.practice.application.student_history import list_student_summaries, read_student_history
 from backend.practice.application.visible import visible_confirmation_count, visible_papers
 
 
@@ -70,6 +71,14 @@ class ConfirmBody(BaseModel):
 
 
 def register_practice(app: FastAPI) -> None:
+    @app.get("/api/practice/students/summary")
+    def student_summaries(request: Request) -> JSONResponse:
+        return _student_summaries(request)
+
+    @app.get("/api/practice/students/{student_id}/history")
+    def student_history(student_id: str, request: Request) -> JSONResponse:
+        return _student_history(student_id, request)
+
     @app.get("/api/practice/papers")
     def papers(request: Request) -> dict[str, object]:
         actor = _actor(request)
@@ -120,6 +129,43 @@ def register_practice(app: FastAPI) -> None:
     @app.post("/api/practice/confirmations")
     def confirm(body: ConfirmBody, request: Request) -> JSONResponse:
         return _confirm(body, request)
+
+
+def _student_summaries(request: Request) -> JSONResponse:
+    loop = request.app.state.loop
+    result = list_student_summaries(
+        request.state.actor,
+        loop.auth,
+        loop.practice,
+        loop.approvals,
+        students=loop.identity.students,
+        grants=loop.identity.grants,
+        items=loop.items,
+        decisions=loop.decisions,
+        books=loop.books,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    return JSONResponse({"students": result.value})
+
+
+def _student_history(student_id: str, request: Request) -> JSONResponse:
+    loop = request.app.state.loop
+    result = read_student_history(
+        request.state.actor,
+        student_id,
+        loop.auth,
+        loop.practice,
+        loop.approvals,
+        students=loop.identity.students,
+        grants=loop.identity.grants,
+        items=loop.items,
+        decisions=loop.decisions,
+        books=loop.books,
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    return JSONResponse(result.value)
 
 
 def _issue(body: IssueBody, request: Request) -> JSONResponse:

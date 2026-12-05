@@ -186,7 +186,16 @@ class HttpSessionTest(unittest.TestCase):
             self.skipTest("apps/web/dist is produced by npm run build")
         app = create_app(seed=False, openapi=True)
         with TestClient(app) as client:
-            for path in ("/", "/login", "/admin", "/account", "/settings", "/papers/paper-synth/grade"):
+            for path in (
+                "/",
+                "/login",
+                "/admin",
+                "/account",
+                "/settings",
+                "/students",
+                "/students/student-synth",
+                "/papers/paper-synth/grade",
+            ):
                 page = client.get(path)
                 self.assertEqual(page.status_code, 200, path)
                 self.assertIn('id="root"', page.text)
@@ -201,5 +210,7 @@ class HttpSessionTest(unittest.TestCase):
         self.assertNotIn("/admin", paths)
         self.assertNotIn("/account", paths)
         self.assertNotIn("/settings", paths)
+        self.assertNotIn("/students", paths)
+        self.assertNotIn("/students/{student_id}", paths)
         self.assertNotIn("/papers/{paper_id}/grade", paths)
         self.assertIn("/api/account/sessions", paths)
