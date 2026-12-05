@@ -7,6 +7,7 @@ import { AppShell } from "./app_shell.jsx";
 import { LoginPage } from "./login_page.jsx";
 import { GradePage } from "./grade_page.jsx";
 import { SettingsPage } from "./settings_page.jsx";
+import { StudentHistoryPage } from "./student_history_page.jsx";
 import { TeacherPage } from "./teacher_page.jsx";
 
 export function AppRoutes() {
@@ -27,6 +28,8 @@ export function AppRoutes() {
       <Route path="/admin" element={<Guard admin><AdminPage /></Guard>} />
       <Route path="/account" element={<Guard><AccountPage /></Guard>} />
       <Route path="/settings" element={<Guard><SettingsPage /></Guard>} />
+      <Route path="/students" element={<Guard><StudentHistoryPage /></Guard>} />
+      <Route path="/students/:studentId" element={<Guard><StudentHistoryPage /></Guard>} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );

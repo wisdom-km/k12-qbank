@@ -1745,6 +1745,59 @@
         }
       }
     },
+    "/api/practice/students/summary": {
+      "get": {
+        "summary": "Student Summaries",
+        "operationId": "student_summaries_api_practice_students_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/students/{student_id}/history": {
+      "get": {
+        "summary": "Student History",
+        "operationId": "student_history_api_practice_students__student_id__history_get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/papers": {
       "get": {
         "summary": "Papers",
