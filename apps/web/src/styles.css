@@ -54,7 +54,7 @@ body {
   margin: 0;
   background: #f9f9ff;
   color: #191c22;
-  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {

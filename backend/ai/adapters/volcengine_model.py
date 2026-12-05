@@ -19,11 +19,19 @@ from backend.ai.domain.records import (
 
 
 class VolcengineModel:
-    def __init__(self, base_url: str, model: str, api_key: str, timeout: float) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str,
+        timeout: float,
+        include_thinking: bool = True,
+    ) -> None:
         self._url = _endpoint(base_url)
         self._model = model
         self._key = api_key
         self._timeout = timeout
+        self._thinking = include_thinking
 
     def transcribe(self, image: bytes, items: tuple[TranscribeAsk, ...]) -> TranscribeResult:
         from backend.ai.domain.payload import transcribe_document
@@ -65,9 +73,10 @@ class VolcengineModel:
         body = {
             "model": self._model,
             "messages": [{"role": "user", "content": content}],
-            "thinking": {"type": "disabled"},
             "response_format": {"type": "json_object"},
         }
+        if self._thinking:
+            body["thinking"] = {"type": "disabled"}
         try:
             response = httpx.post(
                 self._url,

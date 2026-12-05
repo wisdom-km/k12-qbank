@@ -1,6 +1,6 @@
 import forms from "@tailwindcss/forms";
 
-const sans = ["Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "sans-serif"];
+const sans = ["PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "system-ui", "-apple-system", "sans-serif"];
 const mono = ["ui-monospace", "Cascadia Mono", "Segoe UI Mono", "monospace"];
 
 /** Local build-time tokens copied from the Stitch export. No CDN, no webfonts. */
@@ -124,12 +124,12 @@ export default {
         "title-lg": ["17px", { lineHeight: "24px", letterSpacing: "-0.1px", fontWeight: "600" }],
         "title-md": ["15px", { lineHeight: "22px", letterSpacing: "0px", fontWeight: "600" }],
         "body-lg": ["16px", { lineHeight: "24px", letterSpacing: "0px", fontWeight: "400" }],
-        "body-md": ["14px", { lineHeight: "21px", letterSpacing: "0px", fontWeight: "400" }],
+        "body-md": ["14px", { lineHeight: "1.6", letterSpacing: "0px", fontWeight: "400" }],
         "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0px", fontWeight: "600" }],
         "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.1px", fontWeight: "500" }],
-        "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.2px", fontWeight: "500" }],
-        "mono-md": ["13px", { lineHeight: "18px", letterSpacing: "0px", fontWeight: "500" }],
-        "mono-sm": ["11px", { lineHeight: "16px", letterSpacing: "0px", fontWeight: "500" }],
+        "label-sm": ["12px", { lineHeight: "1.4", letterSpacing: "0.2px", fontWeight: "500" }],
+        "mono-md": ["13px", { lineHeight: "1.4", letterSpacing: "0px", fontWeight: "500" }],
+        "mono-sm": ["12px", { lineHeight: "1.4", letterSpacing: "0px", fontWeight: "500" }],
       },
       transitionDuration: {
         "state-change": "120ms",

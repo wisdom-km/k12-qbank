@@ -65,7 +65,7 @@ export function SessionBar({ onAdmin, onNavigate }) {
         </div>
         <div className="border-t border-light-outline-variant my-gutter-xs" />
         <Link to="/settings" className={onSettings ? itemOn : itemOff} onClick={() => setOpen(false)}><Icon name="settings" />设置</Link>
-        <Link to="/account" className={itemOff} onClick={() => setOpen(false)}><Icon name="user" />修改密码</Link>
+        <Link to="/account" className={itemOff} onClick={() => setOpen(false)}><Icon name="key" />修改密码</Link>
         {onAdmin ? (
           <Link to="/" className={itemOff} onClick={onNavigate}>切换回老师工作台</Link>
         ) : null}

@@ -4,6 +4,7 @@ import { call, getSession, logout, subscribe } from "./auth.js";
 import { getBranding, loadBranding, resetLogo, saveBranding, subscribeBranding, uploadLogo } from "./branding.js";
 import { Icon } from "./icons.jsx";
 import { getDensity, getTheme, setDensity, setTheme } from "./preferences.js";
+import { SlotBoard } from "./settings_slots.jsx";
 
 const NAV_ON = "text-left px-gutter-sm py-gutter-xs rounded bg-light-surface-container text-light-on-surface font-label text-label-lg";
 const NAV_OFF = "text-left px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container font-body text-body-md";
@@ -19,7 +20,7 @@ const TABS = [
   { id: "api", label: "机构共享 AI 接口", title: "机构共享 AI 接口", subtitle: "由机构管理员统一接入并分配模型能力，全校老师端与移动端拍照识题、AI 批改共用此通道。" },
   { id: "general", label: "常规与外观", title: "常规与外观", subtitle: "配色和画面密度只保存在这台浏览器上。" },
   { id: "org", label: "机构品牌设置", title: "机构品牌设置", subtitle: "名称、标语和 Logo 保存后，登录页和左上角会一起更新。" },
-  { id: "account", label: "账户与角色切换", title: "账户与角色切换", subtitle: "当前登录账号与角色。" },
+  { id: "account", label: "账号与角色切换", title: "账号与角色切换", subtitle: "当前登录账号与角色。" },
 ];
 const THEMES = [
   { id: "blue", name: "经典系统蓝", note: "默认 Apple HIG 配色", swatch: "w-5 h-5 rounded-full bg-[#004E9F]" },
@@ -65,12 +66,6 @@ export function SettingsPage() {
   const section = TABS.find((item) => item.id === active) || TABS[0];
   const initial = String((session && session.display_name) || "?").trim().slice(0, 1) || "?";
   const role = session && session.role === "admin" ? "管理员" : "老师";
-
-  function show(id) {
-    setActive(id);
-    const node = document.getElementById("section-" + id);
-    if (node && node.scrollIntoView) node.scrollIntoView({ block: "start" });
-  }
 
   async function onSaveName() {
     await persist(name, slogan);
@@ -152,23 +147,16 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="bg-light-surface-container p-gutter-lg min-h-screen flex items-start justify-center">
-      <section role="region" aria-label="系统设置" className="w-full max-w-4xl bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-[210px_1fr]">
-        <nav aria-label="设置二级菜单" className="bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+    <div className="bg-light-surface w-full min-h-screen">
+      <section role="region" aria-label="系统设置" className="w-full max-w-[1440px] mx-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <nav aria-label="设置二级菜单" className="bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
             <span className="px-gutter-sm pb-gutter-xs font-label text-label-md text-light-on-surface-variant">设置</span>
             {TABS.map((item) => (
-              <button key={item.id} type="button" data-settings-tab={item.id} className={active === item.id ? NAV_ON : NAV_OFF} onClick={() => show(item.id)}>
+              <button key={item.id} type="button" data-settings-tab={item.id} className={active === item.id ? NAV_ON : NAV_OFF} onClick={() => setActive(item.id)}>
                 {item.label}
               </button>
             ))}
-          </div>
-          <div className="px-gutter-sm pt-gutter-sm border-t border-light-outline-variant flex items-center gap-gutter-sm">
-            <span className="w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center" aria-hidden="true">{initial}</span>
-            <div className="flex flex-col min-w-0">
-              <span className="font-label text-label-md text-light-on-surface">{session ? session.display_name : ""}</span>
-              <span className="font-mono text-mono-sm text-light-on-surface-variant truncate">{role}</span>
-            </div>
           </div>
         </nav>
         <div className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface-container-lowest">
@@ -181,10 +169,10 @@ export function SettingsPage() {
               <Icon name="close" />
             </Link>
           </header>
-          <AiSection status={status} probe={probe} admin={admin} onProbe={onProbe} />
-          <GeneralSection theme={theme} density={density} onTheme={(id) => { setTheme(id); setThemeState(id); }} onDensity={(id) => { setDensity(id); setDensityState(id); }} />
-          <OrgSection admin={admin} brand={brand} name={name} slogan={slogan} setName={setName} setSlogan={setSlogan} onSaveName={onSaveName} onSaveSlogan={onSaveSlogan} onLogo={onLogo} onResetLogo={onResetLogo} />
-          <AccountSection session={session} initial={initial} role={role} onLogout={onLogout} />
+          {active === "api" ? <AiSection status={status} probe={probe} admin={admin} onProbe={onProbe} /> : null}
+          {active === "general" ? <GeneralSection theme={theme} density={density} onTheme={(id) => { setTheme(id); setThemeState(id); }} onDensity={(id) => { setDensity(id); setDensityState(id); }} /> : null}
+          {active === "org" ? <OrgSection admin={admin} brand={brand} name={name} slogan={slogan} setName={setName} setSlogan={setSlogan} onSaveName={onSaveName} onSaveSlogan={onSaveSlogan} onLogo={onLogo} onResetLogo={onResetLogo} /> : null}
+          {active === "account" ? <AccountSection session={session} initial={initial} role={role} onLogout={onLogout} /> : null}
           {notice ? <p className="font-body text-body-md text-success">{notice}</p> : null}
           {error ? <p className="font-body text-body-md text-light-error">{error}</p> : null}
         </div>
@@ -222,6 +210,10 @@ function AiSection({ status, probe, admin, onProbe }) {
           <span className="font-label text-label-sm text-light-on-surface-variant">服务供应商</span>
           <span className="font-title text-title-md text-light-on-surface">{provider}</span>
         </div>
+        <div className={KPI}>
+          <span className="font-label text-label-sm text-light-on-surface-variant">加密密钥</span>
+          <span className="font-title text-title-md text-light-on-surface">{admin ? "见下方槽位" : "由机构管理员统一维护"}</span>
+        </div>
       </div>
       <div className="border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant">
         <Row title="当前识别模型" note="只读。模型由服务端环境变量决定，网页不能切换。" value={status && status.model ? status.model : "未配置"} />
@@ -243,6 +235,7 @@ function AiSection({ status, probe, admin, onProbe }) {
           </p>
         ) : null}
       </div>
+      {admin ? <SlotBoard /> : null}
     </div>
   );
 }
@@ -346,7 +339,7 @@ function AccountSection({ session, initial, role, onLogout }) {
   const admin = Boolean(session && session.role === "admin");
   return (
     <div id="section-account" className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant">
-      <span className="font-title text-title-md text-light-on-surface">账户与角色切换</span>
+      <span className="font-title text-title-md text-light-on-surface">账号与角色切换</span>
       <div className="border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant">
         <div className="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-sm">

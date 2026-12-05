@@ -1,0 +1,37 @@
+"""Pick the vision model per call. A saved slot wins over the process fallback."""
+
+from __future__ import annotations
+
+from backend.ai.adapters.volcengine_model import VolcengineModel
+from backend.ai.application.slots import resolve
+from backend.ai.domain.records import JudgeAsk, JudgeResult, TranscribeAsk, TranscribeResult
+
+
+class SlotVision:
+    def __init__(self, slots: object, cipher: object, fallback: object, factory: object | None = None) -> None:
+        self._slots = slots
+        self._cipher = cipher
+        self._fallback = fallback
+        self._factory = factory or _volcengine
+
+    def transcribe(self, image: bytes, items: tuple[TranscribeAsk, ...]) -> TranscribeResult:
+        return self._pick().transcribe(image, items)  # type: ignore[no-any-return]
+
+    def judge(self, items: tuple[JudgeAsk, ...]) -> JudgeResult:
+        return self._pick().judge(items)  # type: ignore[no-any-return]
+
+    def _pick(self) -> object:
+        resolved = resolve(self._slots, self._cipher, "vision_grading")
+        if resolved is None or resolved.source != "db":
+            return self._fallback
+        return self._factory(  # type: ignore[operator]
+            resolved.base_url,
+            resolved.model_name,
+            resolved.api_key,
+            float(resolved.timeout_sec),
+            resolved.provider == "volcengine",
+        )
+
+
+def _volcengine(base_url: str, model: str, api_key: str, timeout: float, include_thinking: bool) -> VolcengineModel:
+    return VolcengineModel(base_url, model, api_key, timeout, include_thinking=include_thinking)

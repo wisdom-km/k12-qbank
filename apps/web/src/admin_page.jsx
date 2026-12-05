@@ -4,6 +4,9 @@ import { AiAccuracyPanel } from "./ai_accuracy_panel.jsx";
 import { BookImportPanel } from "./book_import_panel.jsx";
 import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
+import { StudentList, TeacherList, tone } from "./admin_people.jsx";
+import { SUBJECTS, actionLabel, studentOption } from "./admin_labels.js";
+import { Icon } from "./icons.jsx";
 import { focusAdminView, getAdminView, subscribeAdminView } from "./nav_state.js";
 import { ShellNav } from "./shell_nav.jsx";
 import { btnDangerOutline, btnOutline, btnPrimary, card, field, navOff, navOn } from "./ui_tone.js";
@@ -31,6 +34,7 @@ export function AdminPage() {
   const [form, setForm] = useState(EMPTY);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(null);
+  const [auditFilter, setAuditFilter] = useState("all");
   const view = useSyncExternalStore(subscribeAdminView, getAdminView, getAdminView);
   const show = (id) => view === "all" || view === id;
 
@@ -61,11 +65,11 @@ export function AdminPage() {
     return (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
   }
 
-  async function write(path, body, clear) {
+  async function write(path, body, clear, method = "POST") {
     setError(null);
     setNotice("");
     try {
-      const result = await callWithId(path, { method: "POST", body: JSON.stringify(body) });
+      const result = await callWithId(path, { method, body: JSON.stringify(body) });
       setNotice("request_id " + (result.requestId || ""));
       if (clear) setForm((current) => ({ ...current, ...clear }));
       await reload();
@@ -75,7 +79,7 @@ export function AdminPage() {
   }
 
   return (
-    <main className="max-w-6xl w-full mx-auto p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
+    <main className="max-w-[1440px] w-full mx-auto p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
       <h1 className="font-headline text-headline-lg">管理</h1>
       <ShellNav label="管理模块">
         {MODULES.map(([id, label]) => (
@@ -101,17 +105,13 @@ export function AdminPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
         <label>账号<input className={field} name="teacher-username" value={form.username} onChange={setField("username")} /></label>
         <label>密码<input className={field} name="teacher-secret" type="password" value={form.secret} onChange={setField("secret")} /></label>
-        <label>老师编号<input className={field} name="teacher-id" value={form.teacherId} onChange={setField("teacherId")} /></label>
         </div>
         <div className="flex flex-wrap gap-gutter-sm">
         <button type="button" className={btnPrimary} onClick={() => write("/api/admin/teachers", { username: form.username, secret: form.secret }, { username: "", secret: "" })}>
           创建老师
         </button>
-        <button type="button" className={btnOutline} onClick={() => write("/api/admin/teachers/" + form.teacherId + "/password", { secret: form.secret }, { secret: "" })}>
-          重置密码
-        </button>
         </div>
-        <People rows={teachers} idKey="user_id" label={(row) => row.username + " · " + row.user_id + " · " + row.status} onDisable={(id) => write("/api/admin/teachers/" + id + "/disable", {})} onEnable={(id) => write("/api/admin/teachers/" + id + "/enable", {})} />
+        <TeacherList rows={teachers} onDisable={(id) => write("/api/admin/teachers/" + id + "/disable", {})} onEnable={(id) => write("/api/admin/teachers/" + id + "/enable", {})} onReset={(id, secret) => write("/api/admin/teachers/" + id + "/password", { secret }, {})} onKick={(id) => write("/api/admin/users/" + id + "/sessions/revoke", {})} />
       </section>
       <section className={card}>
         <h2 className="font-headline text-headline-md">学生</h2>
@@ -127,14 +127,29 @@ export function AdminPage() {
             创建学生
           </button>
         </div>
-        <People rows={students} idKey="student_id" label={studentBits} statusText={(row) => row.status || ""} quiet={(row) => row.student_id || ""} onArchive={(id) => write("/api/admin/students/" + id + "/archive", {})} />
+        <StudentList rows={students} onArchive={(id) => write("/api/admin/students/" + id + "/archive", {})} onSave={(id, draft) => write("/api/admin/students/" + id, { external_id: draft.external_id, name: String(draft.name || "").trim() ? String(draft.name).trim() : null, grade: draft.grade, class_name: String(draft.class_name || "").trim(), subject_id: draft.subject_id }, {}, "PUT")} />
       </section>
       <section className={card}>
         <h2 className="font-headline text-headline-md">授权</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
-        <label>老师编号<input className={field} name="grant-teacher" value={form.teacherId} onChange={setField("teacherId")} /></label>
-        <label>学生编号<input className={field} name="grant-student" value={form.studentId} onChange={setField("studentId")} /></label>
-        <label>学科<input className={field} name="grant-subject" value={form.subjectId} onChange={setField("subjectId")} /></label>
+        <label>老师
+          <select className={field} name="grant-teacher" aria-label="授权老师" value={form.teacherId} onChange={setField("teacherId")}>
+            <option value="">选择老师</option>
+            {teachers.map((row) => <option key={row.user_id} value={row.user_id}>{row.username}</option>)}
+          </select>
+        </label>
+        <label>学生
+          <select className={field} name="grant-student" aria-label="授权学生" value={form.studentId} onChange={setField("studentId")}>
+            <option value="">选择学生</option>
+            {students.map((row) => <option key={row.student_id} value={row.student_id}>{studentOption(row)}</option>)}
+          </select>
+        </label>
+        <label>学科
+          <select className={field} name="grant-subject" aria-label="授权学科" value={form.subjectId} onChange={setField("subjectId")}>
+            <option value="">选择学科</option>
+            {subjectChoices(form.subjectId).map(([code, label]) => <option key={code} value={code}>{label} · {code}</option>)}
+          </select>
+        </label>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <button type="button" className={btnPrimary} onClick={() => write("/api/admin/grants", { teacher_id: form.teacherId, student_id: form.studentId, subject_id: form.subjectId })}>
@@ -152,7 +167,7 @@ export function AdminPage() {
               <li key={row.grant_id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
                 <span className="min-w-0 flex flex-wrap items-center gap-gutter-xs">
                   <span>{teacherName} · {external}{name ? " · " + name : ""} · {row.subject_id}</span>
-                  <span className={row.revoked ? pillOff : pillOn}>{row.revoked ? "已撤销" : "有效"}</span>
+                  <span className={tone(row.revoked ? "revoked" : "有效")}>{row.revoked ? "已撤销" : "有效"}</span>
                   <span className="sr-only">{row.teacher_id} {row.student_id}</span>
                 </span>
                 {!row.revoked && (
@@ -198,7 +213,12 @@ export function AdminPage() {
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <h2 className="font-headline text-headline-md">审计与错误</h2>
-          <button type="button" className={btnOutline} onClick={() => reload().catch(setError)}>刷新</button>
+          <button type="button" className={btnOutline} onClick={() => reload().catch(setError)}><Icon name="refresh" />刷新</button>
+        </div>
+        <div className="flex flex-wrap gap-gutter-sm" aria-label="审计结果筛选">
+          <button type="button" className={auditFilter === "all" ? btnPrimary : btnOutline} onClick={() => setAuditFilter("all")}>全部</button>
+          <button type="button" className={auditFilter === "ok" ? btnPrimary : btnOutline} onClick={() => setAuditFilter("ok")}>成功</button>
+          <button type="button" className={auditFilter === "err" ? btnPrimary : btnOutline} onClick={() => setAuditFilter("err")}>失败</button>
         </div>
         <h3 className="font-label text-label-lg text-light-on-surface-variant">审计</h3>
         <div className="report-scroll">
@@ -212,10 +232,13 @@ export function AdminPage() {
               </tr>
             </thead>
             <tbody>
-              {audit.map((row) => (
+              {audit.filter((row) => auditKeeps(auditFilter, row.outcome)).map((row) => (
                 <tr key={row.request_id + row.action + row.occurred_at}>
                   <td>{row.occurred_at}</td>
-                  <td>{row.action}</td>
+                  <td>
+                    <span>{actionLabel(row.action)}</span>
+                    <span className="ml-gutter-xs font-mono text-label-sm text-light-on-surface-variant">{row.action}</span>
+                  </td>
                   <td><span className={tone(row.outcome)}>{row.outcome}</span></td>
                   <td className="font-mono">{row.request_id}</td>
                 </tr>
@@ -252,41 +275,13 @@ export function AdminPage() {
   );
 }
 
-const pillOn = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap";
-const pillOff = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm whitespace-nowrap";
-const pillErr = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-error font-label text-label-sm whitespace-nowrap";
-
-function tone(text) {
-  if (text === "active" || text === "ok" || text === "有效") return pillOn;
-  if (text === "err" || text === "error") return pillErr;
-  return pillOff;
+function subjectChoices(current) {
+  if (!current || SUBJECTS.some(([code]) => code === current)) return SUBJECTS;
+  return [...SUBJECTS, [current, current]];
 }
 
-function studentBits(row) {
-  return [row.external_id || "", row.name || "", row.grade || "", row.class_name || "", row.subject_id || ""].filter((part) => String(part).trim()).join(" · ");
-}
-
-function People({ rows, idKey, label, statusText, quiet, onDisable, onEnable, onArchive }) {
-  return (
-    <ul className="list-none p-0 m-0">
-      {rows.map((row) => {
-        const id = row[idKey];
-        const status = statusText ? statusText(row) : "";
-        return (
-          <li key={id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
-            <span className="min-w-0 flex flex-wrap items-center gap-gutter-xs">
-              <span>{label(row)}</span>
-              {status ? <span className={tone(status)}>{status}</span> : null}
-              {quiet ? <span className="font-mono text-label-sm text-light-on-surface-variant">{quiet(row)}</span> : null}
-            </span>
-            <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
-              {onDisable && <button type="button" className={btnDangerOutline} onClick={() => onDisable(id)}>停用</button>}
-              {onEnable && <button type="button" className={btnOutline} onClick={() => onEnable(id)}>启用</button>}
-              {onArchive && <button type="button" className={btnDangerOutline} onClick={() => onArchive(id)}>归档</button>}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
+function auditKeeps(filter, outcome) {
+  if (filter === "ok") return outcome === "ok";
+  if (filter === "err") return outcome !== "ok";
+  return true;
 }

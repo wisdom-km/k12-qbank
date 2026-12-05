@@ -93,15 +93,25 @@ describe("settings center", () => {
     });
     await renderAt("/settings");
     await settle(() => document.body.textContent.includes("合成机构"));
-    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("md:grid-cols-[210px_1fr]");
+    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("lg:grid-cols-[220px_minmax(0,1fr)]");
+    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("max-w-[1440px]");
+    expect(document.querySelector('[aria-label="设置二级菜单"] .rounded-full')).toBeNull();
     expect(document.body.textContent).toContain("机构共享 AI 接口");
     expect(document.body.textContent).toContain("常规与外观");
     expect(document.body.textContent).toContain("机构品牌设置");
-    expect(document.body.textContent).toContain("账户与角色切换");
+    expect(document.body.textContent).toContain("账号与角色切换");
+    const panel = document.querySelector('[aria-label="系统设置"]');
     expect(document.body.textContent).toContain("由机构管理员统一维护");
     expect(document.body.textContent).toContain("服务端尚未配置 AI 通道环境变量");
-    expect(document.body.textContent).toContain("修改密码");
-    expect(document.body.textContent).toContain("退出登录");
+    expect(panel.textContent).not.toContain("修改密码");
+    expect(panel.textContent).not.toContain("退出登录");
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "账号与角色切换").click();
+    });
+    expect(panel.textContent).toContain("修改密码");
+    expect(panel.textContent).toContain("退出登录");
+    expect(panel.textContent).not.toContain("保存名称");
+    expect(document.querySelector('[aria-label="设置二级菜单"] .rounded-full')).toBeNull();
     expect(document.body.textContent).not.toContain("用户名");
     expect(document.body.textContent).not.toContain("口令");
     expect([...document.querySelectorAll("button")].some((item) => item.textContent === "保存名称")).toBe(false);
@@ -121,13 +131,19 @@ describe("settings center", () => {
       if (path === "/api/admin/ai/test-connection") {
         return jsonResponse(200, { ok: false, status: "unconfigured", latency_ms: null, provider: "mock", model: "", message: "服务端尚未配置 AI 通道环境变量" });
       }
+      if (path === "/api/admin/ai/slots") return jsonResponse(200, slotsDoc());
       return jsonResponse(404, { code: "not_found", message: "not_found" });
     });
     await renderAt("/settings");
-    await settle(() => document.body.textContent.includes("保存名称"));
+    await settle(() => document.body.textContent.includes("多模态识别与批改"));
     expect(document.body.textContent).toContain("由服务端环境变量托管（不可在网页查看或修改）");
-    expect(document.body.textContent).toContain("修改密码");
-    expect(document.body.textContent).toContain("进入管理台");
+    expect(document.body.textContent).not.toContain("保存名称");
+    expect(document.querySelector('[aria-label="设置二级菜单"] .rounded-full')).toBeNull();
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "机构品牌设置").click();
+    });
+    expect(document.body.textContent).toContain("保存名称");
+    expect(document.body.textContent).not.toContain("多模态识别与批改");
     const input = document.querySelector("[aria-label=当前机构名称]");
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
@@ -138,6 +154,9 @@ describe("settings center", () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent === "保存名称").click();
     });
     await settle(() => document.body.textContent.includes("机构品牌已保存"));
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "机构共享 AI 接口").click();
+    });
     const saved = fetch.mock.calls.find((item) => item[0] === "/api/admin/branding");
     expect(saved[1].headers["X-K12-CSRF"]).toBe("csrf-set");
     expect(JSON.parse(saved[1].body).org_name).toBe("新合成机构");
@@ -150,4 +169,82 @@ describe("settings center", () => {
     expect(raw).not.toContain("api_key");
     expect(raw).not.toContain("sk-");
   });
+
+  it("keeps each settings tab to its own panel and saves a slot without echoing the key", async () => {
+    installFetch((path, options) => {
+      if (path === "/api/session") {
+        return jsonResponse(200, { role: "admin", display_name: "admin-set", csrf_token: "csrf-set", user_id: "admin-set" });
+      }
+      if (path === "/api/branding") return jsonResponse(200, brand);
+      if (path === "/api/ai/status") return jsonResponse(200, ai);
+      if (path === "/api/admin/ai/slots" && (!options.method || options.method === "GET")) return jsonResponse(200, slotsDoc());
+      if (String(path).endsWith("/test")) {
+        return jsonResponse(200, { ok: true, status: "ok", latency_ms: 12, message: "连通正常" });
+      }
+      if (String(path).startsWith("/api/admin/ai/slots/")) {
+        return jsonResponse(200, { key_changed: true, key_cleared: false, slot: { ...slotsDoc().slots[1], api_key_hint: "****9a3f", has_key: true } });
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+    await renderAt("/settings");
+    await settle(() => document.body.textContent.includes("共用主通道 API Key"));
+    expect(document.body.textContent).not.toContain("保存名称");
+    expect(document.body.textContent).not.toContain("画面密度");
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "常规与外观").click();
+    });
+    expect(document.body.textContent).toContain("画面密度");
+    expect(document.body.textContent).not.toContain("共用主通道 API Key");
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "机构共享 AI 接口").click();
+    });
+    const card = document.querySelector('[data-slot="text_analysis"]');
+    const input = card.querySelector('input[type="password"]');
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      setter.call(input, "unit-key-9a3f");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      [...card.querySelectorAll("button")].find((item) => item.textContent === "保存配置").click();
+    });
+    await settle(() => card.textContent.includes("配置已保存"));
+    const saved = fetch.mock.calls.find((item) => item[0] === "/api/admin/ai/slots/text_analysis");
+    expect(JSON.parse(saved[1].body).api_key).toBe("unit-key-9a3f");
+    expect(input.value).toBe("");
+    expect(document.body.textContent).not.toContain("unit-key-9a3f");
+    expect(document.body.textContent).toContain("独立填写跨平台 API Key");
+  });
 });
+
+function slotsDoc() {
+  const names = [
+    ["vision_grading", "多模态识别与批改", "independent"],
+    ["text_analysis", "学情分析与报告文本", "inherit_primary"],
+    ["question_import", "整书与题目结构化入库", "inherit_primary"],
+    ["tutor_chat", "错题讲解与助教对话", "inherit_primary"],
+  ];
+  return {
+    key_encryption_ready: true,
+    key_encryption_mode: "configured",
+    key_encryption_message: "",
+    slots: names.map(([slot_key, title, key_mode]) => ({
+      slot_key,
+      title,
+      enabled: false,
+      provider: "openai_compatible",
+      base_url: "",
+      model_name: "",
+      key_mode,
+      key_mode_locked: slot_key === "vision_grading",
+      api_key_hint: "",
+      has_key: false,
+      timeout_sec: 30,
+      confidence_threshold: null,
+      source: "unset",
+      ready: false,
+      updated_by: "",
+      updated_at: "2026-12-05T00:00:00Z",
+    })),
+  };
+}
