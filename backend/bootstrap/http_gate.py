@@ -74,10 +74,21 @@ def _public(request: Request) -> bool:
     return not path.startswith("/api/")
 
 
+def _roster_import(request: Request) -> bool:
+    return request.method == "POST" and request.url.path == "/api/students/import"
+
+
 def _too_big(request: Request) -> bool:
     if _intake_put(request):
         return False
     raw = request.headers.get("content-length")
+    if _roster_import(request):
+        if raw is None:
+            return False
+        try:
+            return int(raw) > 2_200_000
+        except ValueError:
+            return True
     if raw is None:
         return False
     try:

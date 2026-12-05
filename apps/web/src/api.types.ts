@@ -806,7 +806,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Catalog Maintain */
+        put: operations["catalog_maintain_api_catalog__question_version_id__revise_put"];
         /** Catalog Revise */
         post: operations["catalog_revise_api_catalog__question_version_id__revise_post"];
         delete?: never;
@@ -826,6 +827,143 @@ export interface paths {
         put?: never;
         /** Catalog Retire */
         post: operations["catalog_retire_api_catalog__question_version_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/{question_version_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Catalog Restore */
+        post: operations["catalog_restore_api_catalog__question_version_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/{question_version_id}/source-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Source Image */
+        get: operations["source_image_api_catalog__question_version_id__source_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Points List */
+        get: operations["points_list_api_knowledge_points_get"];
+        put?: never;
+        /** Points Create */
+        post: operations["points_create_api_knowledge_points_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/points/{point_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Points Update */
+        put: operations["points_update_api_knowledge_points__point_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/import/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Template */
+        get: operations["template_api_students_import_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/students/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Students Import */
+        post: operations["students_import_api_students_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/governance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_admin_governance_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/students/{student_id}/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Purge */
+        post: operations["purge_api_admin_students__student_id__purge_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2013,6 +2151,17 @@ export interface components {
             /** Secret */
             secret: string;
         };
+        /** MaintainBody */
+        MaintainBody: {
+            /** Stem */
+            stem?: string | null;
+            /** Answer Text */
+            answer_text?: string | null;
+            /** Options */
+            options?: string[] | null;
+            /** Point Ids */
+            point_ids?: string[] | null;
+        };
         /** MatchCounts */
         MatchCounts: {
             /** Matched */
@@ -2055,6 +2204,35 @@ export interface components {
             student_roster_scope: string;
             /** Can View All Subjects */
             can_view_all_subjects: boolean;
+        };
+        /** PointBody */
+        PointBody: {
+            /** Point Id */
+            point_id: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Grade Band
+             * @default junior
+             */
+            grade_band: string;
+            /**
+             * Parent Id
+             * @default
+             */
+            parent_id: string;
+            /**
+             * Prerequisite Ids
+             * @default []
+             */
+            prerequisite_ids: string[];
+            /**
+             * Chapter Name
+             * @default
+             */
+            chapter_name: string;
         };
         /** PreviewBody */
         PreviewBody: {
@@ -2143,6 +2321,11 @@ export interface components {
             /** Layout Template Id */
             layout_template_id?: string | null;
         };
+        /** PurgeBody */
+        PurgeBody: {
+            /** Confirm External Id */
+            confirm_external_id: string;
+        };
         /** ReactivateBody */
         ReactivateBody: {
             /** Class Name */
@@ -2190,6 +2373,11 @@ export interface components {
              * @default
              */
             suggestions: string;
+            /**
+             * Term Key
+             * @default
+             */
+            term_key: string;
         };
         /** ReviseBody */
         ReviseBody: {
@@ -4073,6 +4261,41 @@ export interface operations {
             };
         };
     };
+    catalog_maintain_api_catalog__question_version_id__revise_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintainBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     catalog_revise_api_catalog__question_version_id__revise_post: {
         parameters: {
             query?: never;
@@ -4118,6 +4341,285 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_restore_api_catalog__question_version_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    source_image_api_catalog__question_version_id__source_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    points_list_api_knowledge_points_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+                grade_band?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    points_create_api_knowledge_points_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    points_update_api_knowledge_points__point_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                point_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_api_students_import_template_get: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    students_import_api_students_import_post: {
+        parameters: {
+            query?: {
+                dry_run?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_admin_governance_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    purge_api_admin_students__student_id__purge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurgeBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4207,6 +4709,9 @@ export interface operations {
         parameters: {
             query?: {
                 subject_id?: string;
+                include_name?: string;
+                scope?: string;
+                term_key?: string;
             };
             header?: never;
             path: {
@@ -4240,6 +4745,8 @@ export interface operations {
         parameters: {
             query?: {
                 subject_id?: string;
+                scope?: string;
+                term_key?: string;
             };
             header?: never;
             path: {

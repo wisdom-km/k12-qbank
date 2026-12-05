@@ -31,6 +31,9 @@ class MemorySubjects:
         del at
         self._rows[student_id] = list(dict.fromkeys(subject_ids))
 
+    def drop_student(self, student_id: str) -> None:
+        self._rows.pop(student_id, None)
+
 
 class MemoryEvents:
     def __init__(self) -> None:
@@ -43,3 +46,6 @@ class MemoryEvents:
         chosen = [row for row in self._rows if row.student_id == student_id]
         chosen.sort(key=lambda row: (row.occurred_at, row.event_id))
         return tuple(chosen)
+
+    def drop_student(self, student_id: str) -> None:
+        self._rows = [row for row in self._rows if row.student_id != student_id]

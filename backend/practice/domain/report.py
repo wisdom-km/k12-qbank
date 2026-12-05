@@ -33,3 +33,4 @@ class ReportReview:
     suggestions: str
     updated_by: str
     updated_at: datetime
+    term_key: str = ""

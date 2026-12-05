@@ -63,6 +63,16 @@ class MemoryPractice:
         with self._commit_lock:
             return tuple(self._papers.values())
 
+    def drop_student(self, student_id: str) -> tuple[str, ...]:
+        with self._commit_lock:
+            gone = [paper.paper_id for paper in self._papers.values() if paper.student_id == student_id]
+            file_ids = [str(paper.file_id) for paper in self._papers.values() if paper.student_id == student_id and paper.file_id]
+            self._papers = {key: paper for key, paper in self._papers.items() if paper.student_id != student_id}
+            self._answers = {key: row for key, row in self._answers.items() if row.paper_id not in gone}
+            self._by_scope = {key: row for key, row in self._by_scope.items() if key.paper_id not in gone}
+            self._slots = {key: scope for key, scope in self._slots.items() if key[0] not in gone}
+        return tuple(file_ids)
+
     def find_paper_by_file(self, file_id: str) -> Paper | None:
         with self._commit_lock:
             for paper in self._papers.values():

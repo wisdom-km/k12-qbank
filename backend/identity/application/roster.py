@@ -186,7 +186,7 @@ def archive_roster_student(
 ) -> Ok[Student] | Err:
     mark = started()
     current = db.students.by_id(student_id)  # type: ignore[attr-defined]
-    refused = _can_lifecycle(db, actor, current)
+    refused = _can_edit(db, actor, current)
     if refused is not None:
         return _err(deps, request_id, mark, actor, "student_archived", student_id, refused)
     assert current is not None

@@ -31,6 +31,10 @@ class MemoryDecisions:
             rows = [row for row in self._rows.values() if row.paper_id == paper_id]
         return tuple(sorted(rows, key=lambda row: (row.order_no, row.decided_at, row.decision_id)))
 
+    def drop_paper(self, paper_id: str) -> None:
+        with self._lock:
+            self._rows = {key: row for key, row in self._rows.items() if row.paper_id != paper_id}
+
     def all_current(self) -> tuple[TeacherDecision, ...]:
         with self._lock:
             rows = [row for row in self._rows.values() if not row.voided_at]

@@ -44,6 +44,10 @@ class MemoryFiles:
             self._items.pop(file_id, None)
         return True
 
+    def forget(self, file_id: str) -> None:
+        with self._lock:
+            self._items.pop(file_id, None)
+
     def read(self, file_id: str) -> bytes | None:
         with self._lock:
             return self._items.get(file_id)

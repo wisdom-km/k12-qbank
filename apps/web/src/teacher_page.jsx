@@ -4,6 +4,7 @@ import { attemptBlock, canHandOut, confirmReady, showConflictReload } from "./co
 import { Icon } from "./icons.jsx";
 import { groupCatalog, lessonChoiceIds } from "./lesson_groups.js";
 import { formatMathText } from "./math_text.js";
+import { QuestionDesk } from "./question_desk.jsx";
 import { createPaperActions, layoutIssueText } from "./paper_loop.js";
 import { initialPaperState, paperReducer } from "./paper_state.js";
 import { filterItems, questionTypes, studentLabel } from "./student_label.js";
@@ -54,6 +55,12 @@ export function TeacherPage() {
   useEffect(() => {
     loop.load().catch((reason) => setError(reason.message));
   }, [loop]);
+
+  useEffect(() => {
+    const focus = new URLSearchParams(window.location.search).get("focus") || "";
+    const ids = focus.split(",").map((value) => value.trim()).filter(Boolean);
+    if (ids.length) dispatch({ type: "set", key: "chosen", value: ids });
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -312,28 +319,14 @@ export function TeacherPage() {
           <button type="button" role="tab" aria-selected={inspector === "verify"} className={inspector === "verify" ? segOn : segOff} onClick={() => setInspector("verify")}>原题核验</button>
         </div>
         {inspector === "verify" ? (
-          <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
-            {item ? (
-              <>
-                <div>
-                  <p className="font-label text-label-sm text-light-on-surface-variant">题干</p>
-                  <p className="formula font-body text-body-md">{formatMathText(item.stem)}</p>
-                </div>
-                <div>
-                  <p className="font-label text-label-sm text-light-on-surface-variant">答案</p>
-                  <p className="formula font-body text-body-md">{formatMathText(item.answer_text)}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-gutter-sm">
-                  <span className={item.question_approved ? verifiedPill : pendingPill}>题目{item.question_approved ? "已核验" : "未核验"}</span>
-                  <span className={item.answer_approved ? verifiedPill : pendingPill}>答案{item.answer_approved ? "已核验" : "未核验"}</span>
-                  <span className={item.retired ? pendingPill : verifiedPill}>{item.retired ? "已停用" : "未停用"}</span>
-                </div>
-                <button type="button" className={approved || item.retired ? btnOutline : btnPrimary} onClick={publish} disabled={approved || item.retired}>核准并发布</button>
-              </>
-            ) : (
-              <p className="font-body text-body-md text-light-on-surface-variant">点一道待核验的题，在这里看完整题干和答案。</p>
-            )}
-          </article>
+          <QuestionDesk
+            item={item}
+            onPublish={publish}
+            onChanged={(next) => {
+              setItem(next);
+              set("items")((rows) => rows.map((row) => (row.question_version_id === next.question_version_id ? { ...row, ...next } : row)));
+            }}
+          />
         ) : (
       <div className="flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">

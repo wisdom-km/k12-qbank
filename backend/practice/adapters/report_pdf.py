@@ -20,9 +20,9 @@ _LABELS = {
 _SOURCE = {"institution": "机构测试", "school": "学校统考", "paper": "已确认纸卷"}
 
 
-def render_report_pdf(report: dict[str, object], org_name: str) -> bytes | Err:
+def render_report_pdf(report: dict[str, object], org_name: str, *, include_name: bool = False) -> bytes | Err:
     """Draw the report. A missing CJK face falls back to a Latin page that still opens."""
-    lines = _lines(report, org_name)
+    lines = _lines(report, org_name, include_name=include_name)
     drawn = _draw(lines)
     if isinstance(drawn, Err) and drawn.code == "pdf_font_missing":
         drawn = _draw([_latin(line) for line in lines])
@@ -40,7 +40,7 @@ def _draw(lines: list[str]) -> bytes | Err:
     return StdPdf().render_document(pages)
 
 
-def _lines(report: dict[str, object], org_name: str) -> list[str]:
+def _lines(report: dict[str, object], org_name: str, *, include_name: bool = False) -> list[str]:
     student = report.get("student") if isinstance(report.get("student"), dict) else {}
     assert isinstance(student, dict)
     subject = str(report.get("subject_id") or "")
@@ -55,6 +55,7 @@ def _lines(report: dict[str, object], org_name: str) -> list[str]:
         org_name.strip() or "机构",
         "阶段性学习报告",
         "学号 " + str(student.get("external_id") or "-"),
+        *([ "姓名 " + str(student.get("name") or "").strip() ] if include_name and str(student.get("name") or "").strip() else []),
         "年级班级 " + klass,
         "学科 " + _LABELS.get(subject, subject or "-"),
         "生成日期 " + datetime.now(timezone.utc).strftime("%Y-%m-%d"),

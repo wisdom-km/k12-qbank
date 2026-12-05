@@ -37,6 +37,7 @@ def open_postgres() -> Loop:
     attempts = PgAttempts(pool)
     deps = make_deps(attempts, logger)
     approvals, practice, files, items, intake = _catalog_stores(pool)
+    points, tagger = _knowledge(pool, approvals)
     from backend.ai.adapters.pg_runs import PgRuns
     from backend.practice.adapters.pg_decision import PgDecisions
     from backend.practice.adapters.pg_layout import PgLayoutOverrides
@@ -71,7 +72,32 @@ def open_postgres() -> Loop:
         branding=PgBranding(pool),
         reports=_reports(pool),
         ai_slots=_slots(pool),
+        knowledge_points=points,
+        knowledge_tagger=tagger,
     )
+
+
+def _knowledge(pool: object, approvals: object) -> tuple[object, object]:
+    from backend.catalog.application.approved_question import ApprovedQuestionReader
+    from backend.knowledge.models import ApprovedQuestion
+    from backend.knowledge.pg import PgKnowledgePoints, PgMethods, PgQuestionTagger
+
+    class _View:
+        def __init__(self, reader: ApprovedQuestionReader) -> None:
+            self._reader = reader
+
+        def approved(self, question_version_id: str) -> ApprovedQuestion | None:
+            snapshot = self._reader.approved(question_version_id)
+            if snapshot is None:
+                return None
+            order = getattr(snapshot, "item_order", ()) or ()
+            structure = "composite" if len(order) > 1 else "single"
+            return ApprovedQuestion(snapshot.question_version_id, snapshot.subject_id, structure)
+
+    points = PgKnowledgePoints(pool)
+    methods = PgMethods(pool)
+    tagger = PgQuestionTagger(pool, points, methods, _View(ApprovedQuestionReader(approvals)))  # type: ignore[arg-type]
+    return points, tagger
 
 
 def _slots(pool: object) -> object:

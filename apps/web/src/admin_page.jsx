@@ -7,6 +7,8 @@ import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
 import { HandoverPanel } from "./admin_handover.jsx";
 import { TeacherList, tone } from "./admin_people.jsx";
 import { AdminRoster } from "./admin_roster.jsx";
+import { GovernanceCard } from "./governance_card.jsx";
+import { RosterImportCard } from "./roster_import_card.jsx";
 import { SUBJECTS, actionLabel, studentOption } from "./admin_labels.js";
 import { Icon } from "./icons.jsx";
 import { focusAdminView, getAdminView, subscribeAdminView } from "./nav_state.js";
@@ -184,6 +186,8 @@ export function AdminPage() {
         </ul>
         <HandoverPanel teachers={teachers} students={rosterActive || students} grants={grants} onDone={() => reload().catch(setError)} />
       </section>
+      <RosterImportCard onImported={() => reload().catch(setError)} />
+      <GovernanceCard students={rosterActive || students} onPurged={() => reload().catch(setError)} />
       </>}
       {show("audit") && <>
       <section className={card}>

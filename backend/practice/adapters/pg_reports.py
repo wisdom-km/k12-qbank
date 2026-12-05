@@ -90,20 +90,36 @@ class PgReports:
 
         return _run(self._pool, work)
 
-    def review_of(self, student_id: str, subject_id: str) -> ReportReview | None:
+    def review_of(self, student_id: str, subject_id: str, term_key: str = "") -> ReportReview | None:
         def work(conn: Any) -> ReportReview | None:
             row = conn.execute(
                 """
                 SELECT student_id, subject_id, teacher_rating, ability_scores, strengths,
-                       weaknesses, suggestions, updated_by, updated_at
+                       weaknesses, suggestions, updated_by, updated_at, term_key
                 FROM student_report_reviews
-                WHERE student_id = %s AND subject_id = %s
+                WHERE student_id = %s AND subject_id = %s AND term_key = %s
                 """,
-                (student_id, subject_id),
+                (student_id, subject_id, term_key),
             ).fetchone()
             if row is None:
                 return None
             return _review(row)
+
+        return _run(self._pool, work)
+
+    def reviews_for(self, student_id: str, subject_id: str) -> tuple[ReportReview, ...]:
+        def work(conn: Any) -> tuple[ReportReview, ...]:
+            rows = conn.execute(
+                """
+                SELECT student_id, subject_id, teacher_rating, ability_scores, strengths,
+                       weaknesses, suggestions, updated_by, updated_at, term_key
+                FROM student_report_reviews
+                WHERE student_id = %s AND subject_id = %s
+                ORDER BY term_key, updated_at
+                """,
+                (student_id, subject_id),
+            ).fetchall()
+            return tuple(_review(row) for row in rows)
 
         return _run(self._pool, work)
 
@@ -113,10 +129,10 @@ class PgReports:
                 """
                 INSERT INTO student_report_reviews (
                     student_id, subject_id, teacher_rating, ability_scores, strengths,
-                    weaknesses, suggestions, updated_by, updated_at
+                    weaknesses, suggestions, updated_by, updated_at, term_key
                 )
-                VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s)
-                ON CONFLICT (student_id, subject_id) DO UPDATE SET
+                VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (student_id, subject_id, term_key) DO UPDATE SET
                     teacher_rating = EXCLUDED.teacher_rating,
                     ability_scores = EXCLUDED.ability_scores,
                     strengths = EXCLUDED.strengths,
@@ -135,8 +151,16 @@ class PgReports:
                     row.suggestions,
                     row.updated_by,
                     row.updated_at,
+                    row.term_key,
                 ),
             )
+
+        _run(self._pool, work)
+
+    def drop_student(self, student_id: str) -> None:
+        def work(conn: Any) -> None:
+            conn.execute("DELETE FROM student_exam_scores WHERE student_id = %s", (student_id,))
+            conn.execute("DELETE FROM student_report_reviews WHERE student_id = %s", (student_id,))
 
         _run(self._pool, work)
 
@@ -182,6 +206,7 @@ def _review(row: tuple[object, ...]) -> ReportReview:
         suggestions=str(row[6] or ""),
         updated_by=str(row[7]),
         updated_at=moment,
+        term_key="" if len(row) < 10 or row[9] is None else str(row[9]),
     )
 
 

@@ -205,7 +205,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
       </div>
       <aside className="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto bg-light-surface-container-low border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
         <p className="font-title text-title-md">补传与识别</p>
-        <p className="font-body text-body-md text-light-on-surface-variant">拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
+        <p className="font-body text-body-md text-light-on-surface-variant"><Icon name="qr" />拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
         <div className="border-2 border-dashed border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
           <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">
             <Icon name="camera" />拍照

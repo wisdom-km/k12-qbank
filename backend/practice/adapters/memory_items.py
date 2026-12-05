@@ -21,6 +21,10 @@ class MemoryPracticeItems:
         found.sort(key=lambda item: item.order_no)
         return tuple(found)
 
+    def drop_paper(self, paper_id: str) -> None:
+        with self._lock:
+            self._rows = {key: item for key, item in self._rows.items() if key[0] != paper_id}
+
     def set_items(self, paper_id: str, items: Sequence[PracticeItem]) -> None:
         """Delete this paper's rows, then insert the given sequence. Empty is legal."""
         stored = tuple(stored_item(paper_id, item) for item in items)

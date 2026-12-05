@@ -73,6 +73,8 @@ class Loop:
     branding: object = field(default_factory=MemoryBranding)
     reports: object = field(default_factory=MemoryReports)
     ai_slots: object = field(default_factory=MemoryAiSlotConfigs)
+    knowledge_points: object | None = None
+    knowledge_tagger: object | None = None
 
 
 def compose() -> Loop:
@@ -159,7 +161,36 @@ def _loop(**kwargs: object) -> Loop:
     attach = getattr(loop.publications, "attach_approvals", None)
     if attach is not None:
         attach(loop.approvals)
-    return loop
+    return _ensure_knowledge(loop)
+
+
+def _ensure_knowledge(loop: Loop) -> Loop:
+    if loop.knowledge_points is not None and loop.knowledge_tagger is not None:
+        return loop
+    from backend.catalog.application.approved_question import ApprovedQuestionReader
+    from backend.knowledge.memory import MemoryKnowledgePoints, MemoryMethods, MemoryTagger
+    from backend.knowledge.models import ApprovedQuestion
+
+    points = loop.knowledge_points or MemoryKnowledgePoints()
+
+    class _View:
+        def __init__(self, reader: ApprovedQuestionReader) -> None:
+            self._reader = reader
+
+        def approved(self, question_version_id: str) -> ApprovedQuestion | None:
+            snapshot = self._reader.approved(question_version_id)
+            if snapshot is None:
+                return None
+            order = getattr(snapshot, "item_order", ()) or ()
+            structure = "composite" if len(order) > 1 else "single"
+            return ApprovedQuestion(snapshot.question_version_id, snapshot.subject_id, structure)
+
+    tagger = loop.knowledge_tagger or MemoryTagger(
+        points,
+        MemoryMethods(),
+        _View(ApprovedQuestionReader(loop.approvals)),  # type: ignore[arg-type]
+    )
+    return replace(loop, knowledge_points=points, knowledge_tagger=tagger)
 
 
 def _runtime_sinks() -> list[Logger]:

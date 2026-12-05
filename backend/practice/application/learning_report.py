@@ -118,6 +118,7 @@ def read_learning_report(
     decisions: object,
     books: object,
     reports: object,
+    term_key: str | None = None,
 ) -> Ok[dict[str, object]] | Err:
     subject = _subject(subject_id)
     if subject is None:
@@ -137,6 +138,7 @@ def read_learning_report(
             decisions,
             books,
             reports,
+            term_key,
         )
     )
 
@@ -162,9 +164,6 @@ def record_exam_score(
     if isinstance(student, Err):
         _audit(logger, request_id, started, actor, "exam_score", student_id, "err", student.code)
         return student
-    if isinstance(cleaned, Err):
-        _audit(logger, request_id, started, actor, "exam_score", student_id, "err", cleaned.code)
-        return cleaned
     row = ExamScore(
         score_id="score-" + uuid.uuid4().hex,
         student_id=student_id,
@@ -251,6 +250,7 @@ def save_report_review(
         return cleaned
     _subject_id, rating, abilities, strengths, weaknesses, suggestions = cleaned
     subject = _subject_id
+    term_key = str(payload.get("term_key") or "")
     row = ReportReview(
         student_id=student_id,
         subject_id=subject,
@@ -261,6 +261,7 @@ def save_report_review(
         suggestions=suggestions,
         updated_by=_actor_id(actor),
         updated_at=datetime.now(timezone.utc),
+        term_key=term_key,
     )
     reports.save_review(row)  # type: ignore[attr-defined]
     _audit(logger, request_id, started, actor, "report_review_saved", student_id, "ok", "", subject)
@@ -277,6 +278,7 @@ def save_report_review(
         decisions=decisions,
         books=books,
         reports=reports,
+        term_key=term_key or None,
     )
     if isinstance(fresh, Err):
         return fresh
@@ -294,6 +296,7 @@ def _assemble(
     decisions: object,
     books: object,
     reports: object,
+    term_key: str | None = None,
 ) -> dict[str, object]:
     student_id = str(student.student_id)
     paper_points, confirmed, correct, partial, blank, by_type, lessons = _confirmed(
@@ -306,11 +309,12 @@ def _assemble(
         decisions,
         catalog,
         books,
+        term_key,
     )
-    manual = [
-        _manual_point(row)
-        for row in reports.scores_of(student_id, subject)  # type: ignore[attr-defined]
-    ]
+    scored = reports.scores_of(student_id, subject)  # type: ignore[attr-defined]
+    if term_key is not None:
+        scored = tuple(row for row in scored if str(row.term_key or "") == term_key)
+    manual = [_manual_point(row) for row in scored]
     trajectory = paper_points + manual
     trajectory.sort(key=lambda row: (str(row["date"]), _SOURCE_ORDER.get(str(row["source"]), 9), str(row["id"])))
     latest = None if not trajectory else float(trajectory[-1]["pct_score"])
@@ -318,7 +322,7 @@ def _assemble(
     delta = None if latest is None or first is None or len(trajectory) < 2 else round(latest - first, 1)
     earned = correct + 0.5 * partial
     avg_paper = None if confirmed <= 0 else round(earned / confirmed * 100, 1)
-    stored = reports.review_of(student_id, subject)  # type: ignore[attr-defined]
+    stored = reports.review_of(student_id, subject, "" if term_key is None else term_key)  # type: ignore[attr-defined]
     abilities = _abilities(stored, confirmed, correct, partial, blank, by_type)
     review = _review_body(stored)
     weak = _weak_lesson(lessons)
@@ -353,8 +357,11 @@ def _confirmed(
     decisions: object,
     catalog: object,
     books: object,
+    term_key: str | None = None,
 ) -> tuple[list[dict[str, object]], int, int, int, int, dict[str, list[int]], dict[str, list[int]]]:
     papers = _report_papers(actor, student_id, subject, auth, practice)
+    if term_key is not None:
+        papers = tuple(paper for paper in papers if str(getattr(paper, "term_key", "") or "") == term_key)
     points: list[dict[str, object]] = []
     confirmed = correct = partial = blank = 0
     by_type: dict[str, list[int]] = {}
@@ -402,6 +409,8 @@ def _confirmed(
                     "max_score": 100.0,
                     "pct_score": pct,
                     "source": "paper",
+                    "grade_snapshot": str(getattr(paper, "grade_snapshot", "") or ""),
+                    "term_key": str(getattr(paper, "term_key", "") or ""),
                 }
             )
     return points, confirmed, correct, partial, blank, by_type, lessons
@@ -508,6 +517,8 @@ def _manual_point(row: ExamScore) -> dict[str, object]:
         "pct_score": pct,
         "taken_on": row.taken_on,
         "date": row.taken_on,
+        "grade_snapshot": row.grade_snapshot,
+        "term_key": row.term_key,
     }
 
 

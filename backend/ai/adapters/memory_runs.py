@@ -32,6 +32,13 @@ class MemoryRuns:
             rows = [row for row in self._rows.values() if row.intake_id == intake_id]
         return tuple(rows)
 
+    def drop_intakes(self, intake_ids: tuple[str, ...] | list[str]) -> None:
+        gone = set(intake_ids)
+        if not gone:
+            return
+        with self._lock:
+            self._rows = {key: row for key, row in self._rows.items() if row.intake_id not in gone}
+
     def all_runs(self) -> tuple[Run, ...]:
         with self._lock:
             rows = list(self._rows.values())
