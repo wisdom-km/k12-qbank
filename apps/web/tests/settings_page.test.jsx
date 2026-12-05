@@ -1,0 +1,153 @@
+import { createRoot } from "react-dom/client";
+import { act } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dropSession } from "../src/auth.js";
+import { applyBranding, DEFAULT_BRAND } from "../src/branding.js";
+import { AppRoutes } from "../src/routes.jsx";
+
+function jsonResponse(status, body) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: (name) => (String(name).toLowerCase() === "x-request-id" ? "req-set" : null) },
+    text: async () => JSON.stringify(body),
+  };
+}
+
+const brand = {
+  org_name: "合成机构",
+  org_slogan: "合成标语",
+  has_logo: false,
+  logo_url: null,
+  updated_at: "2026-12-05T00:00:00Z",
+};
+
+const ai = {
+  configured: false,
+  provider: "mock",
+  model: "",
+  daily_limit: 500,
+  used_today: 0,
+  confidence_threshold: 0.6,
+  key_managed_by: "unconfigured",
+};
+
+let cleanup = () => {};
+
+function installFetch(handler) {
+  vi.stubGlobal("fetch", vi.fn((path, options) => Promise.resolve(handler(String(path), options || {}))));
+}
+
+async function renderAt(path) {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+  });
+  cleanup = () => {
+    act(() => root.unmount());
+    host.remove();
+  };
+}
+
+async function settle(ready) {
+  for (let i = 0; i < 20; i += 1) {
+    if (ready()) return;
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+  }
+  throw new Error(document.body.textContent);
+}
+
+describe("settings center", () => {
+  beforeEach(() => {
+    dropSession();
+    applyBranding(DEFAULT_BRAND);
+    window.localStorage.clear();
+    cleanup = () => {};
+  });
+
+  afterEach(() => {
+    cleanup();
+    cleanup = () => {};
+    dropSession();
+    document.body.innerHTML = "";
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the account copy and a read-only brand for a teacher", async () => {
+    installFetch((path) => {
+      if (path === "/api/session") {
+        return jsonResponse(200, { role: "teacher", display_name: "teacher-set", csrf_token: "csrf-set", user_id: "teacher-set" });
+      }
+      if (path === "/api/branding") return jsonResponse(200, brand);
+      if (path === "/api/ai/status") return jsonResponse(200, ai);
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+    await renderAt("/settings");
+    await settle(() => document.body.textContent.includes("合成机构"));
+    expect(document.querySelector('[aria-label="系统设置"]').className).toContain("md:grid-cols-[210px_1fr]");
+    expect(document.body.textContent).toContain("机构共享 AI 接口");
+    expect(document.body.textContent).toContain("常规与外观");
+    expect(document.body.textContent).toContain("机构品牌设置");
+    expect(document.body.textContent).toContain("账户与角色切换");
+    expect(document.body.textContent).toContain("由机构管理员统一维护");
+    expect(document.body.textContent).toContain("服务端尚未配置 AI 通道环境变量");
+    expect(document.body.textContent).toContain("修改密码");
+    expect(document.body.textContent).toContain("退出登录");
+    expect(document.body.textContent).not.toContain("用户名");
+    expect(document.body.textContent).not.toContain("口令");
+    expect([...document.querySelectorAll("button")].some((item) => item.textContent === "保存名称")).toBe(false);
+    expect([...document.querySelectorAll("button")].some((item) => item.textContent === "测试连通性")).toBe(false);
+  });
+
+  it("lets an admin save the name and keeps the probe body free of a key", async () => {
+    installFetch((path, options) => {
+      if (path === "/api/session") {
+        return jsonResponse(200, { role: "admin", display_name: "admin-set", csrf_token: "csrf-set", user_id: "admin-set" });
+      }
+      if (path === "/api/branding" && (!options.method || options.method === "GET")) return jsonResponse(200, brand);
+      if (path === "/api/ai/status") return jsonResponse(200, { ...ai, configured: true, provider: "volcengine", model: "unit-model", key_managed_by: "server_env" });
+      if (path === "/api/admin/branding") {
+        return jsonResponse(200, { ...brand, org_name: "新合成机构", updated_at: "2026-12-05T01:00:00Z" });
+      }
+      if (path === "/api/admin/ai/test-connection") {
+        return jsonResponse(200, { ok: false, status: "unconfigured", latency_ms: null, provider: "mock", model: "", message: "服务端尚未配置 AI 通道环境变量" });
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+    await renderAt("/settings");
+    await settle(() => document.body.textContent.includes("保存名称"));
+    expect(document.body.textContent).toContain("由服务端环境变量托管（不可在网页查看或修改）");
+    expect(document.body.textContent).toContain("修改密码");
+    expect(document.body.textContent).toContain("进入管理台");
+    const input = document.querySelector("[aria-label=当前机构名称]");
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      setter.call(input, "新合成机构");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "保存名称").click();
+    });
+    await settle(() => document.body.textContent.includes("机构品牌已保存"));
+    const saved = fetch.mock.calls.find((item) => item[0] === "/api/admin/branding");
+    expect(saved[1].headers["X-K12-CSRF"]).toBe("csrf-set");
+    expect(JSON.parse(saved[1].body).org_name).toBe("新合成机构");
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "测试连通性").click();
+    });
+    await settle(() => document.body.textContent.includes("服务端尚未配置 AI 通道环境变量"));
+    const probe = fetch.mock.calls.find((item) => item[0] === "/api/admin/ai/test-connection");
+    const raw = JSON.stringify(probe);
+    expect(raw).not.toContain("api_key");
+    expect(raw).not.toContain("sk-");
+  });
+});

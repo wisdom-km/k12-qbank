@@ -1,11 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
 import { login } from "./auth.js";
+import { getBranding, loadBranding, subscribeBranding } from "./branding.js";
 import { BrandMark, Icon } from "./icons.jsx";
 import { btnWide, field } from "./ui_tone.js";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const brand = useSyncExternalStore(subscribeBranding, getBranding, getBranding);
+  useEffect(() => {
+    loadBranding();
+  }, []);
   const [username, setUsername] = useState("");
   const [secret, setSecret] = useState("");
   const [shown, setShown] = useState(false);
@@ -27,10 +32,10 @@ export function LoginPage() {
       <div className="w-full max-w-4xl bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-[360px_1fr]">
         <section className="bg-light-surface-container p-gutter-lg flex flex-col gap-gutter-lg justify-between">
           <div className="flex items-center gap-gutter-sm">
-            <BrandMark />
+            <BrandMark src={brand.has_logo ? brand.logo_url : ""} />
             <div>
-              <p className="font-title text-title-lg text-light-on-surface">番茄教育</p>
-              <p className="font-label text-label-sm text-light-on-surface-variant">专注精准教学与学情成长</p>
+              <p className="font-title text-title-lg text-light-on-surface">{brand.org_name}</p>
+              <p className="font-label text-label-sm text-light-on-surface-variant">{brand.org_slogan}</p>
             </div>
           </div>
           <div className="flex flex-col gap-gutter-sm">
@@ -44,17 +49,17 @@ export function LoginPage() {
         </section>
         <section className="bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
           <h1 className="font-headline text-headline-lg text-light-on-surface">登录</h1>
-          <p className="font-body text-body-md text-light-on-surface-variant">请输入机构分配的账号与口令</p>
+          <p className="font-body text-body-md text-light-on-surface-variant">请输入机构分配的账号与密码</p>
           <form className="flex flex-col gap-gutter-md" onSubmit={onSubmit}>
             <label>
-              用户名
+              账号
               <input className={field} name="username" value={username} onChange={(event) => setUsername(event.target.value)} />
             </label>
             <label>
-              口令
+              密码
               <span className="relative block w-full">
                 <input className="w-full px-gutter-sm py-gutter-sm pr-24 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface" name="secret" type={shown ? "text" : "password"} value={secret} onChange={(event) => setSecret(event.target.value)} />
-                <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary" aria-label={shown ? "隐藏口令" : "显示口令"} onClick={() => setShown((value) => !value)}>
+                <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary" aria-label={shown ? "隐藏密码" : "显示密码"} onClick={() => setShown((value) => !value)}>
                   <Icon name="eye" />{shown ? "隐藏" : "显示"}
                 </button>
               </span>

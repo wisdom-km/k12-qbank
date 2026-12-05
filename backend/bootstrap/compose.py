@@ -21,6 +21,7 @@ from backend.identity.adapters.argon2_hasher import Argon2Hasher
 from backend.identity.adapters.authorizer import GrantAuthorizer
 from backend.identity.adapters.log_audit import LogAudit
 from backend.identity.adapters.memory import MemoryDb
+from backend.identity.adapters.memory_branding import MemoryBranding
 from backend.identity.adapters.memory_rate_limiter import WindowLimiter
 from backend.identity.adapters.stdlib_clock import SystemClock
 from backend.identity.application.deps import Deps
@@ -67,6 +68,7 @@ class Loop:
     books: object = field(default_factory=MemoryBooks)
     layouts: object = field(default_factory=MemoryLayoutOverrides)
     templates: object = field(default_factory=MemoryLayoutTemplates)
+    branding: object = field(default_factory=MemoryBranding)
 
 
 def compose() -> Loop:

@@ -14,9 +14,17 @@ const PATHS = {
   camera: "M8 8.5h1.2L10.4 7h3.2l1.2 1.5H16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 16a3 3 0 1 0-3-3 3 3 0 0 0 3 3z",
   image: "M5 6.5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18.5H5A1.5 1.5 0 0 1 3.5 17V8A1.5 1.5 0 0 1 5 6.5zM8 11.2a1.2 1.2 0 1 0-1.2-1.2A1.2 1.2 0 0 0 8 11.2zM6.5 16.5l3.2-3.2 2.1 2.1 2.4-2.6 3.3 3.7",
   chevron: "M6 9.5 12 15.5 18 9.5",
+  settings: "M12 8.2a3.8 3.8 0 1 0 3.8 3.8A3.8 3.8 0 0 0 12 8.2zM4.6 13.1l1.3.4.7 1.2-1 1.7 1.5 1.5 1.7-1 1.2.7.4 1.3h2.1l.4-1.3 1.2-.7 1.7 1 1.5-1.5-1-1.7.7-1.2 1.3-.4v-2.2l-1.3-.4-.7-1.2 1-1.7-1.5-1.5-1.7 1-1.2-.7L14.1 3h-2.1l-.4 1.3-1.2.7-1.7-1-1.5 1.5 1 1.7-.7 1.2-1.3.4z",
 };
 
-export function BrandMark() {
+export function BrandMark({ src = "" }) {
+  if (src) {
+    return (
+      <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-light-surface-container-low shrink-0 overflow-hidden">
+        <img src={src} alt="" className="w-full h-full object-cover" />
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary shrink-0" aria-hidden="true">
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">

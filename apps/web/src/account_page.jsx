@@ -19,7 +19,7 @@ export function AccountPage() {
       });
       setOldSecret("");
       setNewSecret("");
-      setNotice("口令已更新");
+      setNotice("密码已更新");
     } catch (reason) {
       setError(reason);
     }
@@ -28,10 +28,10 @@ export function AccountPage() {
   return (
     <main className="min-h-screen bg-light-surface-container-low flex items-start justify-center p-gutter-lg">
       <section className="w-full max-w-xl bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
-      <h1 className="font-headline text-headline-lg">修改我的口令</h1>
+      <h1 className="font-headline text-headline-lg">修改密码</h1>
       <form className="flex flex-col gap-gutter-md" onSubmit={onSubmit}>
         <label>
-          原口令
+          原密码
           <input
             className={field}
             name="old_secret"
@@ -41,7 +41,7 @@ export function AccountPage() {
           />
         </label>
         <label>
-          新口令
+          新密码
           <input
             className={field}
             name="new_secret"
@@ -50,7 +50,7 @@ export function AccountPage() {
             onChange={(event) => setNewSecret(event.target.value)}
           />
         </label>
-        <button type="submit" className={btnWide}>保存口令</button>
+        <button type="submit" className={btnWide}>保存密码</button>
       </form>
       {notice && <p className="font-body text-body-md text-success">{notice}</p>}
       {error && (

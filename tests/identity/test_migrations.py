@@ -38,6 +38,7 @@ class MigrationFilesTest(unittest.TestCase):
                 "V020",
                 "V021",
                 "V022",
+                "V023",
             ],
         )
         self.assertTrue(found[0].down.is_file())
@@ -358,4 +359,18 @@ class MigrationFilesTest(unittest.TestCase):
         self.assertNotIn("schema_migrations", up)
         self.assertNotIn("pg_advisory", up)
         self.assertIn("DROP COLUMN IF EXISTS answer_style", down)
+        self.assertNotIn("schema_migrations", down)
+
+    def test_v023_creates_one_institution_row_without_a_lock(self) -> None:
+        found = discover(ROOT)
+        item = next(row for row in found if row.version == "V023")
+        up = "\n".join(sql_statements(item.up.read_text(encoding="utf-8")))
+        down = "\n".join(sql_statements(item.down.read_text(encoding="utf-8")))
+        self.assertIn("CREATE TABLE IF NOT EXISTS institution_settings", up)
+        self.assertIn("CHECK (id = 1)", up)
+        self.assertIn("image/webp", up)
+        self.assertNotIn("REFERENCES", up)
+        self.assertNotIn("schema_migrations", up)
+        self.assertNotIn("pg_advisory", up)
+        self.assertIn("DROP TABLE IF EXISTS institution_settings", down)
         self.assertNotIn("schema_migrations", down)

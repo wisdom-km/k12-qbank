@@ -78,4 +78,6 @@
 | 2026-12-04 | PR #129 不新增路由、不新增 HTTP 错误码、不新增迁移。修订保留 `stem_parts` 与 `option_parts`，成对 `$...$` 再解析。整书报告增加 `auto_paired`。答案页旁的 `<stem>.answers-meta.json` 在有 `toc_dir` 时按课时配对。显式 `pairs` 优先。报告原因增加 `ambiguous_lesson_pair`。一课两页同一键仍是 `pairing_overlap`。没有 sidecar 或没有目录时仍是 `unpaired_answer`。 | 用户要求修订不丢掉公式结构，并按课时自动配对答案。手写 pairs 不被自动结果覆盖。 |
 | 2026-12-04 | PR #130 新增 `DELETE /api/practice/papers/{paper_id}`。空卷返回 `paper_id` 与 `deleted`。不存在是 `not_found` 404。无权是 `unauthorized` 403。已有收卷、老师结论或旧确认是 `paper_in_use` 409。审计 `paper_deleted`，不记学号。会话增加只读字段 `legacy_confirm_enabled`：`K12_ENV=production` 时为 false，首页不渲染旧确认区。火山方舟解析可剥 Markdown 围栏、忽略多余键，并接受数字字符串。缺字段或题号不齐仍是 `model_output_invalid`。高于行高的公式行加 6 pt，选项首行再加 4 pt。没有新迁移。 | 用户要求收卷列表能删废卷、能直接去批改，并减少模型输出偶发不合格和分数贴行。不改已有教学记录。 |
 
+| 2026-12-05 | V023 新增单行 `institution_settings`。公开 `GET /api/branding` 与 `GET /api/branding/logo`。管理员 `PUT /api/admin/branding`、`PUT` 与 `DELETE /api/admin/branding/logo`。Logo 只接受 PNG、JPEG、WebP，并按文件头魔数校验，拒绝 SVG。已登录可读 `GET /api/ai/status`。管理员 `POST /api/admin/ai/test-connection`。响应不包含 API key。网页 `/settings` 与可见文案「账号 / 密码」。审计 `branding_updated`、`branding_logo_updated`、`branding_logo_cleared`、`ai_connection_tested`，明细为空。 | 用户要求设置中心落库机构品牌，并让机构共享 AI 密钥只留在服务端环境变量。 |
+
 DEC-03 已有同意记录。DEC-01、02、04、05、06 仍待机构确认。

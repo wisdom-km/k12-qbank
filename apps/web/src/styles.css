@@ -2,6 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --k12-primary: #004e9f;
+  --k12-on-primary: #ffffff;
+  --k12-primary-container: #0066cc;
+  --k12-on-primary-container: #dfe8ff;
+  --gutter-xs: 4px;
+  --gutter-sm: 8px;
+  --gutter-md: 16px;
+  --gutter-lg: 24px;
+  --gutter-xl: 32px;
+}
+
+html[data-theme="green"] {
+  --k12-primary: #1a7f37;
+  --k12-on-primary: #ffffff;
+  --k12-primary-container: #14632b;
+  --k12-on-primary-container: #e7f6ec;
+}
+
+html[data-theme="amber"] {
+  --k12-primary: #7a4800;
+  --k12-on-primary: #ffffff;
+  --k12-primary-container: #8a5200;
+  --k12-on-primary-container: #fff4e0;
+}
+
+html[data-density="compact"] {
+  --gutter-xs: 3px;
+  --gutter-sm: 6px;
+  --gutter-md: 12px;
+  --gutter-lg: 18px;
+  --gutter-xl: 24px;
+}
+
+html[data-density="large"] {
+  --gutter-xs: 6px;
+  --gutter-sm: 12px;
+  --gutter-md: 20px;
+  --gutter-lg: 32px;
+  --gutter-xl: 40px;
+  font-size: 112.5%;
+}
+
 html,
 body {
   overflow-x: clip;
@@ -91,19 +134,6 @@ input[type="range"] {
 
 .hint {
   color: #ba1a1a;
-  font-weight: 600;
-}
-
-button:not([class]) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 0;
-  border-radius: 8px;
-  background: #004e9f;
-  color: #fff;
   font-weight: 600;
 }
 

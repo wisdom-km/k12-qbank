@@ -164,9 +164,9 @@ describe("apple hig shell", () => {
   it("shows the teacher nav without the admin link", async () => {
     installFetch(teacherRoutes);
     await renderAt("/");
-    await settle(() => document.body.textContent.includes("已登录：teacher teacher-u1"));
+    await settle(() => document.body.textContent.includes("退出登录"));
     expect(document.querySelector('a[href="/admin"]')).toBeNull();
-    expect(buttonIncluding("注销").textContent).toBe("注销");
+    expect(buttonIncluding("退出登录").textContent).toBe("退出登录");
     expect(document.body.textContent).toContain("工作台总览");
     expect(document.body.textContent).toContain("番茄教育");
     expect(document.body.textContent).toContain("软件出品公司：光束科技有限公司");
@@ -175,9 +175,9 @@ describe("apple hig shell", () => {
   it("shows the admin link only for an admin", async () => {
     installFetch(adminRoutes);
     await renderAt("/admin");
-    await settle(() => document.body.textContent.includes("已登录：admin admin-u1"));
+    await settle(() => document.body.textContent.includes("退出登录"));
     expect(document.querySelector('a[href="/admin"]')).toBeTruthy();
-    expect(buttonIncluding("注销").textContent).toBe("注销");
+    expect(buttonIncluding("退出登录").textContent).toBe("退出登录");
     expect(document.body.textContent).toContain("切换回老师工作台");
   });
 

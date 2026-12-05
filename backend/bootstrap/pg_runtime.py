@@ -45,6 +45,7 @@ def open_postgres() -> Loop:
     from backend.catalog.adapters.pg_books import PgBooks
     from backend.catalog.adapters.pg_publications import PgPublications
     from backend.catalog.adapters.pg_questions import PgQuestions
+    from backend.identity.adapters.pg_branding import PgBranding
 
     return _loop(
         auth=GrantAuthorizer(PoolGrantReader(pool)),  # type: ignore[arg-type]
@@ -67,6 +68,7 @@ def open_postgres() -> Loop:
         books=PgBooks(pool),
         layouts=PgLayoutOverrides(pool),
         templates=PgLayoutTemplates(pool),
+        branding=PgBranding(pool),
     )
 
 
