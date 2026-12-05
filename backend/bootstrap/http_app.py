@@ -31,6 +31,8 @@ from backend.bootstrap.routes_layout_templates import register_layout_templates
 from backend.bootstrap.routes_catalog import register_catalog
 from backend.bootstrap.routes_observability import register_observability
 from backend.bootstrap.routes_ai import register_ai
+from backend.bootstrap.routes_ai_channel import register_ai_channel
+from backend.bootstrap.routes_branding import register_branding
 from backend.bootstrap.routes_intake import register_intake
 from backend.bootstrap.routes_decision import register_decision
 from backend.bootstrap.routes_practice import register_practice
@@ -81,6 +83,8 @@ def create_app(
     register_decision(app)
     register_intake(app)
     register_ai(app)
+    register_ai_channel(app)
+    register_branding(app)
     _mount_web(app)
     return app
 
@@ -99,7 +103,7 @@ def _mount_web(app: FastAPI) -> None:
     def page() -> FileResponse:
         return FileResponse(index)
 
-    for path in ("/", "/login", "/admin", "/account", "/papers/{paper_id}/grade"):
+    for path in ("/", "/login", "/admin", "/account", "/settings", "/papers/{paper_id}/grade"):
         app.add_api_route(path, page, methods=["GET"], include_in_schema=False)
 
 

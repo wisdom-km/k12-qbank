@@ -1,16 +1,20 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { getSession, logout, subscribe } from "./auth.js";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { call, getSession, logout, subscribe } from "./auth.js";
 import { Icon } from "./icons.jsx";
 
-const menuClosed = "hidden absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs";
-const menuOpen = "absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs";
+const menuClosed = "hidden absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs flex flex-col gap-gutter-xs";
+const menuOpen = "absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs flex flex-col gap-gutter-xs";
+const itemOff = "flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface hover:bg-light-surface-container";
+const itemOn = "flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary";
 
 export function SessionBar({ onAdmin, onNavigate }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const session = useSyncExternalStore(subscribe, getSession, getSession);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(false);
+  const [ai, setAi] = useState(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -23,8 +27,24 @@ export function SessionBar({ onAdmin, onNavigate }) {
     return () => document.removeEventListener("click", close);
   }, [open]);
 
+  useEffect(() => {
+    if (!session) return undefined;
+    let live = true;
+    call("/api/ai/status")
+      .then((body) => {
+        if (live) setAi(body);
+      })
+      .catch(() => {
+        if (live) setAi(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [session]);
+
   if (!session) return null;
   const initial = String(session.display_name || "?").trim().slice(0, 1).toUpperCase() || "?";
+  const onSettings = location.pathname === "/settings";
 
   async function onLogout() {
     setError(null);
@@ -37,21 +57,19 @@ export function SessionBar({ onAdmin, onNavigate }) {
   }
 
   return (
-    <div className="relative">
-      <button type="button" data-account-menu-trigger aria-expanded={open} className="w-full flex items-center justify-between px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant" onClick={() => setOpen((value) => !value)}>
-        <span className="inline-flex items-center gap-gutter-sm min-w-0">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0" aria-hidden="true">{initial}</span>
-          <span className="truncate font-label text-label-md">{session.display_name}</span>
-        </span>
-        <Icon name="chevron" />
-      </button>
+    <div className="relative flex flex-col gap-gutter-sm">
       <div data-account-menu className={open ? menuOpen : menuClosed}>
-        <p className="px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface">已登录：{session.role} {session.display_name}</p>
-        <Link to="/account" className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface hover:bg-light-surface-container" onClick={() => setOpen(false)}><Icon name="user" />修改我的口令</Link>
+        <div className="flex items-center justify-between px-gutter-sm py-gutter-xs">
+          <span className="font-label text-label-md text-light-on-surface-variant">机构共享 AI 额度</span>
+          <span className="font-mono text-mono-sm text-light-primary tabular-nums">{quotaLabel(ai)}</span>
+        </div>
+        <div className="border-t border-light-outline-variant my-gutter-xs" />
+        <Link to="/settings" className={onSettings ? itemOn : itemOff} onClick={() => setOpen(false)}><Icon name="settings" />设置</Link>
+        <Link to="/account" className={itemOff} onClick={() => setOpen(false)}><Icon name="user" />修改密码</Link>
         {onAdmin ? (
-          <Link to="/" className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface hover:bg-light-surface-container" onClick={onNavigate}>切换回老师工作台</Link>
+          <Link to="/" className={itemOff} onClick={onNavigate}>切换回老师工作台</Link>
         ) : null}
-        <button type="button" className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-error hover:bg-light-error-container w-full" onClick={onLogout}><Icon name="logout" />注销</button>
+        <button type="button" className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-error hover:bg-light-error-container w-full" onClick={onLogout}><Icon name="logout" />退出登录</button>
         {error && (
           <p className="px-gutter-sm py-gutter-xs text-light-error font-body text-body-md">
             {error.code}：{error.message}
@@ -59,6 +77,18 @@ export function SessionBar({ onAdmin, onNavigate }) {
           </p>
         )}
       </div>
+      <button type="button" data-account-menu-trigger aria-expanded={open} className="w-full flex items-center justify-between px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container" onClick={() => setOpen((value) => !value)}>
+        <span className="inline-flex items-center gap-gutter-sm min-w-0">
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0" aria-hidden="true">{initial}</span>
+          <span className="truncate font-title text-title-md">{session.display_name}</span>
+        </span>
+        <Icon name="chevron" />
+      </button>
     </div>
   );
+}
+
+function quotaLabel(ai) {
+  if (!ai || !ai.configured) return "未配置";
+  return "已连通 · " + ai.used_today + "/" + ai.daily_limit;
 }

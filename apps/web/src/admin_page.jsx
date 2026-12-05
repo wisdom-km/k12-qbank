@@ -99,8 +99,8 @@ export function AdminPage() {
       <section className={card}>
         <h2 className="font-headline text-headline-md">老师</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
-        <label>用户名<input className={field} name="teacher-username" value={form.username} onChange={setField("username")} /></label>
-        <label>口令<input className={field} name="teacher-secret" type="password" value={form.secret} onChange={setField("secret")} /></label>
+        <label>账号<input className={field} name="teacher-username" value={form.username} onChange={setField("username")} /></label>
+        <label>密码<input className={field} name="teacher-secret" type="password" value={form.secret} onChange={setField("secret")} /></label>
         <label>老师编号<input className={field} name="teacher-id" value={form.teacherId} onChange={setField("teacherId")} /></label>
         </div>
         <div className="flex flex-wrap gap-gutter-sm">
@@ -108,7 +108,7 @@ export function AdminPage() {
           创建老师
         </button>
         <button type="button" className={btnOutline} onClick={() => write("/api/admin/teachers/" + form.teacherId + "/password", { secret: form.secret }, { secret: "" })}>
-          重置口令
+          重置密码
         </button>
         </div>
         <People rows={teachers} idKey="user_id" label={(row) => row.username + " · " + row.user_id + " · " + row.status} onDisable={(id) => write("/api/admin/teachers/" + id + "/disable", {})} onEnable={(id) => write("/api/admin/teachers/" + id + "/enable", {})} />

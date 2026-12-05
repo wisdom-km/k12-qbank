@@ -391,8 +391,8 @@ export function TeacherPage() {
           {selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
         </button>
         {batchPapers.length > 0 && (
-          <div className="batch-result">
-            <div className="batch-actions">
+          <div className="batch-result flex flex-col gap-gutter-sm">
+            <div className="batch-actions flex flex-wrap items-center gap-gutter-sm">
               <button type="button" className={btnSoft} onClick={openBundle}>
                 合并打开打印 PDF（共 {batchPapers.length} 份）
               </button>

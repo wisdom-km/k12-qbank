@@ -137,7 +137,8 @@ describe("session pages", () => {
       document.querySelector("form").requestSubmit();
     });
     await settle(() => document.body.textContent.includes("有理数出卷"));
-    expect(document.body.textContent).toContain("已登录：teacher teacher-synth");
+    expect(document.body.textContent).toContain("退出登录");
+    expect(document.body.textContent).toContain("teacher-synth");
     const loginCall = fetch.mock.calls.find((call) => call[0] === "/api/login");
     expect(JSON.parse(loginCall[1].body)).toEqual({ username: "teacher-synth", secret: "synth-pass1" });
   });
@@ -197,14 +198,15 @@ describe("session pages", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
-    await settle(() => document.body.textContent.includes("注销"));
+    await settle(() => document.body.textContent.includes("退出登录"));
     await act(async () => {
-      const button = [...document.querySelectorAll("button")].find((item) => item.textContent === "注销");
+      const button = [...document.querySelectorAll("button")].find((item) => item.textContent === "退出登录");
       button.click();
     });
     await settle(() => document.body.textContent.includes("csrf：csrf"));
     expect(document.body.textContent).toContain("req-csrf");
-    expect(document.body.textContent).toContain("已登录：teacher teacher-synth");
+    expect(document.body.textContent).toContain("退出登录");
+    expect(document.body.textContent).toContain("teacher-synth");
     const logoutCall = fetch.mock.calls.find((call) => call[0] === "/api/logout");
     expect(logoutCall[1].headers["X-K12-CSRF"]).toBeUndefined();
   });
@@ -226,9 +228,9 @@ describe("session pages", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
-    await settle(() => document.body.textContent.includes("修改我的口令"));
+    await settle(() => document.body.textContent.includes("修改密码"));
     await act(async () => {
-      const link = [...document.querySelectorAll("a")].find((item) => item.textContent === "修改我的口令");
+      const link = [...document.querySelectorAll("a")].find((item) => item.textContent === "修改密码");
       link.click();
     });
     await settle(() => document.querySelector("input[name=old_secret]"));
@@ -239,7 +241,7 @@ describe("session pages", () => {
     await act(async () => {
       document.querySelector("form").requestSubmit();
     });
-    await settle(() => document.body.textContent.includes("口令已更新"));
+    await settle(() => document.body.textContent.includes("密码已更新"));
     expect(document.body.textContent).not.toContain("old-secret9");
     expect(document.body.textContent).not.toContain("new-secret9");
     expect(document.querySelector("input[name=old_secret]").value).toBe("");
