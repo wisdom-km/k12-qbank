@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { gradeChoices, loadAcademic, loadEnabledSubjects, maxGradeOf, pairsFrom, subjectIdsOf, subjectLabel } from "./academic_subjects.js";
 import { call, getSession, subscribe } from "./auth.js";
 import { Icon } from "./icons.jsx";
@@ -18,6 +19,7 @@ export function RosterDesk({ onChanged }) {
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [slot, setSlot] = useState(null);
 
   const scope = (academic && academic.student_roster_scope) || (session && session.student_roster_scope) || "none";
   const role = (academic && academic.role) || (session && session.role) || "";
@@ -51,6 +53,10 @@ export function RosterDesk({ onChanged }) {
     return () => {
       live = false;
     };
+  }, []);
+
+  useLayoutEffect(() => {
+    setSlot(document.getElementById("roster-tools-slot"));
   }, []);
 
   async function refresh(nextArchived) {
@@ -91,15 +97,16 @@ export function RosterDesk({ onChanged }) {
     }
   }
 
+  const tools = (
+    <>
+      <button type="button" className={btnOutline} aria-pressed={showArchived} onClick={toggleArchived}>{showArchived ? "隐藏已休学" : "查看已休学"}</button>
+      {canWrite ? <button type="button" className={btnPrimary} onClick={() => setCreating((value) => !value)}><Icon name="user-plus" />新增学生</button> : null}
+    </>
+  );
+
   return (
     <section className={section} aria-label="学生名册">
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <h2 className="font-title text-title-md text-light-on-surface">学生名册</h2>
-        <div className="flex flex-wrap gap-gutter-sm">
-          <button type="button" className={btnOutline} aria-pressed={showArchived} onClick={toggleArchived}>{showArchived ? "隐藏已休学" : "查看已休学"}</button>
-          {canWrite ? <button type="button" className={btnPrimary} onClick={() => setCreating((value) => !value)}><Icon name="user-plus" />新增学生</button> : null}
-        </div>
-      </div>
+      {slot ? createPortal(tools, slot) : <div className="inline-flex flex-wrap items-center justify-end gap-gutter-sm">{tools}</div>}
       {scope === "school" || role === "admin" ? <RosterImportCard onImported={() => refresh(showArchived)} /> : null}
       {creating && canWrite ? <StudentCreateForm onCreate={createStudent} submitLabel="新增学生" /> : null}
       {notice ? <p className="font-body text-body-md text-success" role="status">{notice}</p> : null}

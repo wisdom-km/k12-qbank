@@ -345,11 +345,12 @@ describe("grade photo column", () => {
     await settle(() => host.querySelector("img"));
     expect(host.textContent).toContain("u1-01 · 合成甲");
     expect(host.querySelector("img").getAttribute("alt")).toContain("第 1 页");
-    const zoom = host.querySelector('[aria-label="放大原图"]');
+    const zoom = host.querySelector('[aria-label="放大"]');
     await act(async () => {
       zoom.click();
     });
-    expect(host.querySelector('[aria-label="还原原图"]')).toBeTruthy();
+    expect(host.textContent).toContain("150%");
+    expect(host.querySelector("[data-photo-frame]").className).toContain("overflow-x-scroll");
     await act(async () => {
       buttonIncluding("第 2 页").click();
     });

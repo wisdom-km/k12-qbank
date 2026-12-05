@@ -5,6 +5,7 @@ import { AiPanel } from "./ai_panel.jsx";
 import { Icon } from "./icons.jsx";
 import { preparePhoto, splitPayload } from "./intake_decode.js";
 import { setIntakeBadge } from "./nav_state.js";
+import { formatBeijingTime } from "./time_format.js";
 import { btnDangerOutline, btnDangerSolid, btnOutline, btnPrimary, field, segOff, segOn } from "./ui_tone.js";
 
 export function IntakePanel({ papers, call, initialShots, onPapersChanged, students }) {
@@ -184,7 +185,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
                     <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">{counts.received} / {counts.total} 页</span>
                   </p>
                   <p className="flex flex-wrap items-center gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
-                    <span>{paper.issued_on || "未记下日期"}</span>
+                    <span>{formatBeijingTime(paper.issued_on) || "未记下日期"}</span>
                     <span>{paper.status || "未记下"}</span>
                     {missing.length ? <span>缺第 {missing.join("、")} 页</span> : null}
                   </p>
@@ -228,9 +229,9 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
                     <select className={field} aria-label="选择卷" value={shot.manualPaperId || ""} onChange={(event) => assignPaper(shot, event.target.value)}>
                       <option value="">选择卷</option>
                       {groups(papers).map(([day, rows]) => (
-                        <optgroup key={day} label={day}>
+                        <optgroup key={day} label={formatBeijingTime(day) || day}>
                           {rows.map((paper) => (
-                            <option key={paper.paper_id} value={paper.paper_id}>{numberOf(paper, students)} · {day}</option>
+                            <option key={paper.paper_id} value={paper.paper_id}>{numberOf(paper, students)} · {formatBeijingTime(day) || day}</option>
                           ))}
                         </optgroup>
                       ))}

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import time
 from typing import Literal
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from backend.bootstrap.http_errors import error_response, run_use
@@ -28,6 +29,12 @@ from backend.catalog.application.retire_publication import retire_publication
 from backend.identity.application.grants import grant_teacher, list_grants, revoke_grant
 from backend.identity.application.guard import admin_only
 from backend.identity.application.passwords import reset_teacher_password
+from backend.identity.application.diagnostic_export import (
+    actor_username,
+    export_diagnostic_logs,
+    redact_text,
+    student_tokens,
+)
 from backend.identity.application.queries import list_audit_events
 from backend.identity.application.students import archive_student, create_student, list_students, update_student
 from backend.identity.application.sessions import revoke_all_sessions_for
@@ -133,8 +140,44 @@ def register_admin(app: FastAPI) -> None:
         return _user_sessions_revoke(user_id, request)
 
     @app.get("/api/admin/audit")
-    def audit(request: Request, limit: int = 50, offset: int = 0, action: str = "", actor_user_id: str = "") -> JSONResponse:
-        return _audit(request, limit, offset, action, actor_user_id)
+    def audit(
+        request: Request,
+        limit: int = 50,
+        offset: int = 0,
+        action: str = "",
+        actor_user_id: str = "",
+        outcome: str = "",
+    ) -> JSONResponse:
+        return _audit(request, limit, offset, action, actor_user_id, outcome)
+
+    @app.get("/api/admin/logs/export")
+    def logs_export(request: Request, format: str = "log", hours: int = 24) -> Response:
+        refused = admin_only(request.state.actor)
+        if refused is not None:
+            return error_response(request.state.request_id, refused)
+        ring = getattr(request.app.state.loop, "errors", None)
+        runtime = [row.fields() for row in getattr(ring, "rows", []) or [] if hasattr(row, "fields")]
+        result = run_use(
+            request,
+            lambda db: export_diagnostic_logs(
+                db,
+                request.state.actor,
+                request.app.state.deps,
+                request.state.request_id,
+                export_format=format,
+                hours=hours,
+                log_dir=os.environ.get("K12_LOG_DIR", "./var/log/k12"),
+                ring_events=runtime,
+            ),
+        )
+        if isinstance(result, Err):
+            return error_response(request.state.request_id, result)
+        body, media, filename = result.value  # type: ignore[misc]
+        return Response(
+            content=body,
+            media_type=media,
+            headers={"Content-Disposition": 'attachment; filename="' + filename + '"'},
+        )
 
     @app.get("/api/admin/publications", response_model=PublicationListResponse)
     def publications_list(
@@ -486,7 +529,7 @@ def _grants(request: Request) -> JSONResponse:
     return JSONResponse({"grants": [_grant_body(row) for row in result.value]})
 
 
-def _audit(request: Request, limit: int, offset: int, action: str, actor_user_id: str) -> JSONResponse:
+def _audit(request: Request, limit: int, offset: int, action: str, actor_user_id: str, outcome: str = "") -> JSONResponse:
     actor = request.state.actor
     deps = request.app.state.deps
     result = run_use(
@@ -502,12 +545,23 @@ def _audit(request: Request, limit: int, offset: int, action: str, actor_user_id
             actor_user_id=actor_user_id,
             since=None,
             until=None,
+            outcome=outcome,
         ),
     )
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
     rows, total = result.value  # type: ignore[misc]
-    return JSONResponse({"total": total, "events": [_audit_body(row) for row in rows]})
+    packed: dict[str, object] = {}
+
+    def lookup(db: object) -> Ok[None]:
+        packed["banned"] = student_tokens(db)
+        packed["names"] = {str(getattr(row, "actor_user_id", "") or ""): actor_username(db, str(getattr(row, "actor_user_id", "") or "")) for row in rows}
+        return Ok(None)
+
+    run_use(request, lookup)
+    names = packed.get("names") if isinstance(packed.get("names"), dict) else {}
+    banned = packed.get("banned") if isinstance(packed.get("banned"), tuple) else ()
+    return JSONResponse({"total": total, "events": [_audit_body(row, names, banned) for row in rows]})
 
 
 def _user_result(request: Request, result: object) -> JSONResponse:
@@ -607,15 +661,18 @@ def _publication_item(row: object) -> PublicationItem:
     )
 
 
-def _audit_body(row: object) -> dict[str, object]:
+def _audit_body(row: object, names: dict[str, str], banned: tuple[str, ...]) -> dict[str, object]:
+    user_id = str(row.actor_user_id or "")  # type: ignore[attr-defined]
     return {
         "occurred_at": row.occurred_at.isoformat(),  # type: ignore[attr-defined]
         "request_id": row.request_id,  # type: ignore[attr-defined]
-        "actor_user_id": row.actor_user_id,  # type: ignore[attr-defined]
+        "actor_user_id": user_id,
+        "actor_username": names.get(user_id) or "system",
         "actor_role": row.actor_role,  # type: ignore[attr-defined]
         "action": row.action,  # type: ignore[attr-defined]
         "target_kind": row.target_kind,  # type: ignore[attr-defined]
-        "target_id": row.target_id,  # type: ignore[attr-defined]
+        "target_id": redact_text(row.target_id, banned),  # type: ignore[attr-defined]
         "reason_code": row.reason_code,  # type: ignore[attr-defined]
         "outcome": row.outcome,  # type: ignore[attr-defined]
+        "detail": redact_text(getattr(row, "detail_json", ""), banned),
     }

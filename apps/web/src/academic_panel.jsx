@@ -86,19 +86,12 @@ export function AcademicPanel() {
   const term = (loaded && loaded.term) || {};
 
   return (
-    <section role="region" aria-label="学段与校历设置" className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+    <section role="region" aria-label="学段与校历设置" className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
       <span className="font-title text-title-md text-light-on-surface">学段与校历设置</span>
       {!loaded && !error ? <p className="font-body text-body-md text-light-on-surface-variant">正在读取学段与校历</p> : null}
       {loaded ? (
         <>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm font-body text-body-md text-light-on-surface">
-            <div><dt className="font-label text-label-md text-light-on-surface-variant">年份</dt><dd>{loaded.year}</dd></div>
-            <div><dt className="font-label text-label-md text-light-on-surface-variant">当前学期</dt><dd>{term.term_label || "—"}</dd></div>
-            <div><dt className="font-label text-label-md text-light-on-surface-variant">春季默认开学</dt><dd>{loaded.spring_default || "—"}</dd></div>
-            <div><dt className="font-label text-label-md text-light-on-surface-variant">秋季默认开学</dt><dd>{loaded.fall_default || "—"}</dd></div>
-            <div><dt className="font-label text-label-md text-light-on-surface-variant">今年春季开学</dt><dd>{loaded.spring_on || "—"}</dd></div>
-            <div><dt className="font-label text-label-md text-light-on-surface-variant">今年秋季开学</dt><dd>{loaded.fall_on || "—"}</dd></div>
-          </dl>
+          <p className="font-body text-body-md text-light-on-surface">{loaded.year || "—"} · {term.term_label || "当前学期未设置"}</p>
           <fieldset className="flex flex-wrap gap-gutter-sm border-0 p-0 m-0">
             <legend className="font-label text-label-md text-light-on-surface-variant">开设学科</legend>
             {ALL_SUBJECTS.map((row) => (

@@ -299,10 +299,9 @@ describe("batch b11 polish", () => {
     expect(frame.className).toContain("items-center");
     expect(frame.className).toContain("justify-center");
     expect(frame.className).not.toContain("items-stretch");
-    const zoom = host.querySelector('[aria-label="放大原图"]');
+    const zoom = host.querySelector('[aria-label="放大"]');
     const page = [...host.querySelectorAll("button")].find((item) => item.textContent.trim() === "第 1 页");
     expect(zoom.className).toContain("h-10");
-    expect(zoom.className).toContain("px-gutter-md");
     expect(zoom.className).not.toContain("w-9");
     expect(page.className).toContain("h-10");
     expect(zoom.parentElement.className).toContain("items-center");

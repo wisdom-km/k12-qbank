@@ -41,7 +41,7 @@ export function SlotBoard() {
   if (fault && !doc) return <p className="font-body text-body-md text-light-error">{fault}</p>;
   if (!doc) return <p className="font-body text-body-md text-light-on-surface-variant">正在读取槽位…</p>;
   return (
-    <div className="flex flex-col gap-gutter-sm" data-ai-slots>
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md" data-ai-slots>
       <p className="font-body text-body-md text-light-on-surface-variant">
         加密密钥：{encryptionText(doc)}
         {doc.key_encryption_message ? "。" + doc.key_encryption_message : ""}
@@ -131,16 +131,18 @@ function SlotCard({ slot, onSaved }) {
           启用
         </label>
       </header>
-      <label className="font-label text-label-md text-light-on-surface">供应商
-        <select aria-label={slot.title + " 供应商"} className={FIELD} value={draft.provider} onChange={setField("provider")}>
-          {PROVIDERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select>
-      </label>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+        <label className="font-label text-label-md text-light-on-surface">供应商
+          <select aria-label={slot.title + " 供应商"} className={FIELD} value={draft.provider} onChange={setField("provider")}>
+            {PROVIDERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <label className="font-label text-label-md text-light-on-surface">模型名
+          <input aria-label={slot.title + " 模型名"} className={FIELD} value={draft.model_name} onChange={setField("model_name")} />
+        </label>
+      </div>
       <label className="font-label text-label-md text-light-on-surface">接口地址
         <input aria-label={slot.title + " 接口地址"} className={FIELD} value={draft.base_url} onChange={setField("base_url")} />
-      </label>
-      <label className="font-label text-label-md text-light-on-surface">模型名
-        <input aria-label={slot.title + " 模型名"} className={FIELD} value={draft.model_name} onChange={setField("model_name")} />
       </label>
       {vision ? (
         <p className="font-body text-body-md text-light-on-surface">主槽位使用独立 API Key</p>
@@ -161,14 +163,16 @@ function SlotCard({ slot, onSaved }) {
           清除已存密钥
         </label>
       ) : null}
-      <label className="font-label text-label-md text-light-on-surface">超时（秒）
-        <input aria-label={slot.title + " 超时"} className={FIELD} inputMode="numeric" value={draft.timeout_sec} onChange={setField("timeout_sec")} />
-      </label>
-      {vision ? (
-        <label className="font-label text-label-md text-light-on-surface">置信度阈值
-          <input aria-label="置信度阈值" className={FIELD} inputMode="decimal" value={draft.confidence_threshold} onChange={setField("confidence_threshold")} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+        <label className="font-label text-label-md text-light-on-surface">超时（秒）
+          <input aria-label={slot.title + " 超时"} className={FIELD} inputMode="numeric" value={draft.timeout_sec} onChange={setField("timeout_sec")} />
         </label>
-      ) : null}
+        {vision ? (
+          <label className="font-label text-label-md text-light-on-surface">置信度阈值
+            <input aria-label="置信度阈值" className={FIELD} inputMode="decimal" value={draft.confidence_threshold} onChange={setField("confidence_threshold")} />
+          </label>
+        ) : null}
+      </div>
       <div className="flex flex-wrap gap-gutter-sm">
         <button type="button" className={PRIMARY} onClick={onSave}>保存配置</button>
         <button type="button" className={QUIET} onClick={onTest}><Icon name="link" />测试连通</button>

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
 import { call } from "./auth.js";
 import { formatMathText } from "./math_text.js";
+import { formatBeijingTime } from "./time_format.js";
 import { focusTeacherView } from "./nav_state.js";
 import { RosterDesk } from "./roster_desk.jsx";
 import { studentLabel } from "./student_label.js";
@@ -150,7 +151,9 @@ export function StudentHistoryPage() {
   return (
     <div className="w-full lg:grid lg:grid-cols-[300px_1fr] min-h-screen">
       <aside className="hidden lg:flex flex-col bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md gap-gutter-md">
-        <h2 className="font-title text-title-md">授权学生列表 ({students ? students.length : 0})</h2>
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <h2 className="font-title text-title-md">授权学生列表 ({students ? students.length : 0})</h2>
+        </div>
         <input className={field} placeholder="搜学号或姓名" aria-label="搜学号或姓名" value={query} onChange={(event) => setQuery(event.target.value)} />
         <div className="flex flex-col gap-gutter-xs">
           {shown.map((row) => (
@@ -165,11 +168,14 @@ export function StudentHistoryPage() {
         </div>
       </aside>
       <div className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface min-w-0">
-        <header className="hidden lg:flex items-center justify-between border-b border-light-outline-variant pb-gutter-sm">
-          <AnalyticsTabs current={pane === "knowledge" ? "knowledge" : "student"} onStudent={() => setPane("overview")} onKnowledge={() => setPane("knowledge")} />
+        <header className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
+          <div className="hidden lg:flex items-center min-w-0">
+            <AnalyticsTabs current={pane === "knowledge" ? "knowledge" : "student"} onStudent={() => setPane("overview")} onKnowledge={() => setPane("knowledge")} />
+          </div>
+          <h1 className="lg:hidden font-headline text-display-lg-mobile">学生学情</h1>
+          <div id="roster-tools-slot" className="inline-flex items-center gap-gutter-sm ml-auto" />
         </header>
         <div className="lg:hidden flex flex-col gap-gutter-sm">
-          <h1 className="font-headline text-display-lg-mobile">学生学情</h1>
           <select className="shrink-0 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md" aria-label="切换学生" value={studentId} onChange={(event) => navigate("/students/" + event.target.value)}>
             <option value="">选择学生</option>
             {(students || []).map((row) => (
@@ -190,7 +196,7 @@ export function StudentHistoryPage() {
                 <p className="font-body text-body-md text-light-on-surface-variant">汇总已确认答题记录与薄弱课时，支持勾选跨卷错题一键生成再练纸卷。</p>
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
-                <Link to={"/reports/" + studentId} className="px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs">查看学习报告</Link>
+                <Link to={"/reports/" + studentId} className="px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs whitespace-nowrap">查看学习报告</Link>
                 <button type="button" className={btnPrimary} disabled={picked.length < 1 || busy} onClick={() => issueVersions(picked.map((item) => item.question_version_id))}>
                   生成错题再练卷 (已选 {picked.length} 题)
                 </button>
@@ -199,7 +205,7 @@ export function StudentHistoryPage() {
             {notice ? <p className="font-body text-body-md" role="status">{notice}</p> : null}
             {issued ? <IssuedCard paper={issued} busy={busy} onHandout={handout} /> : null}
             {pane === "knowledge" ? (
-              <KnowledgePane history={history} picked={picked} busy={busy} onToggle={toggleWrong} onLesson={takeLesson} onSimilar={takeSimilar} onIssue={() => issueVersions(picked.map((item) => item.question_version_id))} />
+              <KnowledgePane history={history} picked={picked} onToggle={toggleWrong} onLesson={takeLesson} onSimilar={takeSimilar} />
             ) : (
             <>
             <section className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm" aria-label="学情摘要">
@@ -265,7 +271,7 @@ export function StudentHistoryPage() {
               {history.papers.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">还没有历史纸卷。</p> : history.papers.map((paper) => (
                 <div key={paper.paper_id} className="flex flex-col gap-gutter-sm md:flex-row md:items-center md:justify-between py-gutter-sm border-b border-light-outline-variant">
                   <div className="min-w-0">
-                    <p className="font-mono text-mono-sm">#{paper.short_code} · {paper.issued_on || "未标日期"}</p>
+                    <p className="font-mono text-mono-sm">#{paper.short_code} · {formatBeijingTime(paper.issued_on) || "未标日期"}</p>
                     <p className="font-body text-body-md">{paper.item_count} 题 · 已确认 {paper.confirmed_count} · 做对 {paper.correct_count}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -322,18 +328,13 @@ function pointRows(history) {
   return rows.filter((row) => row && (row.name || row.point_name));
 }
 
-function KnowledgePane({ history, picked, busy, onToggle, onLesson, onSimilar, onIssue }) {
+function KnowledgePane({ history, picked, onToggle, onLesson, onSimilar }) {
   const points = pointRows(history);
   const lessons = history.weak_groups || [];
   const wrongs = history.wrong_questions || [];
   return (
     <section className={section} aria-label="知识点掌握">
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <h2 className="font-title text-title-lg">知识点与课时掌握度</h2>
-        <button type="button" className={btnPrimary} disabled={picked.length < 1 || busy} onClick={onIssue}>
-          生成错题再练卷 (已选 {picked.length} 题)
-        </button>
-      </div>
+      <h2 className="font-title text-title-lg">知识点与课时掌握度</h2>
       {points.length > 0 ? (
         <div className="flex flex-col gap-gutter-sm">
           {points.map((row) => (

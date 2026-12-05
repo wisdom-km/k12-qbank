@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { SUBJECTS } from "./admin_labels.js";
+import { formatBeijingTime } from "./time_format.js";
 import { btnDangerOutline, btnOutline, btnPrimary, field } from "./ui_tone.js";
+
+const rowBtn = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center whitespace-nowrap rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md";
+const rowDanger = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center whitespace-nowrap rounded border border-light-error bg-light-surface-container-lowest text-light-error font-label text-label-md";
+const rowSelect = "h-10 w-auto min-w-[9rem] px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md";
 
 const pillOn = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap";
 const pillOff = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm whitespace-nowrap";
@@ -45,24 +50,30 @@ function TeacherRow({ row, onDisable, onEnable, onReset, onKick, onPermissions }
 
   return (
     <li className="flex flex-col gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <span>{row.username + " · " + row.user_id + " · " + row.status}</span>
-        <label className="font-label text-label-md text-light-on-surface">名册范围
-          <select className={field} aria-label={"名册范围 " + row.username} value={row.student_roster_scope || "none"} onChange={(event) => onPermissions && onPermissions(id, event.target.value, Boolean(row.can_view_all_subjects))}>
+      <div className="flex flex-wrap items-center gap-gutter-sm">
+        <span className="inline-flex items-center gap-2 min-w-0" title={id}>
+          <span className="font-body text-body-md">{row.username}</span>
+          <span className={tone(row.status)}>{row.status === "active" ? "在用" : "已停用"}</span>
+        </span>
+        <label className="inline-flex flex-row items-center gap-2 h-10 font-label text-label-md text-light-on-surface whitespace-nowrap">名册范围
+          <select className={rowSelect} aria-label={"名册范围 " + row.username} value={row.student_roster_scope || "none"} onChange={(event) => onPermissions && onPermissions(id, event.target.value, Boolean(row.can_view_all_subjects))}>
             <option value="none">无</option>
             <option value="own">仅管自己名下</option>
             <option value="school">教务专员管全校</option>
           </select>
         </label>
-        <label className="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface">
+        <label className="inline-flex flex-row items-center gap-2 h-10 font-label text-label-md text-light-on-surface whitespace-nowrap">
           <input type="checkbox" aria-label={"跨科只读 " + row.username} checked={Boolean(row.can_view_all_subjects)} onChange={(event) => onPermissions && onPermissions(id, row.student_roster_scope || "none", event.target.checked)} />
           跨科只读
         </label>
-        <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
-          <button type="button" className={btnDangerOutline} onClick={() => onDisable(id)}>停用</button>
-          <button type="button" className={btnOutline} onClick={() => onEnable(id)}>启用</button>
-          <button type="button" className={btnOutline} onClick={() => setOpen((value) => !value)}>重置密码</button>
-          <button type="button" className={btnDangerOutline} onClick={kick}>强制下线</button>
+        <span className="ml-auto inline-flex items-center gap-gutter-sm h-10">
+          {row.status === "disabled" ? (
+            <button type="button" className={rowBtn} onClick={() => onEnable(id)}>启用</button>
+          ) : (
+            <button type="button" className={rowDanger} onClick={() => onDisable(id)}>停用</button>
+          )}
+          <button type="button" className={rowBtn} onClick={() => setOpen((value) => !value)}>重置密码</button>
+          <button type="button" className={rowDanger} onClick={kick}>强制下线</button>
         </span>
       </div>
       {open ? (
@@ -118,12 +129,11 @@ function StudentRow({ row, archived, onArchive, onSave, onReactivate, onEvents }
   return (
     <li className="flex flex-col gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <span className="min-w-0 flex flex-wrap items-center gap-gutter-xs">
+        <span className="min-w-0 flex flex-wrap items-center gap-gutter-xs" title={row.student_id}>
           <span>{studentBits(row, grade)}</span>
           {row.graduated ? <span className={tone("graduated")}>已毕业</span> : null}
           {tags.map((id) => <span key={id} className={tone(id)}>{subjectText(id)}</span>)}
           {row.status ? <span className={tone(row.status)}>{row.status}</span> : null}
-          <span className="font-mono text-label-sm text-light-on-surface-variant">{row.student_id}</span>
         </span>
         <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
           {archived ? null : <button type="button" className={btnOutline} onClick={() => { setDraft(draftOf(row)); setOpen((value) => !value); }}>编辑</button>}
@@ -190,7 +200,7 @@ function EventList({ events, fault }) {
 function eventLine(event) {
   const label = EVENT_LABEL[event.event_type];
   const kind = label ? label + " " + event.event_type : event.event_type;
-  return [kind, event.grade_label, event.class_name, event.occurred_at].filter((part) => String(part || "").trim()).join(" · ");
+  return [kind, event.grade_label, event.class_name, formatBeijingTime(event.occurred_at)].filter((part) => String(part || "").trim()).join(" · ");
 }
 
 const EVENT_LABEL = {

@@ -104,6 +104,24 @@ body {
   stroke-linejoin: round;
 }
 
+.photo-frame {
+  scrollbar-gutter: stable;
+}
+
+.photo-frame::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+.photo-frame::-webkit-scrollbar-thumb {
+  background: #8b93a7;
+  border-radius: 6px;
+}
+
+.photo-frame::-webkit-scrollbar-track {
+  background: #e6e8ee;
+}
+
 input[type="range"] {
   width: 100%;
   padding: 0;

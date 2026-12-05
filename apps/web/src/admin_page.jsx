@@ -10,6 +10,7 @@ import { AdminRoster } from "./admin_roster.jsx";
 import { GovernanceCard } from "./governance_card.jsx";
 import { RosterImportCard } from "./roster_import_card.jsx";
 import { SUBJECTS, actionLabel, studentOption } from "./admin_labels.js";
+import { formatBeijingTime } from "./time_format.js";
 import { Icon } from "./icons.jsx";
 import { focusAdminView, getAdminView, subscribeAdminView } from "./nav_state.js";
 import { ShellNav } from "./shell_nav.jsx";
@@ -165,8 +166,8 @@ export function AdminPage() {
           {grants.map((row) => {
             const teacher = teachers.find((item) => item.user_id === row.teacher_id);
             const student = (rosterActive || students).find((item) => item.student_id === row.student_id);
-            const teacherName = teacher && teacher.username ? teacher.username : row.teacher_id;
-            const external = student && student.external_id ? student.external_id : row.student_id;
+            const teacherName = teacher && teacher.username ? teacher.username : "未知老师";
+            const external = student && student.external_id ? student.external_id : "未填学号";
             const name = student && String(student.name || "").trim();
             return (
               <li key={row.grant_id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
@@ -201,16 +202,16 @@ export function AdminPage() {
           <table>
             <thead>
               <tr>
-                <th>签发</th>
-                <th>最近</th>
+                <th>签发（北京时间 UTC+8）</th>
+                <th>最近（北京时间 UTC+8）</th>
                 <th>地址摘要</th>
               </tr>
             </thead>
             <tbody>
               {sessions.map((row) => (
                 <tr key={row.issued_at + row.last_seen_at + row.ip_hash_prefix}>
-                  <td>{row.issued_at}</td>
-                  <td>{row.last_seen_at}</td>
+                  <td>{formatBeijingTime(row.issued_at)}</td>
+                  <td>{formatBeijingTime(row.last_seen_at)}</td>
                   <td className="font-mono">{row.ip_hash_prefix}</td>
                 </tr>
               ))}
@@ -221,7 +222,12 @@ export function AdminPage() {
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <h2 className="font-headline text-headline-md">审计与错误</h2>
-          <button type="button" className={btnOutline} onClick={() => reload().catch(setError)}><Icon name="refresh" />刷新</button>
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" className={btnOutline} onClick={() => reload().catch(setError)}><Icon name="refresh" />刷新</button>
+            <button type="button" className={btnOutline} onClick={() => downloadLogs("log").catch(setError)}>导出排查日志 (.log)</button>
+            <button type="button" className={btnOutline} onClick={() => downloadLogs("jsonl").catch(setError)}>导出 JSONL</button>
+            <button type="button" className={btnOutline} onClick={() => downloadLogs("csv").catch(setError)}>导出 CSV</button>
+          </div>
         </div>
         <div className="flex flex-wrap gap-gutter-sm" aria-label="审计结果筛选">
           <button type="button" className={auditFilter === "all" ? btnPrimary : btnOutline} onClick={() => setAuditFilter("all")}>全部</button>
@@ -233,21 +239,25 @@ export function AdminPage() {
           <table>
             <thead>
               <tr>
-                <th>时间</th>
+                <th>时间（北京时间 UTC+8）</th>
+                <th>操作者</th>
                 <th>动作</th>
                 <th>结果</th>
+                <th>原因/明细</th>
                 <th>request_id</th>
               </tr>
             </thead>
             <tbody>
               {audit.filter((row) => auditKeeps(auditFilter, row.outcome)).map((row) => (
                 <tr key={row.request_id + row.action + row.occurred_at}>
-                  <td>{row.occurred_at}</td>
+                  <td>{formatBeijingTime(row.occurred_at)}</td>
+                  <td>{row.actor_username || "system"}</td>
                   <td>
                     <span>{actionLabel(row.action)}</span>
                     <span className="ml-gutter-xs font-mono text-label-sm text-light-on-surface-variant">{row.action}</span>
                   </td>
                   <td><span className={tone(row.outcome)}>{row.outcome}</span></td>
+                  <td>{[row.reason_code, row.detail].filter((part) => String(part || "").trim()).join(" · ") || "—"}</td>
                   <td className="font-mono">{row.request_id}</td>
                 </tr>
               ))}
@@ -259,7 +269,7 @@ export function AdminPage() {
           <table>
             <thead>
               <tr>
-                <th>时间</th>
+                <th>时间（北京时间 UTC+8）</th>
                 <th>事件</th>
                 <th>结果</th>
                 <th>request_id</th>
@@ -268,7 +278,7 @@ export function AdminPage() {
             <tbody>
               {errors.map((row) => (
                 <tr key={row.request_id + row.event + row.time}>
-                  <td>{row.time}</td>
+                  <td>{formatBeijingTime(row.time)}</td>
                   <td>{row.event}</td>
                   <td><span className={tone(row.outcome)}>{row.outcome}</span></td>
                   <td className="font-mono">{row.request_id}</td>
@@ -286,6 +296,28 @@ export function AdminPage() {
 function subjectChoices(current) {
   if (!current || SUBJECTS.some(([code]) => code === current)) return SUBJECTS;
   return [...SUBJECTS, [current, current]];
+}
+
+async function downloadLogs(format) {
+  const response = await fetch("/api/admin/logs/export?format=" + encodeURIComponent(format) + "&hours=24", {
+    credentials: "same-origin",
+    headers: { Accept: "*/*" },
+  });
+  if (!response.ok) {
+    const error = new Error("导出失败");
+    error.status = response.status;
+    throw error;
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const named = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "");
+  link.href = url;
+  link.download = named ? named[1] : "k12-diagnostic." + format;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 function auditKeeps(filter, outcome) {

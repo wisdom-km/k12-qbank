@@ -69,6 +69,8 @@ class SessionStore(Protocol):
 
     def revoke_unexpired(self, user_id: str, at: datetime) -> int: ...
 
+    def trim_active(self, user_id: str, cap: int, at: datetime) -> int: ...
+
     def list_unexpired(self, user_id: str, at: datetime) -> tuple[Session, ...]: ...
 
     def touch(self, session_id: str, at: datetime) -> None: ...
@@ -94,6 +96,7 @@ class AuditReader(Protocol):
         actor_user_id: str,
         since: datetime | None,
         until: datetime | None,
+        outcome: str = "",
     ) -> tuple[tuple[AuditRecord, ...], int]: ...
 
 

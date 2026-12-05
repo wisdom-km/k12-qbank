@@ -203,7 +203,7 @@ function AiSection({ status, probe, admin, onProbe }) {
       : "启用网页槽位或配置环境变量后即可使用。";
   return (
     <div id="section-api" className="flex flex-col gap-gutter-sm">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-sm">
         <div className={KPI}>
           <span className="font-label text-label-sm text-light-on-surface-variant">通道状态</span>
           <span className={configured ? "font-title text-title-md text-success flex items-center gap-1" : "font-title text-title-md text-light-on-surface-variant flex items-center gap-1"}>
