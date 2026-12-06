@@ -242,7 +242,7 @@ function EditForm({ row, draft, setDraft, subjects, maxGrade, onSave }) {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm items-start">
       <label className="font-label text-label-md">姓名
         <input className={field} aria-label={"名册姓名 " + row.student_id} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
       </label>
@@ -252,7 +252,7 @@ function EditForm({ row, draft, setDraft, subjects, maxGrade, onSave }) {
       <label className="font-label text-label-md">入学日期
         <input type="date" className={field} aria-label={"名册入学日期 " + row.student_id} value={draft.enrolled_on} onChange={(event) => setDraft({ ...draft, enrolled_on: event.target.value })} />
       </label>
-      <label className="font-label text-label-md"><Icon name="stairs" />调级/蹲级
+      <label className="font-label text-label-md">调级/蹲级
         <select className={field} aria-label={"调级蹲级 " + row.student_id} value={draft.target_grade_code} onChange={(event) => setDraft({ ...draft, target_grade_code: event.target.value })}>
           <option value="">不调整</option>
           {grades.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
@@ -267,11 +267,13 @@ function EditForm({ row, draft, setDraft, subjects, maxGrade, onSave }) {
           </label>
         ))}
       </fieldset>
-      <label className="inline-flex items-center gap-gutter-xs font-label text-label-md">
-        <input type="checkbox" aria-label={"自动升学 " + row.student_id} checked={draft.auto_promote} onChange={(event) => setDraft({ ...draft, auto_promote: event.target.checked })} />
-        自动升学
-      </label>
-      <button type="button" className={btnPrimary} onClick={onSave}>保存修改</button>
+      <div className="sm:col-span-2 flex flex-wrap items-center gap-gutter-sm">
+        <label className="inline-flex items-center gap-gutter-xs font-label text-label-md">
+          <input type="checkbox" aria-label={"自动升学 " + row.student_id} checked={draft.auto_promote} onChange={(event) => setDraft({ ...draft, auto_promote: event.target.checked })} />
+          自动升学
+        </label>
+        <button type="button" className={btnPrimary} onClick={onSave}>保存修改</button>
+      </div>
     </div>
   );
 }
