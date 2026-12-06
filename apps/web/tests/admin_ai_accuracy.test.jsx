@@ -138,6 +138,8 @@ function report(overrides) {
           { threshold: 0.6, confident_count: 4, confident_agreed: 3, false_confident: 1, review_needed_count: 2, confident_accuracy: 0.75, coverage_rate: 0.6667 },
           { threshold: 0.8, confident_count: 2, confident_agreed: 2, false_confident: 0, review_needed_count: 4, confident_accuracy: 1, coverage_rate: 0.3333 },
         ],
+    by_type: (overrides && overrides.by_type) || [],
+    sample_status: (overrides && overrides.sample_status) || null,
   };
 }
 
@@ -241,5 +243,43 @@ describe("admin accuracy report", () => {
     await settle(() => document.body.textContent.includes("req-accuracy"));
     expect(document.body.textContent).toContain("permission_denied：permission_denied");
     expect(button("刷新对账")).toBeTruthy();
+  });
+
+  it("shows the type split and the real-sample progress", async () => {
+    installFetch((path) => {
+      const listed = adminGets(path);
+      if (listed) return listed;
+      if (path.startsWith("/api/admin/ai/accuracy")) {
+        return jsonResponse(200, report({
+          by_type: [
+            { question_type: "single_choice", suggested: 0, confirmed: 0, matched: 0, accuracy: null, false_confident: 0 },
+            { question_type: "multiple_choice", suggested: 0, confirmed: 0, matched: 0, accuracy: null, false_confident: 0 },
+            { question_type: "fill_blank", suggested: 4, confirmed: 3, matched: 2, accuracy: 0.6667, false_confident: 1 },
+            { question_type: "solution", suggested: 2, confirmed: 1, matched: 1, accuracy: 1, false_confident: 0 },
+            { question_type: "composite", suggested: 0, confirmed: 0, matched: 0, accuracy: null, false_confident: 0 },
+          ],
+          sample_status: {
+            state: "pending_validation",
+            real_pages: 4,
+            real_items: 6,
+            mock_pages: 1,
+            mock_items: 1,
+            target_min: 20,
+            target_max: 50,
+            label: "待验证（当前 4 / 20 页）",
+          },
+        }));
+      }
+      return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-missing" });
+    });
+    await renderAdmin();
+    await settle(() => document.body.textContent.includes("待验证（当前 4 / 20 页）"));
+    expect(document.body.textContent).toContain("填空");
+    expect(document.body.textContent).toContain("解答");
+    const progress = document.querySelector('[aria-label="#103 真实样张进度"]');
+    expect(progress.getAttribute("aria-valuenow")).toBe("4");
+    expect(progress.getAttribute("aria-valuemax")).toBe("50");
+    expect(document.body.textContent).toContain("高把握误判");
+    expect(document.body.textContent).not.toContain("达标");
   });
 });

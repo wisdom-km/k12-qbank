@@ -117,11 +117,15 @@ def perform(
     request_id: str,
     actor_id: str = "",
     actor_role: str = "",
+    item_crops: dict[int, bytes] | None = None,
 ) -> None:
     started = time.perf_counter()
     asks = tuple(_ask(item) for item in context.items)
     try:
-        transcribed = model.transcribe(context.image, asks)
+        if item_crops:
+            transcribed = model.transcribe(context.image, asks, item_crops)
+        else:
+            transcribed = model.transcribe(context.image, asks)
     except ModelFault as fault:
         _fail(context, runs, logger, request_id, actor_id, actor_role, fault.code, started, 0, 0)
         return

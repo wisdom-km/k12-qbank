@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from backend.ai.domain.records import Run, Suggestion
 
@@ -10,6 +10,9 @@ _DECISIVE = frozenset({"correct", "incorrect"})
 _SWEEP = (0.5, 0.6, 0.7, 0.8, 0.9)
 _SOURCES = ("adopted", "revised", "manual")
 _JUDGED = ("local", "model")
+_TYPES = ("single_choice", "multiple_choice", "fill_blank", "solution", "composite")
+_SAMPLE_MIN = 20
+_SAMPLE_READY = 50
 
 
 def measure(
@@ -19,6 +22,7 @@ def measure(
     provider: str,
     model: str,
     current_threshold: float,
+    type_of: Callable[[str, int], str] | None = None,
 ) -> dict[str, object]:
     """Return counts only. Stored text such as a transcription stays out."""
     provider = provider.strip()
@@ -100,6 +104,8 @@ def measure(
             _threshold_row(linked, value)
             for value in _levels(current_threshold)
         ],
+        "by_type": _by_type(chosen, linked, type_of, current_threshold),
+        "sample_status": _sample_status(chosen, linked),
     }
 
 
@@ -219,6 +225,86 @@ def _rate(numerator: int, denominator: int) -> float | None:
     if denominator == 0:
         return None
     return round(numerator / denominator, 4)
+
+
+def _by_type(
+    runs: Sequence[Run],
+    linked: Sequence[tuple[object, Suggestion]],
+    type_of: Callable[[str, int], str] | None,
+    threshold: float,
+) -> list[dict[str, object]]:
+    rows = {
+        name: {
+            "question_type": name,
+            "suggested": 0,
+            "confirmed": 0,
+            "matched": 0,
+            "accuracy": None,
+            "false_confident": 0,
+        }
+        for name in _TYPES
+    }
+    if type_of is not None:
+        for run in runs:
+            for item in run.suggestions:
+                bucket = rows.get(type_of(item.paper_id, item.order_no))
+                if bucket is None:
+                    continue
+                bucket["suggested"] = int(bucket["suggested"]) + 1
+        for decision, suggestion in linked:
+            bucket = rows.get(type_of(_text(decision, "paper_id"), int(getattr(decision, "order_no"))))
+            if bucket is None:
+                continue
+            bucket["confirmed"] = int(bucket["confirmed"]) + 1
+            same = suggestion.verdict == _text(decision, "verdict")
+            if same:
+                bucket["matched"] = int(bucket["matched"]) + 1
+            if _confident(suggestion, threshold) and not same:
+                bucket["false_confident"] = int(bucket["false_confident"]) + 1
+    built: list[dict[str, object]] = []
+    for name in _TYPES:
+        row = rows[name]
+        row["accuracy"] = _rate(int(row["matched"]), int(row["confirmed"]))
+        built.append(row)
+    return built
+
+
+def _sample_status(runs: Sequence[Run], linked: Sequence[tuple[object, Suggestion]]) -> dict[str, object]:
+    by_id = {run.run_id: run for run in runs}
+    real_pages: set[str] = set()
+    mock_pages: set[str] = set()
+    real_items = 0
+    mock_items = 0
+    for decision, _suggestion in linked:
+        run = by_id.get(_text(decision, "ai_run_id"))
+        if run is None:
+            continue
+        if run.provider == "mock":
+            mock_pages.add(run.intake_id)
+            mock_items += 1
+        else:
+            real_pages.add(run.intake_id)
+            real_items += 1
+    count = len(real_pages)
+    if count < _SAMPLE_MIN:
+        state = "pending_validation"
+        label = "待验证（当前 " + str(count) + " / 20 页）"
+    elif count < _SAMPLE_READY:
+        state = "in_range"
+        label = "已收集 " + str(count) + " 页（目标 20–50）"
+    else:
+        state = "sample_ready"
+        label = "已收集 " + str(count) + " 页（目标 20–50）"
+    return {
+        "state": state,
+        "real_pages": count,
+        "real_items": real_items,
+        "mock_pages": len(mock_pages),
+        "mock_items": mock_items,
+        "target_min": _SAMPLE_MIN,
+        "target_max": _SAMPLE_READY,
+        "label": label,
+    }
 
 
 def _text(row: object, name: str) -> str:

@@ -34,17 +34,33 @@ class VolcengineModel:
         self._timeout = timeout
         self._thinking = include_thinking
 
-    def transcribe(self, image: bytes, items: tuple[TranscribeAsk, ...]) -> TranscribeResult:
+    def transcribe(
+        self,
+        image: bytes,
+        items: tuple[TranscribeAsk, ...],
+        item_crops: dict[int, bytes] | None = None,
+    ) -> TranscribeResult:
         from backend.ai.domain.payload import transcribe_document
 
         text = prompt_text("transcribe-v1.txt").rstrip() + "\n" + json.dumps(
             transcribe_document(items),
             ensure_ascii=False,
         )
-        content = [
+        content: list[dict[str, object]] = [
             {"type": "text", "text": text},
             {"type": "image_url", "image_url": {"url": _data_url(image)}},
         ]
+        if item_crops:
+            content[0] = {
+                "type": "text",
+                "text": text + "\n抄录步骤与数值时优先参考对应题号的局部放大图。整页图用于核对学生学号、页码和整体位置。",
+            }
+            known = {item.order_no for item in items}
+            for order_no in sorted(item_crops):
+                if order_no not in known:
+                    continue
+                content.append({"type": "text", "text": "第 " + str(order_no) + " 题局部放大图"})
+                content.append({"type": "image_url", "image_url": {"url": _data_url(item_crops[order_no])}})
         raw, prompt_tokens, completion_tokens = self._post(content)
         parsed = parse_transcribe(raw, tuple(item.order_no for item in items))
         return TranscribeResult(

@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from backend.ai.application.accuracy import accuracy_report
+from backend.ai.application.item_crops import orders_on_page, parse_item_crops
 from backend.ai.application.load import load_context
 from backend.ai.application.recognize import perform, read_run, start_run
 from backend.bootstrap.http_errors import error_response
@@ -17,6 +18,7 @@ from backend.bootstrap.schemas.accuracy import AccuracyResponse
 from backend.identity.application.guard import admin_only
 from backend.kernel.result import Err
 from backend.kernel.use_log import emit
+from backend.practice.application.intake_photo import intake_max_bytes
 
 _MODULE = "ai"
 
@@ -41,11 +43,16 @@ class _Pool(ThreadPoolExecutor):
 
 def register_ai(app: FastAPI) -> None:
     app.state.ai_pool = _Pool(max_workers=2, thread_name_prefix="k12-ai")
+    app.state.pending_crops = {}
 
     @app.post("/api/practice/intake/{intake_id}/ai-runs", status_code=202)
-    def start_ai_run(intake_id: str, request: Request) -> JSONResponse:
+    async def start_ai_run(intake_id: str, request: Request) -> JSONResponse:
         loop = request.app.state.loop
         actor = request.state.actor
+        raw = await request.body()
+        crops, code = parse_item_crops(raw, orders_on_page(loop, intake_id), intake_max_bytes())
+        if code:
+            return error_response(request.state.request_id, Err(code, code))
         result = start_run(
             intake_id=intake_id,
             actor_id=str(actor.user_id),
@@ -57,6 +64,8 @@ def register_ai(app: FastAPI) -> None:
         )
         if isinstance(result, Err):
             return error_response(request.state.request_id, result)
+        if crops:
+            request.app.state.pending_crops[result.value] = crops
         request.app.state.ai_pool.submit(
             _execute,
             request.app,
@@ -91,7 +100,14 @@ def register_ai(app: FastAPI) -> None:
             return error_response(request.state.request_id, refused)
         loop = request.app.state.loop
         body = AccuracyResponse.model_validate(
-            accuracy_report(loop.ai_runs, loop.decisions, provider=provider, model=model)
+            accuracy_report(
+                loop.ai_runs,
+                loop.decisions,
+                provider=provider,
+                model=model,
+                items=loop.items,
+                approvals=loop.approvals,
+            )
         )
         return JSONResponse(body.model_dump())
 
@@ -99,6 +115,7 @@ def register_ai(app: FastAPI) -> None:
 def _execute(app: FastAPI, run_id: str, request_id: str, actor_id: str, actor_role: str) -> None:
     loop = app.state.loop
     started = time.perf_counter()
+    crops = app.state.pending_crops.pop(run_id, None)
     try:
         if not loop.ai_runs.mark_running(run_id):
             return
@@ -115,6 +132,7 @@ def _execute(app: FastAPI, run_id: str, request_id: str, actor_id: str, actor_ro
             request_id,
             actor_id,
             actor_role,
+            crops,
         )
     except Exception:
         emit(

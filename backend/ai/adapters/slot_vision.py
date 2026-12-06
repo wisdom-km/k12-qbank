@@ -14,8 +14,16 @@ class SlotVision:
         self._fallback = fallback
         self._factory = factory or _volcengine
 
-    def transcribe(self, image: bytes, items: tuple[TranscribeAsk, ...]) -> TranscribeResult:
-        return self._pick().transcribe(image, items)  # type: ignore[no-any-return]
+    def transcribe(
+        self,
+        image: bytes,
+        items: tuple[TranscribeAsk, ...],
+        item_crops: dict[int, bytes] | None = None,
+    ) -> TranscribeResult:
+        model = self._pick()
+        if item_crops:
+            return model.transcribe(image, items, item_crops)  # type: ignore[no-any-return]
+        return model.transcribe(image, items)  # type: ignore[no-any-return]
 
     def judge(self, items: tuple[JudgeAsk, ...]) -> JudgeResult:
         return self._pick().judge(items)  # type: ignore[no-any-return]

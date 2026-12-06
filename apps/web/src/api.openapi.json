@@ -4303,6 +4303,16 @@
             },
             "type": "array",
             "title": "Thresholds"
+          },
+          "by_type": {
+            "items": {
+              "$ref": "#/components/schemas/TypeRow"
+            },
+            "type": "array",
+            "title": "By Type"
+          },
+          "sample_status": {
+            "$ref": "#/components/schemas/SampleStatus"
           }
         },
         "type": "object",
@@ -4311,7 +4321,9 @@
           "available_models",
           "runs",
           "items",
-          "thresholds"
+          "thresholds",
+          "by_type",
+          "sample_status"
         ],
         "title": "AccuracyResponse"
       },
@@ -6172,6 +6184,54 @@
         ],
         "title": "RunOverview"
       },
+      "SampleStatus": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "real_pages": {
+            "type": "integer",
+            "title": "Real Pages"
+          },
+          "real_items": {
+            "type": "integer",
+            "title": "Real Items"
+          },
+          "mock_pages": {
+            "type": "integer",
+            "title": "Mock Pages"
+          },
+          "mock_items": {
+            "type": "integer",
+            "title": "Mock Items"
+          },
+          "target_min": {
+            "type": "integer",
+            "title": "Target Min"
+          },
+          "target_max": {
+            "type": "integer",
+            "title": "Target Max"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "real_pages",
+          "real_items",
+          "mock_pages",
+          "mock_items",
+          "target_min",
+          "target_max",
+          "label"
+        ],
+        "title": "SampleStatus"
+      },
       "SecretBody": {
         "properties": {
           "secret": {
@@ -6423,6 +6483,51 @@
           "coverage_rate"
         ],
         "title": "ThresholdRow"
+      },
+      "TypeRow": {
+        "properties": {
+          "question_type": {
+            "type": "string",
+            "title": "Question Type"
+          },
+          "suggested": {
+            "type": "integer",
+            "title": "Suggested"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "false_confident": {
+            "type": "integer",
+            "title": "False Confident"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_type",
+          "suggested",
+          "confirmed",
+          "matched",
+          "accuracy",
+          "false_confident"
+        ],
+        "title": "TypeRow"
       },
       "UpdateStudentBody": {
         "properties": {

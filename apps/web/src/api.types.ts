@@ -1732,6 +1732,9 @@ export interface components {
             items: components["schemas"]["ItemOverview"];
             /** Thresholds */
             thresholds: components["schemas"]["ThresholdRow"][];
+            /** By Type */
+            by_type: components["schemas"]["TypeRow"][];
+            sample_status: components["schemas"]["SampleStatus"];
         };
         /** AttachPublicationAssetBody */
         AttachPublicationAssetBody: {
@@ -2518,6 +2521,25 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /** SampleStatus */
+        SampleStatus: {
+            /** State */
+            state: string;
+            /** Real Pages */
+            real_pages: number;
+            /** Real Items */
+            real_items: number;
+            /** Mock Pages */
+            mock_pages: number;
+            /** Mock Items */
+            mock_items: number;
+            /** Target Min */
+            target_min: number;
+            /** Target Max */
+            target_max: number;
+            /** Label */
+            label: string;
+        };
         /** SecretBody */
         SecretBody: {
             /** Secret */
@@ -2609,6 +2631,21 @@ export interface components {
             confident_accuracy: number | null;
             /** Coverage Rate */
             coverage_rate: number | null;
+        };
+        /** TypeRow */
+        TypeRow: {
+            /** Question Type */
+            question_type: string;
+            /** Suggested */
+            suggested: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Matched */
+            matched: number;
+            /** Accuracy */
+            accuracy: number | null;
+            /** False Confident */
+            false_confident: number;
         };
         /** UpdateStudentBody */
         UpdateStudentBody: {

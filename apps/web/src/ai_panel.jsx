@@ -1,6 +1,7 @@
 /** Read-only recognition status. Adopting a suggestion is a later batch. */
 
 import { useEffect, useState } from "react";
+import { collectItemCrops } from "./item_crops.js";
 import { btnOutline, btnPrimary } from "./ui_tone.js";
 
 const TEACHER_LOOK = 0.6;
@@ -30,7 +31,7 @@ const REASON = {
   ai_run_in_progress: "识别中",
 };
 
-export function AiPanel({ intakeId, call, initialRun }) {
+export function AiPanel({ intakeId, call, initialRun, paperId, pageNo }) {
   const storageKey = "k12-ai-run:" + intakeId;
   const [run, setRun] = useState(initialRun || null);
   const [note, setNote] = useState("");
@@ -70,7 +71,13 @@ export function AiPanel({ intakeId, call, initialRun }) {
     if (pending) return;
     setPending(true);
     setNote("");
-    call("/api/practice/intake/" + intakeId + "/ai-runs", { method: "POST", body: "{}" })
+    const posted = paperId && pageNo
+      ? collectItemCrops({ call, paperId, pageNo, intakeId }).then(
+          (crops) => (crops && Object.keys(crops).length ? JSON.stringify({ item_crops: crops }) : "{}"),
+          () => "{}",
+        )
+      : Promise.resolve("{}");
+    posted.then((body) => call("/api/practice/intake/" + intakeId + "/ai-runs", { method: "POST", body }))
       .then((body) => {
         sessionStorage.setItem(storageKey, body.run_id);
         setRun({ run_id: body.run_id, status: body.status || "queued", suggestions: [] });

@@ -161,8 +161,85 @@ function Report({ report }) {
           </tbody>
         </table>
       </div>
+      <SampleBand report={report} />
+      <TypeTable report={report} />
+      <p className="font-body text-body-md text-light-on-surface-variant">{thresholdAdvice(report)}</p>
     </div>
   );
+}
+
+function SampleBand({ report }) {
+  const sample = report.sample_status;
+  if (!sample) return null;
+  const pages = Number(sample.real_pages) || 0;
+  const width = Math.max(0, Math.min(100, Math.round((pages / 50) * 100)));
+  return (
+    <div className="flex flex-col gap-gutter-xs">
+      <h3>#103 真实样张</h3>
+      <p className="font-body text-body-md">{sample.label}</p>
+      <div className="h-2 rounded-full bg-light-surface-container-high" role="progressbar" aria-label="#103 真实样张进度" aria-valuemin={0} aria-valuemax={50} aria-valuenow={pages}>
+        <div className="h-2 rounded-full bg-light-primary" style={{ width: width + "%" }} />
+      </div>
+      <p className="font-label text-label-sm text-light-on-surface-variant">目标 20–50 页。真实模型已确认 {pages} 页、{sample.real_items} 题。模拟运行 {sample.mock_pages} 页不计入。</p>
+    </div>
+  );
+}
+
+const TYPE_LABEL = {
+  single_choice: "单选",
+  multiple_choice: "多选",
+  fill_blank: "填空",
+  solution: "解答",
+  composite: "综合",
+};
+
+function TypeTable({ report }) {
+  const rows = report.by_type || [];
+  if (!rows.length) return null;
+  return (
+    <div className="flex flex-col gap-gutter-xs">
+      <h3>按题型</h3>
+      <div className="report-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>题型</th>
+              <th>建议数</th>
+              <th>已确认</th>
+              <th>匹配</th>
+              <th>准确率</th>
+              <th>高把握误判</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.question_type}>
+                <td>{TYPE_LABEL[row.question_type] || row.question_type}</td>
+                <td>{row.suggested}</td>
+                <td>{row.confirmed}</td>
+                <td>{row.matched}</td>
+                <td>{shown(row.accuracy)}</td>
+                <td className="hint">{row.false_confident}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function thresholdAdvice(report) {
+  const current = Number(report.current_threshold);
+  const row = (report.thresholds || []).find((item) => Number(item.threshold) === current);
+  const bad = row ? Number(row.false_confident) || 0 : 0;
+  const sample = report.sample_status;
+  const pending = sample && sample.state === "pending_validation";
+  if (bad > 0) {
+    return "当前阈值有 " + bad + " 道高把握误判。可以把阈值调高，让这些题回到老师复核。" + (pending ? "真实样张还不够，先不要下结论。" : "");
+  }
+  if (pending) return "当前阈值下没有高把握误判。真实样张还不够，先不要下结论。";
+  return "当前阈值下没有高把握误判。";
 }
 
 function isEmpty(report) {

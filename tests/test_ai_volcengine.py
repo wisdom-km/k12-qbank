@@ -88,6 +88,37 @@ class VolcengineAdapterTest(unittest.TestCase):
         self.assertEqual(server.auth[0], "Bearer " + PROBE)  # type: ignore[attr-defined]
         self.assertNotIn(PROBE, server.bodies[0].decode("utf-8"))  # type: ignore[attr-defined]
 
+    def test_item_crops_follow_the_page_in_order(self) -> None:
+        server = _listen()
+        crop = b"\xff\xd8\xff\xd9"
+        try:
+            server.reply = {  # type: ignore[attr-defined]
+                "seen_external_id": None,
+                "seen_page_no": 1,
+                "items": [
+                    {"order_no": 1, "transcription": "2", "unreadable": False, "confidence": 0.8},
+                    {"order_no": 2, "transcription": "3", "unreadable": False, "confidence": 0.8},
+                ],
+            }
+            model = VolcengineModel(_url(server), MODEL_ID, PROBE, 5)
+            model.transcribe(
+                b"\xff\xd8\xff\xd9",
+                (TranscribeAsk(2, "fill_blank", ()), TranscribeAsk(1, "solution", ())),
+                {2: crop, 1: crop},
+            )
+            body = json.loads(server.bodies[0])  # type: ignore[attr-defined]
+        finally:
+            _stop(server)
+        content = body["messages"][0]["content"]
+        self.assertEqual(content[0]["type"], "text")
+        self.assertIn("局部放大图", content[0]["text"])
+        self.assertTrue(content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
+        self.assertEqual(content[2]["text"], "第 1 题局部放大图")
+        self.assertTrue(content[3]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
+        self.assertEqual(content[4]["text"], "第 2 题局部放大图")
+        self.assertEqual(len(content), 6)
+        self.assertNotIn(PROBE, server.bodies[0].decode("utf-8"))  # type: ignore[attr-defined]
+
     def test_judge_request_has_no_image(self) -> None:
         server = _listen()
         try:
