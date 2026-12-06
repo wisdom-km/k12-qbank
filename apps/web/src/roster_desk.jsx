@@ -13,7 +13,7 @@ const tabOff = "min-h-11 px-gutter-md rounded-full bg-light-surface-container te
 const chip = "inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm";
 const chipMuted = "inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm";
 
-export function RosterDesk({ onChanged, creating = false, importing = false, onCloseCreate }) {
+export function RosterDesk({ onChanged, view = "list", onChangeView }) {
   const session = useSyncExternalStore(subscribe, getSession, getSession);
   const [academic, setAcademic] = useState(null);
   const [subjects, setSubjects] = useState([]);
@@ -27,6 +27,8 @@ export function RosterDesk({ onChanged, creating = false, importing = false, onC
   const scope = (academic && academic.student_roster_scope) || (session && session.student_roster_scope) || "none";
   const role = (academic && academic.role) || (session && session.role) || "";
   const canWrite = role === "admin" || scope === "own" || scope === "school";
+  const canImport = role === "admin" || scope === "school";
+  const panel = view === "create" && canWrite ? "create" : view === "import" && canImport ? "import" : "list";
   const cap = academic ? maxGradeOf(academic) : 12;
   const shown = (tab === "archived" ? archived : active).filter((row) => matchesQuery(row, query));
 
@@ -80,8 +82,8 @@ export function RosterDesk({ onChanged, creating = false, importing = false, onC
     try {
       await call("/api/students", { method: "POST", body: JSON.stringify(body) });
       setNotice("学生已新增");
-      if (onCloseCreate) onCloseCreate();
       await refresh();
+      if (onChangeView) onChangeView("list");
       return true;
     } catch (reason) {
       setError(reason && reason.message ? reason.message : "新增失败");
@@ -89,10 +91,23 @@ export function RosterDesk({ onChanged, creating = false, importing = false, onC
     }
   }
 
+  if (panel === "create") {
+    return (
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md" aria-label="新增学生">
+        <h2 className="font-headline text-headline-md text-light-on-surface">新增学生</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant">填写基础学籍与入学学科，保存后可在名册列表查看与授权</p>
+        {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}
+        <StudentCreateForm onCreate={createStudent} submitLabel="新增学生" onCancel={() => onChangeView && onChangeView("list")} />
+      </section>
+    );
+  }
+
+  if (panel === "import") {
+    return <RosterImportCard onImported={() => refresh()} />;
+  }
+
   return (
     <section className={section} aria-label="学生名册">
-      {importing && canWrite ? <RosterImportCard onImported={() => refresh()} /> : null}
-      {creating && canWrite ? <StudentCreateForm onCreate={createStudent} submitLabel="新增学生" /> : null}
       {notice ? <p className="font-body text-body-md text-success" role="status">{notice}</p> : null}
       {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">

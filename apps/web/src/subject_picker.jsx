@@ -1,4 +1,4 @@
-const shell = "flex flex-wrap items-center gap-2 p-3 rounded bg-light-surface-container-low border border-light-outline-variant";
+const shell = "w-full min-w-0 flex flex-wrap items-center gap-2 p-3 rounded bg-light-surface-container-low border border-light-outline-variant";
 const onClass = "px-4 py-1.5 rounded-full font-label text-label-lg bg-light-primary text-light-on-primary";
 const offClass = "px-4 py-1.5 rounded-full font-label text-label-lg bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant";
 const quiet = "px-2 py-1 rounded font-label text-label-sm text-light-primary";
@@ -20,7 +20,7 @@ export function SubjectPicker({ subjects, value, onChange, multiple = true, labe
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="w-full min-w-0 flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-label text-label-md text-light-on-surface">{label}</span>
         <span className="font-label text-label-sm text-light-on-surface-variant">已选 {selected.length} 科</span>
