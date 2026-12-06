@@ -3,10 +3,11 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { call, getSession, logout, subscribe } from "./auth.js";
 import { Icon } from "./icons.jsx";
 
-const menuClosed = "hidden absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs flex flex-col gap-gutter-xs";
-const menuOpen = "absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs flex flex-col gap-gutter-xs";
-const itemOff = "flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface hover:bg-light-surface-container";
-const itemOn = "flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary";
+const menuClosed = "hidden max-lg:hidden absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs flex flex-col gap-gutter-xs";
+const menuOpen = "max-lg:hidden absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs flex flex-col gap-gutter-xs";
+const itemOff = "flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-on-surface hover:bg-light-surface-container max-lg:min-h-12";
+const itemOn = "flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary max-lg:min-h-12";
+const mobileItem = "lg:hidden flex items-center gap-gutter-sm min-h-12 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg";
 
 export function SessionBar({ onAdmin, onNavigate }) {
   const navigate = useNavigate();
@@ -69,7 +70,7 @@ export function SessionBar({ onAdmin, onNavigate }) {
         {onAdmin ? (
           <Link to="/" className={itemOff} onClick={onNavigate}>切换回老师工作台</Link>
         ) : null}
-        <button type="button" className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-error hover:bg-light-error-container w-full" onClick={onLogout}><Icon name="logout" />退出登录</button>
+        <button type="button" className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-error hover:bg-light-error-container w-full max-lg:min-h-12" onClick={onLogout}><Icon name="logout" />退出登录</button>
         {error && (
           <p className="px-gutter-sm py-gutter-xs text-light-error font-body text-body-md">
             {error.code}：{error.message}
@@ -77,7 +78,16 @@ export function SessionBar({ onAdmin, onNavigate }) {
           </p>
         )}
       </div>
-      <button type="button" data-account-menu-trigger aria-expanded={open} className="w-full flex items-center justify-between px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container" onClick={() => setOpen((value) => !value)}>
+      <div className="lg:hidden flex flex-col gap-gutter-xs">
+        <p className="flex items-center justify-between px-gutter-sm min-h-11 font-label text-label-sm text-light-on-surface-variant">
+          <span>机构共享 AI 额度</span>
+          <span className="font-mono text-mono-sm text-light-primary tabular-nums">{quotaLabel(ai)}</span>
+        </p>
+        <Link to="/settings" className={mobileItem} onClick={onNavigate}><Icon name="settings" />设置</Link>
+        <Link to="/account" className={mobileItem} onClick={onNavigate}><Icon name="key" />修改密码</Link>
+        <button type="button" className="lg:hidden flex items-center gap-gutter-sm min-h-12 px-gutter-sm rounded border border-light-error text-light-error font-label text-label-lg w-full" onClick={onLogout}><Icon name="logout" />退出登录</button>
+      </div>
+      <button type="button" data-account-menu-trigger aria-expanded={open} className="w-full flex items-center justify-between min-h-12 px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container" onClick={() => setOpen((value) => !value)}>
         <span className="inline-flex items-center gap-gutter-sm min-w-0">
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0" aria-hidden="true">{initial}</span>
           <span className="truncate font-title text-title-md">{session.display_name}</span>

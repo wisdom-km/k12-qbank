@@ -5,7 +5,7 @@
 ## 一句话
 
 - 产品：机构老师用电脑网页和安卓 App，把已核验的数学题发给学生、收回纸卷、确认 AI 建议，并安排再练。
-- 范围外：学生在线作答、家长报告、知识卡编辑器、可编辑 PPT、iOS、跨机构。见 [PRD.md](PRD.md) 的范围外。
+- 范围外：学生在线作答、可登录的家长周报、知识卡编辑器、可编辑 PPT、iOS、跨机构。只读门户是 `/share/{token}`，不建家长账号。见 [PRD.md](PRD.md) 的范围外。
 
 ## 开工前必读
 
@@ -47,7 +47,7 @@
 | 看六个切片做到哪 | [docs/implementation-matrix.md](docs/implementation-matrix.md)。改了实现程度就更新这一张表 |
 | 第一条功能 | 同上。第一段合成闭环的计划停在 `aa629cd`。题目草稿、答案草稿和 ADR 0016 已在其后的 main |
 | 第一次连接 PostgreSQL | ADR 0012 和 [docs/adr/0028-postgres-and-memory.md](docs/adr/0028-postgres-and-memory.md)。这次有行要写的是 identity 和审计，迁移见 [docs/adr/0029-sql-migrations.md](docs/adr/0029-sql-migrations.md)。题目表见 [docs/adr/0013-draft-and-geometry.md](docs/adr/0013-draft-and-geometry.md)。答案表见 [docs/adr/0014-answer-versions.md](docs/adr/0014-answer-versions.md)。发布、知识点和多题练习见 [docs/adr/0015-publication-and-practice.md](docs/adr/0015-publication-and-practice.md)。解题方法和错因见 [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md)。没有行的表不建。不用 SQLite |
-| 学情保留和删除 | [docs/adr/0020-learning-data-retention.md](docs/adr/0020-learning-data-retention.md)。不写天数。这一步不实现删除 |
+| 学情保留和删除 | [docs/adr/0020-learning-data-retention.md](docs/adr/0020-learning-data-retention.md)。不写天数。US-12 物理清理已落地，入口在管理员数据治理 |
 | 真实阶段前的集成验证 | [docs/adr/0021-integration-proof.md](docs/adr/0021-integration-proof.md)。PostgreSQL 适配器、文件存储和真实老师登录要同一次走完 AC-01、AC-02、AC-04。这一步不连接数据库 |
 | 中文字体 | [docs/adr/0022-cjk-font-license.md](docs/adr/0022-cjk-font-license.md) 记下 OFL 不在允许名单。[docs/adr/0024-system-kaiti.md](docs/adr/0024-system-kaiti.md) 的修订：卷面印完整题干，字体由部署环境提供，缺字体显式报错。字体文件不进仓库 |
 | 网页 API 类型 | [docs/adr/0023-openapi-types.md](docs/adr/0023-openapi-types.md)。默认进程关闭 OpenAPI。类型由 `scripts/check_api_types.py` 核对 |
@@ -87,10 +87,10 @@
 
 ## 容易误导
 
-`catalog` 和 `practice` 在合成数据上出卷并确认。本机 HTTP 使用 FastAPI，页面使用 React，见 [docs/adr/0012-adopt-stack.md](docs/adr/0012-adopt-stack.md)。不设置 `K12_PG_DSN` 时不连接数据库；设置后连接并迁移。HTTP 上的老师来自会话 cookie。页面路径是 `/login`、`/`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports` 和 `/reports/{student_id}`。安卓界面仍未选定，见 [docs/adr/0010-stack-and-deploy.md](docs/adr/0010-stack-and-deploy.md)。
+`catalog` 和 `practice` 在合成数据上出卷并确认。本机 HTTP 使用 FastAPI，页面使用 React，见 [docs/adr/0012-adopt-stack.md](docs/adr/0012-adopt-stack.md)。不设置 `K12_PG_DSN` 时不连接数据库；设置后连接并迁移。HTTP 上的老师来自会话 cookie。页面路径是 `/login`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}` 和 `/share/{token}`。安卓界面仍未选定，见 [docs/adr/0010-stack-and-deploy.md](docs/adr/0010-stack-and-deploy.md)。
 
 契约是 `k12-question-draft` 第 1 版和 `k12-answer-draft` 第 1 版。契约文件有 `$id` 和 `version`，草稿有 `schema_version`。未知版本仍是 `not_draft`，说明里写出收到的版本。见 [docs/adr/0018-schema-version.md](docs/adr/0018-schema-version.md)。核对页 `contracts/` 复制的是这里的同一份 JSON Schema。导入失败的 `code` 是 `not_draft` 或 `answer_conflict`，说明里带字段。核对页写入前的同一类失败是 `CONTRACT`。两边的失败都有 `code`、`message`、`request_id`。草稿不能出卷。
 
 核对页写出的 `.questions.json` 用 `import_question_draft` 直接保存。形状先过 `backend/catalog/contracts/` 的 JSON Schema，见 [docs/adr/0017-contract-schema.md](docs/adr/0017-contract-schema.md)。不要再设计一套题目 JSON。题目表见 [docs/adr/0013-draft-and-geometry.md](docs/adr/0013-draft-and-geometry.md)。OCR 答案在 `{题干文件名}.answers/` 里，一份文件一条答案，用 `import_answer_draft` 直接保存。不要再设计一套答案 JSON。答案表见 [docs/adr/0014-answer-versions.md](docs/adr/0014-answer-versions.md)。扫描件和模型候选不要拆成两套表。知识点和解题方法是目录，错因只作建议，见 [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md)。不要把错因写进题目行，也不要让分析用例新建目录行。第一次有真实行写入 PostgreSQL 时才建表。
 
-第一段合成闭环停在 `aa629cd`。题目草稿、OCR 答案导入和 ADR 0016 已在其后的 main。`PHASE_SLICES` 现为 `catalog practice identity knowledge ai`。knowledge 的内存端口已接，表未建，见 [docs/exec-plans/active/knowledge-slice.md](docs/exec-plans/active/knowledge-slice.md)。`ai` 是识别建议切片，见 [docs/adr/0045-ai-suggestions.md](docs/adr/0045-ai-suggestions.md)。`analysis`、`delivery` 仍不建。不要一次建满六个切片，不要建安卓工程，不要打包桌面。Electron 不是退路。ADR 0011 仍是提议。登录和审计见 ADR 0025 到 0031。
+第一段合成闭环停在 `aa629cd`。题目草稿、OCR 答案导入和 ADR 0016 已在其后的 main。`PHASE_SLICES` 现为 `catalog practice identity knowledge ai`。knowledge 的 V028 PostgreSQL 四表已落地，见 [docs/exec-plans/active/knowledge-slice.md](docs/exec-plans/active/knowledge-slice.md)。US-12 学情物理清理已落地。`ai` 是识别建议切片，见 [docs/adr/0045-ai-suggestions.md](docs/adr/0045-ai-suggestions.md)。`analysis`、`delivery` 仍不建。不要一次建满六个切片，不要建安卓工程，不要打包桌面。Electron 不是退路。ADR 0011 仍是提议。登录和审计见 ADR 0025 到 0031。

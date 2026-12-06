@@ -8,6 +8,9 @@ import { studentLabel } from "./student_label.js";
 import { formatMathText, mathSnippet } from "./math_text.js";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 
+const actionPrimary = btnPrimary + " max-lg:min-h-12 max-lg:w-full";
+const actionOutline = btnOutline + " max-lg:min-h-12 max-lg:w-full";
+
 const VERDICT = {
   correct: "对",
   incorrect: "错",
@@ -253,8 +256,8 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
 
   return (
     <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] min-h-screen bg-light-surface">
-      <GradePhotos paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} />
-      <aside className="min-w-0 bg-light-surface border-l border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+      <GradePhotos paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} confirmed={review ? review.confirmed : null} total={review ? review.total : null} />
+      <aside className="min-w-0 bg-light-surface border-l border-light-outline-variant p-gutter-lg max-lg:pb-24 flex flex-col justify-between gap-gutter-md">
       <div className="flex flex-col gap-gutter-md">
       <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
       <div className="flex items-center justify-between gap-gutter-sm">
@@ -393,7 +396,7 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
             <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={canRevise ? onRevise : onManual}>修改</button>
           </div>
         ) : (
-          <div className={actions.length >= 3 ? "grid grid-cols-3 gap-gutter-sm" : "grid grid-cols-2 gap-gutter-sm"}>{actions}</div>
+          <div className={actions.length >= 3 ? "grid grid-cols-1 lg:grid-cols-3 gap-gutter-sm" : "grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm"}>{actions}</div>
         )}
         {editing ? (
           <form className="bg-light-surface-container-low rounded-md p-gutter-sm flex flex-col gap-gutter-sm" onSubmit={onSave}>
@@ -428,13 +431,13 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
 function actionButtons({ usable, canRevise, onAdopt, onRevise, onManual }) {
   const buttons = [];
   if (usable) {
-    buttons.push(<button key="adopt" type="button" className={btnPrimary} onClick={onAdopt}>确认采纳</button>);
+    buttons.push(<button key="adopt" type="button" className={actionPrimary} onClick={onAdopt}>确认采纳</button>);
   }
   if (canRevise) {
-    buttons.push(<button key="revise" type="button" className={btnOutline} onClick={onRevise}>改判</button>);
+    buttons.push(<button key="revise" type="button" className={actionOutline} onClick={onRevise}>改判</button>);
   }
   if (!usable || canRevise) {
-    buttons.push(<button key="manual" type="button" className={btnOutline} onClick={onManual}>手评批注</button>);
+    buttons.push(<button key="manual" type="button" className={actionOutline} onClick={onManual}>手评批注</button>);
   }
   return buttons;
 }

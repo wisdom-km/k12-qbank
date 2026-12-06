@@ -50,7 +50,7 @@ export function ScoreTrend({ points }) {
   });
   const line = marks.map((row) => row.x.toFixed(1) + "," + row.y.toFixed(1)).join(" ");
   return (
-    <svg viewBox="0 0 720 175" className="w-full h-40" role="img" aria-label="阶段测试成绩折线图">
+    <svg viewBox="0 0 720 175" className="w-full max-w-full h-40" role="img" aria-label="阶段测试成绩折线图">
       <line x1="40" y1="28" x2="690" y2="28" stroke="#C1C6D5" strokeDasharray="4 4" strokeWidth="1" />
       <line x1="40" y1="76" x2="690" y2="76" stroke="#C1C6D5" strokeDasharray="4 4" strokeWidth="1" />
       <line x1="40" y1="124" x2="690" y2="124" stroke="#C1C6D5" strokeDasharray="4 4" strokeWidth="1" />
@@ -73,7 +73,7 @@ export function AbilityRadar({ dimensions }) {
   const rings = [78, 52, 26].map((radius) => [0, 1, 2, 3, 4, 5].map((index) => pair(index, radius)).join(" "));
   const polygon = ready ? rows.map((row, index) => pair(index, (Number(row.score) / 100) * 78)).join(" ") : "";
   return (
-    <svg viewBox="0 0 320 250" className="w-full max-w-xs h-56" role="img" aria-label="学生综合能力六边形雷达图">
+    <svg viewBox="0 0 320 250" className="w-full max-w-xs h-56 mx-auto" role="img" aria-label="学生综合能力六边形雷达图">
       <polygon points={rings[0]} fill="none" stroke="#C1C6D5" strokeWidth="1" />
       <polygon points={rings[1]} fill="none" stroke="#C1C6D5" strokeDasharray="3 3" strokeWidth="1" />
       <polygon points={rings[2]} fill="none" stroke="#C1C6D5" strokeDasharray="3 3" strokeWidth="1" />

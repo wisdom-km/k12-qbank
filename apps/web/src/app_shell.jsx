@@ -62,21 +62,27 @@ export function AppShell({ children }) {
 
   return (
     <div className="min-h-screen bg-light-surface text-light-on-surface font-body">
-      <header className="lg:hidden sticky top-0 z-30 flex items-center gap-gutter-sm px-gutter-md min-h-12 bg-light-surface-container-lowest border-b border-light-outline-variant">
-        <button type="button" className="inline-flex items-center justify-center gap-gutter-xs min-h-12 min-w-12 rounded-full border border-light-outline-variant bg-light-surface-container-lowest" aria-label="打开菜单" onClick={() => setOpen(true)}>
+      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-gutter-sm px-gutter-md h-14 bg-light-surface-container-lowest border-b border-light-outline-variant">
+        <div className="flex items-center gap-gutter-sm min-w-0">
+          <BrandMark src={brand.has_logo ? brand.logo_url : ""} />
+          <p className="font-title text-title-md truncate">{brand.org_name}</p>
+        </div>
+        <button type="button" className="inline-flex items-center justify-center gap-gutter-xs min-h-12 min-w-12 px-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-lowest shrink-0" aria-label="打开菜单" onClick={() => setOpen(true)}>
           <Icon name="menu" />菜单
         </button>
-        <p className="font-title text-title-md">{brand.org_name}</p>
       </header>
       {open ? <button type="button" className="lg:hidden fixed inset-0 z-30 bg-light-scrim/40" aria-label="关闭菜单" onClick={close} /> : null}
       <aside className={open ? sideOpen : sideClosed}>
         <div className="flex flex-col gap-gutter-md min-h-0">
           <div className="flex items-center gap-gutter-sm">
             <BrandMark src={brand.has_logo ? brand.logo_url : ""} />
-            <div className="min-w-0">
-              <p className="font-title text-title-md text-light-on-surface">{brand.org_name}</p>
-              <p className="font-label text-label-sm text-light-on-surface-variant">{onAdmin ? "机构管理中心" : brand.org_slogan}</p>
+            <div className="min-w-0 flex-1">
+              <p className="font-title text-title-md text-light-on-surface truncate">{brand.org_name}</p>
+              <p className="font-label text-label-sm text-light-on-surface-variant truncate">{onAdmin ? "机构管理中心" : brand.org_slogan}</p>
             </div>
+            <button type="button" className="lg:hidden inline-flex items-center justify-center min-h-12 min-w-12 rounded-full shrink-0" aria-label="收起菜单" onClick={close}>
+              <Icon name="close" />
+            </button>
           </div>
           {onAdmin ? (
             <>
@@ -111,12 +117,14 @@ export function AppShell({ children }) {
           <p className="font-label text-label-sm text-light-on-surface-variant">软件出品公司：光束科技有限公司</p>
         </div>
       </aside>
-      <div className="lg:pl-[240px] min-h-screen pb-16 lg:pb-0">{children}</div>
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 grid grid-cols-4 bg-light-surface-container-lowest border-t border-light-outline-variant" aria-label="快捷导航">
-        <Tab to="/" on={onCompose} label="题库" onClick={close} />
-        <Tab to="/intake" on={onIntake} label="收卷" onClick={close} />
-        <Tab to="/grading" on={onGrade} label="批改" onClick={close} />
-        <Tab to="/analytics" on={onStudents} label="学情" onClick={close} />
+      <div className="lg:pl-[240px] min-h-screen pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant pb-[env(safe-area-inset-bottom)]" aria-label="快捷导航">
+        <div className="grid grid-cols-4 h-16 max-h-16">
+          <Tab to="/" on={onCompose} icon="book" label="题库" onClick={close} />
+          <Tab to="/intake" on={onIntake} icon="inbox" label="收卷" badge={intakeBadge} onClick={close} />
+          <Tab to="/grading" on={onGrade} icon="grade" label="批改" badge={gradingBadge} onClick={close} />
+          <Tab to="/analytics" on={onStudents} icon="students" label="学情" onClick={close} />
+        </div>
       </nav>
     </div>
   );
@@ -131,9 +139,15 @@ function NavLink({ to, on, icon, label, badge = 0, onClick }) {
   );
 }
 
-function Tab({ to, on, label, onClick }) {
+function Tab({ to, on, icon, label, badge = 0, onClick }) {
   return (
-    <Link to={to} className={on ? tabOn : tabOff} aria-current={on ? "page" : undefined} onClick={onClick}>{label}</Link>
+    <span className="relative block h-16 min-w-0">
+      <Link to={to} className={on ? tabOn : tabOff} aria-current={on ? "page" : undefined} onClick={onClick}>
+        <Icon name={icon} />
+        {label}
+      </Link>
+      {badge > 0 ? <span className="pointer-events-none absolute top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums text-center leading-5">{badge}</span> : null}
+    </span>
   );
 }
 

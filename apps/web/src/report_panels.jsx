@@ -9,15 +9,15 @@ export function GrowthPanel({ report, scope, onScope, termKey, onTerm }) {
   const weak = report && Array.isArray(report.weak_points) ? report.weak_points : [];
   return (
     <section className={card} aria-label="成长档案范围">
-      <div className="flex flex-wrap items-center gap-gutter-sm">
-        <button type="button" className={(scope === "term" ? btnPrimary : btnOutline) + " h-11 min-h-11"} aria-pressed={scope === "term"} onClick={() => onScope("term")}><Icon name="timeline" />单学期</button>
-        <button type="button" className={(scope === "all" ? btnPrimary : btnOutline) + " h-11 min-h-11"} aria-pressed={scope === "all"} onClick={() => onScope("all")}><Icon name="heartbeat" />全周期</button>
+      <div className="grid grid-cols-2 gap-gutter-sm lg:flex lg:flex-wrap lg:items-center">
+        <button type="button" className={(scope === "term" ? btnPrimary : btnOutline) + " h-11 min-h-11 w-full lg:w-auto"} aria-pressed={scope === "term"} onClick={() => onScope("term")}><Icon name="timeline" />单学期</button>
+        <button type="button" className={(scope === "all" ? btnPrimary : btnOutline) + " h-11 min-h-11 w-full lg:w-auto"} aria-pressed={scope === "all"} onClick={() => onScope("all")}><Icon name="heartbeat" />全周期</button>
         {scope === "term" ? (
-          <select className="h-11 min-h-11 w-auto min-w-[9.5rem] px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface" name="term-key" aria-label="选择学期" value={termKey} onChange={(event) => onTerm(event.target.value)}>
+          <select className="col-span-2 lg:col-span-1 h-11 min-h-11 w-full lg:w-auto min-w-0 lg:min-w-[9.5rem] px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface" name="term-key" aria-label="选择学期" value={termKey} onChange={(event) => onTerm(event.target.value)}>
             <option value="">当前学期</option>
             {terms.filter((row) => row.term_key).map((row) => <option key={row.term_key} value={row.term_key}>{row.label}</option>)}
           </select>
-        ) : <p className="font-body text-body-md text-light-on-surface-variant">全周期把小学到高中的已确认轨迹放在同一条时间轴上。</p>}
+        ) : <p className="col-span-2 lg:col-span-1 font-body text-body-md text-light-on-surface-variant">全周期把小学到高中的已确认轨迹放在同一条时间轴上。</p>}
       </div>
       {scope === "all" ? (
         <div className="flex flex-col gap-gutter-sm">

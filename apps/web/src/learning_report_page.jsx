@@ -298,7 +298,7 @@ export function LearningReportPage() {
   const room = student ? [student.grade, student.class_name].filter((item) => String(item || "").trim()).join(" ") : "";
 
   return (
-    <div className="w-full lg:grid lg:grid-cols-[280px_1fr] min-h-screen">
+    <div className="w-full lg:grid lg:grid-cols-[280px_1fr] min-h-screen overflow-x-hidden">
       <section aria-label="授权学生列表" className="hidden lg:flex min-h-screen bg-light-surface-container-low/50 border-r border-light-outline-variant p-gutter-md flex-col gap-gutter-md">
         <div className="flex items-center justify-between">
           <h2 className="font-title text-title-md">授权学生列表 ({students.length})</h2>
@@ -322,7 +322,7 @@ export function LearningReportPage() {
         </div>
       </section>
       <main className="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md bg-light-surface min-w-0">
-        <header className="lg:hidden sticky top-12 z-10 bg-light-surface border-b border-light-outline-variant -mx-gutter-md px-gutter-md pt-gutter-sm pb-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <header className="lg:hidden sticky top-14 z-10 bg-light-surface border-b border-light-outline-variant -mx-gutter-md px-gutter-md pt-gutter-sm pb-gutter-sm flex items-center justify-between gap-gutter-sm">
           <div className="min-w-0">
             <p className="font-label text-label-md text-light-on-surface-variant truncate">{student ? labelOf(student) + (room ? " · " + room : "") : "选择学生"}</p>
             <h1 className="font-headline text-display-lg-mobile">阶段学习报告</h1>
@@ -331,9 +331,18 @@ export function LearningReportPage() {
             <button type="button" className="shrink-0 min-h-11 px-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center" onClick={() => setPdfOpen(true)}>导出 PDF</button>
           ) : null}
         </header>
-        <div className="lg:hidden flex flex-col gap-gutter-xs">
-          <input type="search" aria-label="搜索授权学生" placeholder="搜学号或姓名查看报告..." className="w-full pl-3 pr-3 py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <div className="flex flex-wrap items-center gap-gutter-xs">
+        <div className="lg:hidden flex flex-col gap-gutter-xs min-w-0">
+          <label className="font-label text-label-md text-light-on-surface-variant">
+            当前学生
+            <select aria-label="当前学生" className="mt-gutter-xs w-full min-h-12 px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md" value={studentId || ""} onChange={(event) => { if (event.target.value) navigate("/reports/" + event.target.value); }}>
+              <option value="">选择学生</option>
+              {shown.map((row) => (
+                <option key={row.student_id} value={row.student_id}>{labelOf(row)}</option>
+              ))}
+            </select>
+          </label>
+          <input type="search" aria-label="搜索授权学生" placeholder="搜学号或姓名查看报告..." className="w-full min-h-12 pl-3 pr-3 py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className="flex flex-nowrap items-center gap-gutter-xs overflow-x-auto no-scrollbar">
             {shown.map((row) => (
               <button type="button" key={row.student_id} className={row.student_id === studentId ? "px-gutter-sm py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm" : "px-gutter-sm py-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm"} onClick={() => navigate("/reports/" + row.student_id)}>
                 {labelOf(row)}{row.latest_score === null || row.latest_score === undefined ? "" : " · " + scoreText(row.latest_score) + "分"}
@@ -367,7 +376,7 @@ export function LearningReportPage() {
             {phase === "ready" && studentId ? <button type="button" className={btnPrimary} onClick={() => setPdfOpen(true)}>导出 PDF 详细报告</button> : null}
           </div>
         </header>
-        <nav aria-label="学科切换" className="flex flex-wrap items-center gap-gutter-xs pb-gutter-xs border-b border-light-outline-variant">
+        <nav aria-label="学科切换" className="flex flex-nowrap overflow-x-auto no-scrollbar lg:flex-wrap items-center gap-gutter-xs pb-gutter-xs border-b border-light-outline-variant max-w-full">
           {subjects.map((row) => (
             <button type="button" key={row.id} className={row.id === subject ? chipOn : chipOff} aria-pressed={row.id === subject} onClick={() => { setSubject(row.id); setEditing(false); setTermKey(""); setAiBanner(false); setEntryOpen(false); }}>{row.label}</button>
           ))}
@@ -409,18 +418,18 @@ export function LearningReportPage() {
               <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true" />学校统考录入</span>
             </div>
           </div>
-          <div className="w-full bg-light-surface-container-low rounded-md p-gutter-sm">
+          <div className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-md p-gutter-sm">
             <ScoreTrend points={trajectory} />
           </div>
         </section>
         <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm xl:flex-row xl:items-center xl:justify-between xl:flex-nowrap">
-          <div className="flex items-center gap-gutter-sm shrink-0">
+          <div className="flex items-center gap-gutter-sm max-lg:flex-wrap max-lg:min-w-0 lg:shrink-0">
             <h2 className="font-title text-title-lg whitespace-nowrap">学情基础分析</h2>
             <span className="px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md tabular-nums whitespace-nowrap">
               老师综合评分：{review.teacher_rating === null || review.teacher_rating === undefined ? "未评分" : review.teacher_rating + " / 100"}
             </span>
           </div>
-          <div className="flex items-center gap-gutter-xs flex-nowrap shrink-0">
+          <div className="flex items-center gap-gutter-xs flex-nowrap max-lg:flex-wrap max-lg:min-w-0 lg:shrink-0">
             {studentId ? <button type="button" className={reportAction} onClick={openEditor}>编辑评价</button> : null}
             {studentId ? <AiDraftButton studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} onDraft={applyAiDraft} className={reportAction} /> : null}
             {studentId ? <ShareDrawer studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} className={reportAction} /> : null}
@@ -432,7 +441,7 @@ export function LearningReportPage() {
               <h2 className="font-title text-title-lg">学生综合能力六边形图</h2>
               <span className="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">{subjectLabel} 6 维能力</span>
             </div>
-            <div className="bg-light-surface-container-low rounded-md p-gutter-sm flex items-center justify-center">
+            <div className="bg-light-surface-container-low rounded-md p-gutter-sm flex items-center justify-center max-w-full overflow-hidden">
               <AbilityRadar dimensions={dimensions} />
             </div>
           </section>

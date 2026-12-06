@@ -28,13 +28,13 @@ export const card =
   "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md";
 
 export const navOn =
-  "flex items-center justify-between px-gutter-sm py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg";
+  "flex items-center justify-between px-gutter-sm py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg max-lg:min-h-12";
 
 export const navSoft =
   "flex items-center justify-between px-gutter-sm py-gutter-sm rounded bg-light-on-primary-container text-light-primary font-semibold font-label text-label-lg";
 
 export const navOff =
-  "flex items-center justify-between px-gutter-sm py-gutter-sm rounded text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change font-label text-label-lg";
+  "flex items-center justify-between px-gutter-sm py-gutter-sm rounded text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change font-label text-label-lg max-lg:min-h-12";
 
 export const chipOn =
   "layout-chip active inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md";
@@ -55,13 +55,13 @@ export const questionCardOn =
   "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
 
 export const sideClosed =
-  "-translate-x-full lg:translate-x-0 fixed inset-y-0 left-0 w-[240px] overflow-y-auto lg:fixed lg:inset-y-0 lg:left-0 lg:w-[240px] lg:overflow-y-auto bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-lg z-20";
+  "-translate-x-full lg:translate-x-0 fixed inset-y-0 left-0 w-[82%] max-w-[320px] overflow-y-auto lg:fixed lg:inset-y-0 lg:left-0 lg:w-[240px] lg:max-w-none lg:overflow-y-auto bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-lg z-20";
 
 export const sideOpen =
-  "translate-x-0 fixed inset-y-0 left-0 w-[240px] overflow-y-auto lg:fixed lg:inset-y-0 lg:left-0 lg:w-[240px] lg:overflow-y-auto bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-lg z-40 lg:z-20";
+  "translate-x-0 fixed inset-y-0 left-0 w-[82%] max-w-[320px] overflow-y-auto lg:fixed lg:inset-y-0 lg:left-0 lg:w-[240px] lg:max-w-none lg:overflow-y-auto bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-lg z-40 lg:z-20";
 
 export const tabOn =
-  "min-h-12 flex-1 inline-flex items-center justify-center px-gutter-xs whitespace-nowrap bg-light-primary text-light-on-primary font-label text-label-md";
+  "h-full w-full min-h-0 flex flex-col items-center justify-center gap-0 px-gutter-xs whitespace-nowrap bg-light-primary text-light-on-primary font-label text-label-md";
 
 export const tabOff =
-  "min-h-12 flex-1 inline-flex items-center justify-center px-gutter-xs whitespace-nowrap text-light-on-surface-variant font-label text-label-md";
+  "h-full w-full min-h-0 flex flex-col items-center justify-center gap-0 px-gutter-xs whitespace-nowrap text-light-on-surface-variant font-label text-label-md";
