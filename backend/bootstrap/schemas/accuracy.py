@@ -66,9 +66,31 @@ class ModelName(BaseModel):
     model: str
 
 
+class TypeRow(BaseModel):
+    question_type: str
+    suggested: int
+    confirmed: int
+    matched: int
+    accuracy: float | None
+    false_confident: int
+
+
+class SampleStatus(BaseModel):
+    state: str
+    real_pages: int
+    real_items: int
+    mock_pages: int
+    mock_items: int
+    target_min: int
+    target_max: int
+    label: str
+
+
 class AccuracyResponse(BaseModel):
     current_threshold: float
     available_models: list[ModelName]
     runs: RunOverview
     items: ItemOverview
     thresholds: list[ThresholdRow]
+    by_type: list[TypeRow]
+    sample_status: SampleStatus

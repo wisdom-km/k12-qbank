@@ -38,12 +38,19 @@ class MockModel:
         self.transcribe_asks: list[tuple[TranscribeAsk, ...]] = []
         self.judge_asks: list[tuple[JudgeAsk, ...]] = []
         self.image_lengths: list[int] = []
+        self.crop_orders: list[tuple[int, ...]] = []
         self.entered = threading.Event()
         self.hold = threading.Event()
 
-    def transcribe(self, image: bytes, items: tuple[TranscribeAsk, ...]) -> TranscribeResult:
+    def transcribe(
+        self,
+        image: bytes,
+        items: tuple[TranscribeAsk, ...],
+        item_crops: dict[int, bytes] | None = None,
+    ) -> TranscribeResult:
         self.transcribe_asks.append(items)
         self.image_lengths.append(len(image))
+        self.crop_orders.append(tuple(sorted(item_crops)) if item_crops else ())
         if self.scenario == "hold":
             self.entered.set()
             self.hold.wait(timeout=8)
@@ -96,7 +103,12 @@ class UnavailableModel:
     def __init__(self, code: str) -> None:
         self._code = code
 
-    def transcribe(self, image: bytes, items: tuple[TranscribeAsk, ...]) -> TranscribeResult:
+    def transcribe(
+        self,
+        image: bytes,
+        items: tuple[TranscribeAsk, ...],
+        item_crops: dict[int, bytes] | None = None,
+    ) -> TranscribeResult:
         raise ModelFault(self._code)
 
     def judge(self, items: tuple[JudgeAsk, ...]) -> JudgeResult:

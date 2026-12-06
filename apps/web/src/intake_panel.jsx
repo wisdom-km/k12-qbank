@@ -276,7 +276,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
                   <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">已收</span>
                 </p>
                 <div className="bg-light-surface-container-low rounded-md p-gutter-sm">
-                  <AiPanel intakeId={page.intake_id} call={call} />
+                  <AiPanel intakeId={page.intake_id} call={call} paperId={selected.paper_id} pageNo={page.page_no} />
                 </div>
               </article>
             ))}

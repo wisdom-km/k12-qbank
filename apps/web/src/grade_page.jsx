@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AiPanel } from "./ai_panel.jsx";
+import { boxTone, overlayBoxes, pageOfItem, wantsCloseup } from "./grade_boxes.js";
 import { GradePhotos } from "./grade_photos.jsx";
+import { HandwritingCrop } from "./handwriting_crop.jsx";
 import { preparePhoto } from "./intake_decode.js";
 import { studentLabel } from "./student_label.js";
 import { formatMathText, mathSnippet } from "./math_text.js";
@@ -85,6 +88,10 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
   const [followNote, setFollowNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [roster, setRoster] = useState({ paper: null, rows: [], papers: [] });
+  const [selectedOrder, setSelectedOrder] = useState(0);
+  const [focusPage, setFocusPage] = useState(0);
+  const [focusTick, setFocusTick] = useState(0);
+  const [live, setLive] = useState({ pageNo: 0, intakeId: "", url: "" });
 
   useEffect(() => {
     let stop = false;
@@ -254,9 +261,28 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     else navigate("/papers/" + next + "/grade");
   }
 
+  function locate(item) {
+    setSelectedOrder(item.order_no);
+    setFocusPage(pageOfItem(item));
+    setFocusTick((value) => value + 1);
+  }
+
+  function selectFromPhoto(orderNo) {
+    setSelectedOrder(orderNo);
+    const node = document.getElementById("grade-card-" + orderNo);
+    if (node && typeof node.scrollIntoView === "function") node.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function rememberPage(next) {
+    setLive((current) => {
+      if (current.pageNo === next.pageNo && current.intakeId === next.intakeId && current.url === next.url) return current;
+      return next;
+    });
+  }
+
   return (
     <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] min-h-screen bg-light-surface">
-      <GradePhotos paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} confirmed={review ? review.confirmed : null} total={review ? review.total : null} />
+      <GradePhotos paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} confirmed={review ? review.confirmed : null} total={review ? review.total : null} boxes={overlayBoxes(items, selectedOrder)} selectedOrder={selectedOrder} onSelectOrder={selectFromPhoto} focusPage={focusPage} focusTick={focusTick} onPage={rememberPage} />
       <aside className="min-w-0 bg-light-surface border-l border-light-outline-variant p-gutter-lg max-lg:pb-24 flex flex-col justify-between gap-gutter-md">
       <div className="flex flex-col gap-gutter-md">
       <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
@@ -298,6 +324,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
         </div>
       ) : null}
       {note ? <p className="text-light-error font-body text-body-md">{note}</p> : null}
+      {live.intakeId ? <AiPanel intakeId={live.intakeId} call={call} paperId={paperId} pageNo={live.pageNo} /> : null}
       </div>
       <ol className="flex flex-col gap-gutter-sm list-none p-0 m-0">
         {items.map((item) => (
@@ -313,6 +340,9 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
             onManual={() => openEditor(item.order_no, "manual")}
             onSave={saveEditor}
             onCancel={() => setEditing(null)}
+            selected={selectedOrder === item.order_no}
+            onLocate={() => locate(item)}
+            cropSrc={Number(live.pageNo) === pageOfItem(item) ? live.url : ""}
           />
         ))}
       </ol>
@@ -351,19 +381,15 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
   );
 }
 
-function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, onManual, onSave, onCancel }) {
+function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, onManual, onSave, onCancel, selected, onLocate, cropSrc }) {
   const suggestion = item.suggestion;
   const usable = Boolean(suggestion && !item.stale && suggestion.verdict !== "unsure");
   const canRevise = Boolean(suggestion && !item.stale);
   const actions = item.decision ? [] : actionButtons({ usable, canRevise, onAdopt, onRevise, onManual });
-  const shell = item.decision
-    ? "bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm"
-    : loud
-      ? "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm"
-      : "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+  const shell = cardShell(item, loud, selected, editing);
   return (
     <li className={suggestion && suggestion.needs_review ? "needs-review" : ""}>
-      <article className={shell}>
+      <article id={"grade-card-" + item.order_no} data-order-no={item.order_no} data-tone={boxTone(item, selected ? item.order_no : 0)} tabIndex={0} className={shell} onClick={() => onLocate()} onFocus={() => onLocate()}>
         <div className="flex items-start justify-between gap-gutter-sm">
           <p className="font-title text-title-md">第 {item.order_no} 题 · {TYPE[item.question_type] || item.question_type}</p>
           {item.decision ? (
@@ -391,6 +417,10 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
             {suggestion && suggestion.verdict === "unsure" ? <p>不确定，请手评</p> : null}
           </div>
         )}
+        {(item.boxes || []).length ? (
+          <button type="button" className="min-h-11 self-start px-gutter-sm font-label text-label-md text-light-primary" onClick={(event) => { event.stopPropagation(); onLocate(); }}>定位到原图</button>
+        ) : null}
+        <HandwritingCrop src={cropSrc} boxes={item.boxes || []} pageNo={pageOfItem(item)} active={wantsCloseup(item, Boolean(editing))} />
         {item.decision ? (
           <div className="flex justify-end">
             <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={canRevise ? onRevise : onManual}>修改</button>
@@ -426,6 +456,13 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
       </article>
     </li>
   );
+}
+
+function cardShell(item, loud, selected, editing) {
+  if (selected && !editing) return "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+  if (item.decision) return "bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+  if (loud) return "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+  return "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
 }
 
 function actionButtons({ usable, canRevise, onAdopt, onRevise, onManual }) {

@@ -13,6 +13,7 @@ from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
 from backend.kernel.use_log import emit, read_store
 from backend.practice.application.ports import PracticeItems, PracticeStore
+from backend.practice.domain.box_norm import normalized_boxes
 from backend.practice.domain.decision import (
     PlannedDecision,
     SuggestionFact,
@@ -66,6 +67,7 @@ def review_paper(
                 "stale": fact is None and item.order_no in stale,
                 "suggestion": None if fact is None else _suggestion_body(fact, threshold),
                 "decision": None if decision is None else _decision_body(decision),
+                "boxes": normalized_boxes(item),
             }
         )
     confirmed = sum(1 for row in body_items if row["decision"] is not None)

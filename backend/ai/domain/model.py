@@ -16,8 +16,13 @@ class ModelFault(Exception):
 
 
 class VisionModel(Protocol):
-    def transcribe(self, image: bytes, items: tuple[TranscribeAsk, ...]) -> TranscribeResult:
-        """Read the handwriting. Do not score it."""
+    def transcribe(
+        self,
+        image: bytes,
+        items: tuple[TranscribeAsk, ...],
+        item_crops: dict[int, bytes] | None = None,
+    ) -> TranscribeResult:
+        """Read the handwriting. Do not score it. Crops are optional and stay off the log."""
 
     def judge(self, items: tuple[JudgeAsk, ...]) -> JudgeResult:
         """Suggest a verdict from the stem, the standard answer, and the transcription."""
