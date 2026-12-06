@@ -150,7 +150,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
   const selectedReceived = receivedCards(selected ? [selected] : [], progress);
   return (
     <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] min-h-screen">
-      <div className="min-w-0 p-gutter-lg flex flex-col gap-gutter-md">
+      <div className="order-2 lg:order-1 min-w-0 p-gutter-lg flex flex-col gap-gutter-md">
       <header className="flex flex-col gap-gutter-sm lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="font-headline text-headline-lg">收卷与缺页追踪</h1>
@@ -174,26 +174,28 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
           const body = progress[paper.paper_id];
           const counts = pageCounts(paper, body);
           const missing = body ? body.pages.filter((page) => !page.received).map((page) => page.page_no) : [];
+          const uploaded = latestUploaded(body);
           const active = paper.paper_id === selectedId;
           return (
             <li key={paper.paper_id}>
-              <article className={active ? "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm" : "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm"} onClick={() => setSelectedId(paper.paper_id)}>
+              <article className={active ? "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-sm" : "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-sm"} onClick={() => setSelectedId(paper.paper_id)}>
                 <div className="min-w-0 flex flex-col gap-gutter-xs">
-                  <p className="flex flex-wrap items-center gap-gutter-sm">
+                  <p className="font-body text-body-md">{paper.paper_title || "纸卷"}</p>
+                  <p className="flex flex-col items-start gap-gutter-xs lg:flex-row lg:flex-wrap lg:items-center lg:gap-gutter-sm">
                     <span className="font-title text-title-md">{numberOf(paper, students)}</span>
                     <span className="font-mono text-mono-sm text-light-on-surface-variant">{shortCode(paper)}</span>
                     <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">{counts.received} / {counts.total} 页</span>
                   </p>
-                  <p className="flex flex-wrap items-center gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
-                    <span>{formatBeijingTime(paper.issued_on) || "未记下日期"}</span>
+                  <p className="flex flex-col items-start gap-gutter-xs lg:flex-row lg:flex-wrap lg:items-center lg:gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                    <span>{uploaded || formatBeijingTime(paper.issued_on) || "未记下日期"}</span>
                     <span>{paper.status || "未记下"}</span>
                     {missing.length ? <span>缺第 {missing.join("、")} 页</span> : null}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
-                  <a className={btnPrimary} href={"/papers/" + paper.paper_id + "/grade"}>去批改</a>
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end gap-gutter-sm w-full lg:w-auto">
+                  <a className={btnPrimary + " max-lg:min-h-12 max-lg:w-full"} href={"/papers/" + paper.paper_id + "/grade"}>去批改</a>
                   {body && counts.received === 0 && (
-                    <button type="button" className={armedId === paper.paper_id ? btnDangerSolid : btnDangerOutline} onClick={(event) => { event.stopPropagation(); removeEmpty(paper.paper_id); }}>
+                    <button type="button" className={(armedId === paper.paper_id ? btnDangerSolid : btnDangerOutline) + " max-lg:min-h-12 max-lg:w-full"} onClick={(event) => { event.stopPropagation(); removeEmpty(paper.paper_id); }}>
                       {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
                     </button>
                   )}
@@ -204,16 +206,16 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
         })}
       </ul>
       </div>
-      <aside className="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto bg-light-surface-container-low border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-        <p className="font-title text-title-md">补传与识别</p>
-        <p className="font-body text-body-md text-light-on-surface-variant"><Icon name="qr" />拍照或从相册选。读不出二维码时，从自己出过的卷里选一页。</p>
-        <div className="border-2 border-dashed border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
-          <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">
-            <Icon name="camera" />拍照
+      <aside className="order-1 lg:order-2 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto bg-light-surface-container-low lg:border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <p className="font-title text-title-md">拍照收卷</p>
+        <p className="font-body text-body-md text-light-on-surface-variant"><Icon name="qr" />对准纸卷右上角二维码拍照。读不出二维码时，从自己出过的卷里选一页。</p>
+        <div className="border-2 border-dashed border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm bg-light-surface-container-lowest">
+          <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-14 w-full px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+            <Icon name="camera" />拍照收卷
             <input ref={camera} className="sr-only" type="file" accept="image/*" capture="environment" onChange={take} />
           </label>
-          <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-12 w-full px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">
-            <Icon name="image" />从相册选
+          <label className="relative inline-flex flex-row items-center justify-center whitespace-nowrap cursor-pointer gap-gutter-xs min-h-14 w-full px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">
+            <Icon name="image" />从相册选图
             <input ref={album} className="sr-only" type="file" accept="image/*" multiple onChange={take} />
           </label>
         </div>
@@ -324,6 +326,16 @@ export function formatUploaded(iso) {
   if (Number.isNaN(date.getTime())) return "";
   const pad = (value) => String(value).padStart(2, "0");
   return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
+}
+
+function latestUploaded(body) {
+  const pages = body && Array.isArray(body.pages) ? body.pages : [];
+  let latest = "";
+  for (const page of pages) {
+    const stamp = page && page.uploaded_at ? String(page.uploaded_at) : "";
+    if (stamp > latest) latest = stamp;
+  }
+  return formatBeijingTime(latest);
 }
 
 function shortCode(paper) {

@@ -132,6 +132,14 @@ input[type="range"] {
   max-width: 100%;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .report-scroll table {
   border-collapse: collapse;
   width: max-content;

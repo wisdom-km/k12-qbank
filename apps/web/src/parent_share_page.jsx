@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { Icon } from "./icons.jsx";
 import { AbilityRadar, ScoreTrend } from "./report_charts.jsx";
 import { btnPrimary } from "./ui_tone.js";
-
-const passcodeField =
-  "w-full px-gutter-sm py-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-body-md text-center tracking-widest text-light-on-surface";
 
 const STATUS_COPY = {
   not_found: "链接不存在",
@@ -82,37 +80,55 @@ export function ParentSharePage() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-light-surface text-light-on-surface">
-      <main className="mx-auto w-full max-w-lg px-gutter-md py-gutter-lg flex flex-col gap-gutter-md">
-        <header className="flex flex-col items-center text-center gap-gutter-xs">
-          {brand.logo_url ? <img src={brand.logo_url} alt="" className="h-12 w-auto max-w-full" /> : null}
+      <main className="mx-auto w-full max-w-lg px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+        <header className="flex flex-col items-center text-center gap-gutter-sm">
+          {brand.logo_url ? <img src={brand.logo_url} alt="" className="h-14 w-14 rounded-lg object-cover" /> : (
+            <span className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-light-primary text-light-on-primary" aria-hidden="true"><Icon name="report" /></span>
+          )}
           <p className="font-title text-title-lg">{brand.org_name || ""}</p>
           {brand.org_slogan ? <p className="font-body text-body-md text-light-on-surface-variant">{brand.org_slogan}</p> : null}
         </header>
         {report ? <ReportCard report={report} /> : (
-          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col items-center gap-gutter-md text-center">
+          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col items-center gap-gutter-md text-center shadow-sm">
             <h1 className="font-headline text-headline-lg">家长成长报告查看</h1>
             {!meta ? (
               <p role="status" className="font-body text-body-md">正在打开</p>
             ) : status !== "valid" ? (
-              <p role="status" className="font-body text-body-md">{STATUS_COPY[status] || "这份链接已失效"}</p>
+              <p role="status" className="w-full flex items-start gap-gutter-sm text-left rounded-lg border-l-4 border-light-error bg-light-error-container p-gutter-md font-body text-body-md">
+                <Icon name={status === "locked" ? "lock" : "alert"} />
+                <span>{STATUS_COPY[status] || "这份链接已失效"}</span>
+              </p>
             ) : (
-              <form className="w-full flex flex-col items-center gap-gutter-sm" onSubmit={unlock}>
-                <label className="w-full font-label text-label-md text-left">
-                  4 位访问码
-                  <input
-                    name="passcode"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={4}
-                    className={passcodeField}
-                    value={code}
-                    onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                  />
-                </label>
-                <button type="submit" className={btnPrimary} disabled={busy || code.length !== 4}>
+              <form className="w-full flex flex-col items-center gap-gutter-md" onSubmit={unlock}>
+                <div className="w-full">
+                  <p className="font-label text-label-md text-left mb-gutter-sm">4 位访问码</p>
+                  <div className="relative">
+                    <input
+                      name="passcode"
+                      aria-label="4 位访问码"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={4}
+                      className="absolute inset-0 w-full opacity-0"
+                      value={code}
+                      onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                    />
+                    <div className="grid grid-cols-4 gap-gutter-sm pointer-events-none" aria-hidden="true">
+                      {[0, 1, 2, 3].map((index) => (
+                        <span key={index} className="h-14 rounded-lg border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center font-mono text-title-lg tabular-nums">{code[index] || ""}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <button type="submit" className={btnPrimary + " min-h-12 w-full"} disabled={busy || code.length !== 4}>
                   {busy ? "正在打开" : "解锁"}
                 </button>
-                {error ? <p role="alert" className="font-body text-body-md text-light-error">{error}</p> : null}
+                {error ? (
+                  <p role="alert" className="w-full flex items-start gap-gutter-sm text-left rounded-lg border-l-4 border-light-error bg-light-error-container p-gutter-md font-body text-body-md text-light-error">
+                    <Icon name="alert" />
+                    <span>{error}</span>
+                  </p>
+                ) : null}
               </form>
             )}
           </section>
@@ -127,36 +143,36 @@ function ReportCard({ report }) {
   const summary = report.summary || {};
   const review = report.review || {};
   const delta = summary.delta;
-  const deltaText = delta === null || delta === undefined ? "较首次 —" : "较首次 " + (Number(delta) > 0 ? "+" : "") + Number(delta).toFixed(1);
+  const deltaText = delta === null || delta === undefined ? "—" : (Number(delta) > 0 ? "+" : "") + Number(delta).toFixed(1);
   return (
-    <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md">
-      <header className="flex flex-col gap-gutter-xs">
+    <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-lg shadow-sm">
+      <header className="flex flex-col gap-gutter-xs rounded-lg bg-light-surface-container-low p-gutter-md">
         <h1 className="font-headline text-headline-lg">{report.student_label}</h1>
         <p className="font-body text-body-md text-light-on-surface-variant">{report.subject_name} · {report.period_label}</p>
       </header>
-      <section className="grid grid-cols-3 gap-gutter-xs text-center">
-        <Metric label="已确认" value={summary.confirmed_items === null || summary.confirmed_items === undefined ? "—" : String(summary.confirmed_items)} />
-        <Metric label="正确率" value={summary.avg_paper_rate === null || summary.avg_paper_rate === undefined ? "—" : Number(summary.avg_paper_rate).toFixed(1) + "%"} />
-        <Metric label="变化" value={deltaText} />
+      <section className="grid grid-cols-3 gap-gutter-sm text-center">
+        <Metric icon="check" label="已确认" value={summary.confirmed_items === null || summary.confirmed_items === undefined ? "—" : String(summary.confirmed_items)} />
+        <Metric icon="heartbeat" label="正确率" value={summary.avg_paper_rate === null || summary.avg_paper_rate === undefined ? "—" : Number(summary.avg_paper_rate).toFixed(1) + "%"} />
+        <Metric icon="timeline" label="较首次变化" value={deltaText} />
       </section>
-      <section className="w-full bg-light-surface-container-low rounded-md p-gutter-sm">
+      <section className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-lg p-gutter-md">
         <ScoreTrend points={report.trajectory || []} />
       </section>
-      <section className="w-full bg-light-surface-container-low rounded-md p-gutter-sm flex items-center justify-center">
+      <section className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-lg p-gutter-md flex items-center justify-center">
         <AbilityRadar dimensions={report.abilities || []} />
       </section>
-      <Comment title="老师评语 · 优势" text={review.strengths} />
-      <Comment title="老师评语 · 薄弱" text={review.weaknesses} />
-      <Comment title="老师建议" text={review.suggestions} />
+      <Comment title="优势亮点" text={review.strengths} tone="good" icon="check" />
+      <Comment title="薄弱环节" text={review.weaknesses} tone="weak" icon="alert" />
+      <Comment title="改进建议" text={review.suggestions} tone="next" icon="edit" />
       {(report.weak_points || []).map((row) => (
-        <section key={String(row.name)} className="p-gutter-sm rounded bg-warning-container/50 border border-light-outline-variant">
-          <h2 className="font-label text-label-md">薄弱知识点</h2>
+        <section key={String(row.name)} className="p-gutter-md rounded-lg border-l-4 border-light-error bg-warning-container/40">
+          <h2 className="font-title text-title-md">薄弱知识点</h2>
           <p className="font-body text-body-md">{row.name}</p>
         </section>
       ))}
       {(report.prerequisites || []).map((row) => (
-        <section key={String(row.prerequisite_name) + String(row.point_name)} className="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
-          <h2 className="font-label text-label-md">前置提醒</h2>
+        <section key={String(row.prerequisite_name) + String(row.point_name)} className="p-gutter-md rounded-lg border-l-4 border-light-primary bg-light-surface-container-low">
+          <h2 className="font-title text-title-md">前置提醒</h2>
           <p className="font-body text-body-md">{row.hint || row.prerequisite_name}</p>
         </section>
       ))}
@@ -164,19 +180,21 @@ function ReportCard({ report }) {
   );
 }
 
-function Metric({ label, value }) {
+function Metric({ icon, label, value }) {
   return (
-    <div className="min-w-0 p-gutter-xs rounded bg-light-surface-container-low">
+    <div className="min-w-0 p-gutter-sm rounded-lg bg-light-surface-container-low flex flex-col items-center gap-gutter-xs">
+      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary text-light-on-primary" aria-hidden="true"><Icon name={icon} /></span>
       <p className="font-label text-label-sm text-light-on-surface-variant">{label}</p>
       <p className="font-title text-title-md tabular-nums break-words">{value}</p>
     </div>
   );
 }
 
-function Comment({ title, text }) {
+function Comment({ title, text, tone, icon }) {
+  const edge = tone === "good" ? "border-l-4 border-success" : tone === "weak" ? "border-l-4 border-light-error" : "border-l-4 border-light-primary";
   return (
-    <section className="flex flex-col gap-gutter-xs">
-      <h2 className="font-label text-label-md text-light-primary">{title}</h2>
+    <section className={edge + " rounded-lg bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-xs"}>
+      <h2 className="font-title text-title-md inline-flex items-center gap-gutter-xs"><Icon name={icon} />{title}</h2>
       <p className="font-body text-body-md">{text || "老师尚未保存这段评语。"}</p>
     </section>
   );

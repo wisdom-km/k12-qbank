@@ -149,7 +149,7 @@ export function StudentHistoryPage() {
   }
 
   return (
-    <div className="w-full lg:grid lg:grid-cols-[300px_1fr] min-h-screen">
+    <div className="w-full lg:grid lg:grid-cols-[300px_1fr] min-h-screen overflow-x-hidden">
       <aside className="hidden lg:flex flex-col bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md gap-gutter-md">
         <div className="flex items-center justify-between gap-gutter-sm">
           <h2 className="font-title text-title-md">授权学生列表 ({students ? students.length : 0})</h2>
@@ -176,7 +176,7 @@ export function StudentHistoryPage() {
           <div id="roster-tools-slot" className="inline-flex items-center gap-gutter-sm ml-auto" />
         </header>
         <div className="lg:hidden flex flex-col gap-gutter-sm">
-          <select className="shrink-0 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md" aria-label="切换学生" value={studentId} onChange={(event) => navigate("/students/" + event.target.value)}>
+          <select className="w-full min-h-12 shrink-0 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md" aria-label="切换学生" value={studentId} onChange={(event) => navigate("/students/" + event.target.value)}>
             <option value="">选择学生</option>
             {(students || []).map((row) => (
               <option key={row.student_id} value={row.student_id}>{labelOf(row)}</option>

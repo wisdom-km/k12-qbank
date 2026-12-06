@@ -1,5 +1,6 @@
 /** One Tabler outline icon per file. No barrel import, so the bundle stays small. BrandMark stays local. */
 
+import IconAlertTriangle from "@tabler/icons-react/dist/esm/icons/IconAlertTriangle.mjs";
 import IconArchive from "@tabler/icons-react/dist/esm/icons/IconArchive.mjs";
 import IconArrowsExchange from "@tabler/icons-react/dist/esm/icons/IconArrowsExchange.mjs";
 import IconBooks from "@tabler/icons-react/dist/esm/icons/IconBooks.mjs";
@@ -16,6 +17,7 @@ import IconHome from "@tabler/icons-react/dist/esm/icons/IconHome.mjs";
 import IconInbox from "@tabler/icons-react/dist/esm/icons/IconInbox.mjs";
 import IconKey from "@tabler/icons-react/dist/esm/icons/IconKey.mjs";
 import IconLink from "@tabler/icons-react/dist/esm/icons/IconLink.mjs";
+import IconLock from "@tabler/icons-react/dist/esm/icons/IconLock.mjs";
 import IconLogout from "@tabler/icons-react/dist/esm/icons/IconLogout.mjs";
 import IconMenu2 from "@tabler/icons-react/dist/esm/icons/IconMenu2.mjs";
 import IconPencil from "@tabler/icons-react/dist/esm/icons/IconPencil.mjs";
@@ -65,6 +67,8 @@ const ICONS = {
   grade: IconRobot,
   refresh: IconRefresh,
   link: IconLink,
+  lock: IconLock,
+  alert: IconAlertTriangle,
   key: IconKey,
   edit: IconPencil,
   archive: IconArchive,
