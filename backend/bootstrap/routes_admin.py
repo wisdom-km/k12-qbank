@@ -26,7 +26,7 @@ from backend.catalog.application.list_publications import bound_page, list_publi
 from backend.catalog.application.publish_publication import publish_publication
 from backend.catalog.application.remove_publication_asset import remove_publication_asset
 from backend.catalog.application.retire_publication import retire_publication
-from backend.identity.application.grants import grant_teacher, list_grants, revoke_grant
+from backend.identity.application.grants import grant_subjects, grant_teacher, list_grants, revoke_grant
 from backend.identity.application.guard import admin_only
 from backend.identity.application.passwords import reset_teacher_password
 from backend.identity.application.diagnostic_export import (
@@ -69,6 +69,7 @@ class GrantBody(BaseModel):
     teacher_id: str
     student_id: str
     subject_id: str
+    subject_ids: list[str] = []
 
 
 class RetirePublicationBody(BaseModel):
@@ -501,7 +502,24 @@ def _student_archive(student_id: str, request: Request) -> JSONResponse:
 
 
 def _grant(body: GrantBody, request: Request) -> JSONResponse:
-    return _grant_call(body, request, grant_teacher)
+    subjects = [str(item).strip() for item in body.subject_ids if str(item).strip()]
+    if not subjects:
+        return _grant_call(body, request, grant_teacher)
+    actor = request.state.actor
+    deps = request.app.state.deps
+    result = run_use(
+        request,
+        lambda db: grant_subjects(db, actor, body.teacher_id, body.student_id, subjects, deps, request.state.request_id),
+    )
+    if isinstance(result, Err):
+        return error_response(request.state.request_id, result)
+    packed = result.value
+    return JSONResponse(
+        {
+            "granted": [_grant_body(row) for row in packed["granted"]],
+            "skipped": [_grant_body(row) for row in packed["skipped"]],
+        }
+    )
 
 
 def _revoke(body: GrantBody, request: Request) -> JSONResponse:

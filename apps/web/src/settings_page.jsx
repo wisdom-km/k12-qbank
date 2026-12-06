@@ -5,10 +5,9 @@ import { getBranding, loadBranding, resetLogo, saveBranding, subscribeBranding, 
 import { Icon } from "./icons.jsx";
 import { getDensity, getTheme, setDensity, setTheme } from "./preferences.js";
 import { AcademicPanel } from "./academic_panel.jsx";
-import { SlotBoard } from "./settings_slots.jsx";
+import { focusAdminView } from "./nav_state.js";
+import { SlotBoard, encryptionText } from "./settings_slots.jsx";
 
-const NAV_ON = "text-left px-gutter-sm py-gutter-xs rounded bg-light-surface-container text-light-on-surface font-label text-label-lg";
-const NAV_OFF = "text-left px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container font-body text-body-md";
 const THEME_ON = "text-left p-gutter-md rounded-lg border-2 border-light-primary bg-light-surface-container-low flex flex-col gap-gutter-xs";
 const THEME_OFF = "text-left p-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-lowest flex flex-col gap-gutter-xs hover:bg-light-surface-container-low";
 const PRIMARY = "px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap";
@@ -17,12 +16,6 @@ const GHOST = "px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant h
 const DANGER = "px-gutter-md py-gutter-xs rounded bg-light-error-container text-light-on-error-container font-label text-label-md whitespace-nowrap";
 const FIELD = "px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface w-48";
 const KPI = "p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs";
-const TABS = [
-  { id: "api", label: "机构共享 AI 接口", title: "机构共享 AI 接口", subtitle: "由机构管理员统一接入并分配模型能力，全校老师端与移动端拍照识题、AI 批改共用此通道。" },
-  { id: "general", label: "常规与外观", title: "常规与外观", subtitle: "配色和画面密度只保存在这台浏览器上。" },
-  { id: "org", label: "机构品牌设置", title: "机构品牌设置", subtitle: "名称、标语和 Logo 保存后，登录页和左上角会一起更新。" },
-  { id: "account", label: "账号与角色切换", title: "账号与角色切换", subtitle: "当前登录账号与角色。" },
-];
 const THEMES = [
   { id: "blue", name: "经典系统蓝", note: "默认 Apple HIG 配色", swatch: "w-5 h-5 rounded-full bg-[#004E9F]" },
   { id: "green", name: "护眼墨绿", note: "长时间阅卷更柔和", swatch: "w-5 h-5 rounded-full bg-success" },
@@ -32,49 +25,79 @@ const THEMES = [
 export function SettingsPage() {
   const navigate = useNavigate();
   const session = useSyncExternalStore(subscribe, getSession, getSession);
-  const brand = useSyncExternalStore(subscribeBranding, getBranding, getBranding);
   const admin = Boolean(session && session.role === "admin");
-  const [active, setActive] = useState("api");
-  const [status, setStatus] = useState(null);
-  const [probe, setProbe] = useState(null);
-  const [name, setName] = useState(brand.org_name);
-  const [slogan, setSlogan] = useState(brand.org_slogan);
+  const initial = String((session && session.display_name) || "?").trim().slice(0, 1) || "?";
+  const role = session && session.role === "admin" ? "管理员" : "老师";
+
+  async function onLogout() {
+    await logout();
+    navigate("/login", { replace: true });
+  }
+
+  if (admin) {
+    return (
+      <main aria-label="系统设置" className="bg-light-surface w-full min-h-screen p-gutter-lg flex flex-col gap-gutter-lg">
+        <header className="flex items-start justify-between gap-gutter-md">
+          <div className="flex flex-col gap-gutter-xs min-w-0">
+            <h1 className="font-headline text-headline-md text-light-on-surface">设置已并入管理后台</h1>
+            <p className="font-body text-body-md text-light-on-surface-variant">机构品牌、校历、共享 AI 接口和外观都在左侧工作流里。这里仍可调整这台浏览器的配色和密度。</p>
+          </div>
+          <Link to="/admin" aria-label="关闭设置" className="w-8 h-8 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center shrink-0" onClick={() => focusAdminView("brand")}>
+            <Icon name="close" />
+          </Link>
+        </header>
+        <Link to="/admin" className={QUIET} onClick={() => focusAdminView("brand")}>打开机构品牌与校历</Link>
+        <AppearanceWorkspace />
+      </main>
+    );
+  }
+
+  return (
+    <main aria-label="系统设置" className="bg-light-surface w-full min-h-screen p-gutter-lg flex flex-col gap-gutter-lg">
+      <header className="flex items-start justify-between gap-gutter-md">
+        <div className="flex flex-col gap-gutter-xs min-w-0">
+          <h1 id="settings-heading" className="font-headline text-headline-md text-light-on-surface">常规与外观</h1>
+          <p id="settings-subtitle" className="font-body text-body-md text-light-on-surface-variant">配色和画面密度只保存在这台浏览器上。AI 通道由机构管理员统一维护。</p>
+        </div>
+        <Link to="/" aria-label="关闭设置" className="w-8 h-8 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center shrink-0">
+          <Icon name="close" />
+        </Link>
+      </header>
+      <AppearanceWorkspace />
+      <TeacherChannel />
+      <AccountSection session={session} initial={initial} role={role} onLogout={onLogout} />
+    </main>
+  );
+}
+
+export function AppearanceWorkspace() {
   const [theme, setThemeState] = useState(getTheme());
   const [density, setDensityState] = useState(getDensity());
+  return (
+    <GeneralSection
+      theme={theme}
+      density={density}
+      onTheme={(id) => { setTheme(id); setThemeState(id); }}
+      onDensity={(id) => { setDensity(id); setDensityState(id); }}
+    />
+  );
+}
+
+export function BrandWorkspace() {
+  const brand = useSyncExternalStore(subscribeBranding, getBranding, getBranding);
+  const [name, setName] = useState(brand.org_name);
+  const [slogan, setSlogan] = useState(brand.org_slogan);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     loadBranding();
-    let live = true;
-    call("/api/ai/status")
-      .then((body) => {
-        if (live) setStatus(body);
-      })
-      .catch(() => {
-        if (live) setStatus(null);
-      });
-    return () => {
-      live = false;
-    };
   }, []);
 
   useEffect(() => {
     setName(brand.org_name);
     setSlogan(brand.org_slogan);
   }, [brand.org_name, brand.org_slogan, brand.updated_at]);
-
-  const section = TABS.find((item) => item.id === active) || TABS[0];
-  const initial = String((session && session.display_name) || "?").trim().slice(0, 1) || "?";
-  const role = session && session.role === "admin" ? "管理员" : "老师";
-
-  async function onSaveName() {
-    await persist(name, slogan);
-  }
-
-  async function onSaveSlogan() {
-    await persist(name, slogan);
-  }
 
   async function persist(nextName, nextSlogan) {
     setError("");
@@ -131,8 +154,36 @@ export function SettingsPage() {
     }
   }
 
+  return (
+    <div className="flex flex-col gap-gutter-lg min-w-0">
+      <OrgSection admin brand={brand} name={name} slogan={slogan} setName={setName} setSlogan={setSlogan} onSaveName={() => persist(name, slogan)} onSaveSlogan={() => persist(name, slogan)} onLogo={onLogo} onResetLogo={onResetLogo} />
+      <AcademicPanel />
+      {notice ? <p className="font-body text-body-md text-success">{notice}</p> : null}
+      {error ? <p className="font-body text-body-md text-light-error">{error}</p> : null}
+    </div>
+  );
+}
+
+export function AiWorkspace() {
+  const [status, setStatus] = useState(null);
+  const [probe, setProbe] = useState(null);
+  const [slotsDoc, setSlotsDoc] = useState(null);
+
+  useEffect(() => {
+    let live = true;
+    call("/api/ai/status")
+      .then((body) => {
+        if (live) setStatus(body);
+      })
+      .catch(() => {
+        if (live) setStatus(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   async function onProbe() {
-    setError("");
     setProbe(null);
     try {
       const body = await call("/api/admin/ai/test-connection", { method: "POST", body: "{}" });
@@ -142,48 +193,33 @@ export function SettingsPage() {
     }
   }
 
-  async function onLogout() {
-    await logout();
-    navigate("/login", { replace: true });
-  }
+  return <AiSection status={status} probe={probe} admin onProbe={onProbe} slotsDoc={slotsDoc} onSlots={setSlotsDoc} />;
+}
 
+function TeacherChannel() {
+  const [status, setStatus] = useState(null);
+  useEffect(() => {
+    let live = true;
+    call("/api/ai/status")
+      .then((body) => {
+        if (live) setStatus(body);
+      })
+      .catch(() => {
+        if (live) setStatus(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
-    <div className="bg-light-surface w-full min-h-screen">
-      <section role="region" aria-label="系统设置" className="w-full min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav aria-label="设置二级菜单" className="bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
-            <span className="px-gutter-sm pb-gutter-xs font-label text-label-md text-light-on-surface-variant">设置</span>
-            {TABS.map((item) => (
-              <button key={item.id} type="button" data-settings-tab={item.id} className={active === item.id ? NAV_ON : NAV_OFF} onClick={() => setActive(item.id)}>
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </nav>
-        <div className="bg-light-surface p-gutter-lg flex flex-col gap-gutter-lg min-w-0">
-          <header className="flex items-start justify-between gap-gutter-md">
-            <div className="flex flex-col gap-gutter-xs">
-              <h1 id="settings-heading" className="font-headline text-headline-md text-light-on-surface">{section.title}</h1>
-              <p id="settings-subtitle" className="font-body text-body-md text-light-on-surface-variant">{section.subtitle}</p>
-            </div>
-            <Link to="/" aria-label="关闭设置" className="w-8 h-8 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center hover:bg-light-surface-container shrink-0">
-              <Icon name="close" />
-            </Link>
-          </header>
-          {active === "api" ? <AiSection status={status} probe={probe} admin={admin} onProbe={onProbe} /> : null}
-          {active === "general" ? <GeneralSection theme={theme} density={density} onTheme={(id) => { setTheme(id); setThemeState(id); }} onDensity={(id) => { setDensity(id); setDensityState(id); }} /> : null}
-          {active === "org" ? <OrgSection admin={admin} brand={brand} name={name} slogan={slogan} setName={setName} setSlogan={setSlogan} onSaveName={onSaveName} onSaveSlogan={onSaveSlogan} onLogo={onLogo} onResetLogo={onResetLogo} /> : null}
-          {active === "org" && admin ? <AcademicPanel /> : null}
-          {active === "account" ? <AccountSection session={session} initial={initial} role={role} onLogout={onLogout} /> : null}
-          {notice ? <p className="font-body text-body-md text-success">{notice}</p> : null}
-          {error ? <p className="font-body text-body-md text-light-error">{error}</p> : null}
-        </div>
-      </section>
+    <div className="flex flex-col gap-gutter-sm">
+      <h2 className="font-title text-title-md text-light-on-surface">机构共享 AI 接口</h2>
+      <AiSection status={status} probe={null} admin={false} onProbe={() => {}} slotsDoc={null} onSlots={() => {}} />
     </div>
   );
 }
 
-function AiSection({ status, probe, admin, onProbe }) {
+function AiSection({ status, probe, admin, onProbe, slotsDoc, onSlots }) {
   const configured = Boolean(status && status.configured);
   const dot = configured ? "w-2 h-2 rounded-full bg-success" : "w-2 h-2 rounded-full bg-light-outline";
   const channel = probe && probe.ok && probe.latency_ms != null
@@ -221,22 +257,30 @@ function AiSection({ status, probe, admin, onProbe }) {
         </div>
         <div className={KPI}>
           <span className="font-label text-label-sm text-light-on-surface-variant">加密密钥</span>
-          <span className="font-title text-title-md text-light-on-surface">{admin ? "见下方槽位" : "由机构管理员统一维护"}</span>
+          <span className="font-title text-title-md text-light-on-surface">{admin ? (slotsDoc ? encryptionText(slotsDoc) : "待配置") : "由机构管理员统一维护"}</span>
         </div>
       </div>
       <div className="border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant">
         <Row title="当前识别模型" note={modelNote} value={status && status.model ? status.model : "未配置"} />
         <Row title="置信度阈值" note="只读。低于该值的识别建议留给老师确认。" value={status ? String(status.confidence_threshold) : "—"} />
-        <div className="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex flex-col">
-            <span className="font-title text-title-md text-light-on-surface">机构共享 API 密钥</span>
-            <span className="font-label text-label-md text-light-on-surface-variant">{hosted}</span>
+        <div className="p-gutter-md flex flex-col gap-gutter-sm">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div className="flex flex-col min-w-0">
+              <span className="font-title text-title-md text-light-on-surface">机构共享 API 密钥</span>
+              <span className="font-label text-label-md text-light-on-surface-variant">{hosted}</span>
+            </div>
+            {admin ? (
+              <button type="button" className={PRIMARY} onClick={onProbe}>测试连通性</button>
+            ) : (
+              <span className="font-label text-label-md text-light-on-surface-variant">由机构管理员统一维护</span>
+            )}
           </div>
-          {admin ? (
-            <button type="button" className={PRIMARY} onClick={onProbe}>测试连通性</button>
-          ) : (
-            <span className="font-label text-label-md text-light-on-surface-variant">由机构管理员统一维护</span>
-          )}
+          {admin && slotsDoc ? (
+            <p className="font-body text-body-md text-light-on-surface-variant" data-key-status>
+              加密密钥：{encryptionText(slotsDoc)}
+              {slotsDoc.key_encryption_message ? "。" + slotsDoc.key_encryption_message : ""}
+            </p>
+          ) : null}
         </div>
         {probe ? (
           <p className="px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface" data-ai-probe>
@@ -244,7 +288,7 @@ function AiSection({ status, probe, admin, onProbe }) {
           </p>
         ) : null}
       </div>
-      {admin ? <SlotBoard /> : null}
+      {admin ? <SlotBoard onDoc={onSlots} /> : null}
     </div>
   );
 }

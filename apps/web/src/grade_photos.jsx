@@ -7,7 +7,8 @@ import { Icon } from "./icons.jsx";
 const STOPS = [50, 75, 100, 125, 150, 200, 250, 300];
 const pageTabOn = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded bg-light-surface-container-lowest text-light-primary font-label text-label-md whitespace-nowrap";
 const pageTabOff = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded text-light-on-surface-variant font-label text-label-md whitespace-nowrap";
-const zoomBtn = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center gap-gutter-xs whitespace-nowrap rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md";
+const zoomIcon = "w-6 h-6 inline-flex items-center justify-center rounded text-light-on-surface-variant hover:bg-light-surface-container-low";
+const zoomText = "h-8 px-2.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface-variant";
 
 export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitch, confirmed = null, total = null, boxes = [], selectedOrder = 0, onSelectOrder, focusPage = 0, focusTick = 0, onPage }) {
   const [pages, setPages] = useState([]);
@@ -172,9 +173,8 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
   }, [onPage, page, current, url]);
   const zoomed = zoom.mode === "percent";
   const shortId = "#" + String(paperId || "").slice(0, 8);
-  const fitClass = full
-    ? "w-full h-[70vh] min-h-[16rem] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex items-center justify-center"
-    : "w-full h-[38vh] max-h-[38vh] lg:h-[75vh] lg:max-h-none lg:min-h-[16rem] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex items-center justify-center";
+  const frameSkin = "photo-frame w-full min-h-0 flex-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant max-lg:h-[38vh] max-lg:max-h-[38vh] max-lg:flex-none";
+  const fitClass = frameSkin + " overflow-hidden flex items-center justify-center";
   const photoAlt = page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图";
   const pageBoxes = showBoxes && page ? boxes.filter((box) => Number(box.page_no) === Number(page.page_no)) : [];
   const overlay = pageBoxes.length ? (
@@ -201,7 +201,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
     <div
       ref={frameRef}
       data-photo-frame
-      className={zoomed ? "photo-frame w-full h-[75vh] min-h-[16rem] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-x-scroll overflow-y-scroll cursor-grab active:cursor-grabbing" : fitClass}
+      className={zoomed ? frameSkin + " overflow-x-scroll overflow-y-scroll cursor-grab active:cursor-grabbing" : fitClass}
       onMouseDown={zoomed ? (event) => startPan(event, onSelectOrder) : undefined}
     >
       {zoomed ? (
@@ -213,7 +213,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
         </div>
       ) : (
         <div className="relative inline-flex items-center justify-center max-w-full max-h-full">
-          <img className={full ? "max-w-full max-h-full w-auto h-auto object-contain block" : "max-w-full max-h-[38vh] lg:max-h-[75vh] w-auto h-auto object-contain block"} src={url} alt={photoAlt} draggable="false" />
+          <img className="max-w-full max-h-full w-auto h-auto object-contain block" src={url} alt={photoAlt} draggable="false" />
           {overlay}
         </div>
       )}
@@ -223,7 +223,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
   );
 
   return (
-    <section className="bg-light-surface-container p-gutter-md lg:p-gutter-lg lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto flex flex-col gap-gutter-md min-w-0 max-lg:overflow-x-hidden" aria-label="收卷原图">
+    <section className="bg-light-surface-container p-gutter-md lg:p-gutter-lg lg:sticky lg:top-0 lg:h-screen lg:overflow-hidden flex flex-col gap-gutter-md min-w-0 min-h-0 break-words max-lg:overflow-x-hidden" aria-label="收卷原图">
       <header className="max-lg:sticky max-lg:top-14 max-lg:z-10 max-lg:bg-light-surface-container flex flex-wrap items-center justify-between gap-gutter-sm">
         <div className="flex flex-wrap items-center gap-gutter-sm min-w-0">
           <h1 className="font-headline text-headline-md text-light-on-surface">{identity || "收卷原图"}</h1>
@@ -242,7 +242,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
             </label>
           ) : null}
         </div>
-        <div className="flex items-center gap-gutter-xs flex-nowrap h-10 max-w-full max-lg:overflow-x-auto no-scrollbar" aria-label="页码与缩放">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-gutter-xs lg:w-auto lg:flex-nowrap lg:h-10" aria-label="页码与缩放">
           {pages.length ? (
             <div role="tablist" aria-label="纸卷页码切换" className="inline-flex items-center h-10 min-h-10 rounded-md bg-light-surface-container-high">
               {pages.map((row) => (
@@ -262,14 +262,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
               ))}
             </div>
           ) : null}
-          <button type="button" className={zoomBtn} aria-pressed={showBoxes} onClick={() => setShowBoxes((value) => !value)}>显示定位框</button>
-          <div className="max-lg:hidden inline-flex items-center h-10 flex-nowrap gap-gutter-xs" aria-label="缩放">
-            <button type="button" className={zoomBtn} aria-pressed={!zoomed} onClick={() => setZoom({ mode: "fit", percent: 150 })}>适合页面</button>
-            <button type="button" className={zoomBtn} aria-label="缩小" onClick={() => setZoom((currentZoom) => moveZoom(currentZoom, -1))}><Icon name="minus" />-</button>
-            <span className="h-10 min-w-14 inline-flex items-center justify-center font-mono text-label-md tabular-nums whitespace-nowrap">{zoomed ? zoom.percent + "%" : "适合"}</span>
-            <button type="button" className={zoomBtn} aria-label="放大" onClick={() => setZoom((currentZoom) => moveZoom(currentZoom, 1))}><Icon name="plus" />+</button>
-            <button type="button" className={zoomBtn} onClick={() => setZoom({ mode: "fit", percent: 150 })}><Icon name="restore" />还原</button>
-          </div>
+          <ZoomBar zoom={zoom} setZoom={setZoom} showBoxes={showBoxes} setShowBoxes={setShowBoxes} onFull={() => setFull(true)} />
         </div>
       </header>
       {url && !full ? (
@@ -278,17 +271,11 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
         </button>
       ) : null}
       {url && full ? (
-        <div role="dialog" aria-modal="true" aria-label="全屏看原图" className="lg:hidden fixed inset-0 z-50 flex flex-col gap-gutter-sm bg-light-surface p-gutter-md">
-          <div className="flex flex-col gap-gutter-xs min-w-0">
-            <div className="flex items-center justify-between gap-gutter-sm min-w-0">
-            <button type="button" className="shrink-0 min-h-12 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg" onClick={() => { setFull(false); setZoom({ mode: "fit", percent: 150 }); }}>关闭</button>
-            <div className="min-w-0 flex-1 inline-flex items-center h-10 flex-nowrap gap-gutter-xs overflow-x-auto" aria-label="全屏缩放">
-              <button type="button" className={zoomBtn} aria-pressed={!zoomed} onClick={() => setZoom({ mode: "fit", percent: 150 })}>适合页面</button>
-              <button type="button" className={zoomBtn} aria-label="缩小" onClick={() => setZoom((currentZoom) => moveZoom(currentZoom, -1))}><Icon name="minus" />-</button>
-              <span className="h-10 min-w-14 inline-flex items-center justify-center font-mono text-label-md tabular-nums whitespace-nowrap">{zoomed ? zoom.percent + "%" : "适合"}</span>
-              <button type="button" className={zoomBtn} aria-label="放大" onClick={() => setZoom((currentZoom) => moveZoom(currentZoom, 1))}><Icon name="plus" />+</button>
-              <button type="button" className={zoomBtn} onClick={() => setZoom({ mode: "fit", percent: 150 })}><Icon name="restore" />还原</button>
-            </div>
+        <div role="dialog" aria-modal="true" aria-label="全屏看原图" className="fixed inset-0 z-50 flex flex-col gap-gutter-sm bg-light-surface p-gutter-md">
+          <div className="flex flex-col gap-gutter-xs min-w-0 shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm min-w-0">
+            <button type="button" className="shrink-0 min-h-12 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg" onClick={() => { setFull(false); setZoom({ mode: "fit", percent: 100 }); }}>关闭</button>
+            <ZoomBar zoom={zoom} setZoom={setZoom} showBoxes={showBoxes} setShowBoxes={setShowBoxes} onFull={() => setFull(false)} />
             </div>
             {pages.length ? (
               <div role="tablist" aria-label="全屏页码" className="inline-flex items-center h-10 min-h-10 max-w-full overflow-x-auto rounded-md bg-light-surface-container-high">
@@ -312,8 +299,26 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
           </div>
           {photoFrame}
         </div>
-      ) : photoFrame}
+      ) : <div className="flex-1 min-h-0 flex flex-col max-lg:min-h-[12rem]">{photoFrame}</div>}
     </section>
+  );
+}
+
+function ZoomBar({ zoom, setZoom, showBoxes, setShowBoxes, onFull }) {
+  const label = zoom.mode === "percent" ? zoom.percent + "%" : "100%";
+  const boxOn = showBoxes ? zoomText + " bg-light-secondary-container text-light-primary" : zoomText;
+  return (
+    <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1 lg:inline-flex lg:h-8 lg:flex-nowrap" aria-label="缩放">
+      <div className="inline-flex items-center rounded-lg bg-light-surface-container-lowest border border-light-outline-variant h-8 px-1 shrink-0">
+        <button type="button" className={zoomIcon} aria-label="缩小" onClick={() => setZoom((currentZoom) => moveZoom(currentZoom, -1))}><Icon name="minus" /></button>
+        <span className="px-2 font-label text-label-md tabular-nums whitespace-nowrap">{label}</span>
+        <button type="button" className={zoomIcon} aria-label="放大" onClick={() => setZoom((currentZoom) => moveZoom(currentZoom, 1))}><Icon name="plus" /></button>
+      </div>
+      <button type="button" className={zoomText} aria-pressed={zoom.mode !== "percent"} onClick={() => setZoom({ mode: "fit", percent: 100 })}><Icon name="photo" />适应页面</button>
+      <button type="button" className={zoomText} aria-label="还原" onClick={() => setZoom({ mode: "percent", percent: 100 })}>还原</button>
+      <button type="button" className={zoomText} aria-label="全屏" onClick={onFull}><Icon name="photo" />全屏</button>
+      <button type="button" className={boxOn} aria-pressed={showBoxes} aria-label="框选开关" onClick={() => setShowBoxes((value) => !value)}><Icon name="check" />框选开关</button>
+    </div>
   );
 }
 

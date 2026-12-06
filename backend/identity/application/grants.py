@@ -62,6 +62,46 @@ def revoke_grant(db: object, actor: object, teacher_id: str, student_id: str, su
     return Ok(saved)
 
 
+def grant_subjects(
+    db: object,
+    actor: object,
+    teacher_id: str,
+    student_id: str,
+    subject_ids: list[str],
+    deps: Deps,
+    request_id: str,
+) -> Ok[dict[str, tuple[Grant, ...]]] | Err:
+    mark = started()
+    refused = admin_or_school(actor)
+    if refused is not None:
+        return _err(deps, request_id, mark, actor, "grant_teacher", "", "permission_denied")
+    chosen: list[str] = []
+    for raw in subject_ids:
+        text = str(raw).strip()
+        if text and text not in chosen:
+            chosen.append(text)
+    if not chosen or any(not subject_ok(item) for item in chosen):
+        return _err(deps, request_id, mark, actor, "grant_teacher", "", "validation_failed")
+    teacher = db.users.by_id(teacher_id)  # type: ignore[attr-defined]
+    student = db.students.by_id(student_id)  # type: ignore[attr-defined]
+    if teacher is None or teacher.role != "teacher" or teacher.status != "active":
+        return _err(deps, request_id, mark, actor, "grant_teacher", teacher_id, "not_found")
+    if student is None or student.status != "active":
+        return _err(deps, request_id, mark, actor, "grant_teacher", student_id, "not_found")
+    granted: list[Grant] = []
+    skipped: list[Grant] = []
+    for subject_id in chosen:
+        prior = db.grants.active(teacher_id, student_id, subject_id)  # type: ignore[attr-defined]
+        result = grant_teacher(db, actor, teacher_id, student_id, subject_id, deps, request_id)
+        if isinstance(result, Err):
+            return result
+        if prior is not None:
+            skipped.append(result.value)
+        else:
+            granted.append(result.value)
+    return Ok({"granted": tuple(granted), "skipped": tuple(skipped)})
+
+
 def list_grants(db: object, actor: object) -> Ok[tuple[Grant, ...]] | Err:
     refused = admin_or_school(actor)
     if refused is not None:

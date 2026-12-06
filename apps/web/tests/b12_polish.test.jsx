@@ -147,14 +147,18 @@ describe("b12 polish", () => {
       if (path === "/api/institution/academic") return jsonResponse(200, { year: 2026, term: { term_label: "秋季" }, enabled_subjects: ["math"], max_grade_code: 12 });
       return jsonResponse(200, {});
     });
-    await renderAt("/settings");
-    await settle(() => document.querySelector("[data-ai-slots]"));
-    expect(document.querySelector("[data-ai-slots]").className).toContain("xl:grid-cols-2");
-    await act(async () => {
-      document.querySelector('[data-settings-tab="org"]').click();
-    });
+    await renderAt("/admin");
     await settle(() => document.querySelector('[aria-label="学段与校历设置"]'));
     expect(document.querySelector('[aria-label="学段与校历设置"]').className).toContain("bg-light-surface-container-lowest");
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent.includes("共享 AI 接口")).click();
+    });
+    await settle(() => document.querySelector("[data-ai-slots]"));
+    const slots = document.querySelector("[data-ai-slots]");
+    expect(slots.className).toContain("xl:grid-cols-2");
+    expect(slots.className).toContain("md:grid-cols-2");
+    expect(slots.textContent).not.toContain("加密密钥");
+    expect(document.body.textContent).toContain("加密密钥");
   });
 
   it("zooms from fit to 150 percent and keeps both scrollbars", async () => {
@@ -169,8 +173,10 @@ describe("b12 polish", () => {
       <GradePhotos paperId="paper-b12" call={async () => ({ pages: [{ page_no: 1, received: true, intake_id: "in-1" }] })} />,
     );
     await settle(() => host.querySelector("img"));
-    expect(host.querySelector('[aria-label="缩放"]').textContent).toContain("适合页面");
-    expect(host.textContent).toContain("适合");
+    expect(host.querySelector('[aria-label="缩放"]').textContent).toContain("适应页面");
+    expect(host.querySelector('[aria-label="缩放"]').textContent).toContain("100%");
+    expect(host.querySelector('[aria-label="缩小"]').textContent.trim()).toBe("");
+    expect(host.querySelector('[aria-label="放大"]').textContent.trim()).toBe("");
     await act(async () => {
       host.querySelector('[aria-label="放大"]').click();
     });
@@ -188,7 +194,11 @@ describe("b12 polish", () => {
     await act(async () => {
       [...host.querySelectorAll("button")].find((item) => item.textContent.includes("还原")).click();
     });
-    expect(host.textContent).toContain("适合");
+    expect(host.textContent).toContain("100%");
+    expect(host.querySelector("[data-photo-frame]").className).toContain("overflow-x-scroll");
+    await act(async () => {
+      [...host.querySelectorAll("button")].find((item) => item.textContent.includes("适应页面")).click();
+    });
     expect(host.querySelector("[data-photo-frame]").className).toContain("overflow-hidden");
   });
 

@@ -5123,6 +5123,14 @@
           "subject_id": {
             "type": "string",
             "title": "Subject Id"
+          },
+          "subject_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Subject Ids",
+            "default": []
           }
         },
         "type": "object",

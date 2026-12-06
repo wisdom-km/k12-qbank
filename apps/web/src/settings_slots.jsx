@@ -13,7 +13,7 @@ const FIELD = "px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low 
 const PRIMARY = "inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap";
 const QUIET = "inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container border border-light-outline-variant text-light-on-surface font-label text-label-md whitespace-nowrap";
 
-export function SlotBoard() {
+export function SlotBoard({ onDoc }) {
   const [doc, setDoc] = useState(null);
   const [fault, setFault] = useState("");
 
@@ -38,14 +38,14 @@ export function SlotBoard() {
     };
   }, []);
 
+  useEffect(() => {
+    if (doc && onDoc) onDoc(doc);
+  }, [doc]);
+
   if (fault && !doc) return <p className="font-body text-body-md text-light-error">{fault}</p>;
   if (!doc) return <p className="font-body text-body-md text-light-on-surface-variant">正在读取槽位…</p>;
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md" data-ai-slots>
-      <p className="font-body text-body-md text-light-on-surface-variant">
-        加密密钥：{encryptionText(doc)}
-        {doc.key_encryption_message ? "。" + doc.key_encryption_message : ""}
-      </p>
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-gutter-md" data-ai-slots>
       {(doc.slots || []).map((slot) => (
         <SlotCard key={slot.slot_key} slot={slot} onSaved={reload} />
       ))}

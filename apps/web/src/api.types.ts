@@ -2127,6 +2127,11 @@ export interface components {
             student_id: string;
             /** Subject Id */
             subject_id: string;
+            /**
+             * Subject Ids
+             * @default []
+             */
+            subject_ids: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {

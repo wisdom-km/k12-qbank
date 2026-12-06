@@ -292,7 +292,8 @@ describe("batch b11 polish", () => {
     await settle(() => host.querySelector("img"));
     const image = host.querySelector("img");
     expect(image.className).toContain("object-contain");
-    expect(image.className).toContain("max-h-[75vh]");
+    expect(image.className).toContain("max-h-full");
+    expect(image.className).not.toContain("75vh");
     expect(image.className).toContain("w-auto");
     expect(image.className).toContain("h-auto");
     const frame = image.parentElement;
@@ -301,10 +302,11 @@ describe("batch b11 polish", () => {
     expect(frame.className).not.toContain("items-stretch");
     const zoom = host.querySelector('[aria-label="放大"]');
     const page = [...host.querySelectorAll("button")].find((item) => item.textContent.trim() === "第 1 页");
-    expect(zoom.className).toContain("h-10");
-    expect(zoom.className).not.toContain("w-9");
+    expect(zoom.className).not.toContain("h-10");
+    expect(zoom.textContent.trim()).toBe("");
     expect(page.className).toContain("h-10");
     expect(zoom.parentElement.className).toContain("items-center");
+    expect(host.querySelector("[data-photo-frame]").className).toContain("flex-1");
   });
 
   it("hides the desktop settings nav item and keeps it in the account menu", async () => {

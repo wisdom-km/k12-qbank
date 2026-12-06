@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.kernel.result import Err, Ok
-from backend.practice.application.learning_report import read_learning_report
+from backend.practice.application.learning_report import effective_term_key, read_learning_report
 
 _WRONG = frozenset({"incorrect", "partial", "blank"})
 _COUNTED = frozenset({"correct", "incorrect", "partial", "blank"})
@@ -27,6 +27,7 @@ def read_growth_report(
     term_key: str,
     knowledge_points: object | None,
     knowledge_tagger: object | None,
+    term_of_date: object | None = None,
 ) -> Ok[dict[str, object]] | Err:
     chosen = scope.strip() or "term"
     if chosen not in {"term", "all"}:
@@ -47,6 +48,7 @@ def read_growth_report(
         books=books,
         reports=reports,
         term_key=filtered,
+        term_of_date=term_of_date,
     )
     if isinstance(found, Err):
         return found
@@ -54,7 +56,7 @@ def read_growth_report(
     papers = _papers(practice, student_id, subject_id)
     body["scope"] = chosen
     body["term_key"] = "" if chosen == "all" else active
-    body["available_terms"] = _available(student_id, subject_id, reports, papers, active)
+    body["available_terms"] = _available(student_id, subject_id, reports, papers, active, term_of_date)
     body["weak_points"] = []
     body["prerequisites"] = []
     if chosen == "all":
@@ -91,7 +93,7 @@ def _papers(practice: object, student_id: str, subject_id: str) -> tuple[object,
     return tuple(rows)
 
 
-def _available(student_id: str, subject_id: str, reports: object, papers: tuple[object, ...], active: str) -> list[dict[str, str]]:
+def _available(student_id: str, subject_id: str, reports: object, papers: tuple[object, ...], active: str, term_of_date: object | None = None) -> list[dict[str, str]]:
     keys: list[str] = []
 
     def add(value: object) -> None:
@@ -100,13 +102,13 @@ def _available(student_id: str, subject_id: str, reports: object, papers: tuple[
             keys.append(text)
 
     for row in reports.scores_of(student_id, subject_id):  # type: ignore[attr-defined]
-        add(row.term_key)
+        add(effective_term_key(row.term_key, row.taken_on, term_of_date))
     listed = getattr(reports, "reviews_for", None)
     if listed is not None:
         for row in listed(student_id, subject_id):
             add(row.term_key)
     for paper in papers:
-        add(getattr(paper, "term_key", ""))
+        add(effective_term_key(getattr(paper, "term_key", ""), getattr(paper, "issued_on", ""), term_of_date))
     if active and active not in keys:
         keys.append(active)
     keys.sort()

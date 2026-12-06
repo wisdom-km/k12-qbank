@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { gradeChoices, isoToday, loadAcademic, loadEnabledSubjects, maxGradeOf } from "./academic_subjects.js";
+import { SubjectPicker } from "./subject_picker.jsx";
 import { btnPrimary, field } from "./ui_tone.js";
 
 export function StudentCreateForm({ onCreate, submitLabel = "创建学生" }) {
@@ -95,20 +96,7 @@ export function StudentCreateForm({ onCreate, submitLabel = "创建学生" }) {
         <label className="font-label text-label-md text-light-on-surface">班级（可选）
           <input className={field} aria-label="班级" value={className} onChange={(event) => setClassName(event.target.value)} />
         </label>
-        <fieldset className="flex flex-wrap gap-gutter-sm border-0 p-0 m-0">
-          <legend className="font-label text-label-md text-light-on-surface">学科</legend>
-          {subjects.map((row) => (
-            <label key={row.id} className="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface">
-              <input
-                type="checkbox"
-                aria-label={"入学学科 " + row.label}
-                checked={picked.includes(row.id)}
-                onChange={() => setPicked((current) => (current.includes(row.id) ? current.filter((id) => id !== row.id) : current.concat(row.id)))}
-              />
-              {row.label}
-            </label>
-          ))}
-        </fieldset>
+        <SubjectPicker subjects={subjects} value={picked} onChange={setPicked} label="入学学科" />
         <label className="font-label text-label-md text-light-on-surface">入学日期
           <input type="date" className={field} aria-label="入学日期" value={enrolledOn} onChange={(event) => setEnrolledOn(event.target.value)} />
         </label>

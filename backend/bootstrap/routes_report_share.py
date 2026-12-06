@@ -14,7 +14,7 @@ from backend.ai.adapters.config_cipher import AesSlotCipher
 from backend.ai.adapters.text_complete import TextCompleteError, post_completion
 from backend.ai.application.text_channel import choose_text_channel, parse_model_object, unconfigured_message
 from backend.bootstrap.http_errors import error_response, run_use
-from backend.identity.application.academic_admin import issue_stamp
+from backend.identity.application.academic_admin import issue_stamp, term_for_date
 from backend.identity.application.branding import brand_json
 from backend.identity.application.notes import note
 from backend.kernel.result import Err, Ok
@@ -270,6 +270,13 @@ def _frozen_term(request: Request, db: object, student_id: str, scope: str, term
     return str(stamp.get("term_key") or "")
 
 
+def _share_term_of(db: object):
+    def term_of(day: object) -> str:
+        return term_for_date(db, day)  # type: ignore[arg-type]
+
+    return term_of
+
+
 def _growth(
     request: Request,
     db: object,
@@ -297,6 +304,7 @@ def _growth(
         term_key=term_key,
         knowledge_points=loop.knowledge_points,
         knowledge_tagger=loop.knowledge_tagger,
+        term_of_date=_share_term_of(db),
     )
 
 
