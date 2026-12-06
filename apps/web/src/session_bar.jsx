@@ -45,6 +45,7 @@ export function SessionBar({ onAdmin, onNavigate }) {
 
   if (!session) return null;
   const initial = String(session.display_name || "?").trim().slice(0, 1).toUpperCase() || "?";
+  const adminSession = session.role === "admin";
   const onSettings = location.pathname === "/settings";
 
   async function onLogout() {
@@ -65,10 +66,10 @@ export function SessionBar({ onAdmin, onNavigate }) {
           <span className="font-mono text-mono-sm text-light-primary tabular-nums">{quotaLabel(ai)}</span>
         </div>
         <div className="border-t border-light-outline-variant my-gutter-xs" />
-        <Link to="/settings" className={onSettings ? itemOn : itemOff} onClick={() => setOpen(false)}><Icon name="settings" />设置</Link>
+        {adminSession ? null : <Link to="/settings" className={onSettings ? itemOn : itemOff} onClick={() => setOpen(false)}><Icon name="settings" />设置</Link>}
         <Link to="/account" className={itemOff} onClick={() => setOpen(false)}><Icon name="key" />修改密码</Link>
         {onAdmin ? (
-          <Link to="/" className={itemOff} onClick={onNavigate}>切换回老师工作台</Link>
+          <Link to="/" className={itemOff} onClick={onNavigate}>返回老师工作台</Link>
         ) : null}
         <button type="button" className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-error hover:bg-light-error-container w-full max-lg:min-h-12" onClick={onLogout}><Icon name="logout" />退出登录</button>
         {error && (
@@ -83,8 +84,9 @@ export function SessionBar({ onAdmin, onNavigate }) {
           <span>机构共享 AI 额度</span>
           <span className="font-mono text-mono-sm text-light-primary tabular-nums">{quotaLabel(ai)}</span>
         </p>
-        <Link to="/settings" className={mobileItem} onClick={onNavigate}><Icon name="settings" />设置</Link>
+        {adminSession ? null : <Link to="/settings" className={mobileItem} onClick={onNavigate}><Icon name="settings" />设置</Link>}
         <Link to="/account" className={mobileItem} onClick={onNavigate}><Icon name="key" />修改密码</Link>
+        {onAdmin ? <Link to="/" className={mobileItem} onClick={onNavigate}>返回老师工作台</Link> : null}
         <button type="button" className="lg:hidden flex items-center gap-gutter-sm min-h-12 px-gutter-sm rounded border border-light-error text-light-error font-label text-label-lg w-full" onClick={onLogout}><Icon name="logout" />退出登录</button>
       </div>
       <button type="button" data-account-menu-trigger aria-expanded={open} className="w-full flex items-center justify-between min-h-12 px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container" onClick={() => setOpen((value) => !value)}>

@@ -91,6 +91,11 @@ def academic_summary(db: object, actor: object, today: date) -> dict[str, object
     }
 
 
+def term_for_date(db: object, day: date) -> str:
+    settings = load_settings(db)
+    return current_term(day, settings.override_map()).term_key
+
+
 def load_settings(db: object) -> AcademicSettings:
     store = getattr(db, "academic", None)
     if store is None:

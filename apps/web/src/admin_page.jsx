@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { call, callWithId } from "./auth.js";
+import { loadEnabledSubjects } from "./academic_subjects.js";
 import { AiAccuracyPanel } from "./ai_accuracy_panel.jsx";
 import { BookImportPanel } from "./book_import_panel.jsx";
 import { LayoutOverridePanel } from "./layout_override_panel.jsx";
@@ -13,20 +14,32 @@ import { SUBJECTS, actionLabel, studentOption } from "./admin_labels.js";
 import { formatBeijingTime } from "./time_format.js";
 import { Icon } from "./icons.jsx";
 import { focusAdminView, getAdminView, subscribeAdminView } from "./nav_state.js";
+import { AiWorkspace, AppearanceWorkspace, BrandWorkspace } from "./settings_page.jsx";
 import { ShellNav } from "./shell_nav.jsx";
+import { SubjectPicker } from "./subject_picker.jsx";
 import { btnDangerOutline, btnOutline, btnPrimary, card, field, navOff, navOn } from "./ui_tone.js";
 
-const MODULES = [
-  ["all", "全部模块"],
-  ["import", "整书导入"],
-  ["template", "卷面模板画布"],
-  ["override", "逐题排版复核"],
-  ["accuracy", "AI 识别率对账"],
-  ["people", "教师与学生授权"],
-  ["audit", "会话与审计"],
+const GROUPS = [
+  ["机构初始化", [
+    ["brand", "机构品牌与校历", "settings"],
+    ["people", "教师与学生授权", "students"],
+    ["ai", "共享 AI 接口", "key"],
+  ]],
+  ["题库与排版", [
+    ["import", "整书导入", "book"],
+    ["template", "卷面模板画布", "edit"],
+    ["override", "逐题排版复核", "check"],
+  ]],
+  ["质量与治理", [
+    ["accuracy", "AI 识别率对账", "heartbeat"],
+    ["audit", "会话与审计", "timeline"],
+  ]],
+  ["偏好", [
+    ["general", "常规与外观", "settings"],
+  ]],
 ];
 
-const EMPTY = { username: "", secret: "", subjectId: "", teacherId: "", studentId: "" };
+const EMPTY = { username: "", secret: "", teacherId: "", studentId: "" };
 
 export function AdminPage() {
   const [teachers, setTeachers] = useState([]);
@@ -39,11 +52,14 @@ export function AdminPage() {
   const [sessions, setSessions] = useState([]);
   const [userId, setUserId] = useState("");
   const [form, setForm] = useState(EMPTY);
+  const [grantSubjectIds, setGrantSubjectIds] = useState([]);
+  const [subjectRows, setSubjectRows] = useState([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(null);
   const [auditFilter, setAuditFilter] = useState("all");
   const view = useSyncExternalStore(subscribeAdminView, getAdminView, getAdminView);
-  const show = (id) => view === "all" || view === id;
+  const known = GROUPS.some((group) => group[1].some((item) => item[0] === view));
+  const current = known ? view : "brand";
 
   async function reload() {
     const [teacherRows, studentRows, grantRows, auditRows, errorRows, sessionRow, ownRows, activeBody, archivedBody] = await Promise.all([
@@ -70,7 +86,25 @@ export function AdminPage() {
 
   useEffect(() => {
     reload().catch(setError);
+    loadEnabledSubjects().then((rows) => setSubjectRows(rows.length ? rows : SUBJECTS.map(([id, label]) => ({ id, label })))).catch(() => {
+      setSubjectRows(SUBJECTS.map(([id, label]) => ({ id, label })));
+    });
   }, []);
+
+  async function grantSelected() {
+    const ids = grantSubjectIds.filter(Boolean);
+    if (!form.teacherId || !form.studentId || !ids.length) {
+      setError({ code: "validation_failed", message: "请选择老师、学生和学科" });
+      return;
+    }
+    const ok = await write("/api/admin/grants", {
+      teacher_id: form.teacherId,
+      student_id: form.studentId,
+      subject_id: ids[0],
+      subject_ids: ids,
+    }, {});
+    if (ok) setGrantSubjectIds([]);
+  }
 
   function setField(key) {
     return (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -81,7 +115,10 @@ export function AdminPage() {
     setNotice("");
     try {
       const result = await callWithId(path, { method, body: JSON.stringify(body) });
-      setNotice("request_id " + (result.requestId || ""));
+      const granted = result.body && Array.isArray(result.body.granted) ? result.body.granted.length : null;
+      const skipped = result.body && Array.isArray(result.body.skipped) ? result.body.skipped.length : null;
+      if (granted !== null || skipped !== null) setNotice("已授权 " + (granted || 0) + " 科，已有授权跳过 " + (skipped || 0) + " 科");
+      else setNotice("request_id " + (result.requestId || ""));
       if (clear) setForm((current) => ({ ...current, ...clear }));
       await reload();
       return true;
@@ -93,12 +130,17 @@ export function AdminPage() {
 
   return (
     <main className="w-full min-h-screen p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
-      <h1 className="font-headline text-headline-lg">管理</h1>
-      <ShellNav label="管理模块">
-        {MODULES.map(([id, label]) => (
-          <button key={id} type="button" className={view === id ? navOn : navOff} aria-pressed={view === id} onClick={() => focusAdminView(id)}>
-            {label}
-          </button>
+      <h1 className="font-headline text-headline-lg">{groupLabel(current)}</h1>
+      <ShellNav label="管理工作流">
+        {GROUPS.map(([title, items]) => (
+          <div key={title} className="flex flex-col gap-gutter-xs">
+            <span className="px-gutter-sm font-label text-label-sm text-light-on-surface-variant">{title}</span>
+            {items.map(([id, label, icon]) => (
+              <button key={id} type="button" className={current === id ? navOn : navOff} aria-pressed={current === id} onClick={() => focusAdminView(id)}>
+                <span className="inline-flex items-center gap-gutter-xs"><Icon name={icon} />{label}</span>
+              </button>
+            ))}
+          </div>
         ))}
       </ShellNav>
       {notice && <p className="note">{notice}</p>}
@@ -108,11 +150,14 @@ export function AdminPage() {
           {error.request_id ? " " + error.request_id : ""}
         </p>
       )}
-      {show("import") && <BookImportPanel onImported={() => reload().catch(setError)} />}
-      {show("template") && <LayoutTemplatePanel />}
-      {show("override") && <LayoutOverridePanel />}
-      {show("accuracy") && <AiAccuracyPanel />}
-      {show("people") && <>
+      {current === "brand" && <BrandWorkspace />}
+      {current === "ai" && <AiWorkspace />}
+      {current === "general" && <AppearanceWorkspace />}
+      {current === "import" && <BookImportPanel onImported={() => reload().catch(setError)} />}
+      {current === "template" && <LayoutTemplatePanel />}
+      {current === "override" && <LayoutOverridePanel />}
+      {current === "accuracy" && <AiAccuracyPanel />}
+      {current === "people" && <>
       <section className={card}>
         <h2 className="font-headline text-headline-md">老师</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
@@ -150,15 +195,10 @@ export function AdminPage() {
             {(rosterActive || students).map((row) => <option key={row.student_id} value={row.student_id}>{studentOption(row)}</option>)}
           </select>
         </label>
-        <label>学科
-          <select className={field} name="grant-subject" aria-label="授权学科" value={form.subjectId} onChange={setField("subjectId")}>
-            <option value="">选择学科</option>
-            {subjectChoices(form.subjectId).map(([code, label]) => <option key={code} value={code}>{label} · {code}</option>)}
-          </select>
-        </label>
         </div>
+        <SubjectPicker subjects={subjectRows} value={grantSubjectIds} onChange={setGrantSubjectIds} label="授权学科" showActions />
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <button type="button" className={btnPrimary} onClick={() => write("/api/admin/grants", { teacher_id: form.teacherId, student_id: form.studentId, subject_id: form.subjectId })}>
+          <button type="button" className={btnPrimary} onClick={grantSelected}>
             授权
           </button>
         </div>
@@ -190,7 +230,7 @@ export function AdminPage() {
       <RosterImportCard onImported={() => reload().catch(setError)} />
       <GovernanceCard students={rosterActive || students} onPurged={() => reload().catch(setError)} />
       </>}
-      {show("audit") && <>
+      {current === "audit" && <>
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <h2 className="font-headline text-headline-md">活跃会话</h2>
@@ -293,9 +333,12 @@ export function AdminPage() {
   );
 }
 
-function subjectChoices(current) {
-  if (!current || SUBJECTS.some(([code]) => code === current)) return SUBJECTS;
-  return [...SUBJECTS, [current, current]];
+function groupLabel(id) {
+  for (const group of GROUPS) {
+    const found = group[1].find((item) => item[0] === id);
+    if (found) return found[1];
+  }
+  return "机构品牌与校历";
 }
 
 async function downloadLogs(format) {

@@ -15,7 +15,8 @@ const BAR = {
   "≥95": "w-full max-w-10 rounded-t bg-light-primary/75",
 };
 const RING = 2 * Math.PI * 46;
-const selectClass = "px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface max-w-full min-w-0";
+const selectClass = "px-gutter-sm py-gutter-xs pr-8 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface min-w-[132px] max-w-full";
+const selectMobile = "w-full min-w-0 max-w-full px-gutter-sm py-gutter-xs pr-8 rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface";
 
 export function ClassAnalyticsPage() {
   const navigate = useNavigate();
@@ -79,18 +80,18 @@ export function ClassAnalyticsPage() {
       <header className="lg:hidden sticky top-0 z-10 bg-light-surface border-b border-light-outline-variant px-gutter-md pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
           <h1 className="font-headline text-display-lg-mobile text-light-on-surface truncate">班级学情</h1>
-          <select aria-label="选择年级班级" className="shrink-0 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface max-w-[46%]" value={group} onChange={(event) => setGroup(event.target.value)}>
+          <select aria-label="选择年级班级" className={selectMobile + " shrink max-w-[46%]"} value={group} onChange={(event) => setGroup(event.target.value)}>
             {groups.map((row) => (
               <option key={row.key} value={row.key}>{row.label} ({row.student_count}人)</option>
             ))}
           </select>
         </div>
         <AnalyticsSegments current="class" />
-        <select aria-label="选择发放日期" className={selectClass} value={issuedOn} onChange={(event) => setIssuedOn(event.target.value)}>
+        <select aria-label="选择发放日期" className={selectMobile} value={issuedOn} onChange={(event) => setIssuedOn(event.target.value)}>
           <option value="">全部批次</option>
           {dateOptions.map((date) => <option key={date} value={date}>{date}</option>)}
         </select>
-        <select aria-label="按测验批次筛选" className={selectClass} value={batchId} onChange={(event) => setBatchId(event.target.value)}>
+        <select aria-label="按测验批次筛选" className={selectMobile} value={batchId} onChange={(event) => setBatchId(event.target.value)}>
           <option value="">全部测验</option>
           {batches.map((row) => <option key={row.batch_id} value={row.batch_id}>{batchLabel(row)}</option>)}
         </select>

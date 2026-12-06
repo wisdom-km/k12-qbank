@@ -4,7 +4,7 @@ import { call, getSession, subscribe } from "./auth.js";
 import { getBranding, loadBranding, subscribeBranding } from "./branding.js";
 import { BrandMark, Icon } from "./icons.jsx";
 import { applyPreferences } from "./preferences.js";
-import { getGradingBadge, getIntakeBadge, setGradingBadge, setIntakeBadge, subscribeGradingBadge, subscribeIntakeBadge } from "./nav_state.js";
+import { getGradingBadge, getIntakeBadge, setGradingBadge, setIntakeBadge, subscribeGradingBadge, subscribeIntakeBadge, subscribeShellClose } from "./nav_state.js";
 import { SessionBar } from "./session_bar.jsx";
 import { navOff, navOn, sideClosed, sideOpen, tabOff, tabOn } from "./ui_tone.js";
 
@@ -19,6 +19,7 @@ export function AppShell({ children }) {
   const intakeBadge = useSyncExternalStore(subscribeIntakeBadge, getIntakeBadge, getIntakeBadge);
   const gradingBadge = useSyncExternalStore(subscribeGradingBadge, getGradingBadge, getGradingBadge);
   const [open, setOpen] = useState(false);
+  useEffect(() => subscribeShellClose(() => setOpen(false)), []);
   const admin = Boolean(session && session.role === "admin");
   const path = location.pathname;
   const onAdmin = path === "/admin";
@@ -114,7 +115,6 @@ export function AppShell({ children }) {
         </div>
         <div className="flex flex-col gap-gutter-sm">
           <SessionBar onAdmin={onAdmin} onNavigate={close} />
-          <p className="font-label text-label-sm text-light-on-surface-variant">软件出品公司：光束科技有限公司</p>
         </div>
       </aside>
       <div className="lg:pl-[240px] min-h-screen pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>

@@ -116,16 +116,17 @@ describe("admin people", () => {
     await settle(() => document.body.textContent.includes("teacher-one"));
     const teacher = document.querySelector("[name=grant-teacher]");
     const student = document.querySelector("[name=grant-student]");
-    const subject = document.querySelector("[name=grant-subject]");
+    const subject = document.querySelector('[aria-label="授权学科 数学"]');
     expect(teacher.tagName).toBe("SELECT");
     expect(teacher.textContent).toContain("teacher-one");
     expect(student.textContent).toContain("S001 · 合成生 · 初一/1班");
-    expect(subject.textContent).toContain("数学 · math");
+    expect(subject.textContent).toBe("数学");
+    expect(subject.getAttribute("aria-pressed")).toBe("false");
     expect(document.body.textContent).toContain("有效");
     await act(async () => {
       setValue(teacher, "teacher-1");
       setValue(student, "student-1");
-      setValue(subject, "math");
+      subject.click();
     });
     await clickText("编辑");
     const name = document.querySelector('[aria-label="编辑姓名 student-1"]');

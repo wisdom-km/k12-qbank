@@ -131,7 +131,7 @@ describe("session pages", () => {
     await settle(() => document.querySelector("input[name=username]"));
     await act(async () => {
       setValue(document.querySelector("input[name=username]"), "teacher-synth");
-      setValue(document.querySelector("input[name=secret]"), "synth-pass1");
+      setValue(document.querySelector("input[name=password]"), "synth-pass1");
     });
     await act(async () => {
       document.querySelector("form").requestSubmit();
@@ -154,13 +154,13 @@ describe("session pages", () => {
     await settle(() => document.querySelector("form"));
     await act(async () => {
       setValue(document.querySelector("input[name=username]"), "teacher-synth");
-      setValue(document.querySelector("input[name=secret]"), "not-the-one");
+      setValue(document.querySelector("input[name=password]"), "not-the-one");
     });
     await act(async () => {
       document.querySelector("form").requestSubmit();
     });
     await settle(() => document.body.textContent.includes("unauthenticated：sign in"));
-    expect(document.querySelector("h1").textContent).toBe("机构账号登录");
+    expect(document.querySelector("h1").textContent).toBe("番茄教育");
     expect(document.body.textContent).not.toContain("有理数出卷");
   });
 
@@ -172,7 +172,7 @@ describe("session pages", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/admin");
-    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "机构账号登录");
+    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "番茄教育");
     expect(document.body.textContent).not.toContain("创建老师");
   });
 
@@ -304,7 +304,7 @@ describe("session pages", () => {
       const button = [...document.querySelectorAll("button")].find((item) => item.textContent === "一键吊销");
       button.click();
     });
-    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "机构账号登录");
+    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "番茄教育");
     const revokeCall = fetch.mock.calls.find((call) => call[0] === "/api/admin/users/admin-1/sessions/revoke");
     expect(revokeCall[1].method).toBe("POST");
     expect(revokeCall[1].headers["X-K12-CSRF"]).toBe("csrf-admin");

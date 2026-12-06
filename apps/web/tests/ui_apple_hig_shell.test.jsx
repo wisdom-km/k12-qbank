@@ -170,7 +170,7 @@ describe("apple hig shell", () => {
     expect(document.body.textContent).toContain("AI 批改台");
     expect(document.body.textContent).not.toContain("工作台总览");
     expect(document.body.textContent).toContain("番茄教育");
-    expect(document.body.textContent).toContain("软件出品公司：光束科技有限公司");
+    expect(document.body.textContent).not.toContain("软件出品公司");
   });
 
   it("shows the admin link only for an admin", async () => {
@@ -181,7 +181,8 @@ describe("apple hig shell", () => {
     expect(document.body.textContent).toContain("返回老师工作台");
     expect(document.body.textContent).not.toContain("题库与组卷");
     expect(buttonIncluding("退出登录").textContent).toBe("退出登录");
-    expect(document.body.textContent).toContain("切换回老师工作台");
+    expect(document.body.textContent).not.toContain("切换回老师工作台");
+    expect(document.querySelector('[data-account-menu] a[href="/settings"]')).toBeNull();
   });
 
   it("filters the catalog and keeps intake on its own route", async () => {
@@ -234,6 +235,11 @@ describe("apple hig shell", () => {
   it("focuses one admin module and keeps its controls", async () => {
     installFetch(adminRoutes);
     await renderAt("/admin");
+    await settle(() => document.body.textContent.includes("机构品牌与校历"));
+    expect(buttonIncluding("全部模块")).toBeUndefined();
+    await act(async () => {
+      buttonIncluding("整书导入").click();
+    });
     await settle(() => headings().includes("整书导入") && !headings().includes("卷面模板"));
     await act(async () => {
       buttonIncluding("卷面模板画布").click();
@@ -248,11 +254,10 @@ describe("apple hig shell", () => {
     expect(headings()).toContain("逐题排版复核台");
     expect(document.querySelector("select[name=layout-question]")).toBeTruthy();
     expect(headings()).not.toContain("卷面模板");
-    await act(async () => {
-      buttonIncluding("全部模块").click();
-    });
-    expect(headings()).toContain("整书导入");
-    expect(headings()).toContain("卷面模板");
+    expect(buttonIncluding("全部模块")).toBeUndefined();
+    expect(headings()).toContain("逐题排版复核台");
+    expect(headings()).not.toContain("整书导入");
+    expect(headings()).not.toContain("卷面模板");
   });
 });
 

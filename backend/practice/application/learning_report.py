@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
@@ -51,6 +51,21 @@ _SOURCE_ORDER = {"paper": 0, "institution": 1, "school": 2}
 _MODULE = "practice"
 
 
+def effective_term_key(stored: object, on: object, term_of_date: object | None) -> str:
+    """Use the stored term. An empty term with a date follows the org calendar."""
+    text = str(stored or "").strip()
+    if text:
+        return text
+    raw = str(on or "").strip()
+    if not raw or term_of_date is None:
+        return ""
+    try:
+        day = date.fromisoformat(raw[:10])
+    except ValueError:
+        return ""
+    return str(term_of_date(day) or "").strip()
+
+
 def list_report_students(
     actor: object,
     subject_id: str,
@@ -94,6 +109,7 @@ def list_report_students(
                 "name": built["student"]["name"],
                 "grade": built["student"]["grade"],
                 "class_name": built["student"]["class_name"],
+                "status": str(getattr(student, "status", "") or "active"),
                 "latest_score": summary["latest_score"],
                 "delta": summary["delta"],
                 "teacher_rating": review["teacher_rating"],
@@ -119,6 +135,7 @@ def read_learning_report(
     books: object,
     reports: object,
     term_key: str | None = None,
+    term_of_date: object | None = None,
 ) -> Ok[dict[str, object]] | Err:
     subject = _subject(subject_id)
     if subject is None:
@@ -139,6 +156,7 @@ def read_learning_report(
             books,
             reports,
             term_key,
+            term_of_date,
         )
     )
 
@@ -297,6 +315,7 @@ def _assemble(
     books: object,
     reports: object,
     term_key: str | None = None,
+    term_of_date: object | None = None,
 ) -> dict[str, object]:
     student_id = str(student.student_id)
     paper_points, confirmed, correct, partial, blank, by_type, lessons = _confirmed(
@@ -310,11 +329,14 @@ def _assemble(
         catalog,
         books,
         term_key,
+        term_of_date,
     )
     scored = reports.scores_of(student_id, subject)  # type: ignore[attr-defined]
     if term_key is not None:
-        scored = tuple(row for row in scored if str(row.term_key or "") == term_key)
+        scored = tuple(row for row in scored if effective_term_key(row.term_key, row.taken_on, term_of_date) == term_key)
     manual = [_manual_point(row) for row in scored]
+    for row, point in zip(scored, manual, strict=True):
+        point["term_key"] = effective_term_key(row.term_key, row.taken_on, term_of_date)
     trajectory = paper_points + manual
     trajectory.sort(key=lambda row: (str(row["date"]), _SOURCE_ORDER.get(str(row["source"]), 9), str(row["id"])))
     latest = None if not trajectory else float(trajectory[-1]["pct_score"])
@@ -358,10 +380,15 @@ def _confirmed(
     catalog: object,
     books: object,
     term_key: str | None = None,
+    term_of_date: object | None = None,
 ) -> tuple[list[dict[str, object]], int, int, int, int, dict[str, list[int]], dict[str, list[int]]]:
     papers = _report_papers(actor, student_id, subject, auth, practice)
     if term_key is not None:
-        papers = tuple(paper for paper in papers if str(getattr(paper, "term_key", "") or "") == term_key)
+        papers = tuple(
+            paper
+            for paper in papers
+            if effective_term_key(getattr(paper, "term_key", ""), getattr(paper, "issued_on", ""), term_of_date) == term_key
+        )
     points: list[dict[str, object]] = []
     confirmed = correct = partial = blank = 0
     by_type: dict[str, list[int]] = {}
@@ -410,7 +437,7 @@ def _confirmed(
                     "pct_score": pct,
                     "source": "paper",
                     "grade_snapshot": str(getattr(paper, "grade_snapshot", "") or ""),
-                    "term_key": str(getattr(paper, "term_key", "") or ""),
+                    "term_key": effective_term_key(getattr(paper, "term_key", ""), issued, term_of_date),
                 }
             )
     return points, confirmed, correct, partial, blank, by_type, lessons

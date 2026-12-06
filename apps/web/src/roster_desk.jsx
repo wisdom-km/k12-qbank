@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { gradeChoices, loadAcademic, loadEnabledSubjects, maxGradeOf, pairsFrom, subjectIdsOf, subjectLabel } from "./academic_subjects.js";
 import { call, getSession, subscribe } from "./auth.js";
 import { Icon } from "./icons.jsx";
@@ -9,17 +8,15 @@ import { btnDangerOutline, btnOutline, btnPrimary, field } from "./ui_tone.js";
 
 const section = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
 
-export function RosterDesk({ onChanged }) {
+export function RosterDesk({ onChanged, includeArchived = false }) {
   const session = useSyncExternalStore(subscribe, getSession, getSession);
   const [academic, setAcademic] = useState(null);
   const [subjects, setSubjects] = useState([]);
   const [active, setActive] = useState([]);
   const [archived, setArchived] = useState([]);
-  const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [slot, setSlot] = useState(null);
 
   const scope = (academic && academic.student_roster_scope) || (session && session.student_roster_scope) || "none";
   const role = (academic && academic.role) || (session && session.role) || "";
@@ -55,9 +52,23 @@ export function RosterDesk({ onChanged }) {
     };
   }, []);
 
-  useLayoutEffect(() => {
-    setSlot(document.getElementById("roster-tools-slot"));
-  }, []);
+  useEffect(() => {
+    if (!includeArchived) {
+      setArchived([]);
+      return undefined;
+    }
+    let live = true;
+    call("/api/students?status=archived")
+      .then((body) => {
+        if (live) setArchived(Array.isArray(body.students) ? body.students : []);
+      })
+      .catch((reason) => {
+        if (live) setError(reason && reason.message ? reason.message : "已休学名册暂时读不到");
+      });
+    return () => {
+      live = false;
+    };
+  }, [includeArchived]);
 
   async function refresh(nextArchived) {
     const activeBody = await call("/api/students?status=active");
@@ -76,7 +87,7 @@ export function RosterDesk({ onChanged }) {
       await call("/api/students", { method: "POST", body: JSON.stringify(body) });
       setNotice("学生已新增");
       setCreating(false);
-      await refresh(showArchived);
+      await refresh(includeArchived);
       return true;
     } catch (reason) {
       setError(reason && reason.message ? reason.message : "新增失败");
@@ -84,39 +95,21 @@ export function RosterDesk({ onChanged }) {
     }
   }
 
-  async function toggleArchived() {
-    const next = !showArchived;
-    setShowArchived(next);
-    if (!next) return;
-    setError("");
-    try {
-      const body = await call("/api/students?status=archived");
-      setArchived(Array.isArray(body.students) ? body.students : []);
-    } catch (reason) {
-      setError(reason && reason.message ? reason.message : "已休学名册暂时读不到");
-    }
-  }
-
-  const tools = (
-    <>
-      <button type="button" className={btnOutline} aria-pressed={showArchived} onClick={toggleArchived}>{showArchived ? "隐藏已休学" : "查看已休学"}</button>
-      {canWrite ? <button type="button" className={btnPrimary} onClick={() => setCreating((value) => !value)}><Icon name="user-plus" />新增学生</button> : null}
-    </>
-  );
-
   return (
     <section className={section} aria-label="学生名册">
-      {slot ? createPortal(tools, slot) : <div className="inline-flex flex-wrap items-center justify-end gap-gutter-sm">{tools}</div>}
-      {scope === "school" || role === "admin" ? <RosterImportCard onImported={() => refresh(showArchived)} /> : null}
+      <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
+        {canWrite ? <button type="button" className={btnPrimary} onClick={() => setCreating((value) => !value)}><Icon name="user-plus" />新增学生</button> : null}
+      </div>
+      {scope === "school" || role === "admin" ? <RosterImportCard onImported={() => refresh(includeArchived)} /> : null}
       {creating && canWrite ? <StudentCreateForm onCreate={createStudent} submitLabel="新增学生" /> : null}
       {notice ? <p className="font-body text-body-md text-success" role="status">{notice}</p> : null}
       {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}
       <ul className="list-none p-0 m-0">
         {active.map((row) => (
-          <RosterRow key={row.student_id} row={row} subjects={subjects} maxGrade={cap} canWrite={canWrite} archived={false} onChanged={() => refresh(showArchived)} onNote={setNotice} onError={setError} />
+          <RosterRow key={row.student_id} row={row} subjects={subjects} maxGrade={cap} canWrite={canWrite} archived={false} onChanged={() => refresh(includeArchived)} onNote={setNotice} onError={setError} />
         ))}
       </ul>
-      {showArchived ? (
+      {includeArchived ? (
         <ul className="list-none p-0 m-0" aria-label="已休学学生">
           {archived.map((row) => (
             <RosterRow key={row.student_id} row={row} subjects={subjects} maxGrade={cap} canWrite={canWrite} archived onChanged={() => refresh(true)} onNote={setNotice} onError={setError} />

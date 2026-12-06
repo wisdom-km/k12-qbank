@@ -52,6 +52,10 @@ async function renderAdmin() {
   const host = document.createElement("div");
   document.body.appendChild(host);
   const root = createRoot(host);
+  cleanup = () => {
+    act(() => root.unmount());
+    host.remove();
+  };
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={["/admin"]}>
@@ -59,10 +63,11 @@ async function renderAdmin() {
       </MemoryRouter>,
     );
   });
-  cleanup = () => {
-    act(() => root.unmount());
-    host.remove();
-  };
+  await settle(() => [...document.querySelectorAll("button")].some((item) => item.textContent.includes("整书导入")));
+  await act(async () => {
+    [...document.querySelectorAll("button")].find((item) => item.textContent.includes("整书导入")).click();
+  });
+  await flush();
 }
 
 async function settle(predicate) {
@@ -208,7 +213,7 @@ describe("admin book import", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-missing" });
     });
     await renderAdmin();
-    await settle(() => document.body.textContent.includes("整书导入") && document.body.textContent.includes("老师"));
+    await settle(() => button("确认写入"));
     expect(button("确认写入").disabled).toBe(true);
     await chooseFolder(threeDirFiles("synth-book"));
     await settle(() => document.body.textContent.includes("synth-book") && document.body.textContent.includes("题目页"));
@@ -221,9 +226,6 @@ describe("admin book import", () => {
       button("预演导入").click();
     });
     await settle(() => document.body.textContent.includes("预演未写入") && document.body.textContent.includes("req-preview"));
-    await act(async () => {
-      button("全部模块").click();
-    });
     expect(document.body.textContent).toContain("staged 1");
     expect(document.body.textContent).toContain("课时 2");
     expect(document.body.textContent).toContain("qv-synth");
@@ -236,8 +238,11 @@ describe("admin book import", () => {
     await act(async () => {
       button("确认写入").click();
     });
-    await settle(() => document.body.textContent.includes("已写入") && document.body.textContent.includes("import_book"));
-    expect(document.body.textContent).toContain("req-write");
+    await settle(() => document.body.textContent.includes("已写入") && document.body.textContent.includes("req-write"));
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent.includes("会话与审计")).click();
+    });
+    await settle(() => document.body.textContent.includes("import_book"));
     const posts = fetch.mock.calls.filter((call) => call[0] === "/api/admin/catalog/books/synth-book/import");
     expect(JSON.parse(posts[0][1].body).dry_run).toBe(true);
     expect(JSON.parse(posts[1][1].body).dry_run).toBe(false);

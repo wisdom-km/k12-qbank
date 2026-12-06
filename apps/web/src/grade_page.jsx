@@ -11,8 +11,8 @@ import { studentLabel } from "./student_label.js";
 import { formatMathText, mathSnippet } from "./math_text.js";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 
-const actionPrimary = btnPrimary + " max-lg:min-h-12 max-lg:w-full";
-const actionOutline = btnOutline + " max-lg:min-h-12 max-lg:w-full";
+const actionPrimary = btnPrimary + " w-full min-w-0 whitespace-normal break-words max-lg:min-h-12";
+const actionOutline = btnOutline + " w-full min-w-0 whitespace-normal break-words max-lg:min-h-12";
 
 const VERDICT = {
   correct: "对",
@@ -281,9 +281,9 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
   }
 
   return (
-    <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] min-h-screen bg-light-surface">
+    <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] min-h-screen bg-light-surface min-w-0">
       <GradePhotos paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} confirmed={review ? review.confirmed : null} total={review ? review.total : null} boxes={overlayBoxes(items, selectedOrder)} selectedOrder={selectedOrder} onSelectOrder={selectFromPhoto} focusPage={focusPage} focusTick={focusTick} onPage={rememberPage} />
-      <aside className="min-w-0 bg-light-surface border-l border-light-outline-variant p-gutter-lg max-lg:pb-24 flex flex-col justify-between gap-gutter-md">
+      <aside className="min-w-0 overflow-x-hidden break-words bg-light-surface border-l border-light-outline-variant p-gutter-lg max-lg:pb-24 flex flex-col justify-between gap-gutter-md">
       <div className="flex flex-col gap-gutter-md">
       <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
       <div className="flex items-center justify-between gap-gutter-sm">
@@ -390,14 +390,14 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
   return (
     <li className={suggestion && suggestion.needs_review ? "needs-review" : ""}>
       <article id={"grade-card-" + item.order_no} data-order-no={item.order_no} data-tone={boxTone(item, selected ? item.order_no : 0)} tabIndex={0} className={shell} onClick={() => onLocate()} onFocus={() => onLocate()}>
-        <div className="flex items-start justify-between gap-gutter-sm">
-          <p className="font-title text-title-md">第 {item.order_no} 题 · {TYPE[item.question_type] || item.question_type}</p>
+        <div className="flex items-start justify-between gap-gutter-sm min-w-0">
+          <p className="font-title text-title-md min-w-0 break-words">第 {item.order_no} 题 · {TYPE[item.question_type] || item.question_type}</p>
           {item.decision ? (
-            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap">
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-normal break-words max-w-full text-right">
               老师已确认 · {VERDICT[item.decision.verdict] || item.decision.verdict}
             </span>
           ) : (
-            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap">
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-normal break-words max-w-full text-right">
               {suggestion ? "AI 建议 " + (VERDICT[suggestion.verdict] || suggestion.verdict) + " · 置信度 " + confidencePercent(suggestion.confidence) + "%" : "待手评"}
               {suggestion && suggestion.needs_review ? " · 需要老师看" : ""}
             </span>
@@ -426,7 +426,7 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
             <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={canRevise ? onRevise : onManual}>修改</button>
           </div>
         ) : (
-          <div className={actions.length >= 3 ? "grid grid-cols-1 lg:grid-cols-3 gap-gutter-sm" : "grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm"}>{actions}</div>
+          <div className={(actions.length >= 3 ? "grid grid-cols-1 lg:grid-cols-3 gap-gutter-sm" : "grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm") + " min-w-0"}>{actions}</div>
         )}
         {editing ? (
           <form className="bg-light-surface-container-low rounded-md p-gutter-sm flex flex-col gap-gutter-sm" onSubmit={onSave}>
@@ -459,10 +459,11 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
 }
 
 function cardShell(item, loud, selected, editing) {
-  if (selected && !editing) return "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
-  if (item.decision) return "bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
-  if (loud) return "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
-  return "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+  const fit = " min-w-0 break-words w-full";
+  if (selected && !editing) return "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
+  if (item.decision) return "bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
+  if (loud) return "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
+  return "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
 }
 
 function actionButtons({ usable, canRevise, onAdopt, onRevise, onManual }) {

@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, Response
 
 from backend.bootstrap.http_errors import error_response, run_use
 from backend.bootstrap.seed import synthetic_attempt_text
-from backend.identity.application.academic_admin import issue_stamp
+from backend.identity.application.academic_admin import issue_stamp, term_for_date
 from backend.identity.application.notes import note, started
 from backend.identity.application.students import get_visible_student
 from backend.kernel.result import Err, Ok
@@ -512,7 +512,15 @@ def _report(
         term_key=active,
         knowledge_points=loop.knowledge_points,
         knowledge_tagger=loop.knowledge_tagger,
+        term_of_date=_term_of(db),
     )
+
+
+def _term_of(db: object):
+    def term_of(day: object) -> str:
+        return term_for_date(db, day)  # type: ignore[arg-type]
+
+    return term_of
 
 
 def _face(

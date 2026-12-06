@@ -229,6 +229,43 @@ class LearningReportHttpTest(unittest.TestCase):
             codes = [row["id"] for row in math.json()["subjects"]]
             self.assertEqual(codes, ["math", "chinese", "english", "physics", "chemistry", "biology", "geography"])
 
+    def test_blank_term_key_follows_the_issued_date(self) -> None:
+        app = _app()
+        _plant(app)
+        with TestClient(app) as client:
+            token = _login(client, ACTOR_TEACHER_ID)
+            _publish(client, token)
+            _catalog(app)
+            fall_id = _issued(client, token, STUDENT, ["q-fill-b4", "q-solve-b4", "q-open-b4"])
+            spring_id = _issued(client, token, STUDENT, ["q-fill-b4"])
+            _decide(client, token, fall_id, 1, "correct")
+            _decide(client, token, spring_id, 1, "incorrect")
+            _blank_term(app, fall_id, "2026-11-15")
+            _blank_term(app, spring_id, "2025-03-01")
+
+            fall = client.get(
+                "/api/practice/students/" + STUDENT + "/report?subject_id=math&scope=term&term_key=2026-fall"
+            )
+            whole = client.get("/api/practice/students/" + STUDENT + "/report?subject_id=math&scope=all")
+        self.assertEqual(fall.status_code, 200, fall.text)
+        self.assertEqual(whole.status_code, 200, whole.text)
+        fall_body = fall.json()
+        whole_body = whole.json()
+        fall_ids = [row["id"] for row in fall_body["trajectory"] if row["source"] == "paper"]
+        whole_ids = [row["id"] for row in whole_body["trajectory"] if row["source"] == "paper"]
+        self.assertEqual(fall_ids, [fall_id])
+        self.assertGreaterEqual(fall_body["summary"]["confirmed_items"], 1)
+        self.assertEqual(fall_body["trajectory"][0]["term_key"], "2026-fall")
+        self.assertCountEqual(whole_ids, [fall_id, spring_id])
+        self.assertGreaterEqual(whole_body["summary"]["confirmed_items"], 2)
+        terms = [row["term_key"] for row in fall_body["available_terms"]]
+        self.assertIn("2026-fall", terms)
+        self.assertIn("2025-spring", terms)
+        self.assertNotIn("", terms)
+        stored = app.state.loop.practice.get_paper(fall_id)  # type: ignore[attr-defined]
+        self.assertEqual(stored.term_key, "")
+        self.assertEqual(stored.issued_on, "2026-11-15")
+
 
 def _score(title: str, source: str, score: float, day: str) -> dict[str, object]:
     return {
@@ -403,6 +440,11 @@ def _suggest(app: object, paper_id: str) -> None:
 def _date(app: object, paper_id: str, issued_on: str) -> None:
     practice = app.state.loop.practice  # type: ignore[attr-defined]
     practice.replace_paper(replace(practice.get_paper(paper_id), issued_on=issued_on))
+
+
+def _blank_term(app: object, paper_id: str, issued_on: str) -> None:
+    practice = app.state.loop.practice  # type: ignore[attr-defined]
+    practice.replace_paper(replace(practice.get_paper(paper_id), term_key="", issued_on=issued_on))
 
 
 def _audit_blob(app: object) -> list[str]:

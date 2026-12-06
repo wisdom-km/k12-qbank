@@ -21,6 +21,14 @@ const wrongCard = "p-gutter-md rounded bg-light-surface-container-low border bor
 const chipHot = "px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md";
 const chipWarm = "px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-md";
 const chipNeutral = "px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md";
+const archiveOn = "shrink-0 px-3 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap";
+const archiveOff = "shrink-0 px-3 py-1 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm whitespace-nowrap";
+
+function ArchiveSwitch({ pressed, onClick }) {
+  return (
+    <button type="button" className={pressed ? archiveOn : archiveOff} aria-pressed={pressed} onClick={onClick}>含已归档</button>
+  );
+}
 
 export function StudentHistoryPage() {
   const { studentId = "" } = useParams();
@@ -35,6 +43,7 @@ export function StudentHistoryPage() {
   const [busy, setBusy] = useState(false);
   const [listTick, setListTick] = useState(0);
   const [pane, setPane] = useState("overview");
+  const [includeArchived, setIncludeArchived] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -75,7 +84,8 @@ export function StudentHistoryPage() {
     };
   }, [studentId]);
 
-  const shown = (students || []).filter((row) => {
+  const roster = (students || []).filter((row) => includeArchived || row.status !== "archived");
+  const shown = roster.filter((row) => {
     const needle = query.trim();
     if (!needle) return true;
     return String(row.external_id || "").includes(needle) || String(row.name || "").includes(needle);
@@ -150,9 +160,10 @@ export function StudentHistoryPage() {
 
   return (
     <div className="w-full lg:grid lg:grid-cols-[300px_1fr] min-h-screen overflow-x-hidden">
-      <aside className="hidden lg:flex flex-col bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md gap-gutter-md">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <h2 className="font-title text-title-md">授权学生列表 ({students ? students.length : 0})</h2>
+      <aside aria-label="授权学生列表" className="hidden lg:flex flex-col bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md gap-gutter-md">
+        <div className="flex items-center justify-between gap-gutter-sm min-w-0">
+          <h2 className="font-title text-title-md min-w-0">授权学生列表 ({roster.length})</h2>
+          <ArchiveSwitch pressed={includeArchived} onClick={() => setIncludeArchived((value) => !value)} />
         </div>
         <input className={field} placeholder="搜学号或姓名" aria-label="搜学号或姓名" value={query} onChange={(event) => setQuery(event.target.value)} />
         <div className="flex flex-col gap-gutter-xs">
@@ -173,18 +184,20 @@ export function StudentHistoryPage() {
             <AnalyticsTabs current={pane === "knowledge" ? "knowledge" : "student"} onStudent={() => setPane("overview")} onKnowledge={() => setPane("knowledge")} />
           </div>
           <h1 className="lg:hidden font-headline text-display-lg-mobile">学生学情</h1>
-          <div id="roster-tools-slot" className="inline-flex items-center gap-gutter-sm ml-auto" />
         </header>
-        <div className="lg:hidden flex flex-col gap-gutter-sm">
-          <select className="w-full min-h-12 shrink-0 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md" aria-label="切换学生" value={studentId} onChange={(event) => navigate("/students/" + event.target.value)}>
-            <option value="">选择学生</option>
-            {(students || []).map((row) => (
-              <option key={row.student_id} value={row.student_id}>{labelOf(row)}</option>
-            ))}
-          </select>
+        <div className="lg:hidden flex flex-col gap-gutter-sm min-w-0">
+          <div className="flex items-center gap-gutter-sm min-w-0">
+            <select className="min-w-0 flex-1 min-h-12 px-gutter-sm py-gutter-xs pr-8 rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md" aria-label="切换学生" value={studentId} onChange={(event) => navigate("/students/" + event.target.value)}>
+              <option value="">选择学生</option>
+              {roster.map((row) => (
+                <option key={row.student_id} value={row.student_id}>{labelOf(row)}</option>
+              ))}
+            </select>
+            <ArchiveSwitch pressed={includeArchived} onClick={() => setIncludeArchived((value) => !value)} />
+          </div>
           <AnalyticsSegments current="student" />
         </div>
-        <RosterDesk onChanged={() => setListTick((value) => value + 1)} />
+        <RosterDesk includeArchived={includeArchived} onChanged={() => setListTick((value) => value + 1)} />
         {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
         {students && students.length === 0 ? <EmptyState /> : null}
         {studentId && history ? (
