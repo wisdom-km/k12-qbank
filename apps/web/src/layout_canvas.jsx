@@ -9,13 +9,14 @@ import {
 } from "./layout_canvas_math.js";
 
 function safeLabelPoint(safe, header) {
-  let y = safe.y + 16;
   const headerBottom = header.y + header.h;
-  const overlaps = header.x < safe.x + 80 && header.x + header.w > safe.x && header.y < y + 4 && headerBottom > safe.y;
-  if (overlaps) y = headerBottom + 16;
-  const limit = safe.y + Math.max(16, safe.h - 8);
-  if (y > limit) y = limit;
-  return { x: safe.x + 8, y };
+  let y = headerBottom + 18;
+  const limit = safe.y + Math.max(18, safe.h - 8);
+  if (y > limit) y = Math.min(limit, safe.y + 14);
+  let x = safe.x + 8;
+  const overlaps = header.x < x + 72 && header.x + header.w > x && header.y < y + 8 && headerBottom > y - 14;
+  if (overlaps) x = Math.min(safe.x + Math.max(8, safe.w - 56), header.x + header.w + 8);
+  return { x, y };
 }
 
 const HANDLES = {

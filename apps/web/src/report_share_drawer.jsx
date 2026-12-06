@@ -1,6 +1,7 @@
 import { useState } from "react";
 import IconLink from "@tabler/icons-react/dist/esm/icons/IconLink.mjs";
 import { call } from "./auth.js";
+import { formatBeijingTime } from "./time_format.js";
 import { btnDangerOutline, btnOutline, btnPrimary, field } from "./ui_tone.js";
 
 export function parentScript(origin, shareUrl, passcode) {
@@ -14,7 +15,7 @@ export function parentScript(origin, shareUrl, passcode) {
   );
 }
 
-export function ShareDrawer({ studentId, subjectId, scope, termKey }) {
+export function ShareDrawer({ studentId, subjectId, scope, termKey, className = btnOutline }) {
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState("7");
   const [includeName, setIncludeName] = useState(false);
@@ -98,7 +99,7 @@ export function ShareDrawer({ studentId, subjectId, scope, termKey }) {
 
   return (
     <>
-      <button type="button" className={btnOutline} onClick={show}>
+      <button type="button" className={className} onClick={show}>
         <IconLink className="icon" stroke={1.75} aria-hidden="true" />
         分享给家长
       </button>
@@ -144,7 +145,7 @@ export function ShareDrawer({ studentId, subjectId, scope, termKey }) {
             <ul className="flex flex-col gap-gutter-xs">
               {shares.map((row) => (
                 <li key={row.share_id} className="flex flex-wrap items-center justify-between gap-gutter-xs p-gutter-sm rounded bg-light-surface-container-low">
-                  <span className="font-body text-body-md">{row.status} · 查看 {row.view_count} 次 · {row.scope === "all" ? "全周期" : "单学期"}</span>
+                  <span className="font-body text-body-md">{row.status} · 查看 {row.view_count} 次 · {row.scope === "all" ? "全周期" : "单学期"} · {formatBeijingTime(row.created_at)}</span>
                   {row.revoked_at ? null : (
                     <button type="button" className={btnDangerOutline} onClick={() => revoke(row.share_id)}>撤销</button>
                   )}

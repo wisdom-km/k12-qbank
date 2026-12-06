@@ -19,7 +19,9 @@ import IconLink from "@tabler/icons-react/dist/esm/icons/IconLink.mjs";
 import IconLogout from "@tabler/icons-react/dist/esm/icons/IconLogout.mjs";
 import IconMenu2 from "@tabler/icons-react/dist/esm/icons/IconMenu2.mjs";
 import IconPencil from "@tabler/icons-react/dist/esm/icons/IconPencil.mjs";
+import IconMinus from "@tabler/icons-react/dist/esm/icons/IconMinus.mjs";
 import IconPhoto from "@tabler/icons-react/dist/esm/icons/IconPhoto.mjs";
+import IconPlus from "@tabler/icons-react/dist/esm/icons/IconPlus.mjs";
 import IconPhotoSearch from "@tabler/icons-react/dist/esm/icons/IconPhotoSearch.mjs";
 import IconQrcode from "@tabler/icons-react/dist/esm/icons/IconQrcode.mjs";
 import IconRefresh from "@tabler/icons-react/dist/esm/icons/IconRefresh.mjs";
@@ -53,6 +55,8 @@ const ICONS = {
   camera: IconCamera,
   image: IconPhoto,
   photo: IconPhotoSearch,
+  plus: IconPlus,
+  minus: IconMinus,
   qr: IconQrcode,
   chevron: IconChevronDown,
   settings: IconSettings,

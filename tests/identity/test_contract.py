@@ -15,6 +15,7 @@ from backend.identity.api import Actor, LoginCommand
 from backend.identity.application.bootstrap_admin import bootstrap_admin
 from backend.identity.application.grants import grant_teacher, list_grants, revoke_grant
 from backend.identity.application.login import load_session, login, logout
+from backend.identity.application.sessions import revoke_all_sessions_for
 from backend.identity.application.passwords import change_own_password, reset_teacher_password
 from backend.identity.application.queries import list_audit_events, list_recent_errors
 from backend.identity.application.students import archive_student, create_student, list_students
@@ -122,17 +123,46 @@ class IdentityCases:
         self.assertEqual(first.value.grant_id, second.value.grant_id)  # type: ignore[attr-defined]
         self.assertEqual(self.world.audit_count() - before, 1)
 
-    def test_login_rotates_the_session(self) -> None:
+    def test_two_logins_keep_both_sessions(self) -> None:
         admin = self.boot()
         self._teacher(admin, "teacher.one")
         first = self._login("teacher.one", TEACH_SECRET)
+        self.world.clock.advance(timedelta(seconds=1))
         second = self._login("teacher.one", TEACH_SECRET)
         self.assertNotEqual(first.value.session_id, second.value.session_id)  # type: ignore[attr-defined]
         old = self.world.run(lambda db: Ok(load_session(db, first.value.session_id, self.world.deps)))  # type: ignore[attr-defined]
         current = self.world.run(lambda db: Ok(load_session(db, second.value.session_id, self.world.deps)))  # type: ignore[attr-defined]
-        self.assertIsNone(old.value)
+        self.assertIsNotNone(old.value)
         self.assertIsNotNone(current.value)
         self.assertTrue(any(event.event == "login_succeeded" for event in self.world.runtime.events))
+
+    def test_sixth_login_evicts_the_oldest_session(self) -> None:
+        admin = self.boot()
+        self._teacher(admin, "teacher.one")
+        signed = []
+        for _ in range(6):
+            signed.append(self._login("teacher.one", TEACH_SECRET))
+            self.world.clock.advance(timedelta(seconds=1))
+        oldest = self.world.run(lambda db: Ok(load_session(db, signed[0].value.session_id, self.world.deps)))  # type: ignore[attr-defined]
+        self.assertIsNone(oldest.value)
+        for item in signed[1:]:
+            loaded = self.world.run(lambda db, item=item: Ok(load_session(db, item.value.session_id, self.world.deps)))  # type: ignore[attr-defined]
+            self.assertIsNotNone(loaded.value)
+
+    def test_admin_revoke_drops_every_active_session(self) -> None:
+        admin = self.boot()
+        teacher = self._teacher(admin, "teacher.one").value
+        first = self._login("teacher.one", TEACH_SECRET)
+        self.world.clock.advance(timedelta(seconds=1))
+        second = self._login("teacher.one", TEACH_SECRET)
+        revoked = self.world.run(
+            lambda db: revoke_all_sessions_for(db, admin, teacher.user_id, self.world.deps, "kick")  # type: ignore[attr-defined]
+        )
+        self.assertIsInstance(revoked, Ok)
+        self.assertEqual(revoked.value, 2)  # type: ignore[attr-defined]
+        for item in (first, second):
+            loaded = self.world.run(lambda db, item=item: Ok(load_session(db, item.value.session_id, self.world.deps)))  # type: ignore[attr-defined]
+            self.assertIsNone(loaded.value)
 
     def test_idle_session_is_revoked(self) -> None:
         admin = self.boot()

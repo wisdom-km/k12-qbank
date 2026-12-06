@@ -24,13 +24,14 @@ def list_audit_events(
     actor_user_id: str,
     since: object,
     until: object,
+    outcome: str = "",
 ) -> Ok[tuple[tuple[AuditRecord, ...], int]] | Err:
     refused = admin_only(actor)
     if refused is not None:
         return refused
     bounded = _bound(limit)
     clamped = max(offset, 0)
-    names = _filters(action, actor_user_id, since, until)
+    names = _filters(action, actor_user_id, since, until, outcome)
     _note_read(deps, request_id, actor, "audit", _detail(bounded, clamped, names))
     rows, total = db.audits.list_rows(  # type: ignore[attr-defined]
         limit=bounded,
@@ -39,6 +40,7 @@ def list_audit_events(
         actor_user_id=actor_user_id,
         since=since,
         until=until,
+        outcome=outcome,
     )
     return Ok((rows, total))
 
@@ -84,7 +86,7 @@ def _detail(limit: int, offset: int, filters: list[str]) -> str:
     return json.dumps(body, ensure_ascii=False)
 
 
-def _filters(action: str, actor_user_id: str, since: object, until: object) -> list[str]:
+def _filters(action: str, actor_user_id: str, since: object, until: object, outcome: str = "") -> list[str]:
     names: list[str] = []
     if action:
         names.append("action")
@@ -94,6 +96,8 @@ def _filters(action: str, actor_user_id: str, since: object, until: object) -> l
         names.append("since")
     if until is not None:
         names.append("until")
+    if outcome:
+        names.append("outcome")
     return names
 
 

@@ -13,6 +13,7 @@ const chipOff = "px-gutter-md py-gutter-xs rounded-full bg-light-surface-contain
 const rowOn = "text-left p-gutter-sm rounded bg-light-surface-container-lowest border-2 border-light-primary flex flex-col gap-gutter-xs";
 const rowOff = "text-left p-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary/50 flex flex-col gap-gutter-xs";
 const card = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+const reportAction = "inline-flex items-center justify-center gap-gutter-xs min-h-11 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container disabled:opacity-50 whitespace-nowrap shrink-0";
 
 function sameSubjects(current, rows) {
   if (current.length !== rows.length) return false;
@@ -412,6 +413,19 @@ export function LearningReportPage() {
             <ScoreTrend points={trajectory} />
           </div>
         </section>
+        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm xl:flex-row xl:items-center xl:justify-between xl:flex-nowrap">
+          <div className="flex items-center gap-gutter-sm shrink-0">
+            <h2 className="font-title text-title-lg whitespace-nowrap">学情基础分析</h2>
+            <span className="px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md tabular-nums whitespace-nowrap">
+              老师综合评分：{review.teacher_rating === null || review.teacher_rating === undefined ? "未评分" : review.teacher_rating + " / 100"}
+            </span>
+          </div>
+          <div className="flex items-center gap-gutter-xs flex-nowrap shrink-0">
+            {studentId ? <button type="button" className={reportAction} onClick={openEditor}>编辑评价</button> : null}
+            {studentId ? <AiDraftButton studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} onDraft={applyAiDraft} className={reportAction} /> : null}
+            {studentId ? <ShareDrawer studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} className={reportAction} /> : null}
+          </div>
+        </section>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
           <section className={card}>
             <div className="flex items-center justify-between">
@@ -423,15 +437,6 @@ export function LearningReportPage() {
             </div>
           </section>
           <section className={card}>
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <h2 className="font-title text-title-lg">学情基础分析</h2>
-              <span className="px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md tabular-nums">
-                老师综合评分：{review.teacher_rating === null || review.teacher_rating === undefined ? "未评分" : review.teacher_rating + " / 100"}
-              </span>
-              {studentId ? <button type="button" className={btnOutline} onClick={openEditor}>编辑评价</button> : null}
-              {studentId ? <AiDraftButton studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} onDraft={applyAiDraft} /> : null}
-              {studentId ? <ShareDrawer studentId={studentId} subjectId={subject} scope={scope} termKey={termKey} /> : null}
-            </div>
             {editing && draft ? (
               <form className="flex flex-col gap-gutter-xs" onSubmit={saveReview}>
                 {aiBanner ? <p role="status" className="p-gutter-sm rounded bg-light-primary-container/40 border border-light-outline-variant font-body text-body-md text-light-on-surface">以上为 AI 草稿，请老师审阅修改后点击保存才正式生效</p> : null}

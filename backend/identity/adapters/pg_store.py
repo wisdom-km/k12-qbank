@@ -269,6 +269,25 @@ class PgSessions:
         )
         return int(cursor.rowcount)
 
+    def trim_active(self, user_id: str, cap: int, at: datetime) -> int:
+        cursor = self._conn.execute(
+            """
+            WITH ranked AS (
+                SELECT session_id,
+                       row_number() OVER (
+                           ORDER BY last_seen_at DESC, issued_at DESC, session_id DESC
+                       ) AS rank
+                FROM sessions
+                WHERE user_id = %s AND revoked_at IS NULL AND expires_at > %s
+            )
+            UPDATE sessions
+            SET revoked_at = %s
+            WHERE session_id IN (SELECT session_id FROM ranked WHERE rank > %s)
+            """,
+            (user_id, at, at, cap),
+        )
+        return int(cursor.rowcount)
+
     def list_unexpired(self, user_id: str, at: datetime) -> tuple[Session, ...]:
         return _many(
             self._conn,
@@ -356,6 +375,7 @@ class PgAudits:
         actor_user_id: str,
         since: datetime | None,
         until: datetime | None,
+        outcome: str = "",
     ) -> tuple[tuple[AuditRecord, ...], int]:
         clauses = ["TRUE"]
         params: list[object] = []
@@ -365,6 +385,9 @@ class PgAudits:
         if actor_user_id:
             clauses.append("actor_user_id = %s")
             params.append(actor_user_id)
+        if outcome:
+            clauses.append("outcome = %s")
+            params.append(outcome)
         if since is not None:
             clauses.append("occurred_at >= %s")
             params.append(since)
@@ -380,7 +403,7 @@ class PgAudits:
             SELECT occurred_at, request_id,
                    COALESCE(actor_user_id, ''), COALESCE(actor_role, ''), action,
                    COALESCE(target_kind, ''), COALESCE(target_id, ''),
-                   COALESCE(reason_code, ''), outcome
+                   COALESCE(reason_code, ''), outcome, COALESCE(detail_json::text, '')
             FROM audit_events
             WHERE {where}
             ORDER BY occurred_at DESC, event_id DESC
@@ -545,4 +568,5 @@ def _audit(row: tuple[object, ...]) -> AuditRecord:
         target_id=str(row[6]),
         reason_code=str(row[7]),
         outcome=str(row[8]),
+        detail_json=str(row[9]) if len(row) > 9 else "",
     )

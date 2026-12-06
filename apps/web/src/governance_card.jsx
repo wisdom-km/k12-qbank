@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { call } from "./auth.js";
 import { Icon } from "./icons.jsx";
+import { formatBeijingTime, formatBytes } from "./time_format.js";
 import { btnDangerOutline, btnOutline, btnPrimary, card, field } from "./ui_tone.js";
 
 export function GovernanceCard({ students, onPurged }) {
@@ -42,14 +43,14 @@ export function GovernanceCard({ students, onPurged }) {
 
   return (
     <section className={card}>
-      <h2 className="font-headline text-headline-md"><Icon name="database" />系统健康与数据治理</h2>
+      <h2 className="font-headline text-headline-md inline-flex items-center gap-2"><Icon name="database" />系统健康与数据治理</h2>
       {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
       {summary ? (
         <ul className="list-none p-0 m-0 font-body text-body-md">
           <li>迁移版本 {summary.migration_version}</li>
           <li>在读 {summary.active_students} · 归档 {summary.archived_students}</li>
-          <li>在线照片 {summary.live_photos} · 占用 {summary.photo_bytes} 字节 · 已归档照片 {summary.archived_photos}</li>
-          <li>最近审计 {summary.latest_audit_at || "暂无"}</li>
+          <li>在线照片 {summary.live_photos} · 占用 {formatBytes(summary.photo_bytes)} · 已归档照片 {summary.archived_photos}</li>
+          <li>最近审计 {summary.latest_audit_at ? formatBeijingTime(summary.latest_audit_at) : "暂无"}</li>
         </ul>
       ) : null}
       <label className="font-label text-label-md">清理一名学生

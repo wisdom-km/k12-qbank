@@ -171,6 +171,20 @@ class MemorySessions:
             count += 1
         return count
 
+    def trim_active(self, user_id: str, cap: int, at: datetime) -> int:
+        active = [
+            session
+            for session in self._rows.values()
+            if session.user_id == user_id and session.revoked_at is None and session.expires_at > at
+        ]
+        overflow = len(active) - cap
+        if overflow <= 0:
+            return 0
+        active.sort(key=lambda session: (session.last_seen_at, session.issued_at, session.session_id))
+        for session in active[:overflow]:
+            self.revoke(session.session_id, at)
+        return overflow
+
     def list_unexpired(self, user_id: str, at: datetime) -> tuple[Session, ...]:
         chosen = [
             session
@@ -222,8 +236,9 @@ class MemoryAuditBook:
         actor_user_id: str,
         since: datetime | None,
         until: datetime | None,
+        outcome: str = "",
     ) -> tuple[tuple[AuditRecord, ...], int]:
-        chosen = [row for row in self.rows if _keep(row, action, actor_user_id, since, until)]
+        chosen = [row for row in self.rows if _keep(row, action, actor_user_id, since, until, outcome)]
         chosen.sort(key=lambda row: row.occurred_at, reverse=True)
         return tuple(chosen[offset : offset + limit]), len(chosen)
 
@@ -261,10 +276,19 @@ def _record(event: LogEvent) -> AuditRecord:
     )
 
 
-def _keep(row: AuditRecord, action: str, actor_user_id: str, since: datetime | None, until: datetime | None) -> bool:
+def _keep(
+    row: AuditRecord,
+    action: str,
+    actor_user_id: str,
+    since: datetime | None,
+    until: datetime | None,
+    outcome: str = "",
+) -> bool:
     if action and row.action != action:
         return False
     if actor_user_id and row.actor_user_id != actor_user_id:
+        return False
+    if outcome and row.outcome != outcome:
         return False
     if since is not None and row.occurred_at < since:
         return False

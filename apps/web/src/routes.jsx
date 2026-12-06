@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { bindUnauthenticated, call, loadSession, notePath } from "./auth.js";
 import { AccountPage } from "./account_page.jsx";
 import { AdminPage } from "./admin_page.jsx";
@@ -22,7 +22,7 @@ export function AppRoutes() {
   useEffect(() => {
     bindUnauthenticated(() => {
       if (location.pathname !== "/login" && !location.pathname.startsWith("/share/")) {
-        navigate("/login", { replace: true });
+        navigate("/login", { replace: true, state: { expired: true } });
       }
     });
   }, [location.pathname, navigate]);
@@ -30,19 +30,23 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/" element={<Guard><TeacherPage /></Guard>} />
-      <Route path="/intake" element={<Guard><IntakePage /></Guard>} />
-      <Route path="/grading" element={<Guard><GradingHubRoute /></Guard>} />
-      <Route path="/papers/:paperId/grade" element={<Guard><GradeRoute /></Guard>} />
-      <Route path="/admin" element={<Guard admin><AdminPage /></Guard>} />
-      <Route path="/account" element={<Guard><AccountPage /></Guard>} />
-      <Route path="/settings" element={<Guard><SettingsPage /></Guard>} />
-      <Route path="/analytics" element={<Guard><ClassAnalyticsPage /></Guard>} />
-      <Route path="/students" element={<Guard><StudentHistoryPage /></Guard>} />
-      <Route path="/students/:studentId" element={<Guard><StudentHistoryPage /></Guard>} />
-      <Route path="/reports" element={<Guard><LearningReportPage /></Guard>} />
-      <Route path="/reports/:studentId" element={<Guard><LearningReportPage /></Guard>} />
       <Route path="/share/:token" element={<ParentSharePage />} />
+      <Route element={<GuardLayout />}>
+        <Route path="/" element={<TeacherPage />} />
+        <Route path="/intake" element={<IntakePage />} />
+        <Route path="/grading" element={<GradingHubRoute />} />
+        <Route path="/papers/:paperId/grade" element={<GradeRoute />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/analytics" element={<ClassAnalyticsPage />} />
+        <Route path="/students" element={<StudentHistoryPage />} />
+        <Route path="/students/:studentId" element={<StudentHistoryPage />} />
+        <Route path="/reports" element={<LearningReportPage />} />
+        <Route path="/reports/:studentId" element={<LearningReportPage />} />
+        <Route element={<AdminGate />}>
+          <Route path="/admin" element={<AdminPage />} />
+        </Route>
+      </Route>
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
@@ -57,9 +61,12 @@ function GradingHubRoute() {
   return <GradingHub call={call} />;
 }
 
-function Guard({ children, admin = false }) {
+function GuardLayout() {
   const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const [state, setState] = useState("loading");
+  const [session, setSession] = useState(null);
 
   useEffect(() => {
     let live = true;
@@ -67,13 +74,10 @@ function Guard({ children, admin = false }) {
       .then((row) => {
         if (!live) return;
         if (!row) {
-          navigate("/login", { replace: true });
+          navigateRef.current("/login", { replace: true, state: { expired: true } });
           return;
         }
-        if (admin && row.role !== "admin") {
-          setState("forbidden");
-          return;
-        }
+        setSession(row);
         setState("ready");
       })
       .catch((reason) => {
@@ -82,16 +86,9 @@ function Guard({ children, admin = false }) {
     return () => {
       live = false;
     };
-  }, [admin, navigate]);
+  }, []);
 
   if (state === "loading") return <p className="note">正在确认会话</p>;
-  if (state === "forbidden") {
-    return (
-      <AppShell>
-        <p className="error">permission_denied：需要管理员</p>
-      </AppShell>
-    );
-  }
   if (state !== "ready") {
     return (
       <p className="error">
@@ -99,5 +96,17 @@ function Guard({ children, admin = false }) {
       </p>
     );
   }
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AppShell>
+      <Outlet context={session} />
+    </AppShell>
+  );
+}
+
+function AdminGate() {
+  const session = useOutletContext();
+  if (!session || session.role !== "admin") {
+    return <p className="error">permission_denied：需要管理员</p>;
+  }
+  return <Outlet />;
 }

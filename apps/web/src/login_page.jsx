@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { login } from "./auth.js";
 import { getBranding, loadBranding, subscribeBranding } from "./branding.js";
 import { BrandMark, Icon } from "./icons.jsx";
@@ -7,6 +7,8 @@ import { btnWide, field } from "./ui_tone.js";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const expired = Boolean(location.state && location.state.expired);
   const brand = useSyncExternalStore(subscribeBranding, getBranding, getBranding);
   useEffect(() => {
     loadBranding();
@@ -50,6 +52,7 @@ export function LoginPage() {
         <section className="bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
           <h1 className="font-headline text-headline-lg text-light-on-surface">机构账号登录</h1>
           <p className="font-body text-body-md text-light-on-surface-variant">请输入机构分配的账号与密码</p>
+          {expired ? <p className="font-body text-body-md text-light-on-surface-variant" role="status">当前登录已过期或已退出，请重新登录</p> : null}
           <form className="flex flex-col gap-gutter-md" onSubmit={onSubmit}>
             <label>
               当前机构名称

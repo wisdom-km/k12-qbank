@@ -57,7 +57,7 @@ export function HandoverPanel({ teachers, students, grants, subjects, onDone }) 
 
   return (
     <details className="border border-light-outline-variant rounded-lg p-gutter-md">
-      <summary className="font-title text-title-md text-light-on-surface cursor-pointer"><Icon name="handover" />批量移交学生</summary>
+      <summary className="font-title text-title-md text-light-on-surface cursor-pointer inline-flex items-center gap-2"><Icon name="handover" />批量移交学生</summary>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm mt-gutter-sm">
         <label className="font-label text-label-md">源老师
           <select className={field} aria-label="源老师" value={fromId} onChange={(event) => setFromId(event.target.value)}>

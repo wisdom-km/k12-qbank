@@ -297,8 +297,9 @@ describe("session pages", () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent === "会话与审计").click();
     });
     await settle(() => document.body.textContent.includes("活跃会话") && document.body.textContent.includes("abcdef01"));
-    expect(document.body.textContent).toContain("2026-11-18T08:00:00+00:00");
-    expect(document.body.textContent).toContain("2026-11-18T08:05:00+00:00");
+    expect(document.body.textContent).toContain("2026-11-18 16:00:00");
+    expect(document.body.textContent).toContain("2026-11-18 16:05:00");
+    expect(document.body.textContent).toContain("签发（北京时间 UTC+8）");
     await act(async () => {
       const button = [...document.querySelectorAll("button")].find((item) => item.textContent === "一键吊销");
       button.click();

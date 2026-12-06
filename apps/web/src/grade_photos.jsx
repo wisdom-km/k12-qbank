@@ -1,14 +1,19 @@
 /** Left column of the grading desk. A missing photo never blocks the teacher. */
 
-import { useEffect, useState } from "react";
-const pageTabOn = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded bg-light-surface-container-lowest text-light-primary font-label text-label-md";
-const pageTabOff = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded text-light-on-surface-variant font-label text-label-md";
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "./icons.jsx";
+
+const STOPS = [50, 75, 100, 125, 150, 200, 250, 300];
+const pageTabOn = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded bg-light-surface-container-lowest text-light-primary font-label text-label-md whitespace-nowrap";
+const pageTabOff = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded text-light-on-surface-variant font-label text-label-md whitespace-nowrap";
+const zoomBtn = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center gap-gutter-xs whitespace-nowrap rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md";
 
 export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitch }) {
   const [pages, setPages] = useState([]);
   const [current, setCurrent] = useState("");
   const [url, setUrl] = useState("");
-  const [zoom, setZoom] = useState(false);
+  const [zoom, setZoom] = useState({ mode: "fit", percent: 150 });
+  const frameRef = useRef(null);
   const [note, setNote] = useState("");
 
   useEffect(() => {
@@ -71,7 +76,20 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
     };
   }, [current]);
 
+  useEffect(() => {
+    const node = frameRef.current;
+    if (!node) return undefined;
+    function onWheel(event) {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      setZoom((currentZoom) => moveZoom(currentZoom, event.deltaY < 0 ? 1 : -1));
+    }
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, [url, zoom.mode]);
+
   const page = pages.find((row) => row.intake_id === current);
+  const zoomed = zoom.mode === "percent";
 
   const shortId = "#" + String(paperId || "").slice(0, 8);
 
@@ -92,7 +110,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
             </label>
           ) : null}
         </div>
-        <div className="flex items-center gap-gutter-sm">
+        <div className="flex items-center gap-gutter-xs flex-nowrap h-10" aria-label="页码与缩放">
           {pages.length ? (
             <div role="tablist" aria-label="纸卷页码切换" className="inline-flex items-center h-10 min-h-10 rounded-md bg-light-surface-container-high">
               {pages.map((row) => (
@@ -103,7 +121,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
                   aria-selected={row.intake_id === current}
                   className={row.intake_id === current ? pageTabOn : pageTabOff}
                   onClick={() => {
-                    setZoom(false);
+                    setZoom({ mode: "fit", percent: 150 });
                     setCurrent(row.intake_id);
                   }}
                 >
@@ -112,25 +130,63 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
               ))}
             </div>
           ) : null}
-          <button type="button" aria-label={zoom ? "还原原图" : "放大原图"} className="px-gutter-md h-10 min-h-10 inline-flex items-center justify-center gap-gutter-xs whitespace-nowrap rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface" onClick={() => setZoom((value) => !value)}>
-            {zoom ? "还原" : "放大"}
-          </button>
+          <div className="inline-flex items-center h-10 flex-nowrap gap-gutter-xs" aria-label="缩放">
+            <button type="button" className={zoomBtn} aria-pressed={!zoomed} onClick={() => setZoom({ mode: "fit", percent: 150 })}>适合页面</button>
+            <button type="button" className={zoomBtn} aria-label="缩小" onClick={() => setZoom((currentZoom) => moveZoom(currentZoom, -1))}><Icon name="minus" />-</button>
+            <span className="h-10 min-w-14 inline-flex items-center justify-center font-mono text-label-md tabular-nums whitespace-nowrap">{zoomed ? zoom.percent + "%" : "适合"}</span>
+            <button type="button" className={zoomBtn} aria-label="放大" onClick={() => setZoom((currentZoom) => moveZoom(currentZoom, 1))}><Icon name="plus" />+</button>
+            <button type="button" className={zoomBtn} onClick={() => setZoom({ mode: "fit", percent: 150 })}><Icon name="restore" />还原</button>
+          </div>
         </div>
       </header>
       {url ? (
-        <button
-          type="button"
-          className={zoom ? "w-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md overflow-auto max-h-[80vh] flex items-start justify-start" : "w-full rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md overflow-hidden flex items-center justify-center"}
-          aria-pressed={zoom}
-          onClick={() => setZoom((value) => !value)}
+        <div
+          ref={frameRef}
+          data-photo-frame
+          className={zoomed ? "photo-frame w-full h-[75vh] min-h-[16rem] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-x-scroll overflow-y-scroll cursor-grab active:cursor-grabbing" : "w-full h-[75vh] min-h-[16rem] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden flex items-center justify-center"}
+          onMouseDown={zoomed ? startPan : undefined}
         >
-          <img className={zoom ? "w-auto h-auto max-w-none block" : "max-w-full max-h-[75vh] w-auto h-auto object-contain block"} src={url} alt={page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图"} />
-        </button>
+          {zoomed ? (
+            <div style={{ width: zoom.percent + "%", minHeight: "calc(100% + 64px)" }}>
+              <img className="block h-auto max-w-none" style={{ width: "100%" }} src={url} alt={page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图"} draggable="false" />
+            </div>
+          ) : (
+            <img className="max-w-full max-h-[75vh] w-auto h-auto object-contain block" src={url} alt={page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图"} draggable="false" />
+          )}
+        </div>
       ) : (
         <p className="font-body text-body-md text-light-on-surface-variant">{note || "这张卷还没有收卷照片，可以先手评。"}</p>
       )}
     </section>
   );
+}
+
+function moveZoom(currentZoom, direction) {
+  if (!currentZoom || currentZoom.mode !== "percent") {
+    return { mode: "percent", percent: direction > 0 ? 150 : 100 };
+  }
+  const index = STOPS.indexOf(currentZoom.percent);
+  const next = index < 0 ? 150 : STOPS[Math.min(STOPS.length - 1, Math.max(0, index + direction))];
+  return { mode: "percent", percent: next };
+}
+
+function startPan(event) {
+  if (event.button !== 0) return;
+  const frame = event.currentTarget;
+  const originX = event.clientX;
+  const originY = event.clientY;
+  const left = frame.scrollLeft;
+  const top = frame.scrollTop;
+  function move(ev) {
+    frame.scrollLeft = left - (ev.clientX - originX);
+    frame.scrollTop = top - (ev.clientY - originY);
+  }
+  function up() {
+    window.removeEventListener("mousemove", move);
+    window.removeEventListener("mouseup", up);
+  }
+  window.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", up);
 }
 
 function paperSwitchLabel(row) {

@@ -226,8 +226,9 @@ describe("learning report", () => {
     expect(greenLegend.querySelector("span").className).toContain("bg-success");
     const editButton = [...document.querySelectorAll("button")].find((node) => node.textContent.trim() === "编辑评价");
     expect(editButton.className).not.toContain("w-full");
-    expect(editButton.parentElement.className).toContain("flex-wrap");
-    expect(editButton.parentElement.className).toContain("gap-gutter-sm");
+    expect(editButton.className).toContain("whitespace-nowrap");
+    expect(editButton.parentElement.className).toContain("flex-nowrap");
+    expect(editButton.parentElement.parentElement.className).toContain("xl:flex-nowrap");
     const nav = [...document.querySelectorAll("a")].find((item) => item.textContent.includes("学习报告"));
     expect(nav.getAttribute("href")).toBe("/reports");
     expect(nav.className).toContain("bg-light-primary");

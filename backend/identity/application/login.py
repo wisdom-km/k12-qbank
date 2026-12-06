@@ -1,4 +1,4 @@
-"""Login and logout. A successful login rotates the session id."""
+"""Login and logout. A successful login keeps up to five active sessions."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ from backend.identity.application.notes import note, runtime, started
 from backend.identity.domain.records import Session
 from backend.identity.domain.rules import session_usable
 from backend.kernel.result import Err, Ok
+
+MAX_ACTIVE_SESSIONS = 5
 
 
 def login(db: object, command: object, deps: Deps, request_id: str) -> Ok[Session] | Err:
@@ -35,7 +37,6 @@ def login(db: object, command: object, deps: Deps, request_id: str) -> Ok[Sessio
         return Err("invalid_credentials", "invalid_credentials")
     if deps.hasher.needs_rehash(user.password_hash):
         db.users.update_password(user.user_id, deps.hasher.hash(secret), "argon2id", now)  # type: ignore[attr-defined]
-    db.sessions.revoke_user(user.user_id, now)  # type: ignore[attr-defined]
     session = Session(
         session_id=str(uuid.uuid4()),
         user_id=user.user_id,
@@ -47,6 +48,7 @@ def login(db: object, command: object, deps: Deps, request_id: str) -> Ok[Sessio
         ip_hash=ip_hash,
     )
     db.sessions.put(session)  # type: ignore[attr-defined]
+    db.sessions.trim_active(user.user_id, MAX_ACTIVE_SESSIONS, now)  # type: ignore[attr-defined]
     deps.limiter.hit(user_hash, ip_hash, now, "ok", "")
     actor = _actor(user)
     note(deps, request_id, mark, action="login", actor=actor, target_kind="user", target_id=user.user_id, outcome="ok")

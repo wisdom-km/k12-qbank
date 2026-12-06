@@ -58,41 +58,37 @@ export function RosterImportCard({ onImported }) {
 
   return (
     <section className={card}>
-      <h2 className="font-headline text-headline-md"><Icon name="spreadsheet" />批量导入名册（Excel / CSV）</h2>
+      <h2 className="font-headline text-headline-md inline-flex items-center gap-2"><Icon name="spreadsheet" />批量导入名册（Excel / CSV）</h2>
       <p className="font-body text-body-md text-light-on-surface-variant">先下载模板，预演不写库。零报错后再确认写入。单文件不超过 2 MB。</p>
       <div className="flex flex-wrap gap-gutter-sm">
         <button type="button" className={btnOutline} onClick={() => download("xlsx").catch(() => setError("模板下载失败"))}>下载 Excel 模板</button>
         <button type="button" className={btnOutline} onClick={() => download("csv").catch(() => setError("模板下载失败"))}>下载 CSV 模板</button>
       </div>
-      <label className="font-label text-label-md">
-        选择或拖入文件
+      <label
+        className="rounded border border-dashed border-light-outline-variant p-gutter-md font-label text-label-md text-light-on-surface-variant inline-flex flex-col items-center justify-center gap-2 cursor-pointer"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          const file = event.dataTransfer.files && event.dataTransfer.files[0];
+          const input = event.currentTarget.querySelector("input[name=roster-file]");
+          if (input) input.fileRef = file;
+          previewFile(file);
+        }}
+      >
         <input
-          className="block mt-gutter-xs"
+          className="sr-only"
           name="roster-file"
           type="file"
           accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={(event) => {
             const file = event.target.files && event.target.files[0];
-            event.target.form && event.target.form.reset && null;
             previewFile(file);
             event.target.setAttribute("data-file-name", file ? file.name : "");
             event.target.fileRef = file;
           }}
         />
+        将 Excel 或 CSV 拖到这里，或点击选择
       </label>
-      <div
-        className="rounded border border-dashed border-light-outline-variant p-gutter-sm font-label text-label-md text-light-on-surface-variant"
-        onDragOver={(event) => event.preventDefault()}
-        onDrop={(event) => {
-          event.preventDefault();
-          const file = event.dataTransfer.files && event.dataTransfer.files[0];
-          const input = event.currentTarget.parentElement.querySelector("input[name=roster-file]");
-          if (input) input.fileRef = file;
-          previewFile(file);
-        }}
-      >
-        将 Excel 或 CSV 拖到这里
-      </div>
       {busy ? <p className="font-label text-label-md">正在读取…</p> : null}
       {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
       {preview ? (

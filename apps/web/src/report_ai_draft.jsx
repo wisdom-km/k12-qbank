@@ -3,7 +3,7 @@ import IconRobot from "@tabler/icons-react/dist/esm/icons/IconRobot.mjs";
 import { call } from "./auth.js";
 import { btnOutline } from "./ui_tone.js";
 
-export function AiDraftButton({ studentId, subjectId, scope, termKey, onDraft }) {
+export function AiDraftButton({ studentId, subjectId, scope, termKey, onDraft, className = btnOutline }) {
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState("");
 
@@ -30,7 +30,7 @@ export function AiDraftButton({ studentId, subjectId, scope, termKey, onDraft })
 
   return (
     <>
-      <button type="button" className={btnOutline} onClick={generate} disabled={busy} aria-busy={busy}>
+      <button type="button" className={className} onClick={generate} disabled={busy} aria-busy={busy}>
         <IconRobot className="icon" stroke={1.75} aria-hidden="true" />
         {busy ? "正在生成草稿" : "AI 生成评语草稿"}
       </button>
