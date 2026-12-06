@@ -1,5 +1,6 @@
 /** Issue, hand-out, and confirm actions shared by the page and the overlap test. */
 
+import { orderedIssueItems } from "./basket_order.js";
 import {
   acceptLoad,
   acceptResponse,
@@ -341,7 +342,7 @@ function issueBody(snap, reviewVersionId, studentId) {
     paper_title: snap.paperTitle || "",
   };
   if (chosen.length >= 2) {
-    body.items = chosen.map((id) => ({ question_version_id: id }));
+    body.items = orderedIssueItems(chosen);
     body.question_version_id = chosen[0];
     const first = (snap.items || []).find((row) => row.question_version_id === chosen[0]);
     if (first && first.subject_id) body.subject_id = first.subject_id;

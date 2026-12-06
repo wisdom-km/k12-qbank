@@ -1961,6 +1961,58 @@
       "get": {
         "summary": "Catalog List",
         "operationId": "catalog_list_api_catalog_get",
+        "parameters": [
+          {
+            "name": "point_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Point Id"
+            }
+          },
+          {
+            "name": "chapter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Chapter"
+            }
+          },
+          {
+            "name": "question_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Question Type"
+            }
+          },
+          {
+            "name": "difficulty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Difficulty"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1968,6 +2020,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CatalogListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -4781,6 +4843,24 @@
             "type": "integer",
             "title": "Pdf Page",
             "default": 0
+          },
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "default": ""
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty",
+            "default": ""
+          },
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids",
+            "default": []
           }
         },
         "type": "object",
@@ -5524,6 +5604,17 @@
               }
             ],
             "title": "Point Ids"
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difficulty"
           }
         },
         "type": "object",

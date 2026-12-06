@@ -2,6 +2,9 @@
 
 import IconAlertTriangle from "@tabler/icons-react/dist/esm/icons/IconAlertTriangle.mjs";
 import IconArchive from "@tabler/icons-react/dist/esm/icons/IconArchive.mjs";
+import IconArrowDown from "@tabler/icons-react/dist/esm/icons/IconArrowDown.mjs";
+import IconArrowUp from "@tabler/icons-react/dist/esm/icons/IconArrowUp.mjs";
+import IconPin from "@tabler/icons-react/dist/esm/icons/IconPin.mjs";
 import IconArrowsExchange from "@tabler/icons-react/dist/esm/icons/IconArrowsExchange.mjs";
 import IconBooks from "@tabler/icons-react/dist/esm/icons/IconBooks.mjs";
 import IconCamera from "@tabler/icons-react/dist/esm/icons/IconCamera.mjs";
@@ -72,6 +75,9 @@ const ICONS = {
   key: IconKey,
   edit: IconPencil,
   archive: IconArchive,
+  pin: IconPin,
+  "arrow-up": IconArrowUp,
+  "arrow-down": IconArrowDown,
   restore: IconRestore,
   tag: IconTag,
   spreadsheet: IconFileSpreadsheet,

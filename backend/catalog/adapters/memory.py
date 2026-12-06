@@ -45,6 +45,14 @@ class MemoryApprovals:
                 return
             self._items[question_version_id] = replace(current, answer_space=space)
 
+    def set_difficulty(self, question_version_id: str, difficulty: str) -> None:
+        """Update only the difficulty field. Issued papers are a separate copy."""
+        with self._lock:
+            current = self._items.get(question_version_id)
+            if current is None:
+                return
+            self._items[question_version_id] = replace(current, difficulty=difficulty)
+
     def insert_if_absent(self, snapshot: ApprovalSnapshot) -> bool:
         """Insert one new version. A taken question id or answer id inserts nothing."""
         with self._lock:

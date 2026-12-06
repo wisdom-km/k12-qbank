@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { call } from "./auth.js";
+import { DIFFICULTY_CHOICES, difficultyLabel } from "./catalog_search.js";
 import { Icon } from "./icons.jsx";
 import { formatMathText } from "./math_text.js";
 import { btnDangerOutline, btnOutline, btnPrimary, field } from "./ui_tone.js";
 
-export function QuestionDesk({ item, onPublish, onChanged }) {
+export function QuestionDesk({ item, onPublish, onChanged, onPointCreated }) {
   const [detail, setDetail] = useState(item);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -13,6 +14,9 @@ export function QuestionDesk({ item, onPublish, onChanged }) {
   const [confirming, setConfirming] = useState("");
   const [sourceOpen, setSourceOpen] = useState(false);
   const [error, setError] = useState("");
+  const [creatingPoint, setCreatingPoint] = useState(false);
+  const [pointName, setPointName] = useState("");
+  const [pointChapter, setPointChapter] = useState("");
 
   useEffect(() => {
     setDetail(item || null);
@@ -55,7 +59,12 @@ export function QuestionDesk({ item, onPublish, onChanged }) {
     const lines = Array.isArray(detail.options) && detail.options.length
       ? detail.options.map((line) => String(line).replace(/^[A-Z]\.\s*/, ""))
       : [""];
-    setDraft({ stem: detail.stem || "", answer: detail.answer_text || "", options: lines });
+    setDraft({
+      stem: detail.stem || "",
+      answer: detail.answer_text || "",
+      options: lines,
+      difficulty: detail.difficulty || "",
+    });
     setPicked(Array.isArray(detail.point_ids) ? detail.point_ids : []);
     setEditing(true);
     setError("");
@@ -70,11 +79,35 @@ export function QuestionDesk({ item, onPublish, onChanged }) {
         answer_text: draft.answer,
         options: draft.options.map((line) => line.trim()).filter(Boolean),
         point_ids: picked,
+        difficulty: draft.difficulty || "",
       }),
     });
     setDetail(next);
     setEditing(false);
-    if (onChanged) onChanged(next);
+    if (onChanged) onChanged(next, detail.question_version_id);
+  }
+
+  async function createPoint() {
+    const name = pointName.trim();
+    if (!name) {
+      setError("请填写知识点名称");
+      return;
+    }
+    const saved = await call("/api/knowledge/points", {
+      method: "POST",
+      body: JSON.stringify({
+        point_id: "kp-" + Date.now().toString(36),
+        subject_id: detail.subject_id || "",
+        name,
+        chapter_name: pointChapter.trim(),
+      }),
+    });
+    setPoints((rows) => rows.concat(saved));
+    setPicked((ids) => (ids.includes(saved.point_id) ? ids : ids.concat(saved.point_id)));
+    if (onPointCreated) onPointCreated(saved);
+    setPointName("");
+    setPointChapter("");
+    setCreatingPoint(false);
   }
 
   async function flip(action) {
@@ -83,7 +116,7 @@ export function QuestionDesk({ item, onPublish, onChanged }) {
     const next = await call(path, { method: "POST", body: "{}" });
     setDetail(next);
     setConfirming("");
-    if (onChanged) onChanged(next);
+    if (onChanged) onChanged(next, detail.question_version_id);
   }
 
   function togglePoint(pointId) {
@@ -110,14 +143,34 @@ export function QuestionDesk({ item, onPublish, onChanged }) {
             <label className="font-label text-label-md">题干<textarea className={field} name="revise-stem" rows={4} value={draft.stem} onChange={(event) => setDraft({ ...draft, stem: event.target.value })} /></label>
             <label className="font-label text-label-md">选项（每行一项）<textarea className={field} name="revise-options" rows={3} value={draft.options.join("\n")} onChange={(event) => setDraft({ ...draft, options: event.target.value.split("\n") })} /></label>
             <label className="font-label text-label-md">标准答案<textarea className={field} name="revise-answer" rows={2} value={draft.answer} onChange={(event) => setDraft({ ...draft, answer: event.target.value })} /></label>
+            <label className="font-label text-label-md">题目难度
+              <select className={field} name="revise-difficulty" aria-label="题目难度" value={draft.difficulty || ""} onChange={(event) => setDraft({ ...draft, difficulty: event.target.value })}>
+                {DIFFICULTY_CHOICES.map((option) => (
+                  <option key={option.label} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
             <div className="flex flex-wrap gap-gutter-xs">
               {points.map((point) => (
-                <label key={point.point_id} className="inline-flex items-center gap-gutter-xs font-label text-label-sm">
+                <label key={point.point_id} className="inline-flex items-center gap-gutter-xs min-h-11 font-label text-label-sm">
                   <input type="checkbox" checked={picked.includes(point.point_id)} onChange={() => togglePoint(point.point_id)} />
                   <Icon name="tag" />{point.name}
                 </label>
               ))}
             </div>
+            {points.length === 0 || creatingPoint ? (
+              <div className="flex flex-col gap-gutter-xs min-w-0">
+                <label className="font-label text-label-md">新建知识点
+                  <input className={field} name="new-point-name" aria-label="知识点名称" placeholder="名称" value={pointName} onChange={(event) => setPointName(event.target.value)} />
+                </label>
+                <label className="font-label text-label-md">所属章节
+                  <input className={field} name="new-point-chapter" aria-label="知识点所属章节" placeholder="章节" value={pointChapter} onChange={(event) => setPointChapter(event.target.value)} />
+                </label>
+                <button type="button" className={btnOutline} onClick={() => createPoint().catch((reason) => setError(reason.message || "新建失败"))}>保存知识点</button>
+              </div>
+            ) : (
+              <button type="button" className={btnOutline} onClick={() => setCreatingPoint(true)}><Icon name="plus" />新建知识点</button>
+            )}
             <div className="flex flex-wrap gap-gutter-xs">
               <button type="button" className={btnPrimary} onClick={() => save().catch((reason) => setError(reason.message || "保存失败"))}>保存</button>
               <button type="button" className={btnOutline} onClick={() => setEditing(false)}>取消</button>
@@ -145,8 +198,13 @@ export function QuestionDesk({ item, onPublish, onChanged }) {
             <p className="formula font-body text-body-md">{formatMathText(answer)}</p>
           </div>
           {lesson ? <p className="font-label text-label-md text-light-on-surface-variant">课时 {lesson}</p> : null}
+          {difficultyLabel(detail.difficulty) ? <p className="font-label text-label-md">难度 {difficultyLabel(detail.difficulty)}</p> : null}
           <div className="flex flex-wrap gap-gutter-xs">
-            {(detail.point_ids || []).map((pointId) => <span key={pointId} className="px-gutter-xs py-0.5 rounded-full bg-light-secondary-container font-label text-label-sm"><Icon name="tag" />{pointId}</span>)}
+            {(detail.point_ids || []).map((pointId) => {
+              const found = points.find((point) => point.point_id === pointId);
+              const label = found && found.name ? found.name : pointId;
+              return <span key={pointId} className="px-gutter-xs py-0.5 rounded-full bg-light-secondary-container font-label text-label-sm"><Icon name="tag" />{label}</span>;
+            })}
           </div>
           {image ? (
             <div>

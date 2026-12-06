@@ -26,6 +26,7 @@ class ApprovalSnapshot:
     option_parts: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] | None = None
     book_id: str | None = None
     pdf_page: int | None = None
+    difficulty: str = ""
 
 
 @dataclass(frozen=True)

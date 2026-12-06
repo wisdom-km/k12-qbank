@@ -21,7 +21,7 @@ _COLUMNS = """
 question_version_id, answer_version_id, asset_ids, layout_template_id,
 question_approved, answer_approved, retired, subject_id, item_order, stem, answer_text,
 type, structure, option_text, answer_space, stem_parts, option_parts,
-book_id, pdf_page
+book_id, pdf_page, difficulty
 """
 
 
@@ -62,6 +62,16 @@ class PgApprovals:
             ),
         )
 
+    def set_difficulty(self, question_version_id: str, difficulty: str) -> None:
+        """Update only the difficulty column. Issued papers keep their own copy."""
+        _run(
+            self._pool,
+            lambda conn: conn.execute(
+                "UPDATE approvals SET difficulty = %s WHERE question_version_id = %s",
+                (difficulty, question_version_id),
+            ),
+        )
+
     def insert_if_absent(self, snapshot: ApprovalSnapshot) -> bool:
         try:
             return _run(self._pool, lambda conn: _insert_new(conn, snapshot))
@@ -99,12 +109,13 @@ def _upsert(conn: Any, snapshot: ApprovalSnapshot) -> None:
         stem_parts = EXCLUDED.stem_parts,
         option_parts = EXCLUDED.option_parts,
         book_id = EXCLUDED.book_id,
-        pdf_page = EXCLUDED.pdf_page
+        pdf_page = EXCLUDED.pdf_page,
+        difficulty = EXCLUDED.difficulty
     """
     conn.execute(
         f"""
         INSERT INTO approvals ({_COLUMNS}) VALUES (
-            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
         )
         ON CONFLICT (question_version_id) DO UPDATE SET {assignments}
         """,
@@ -126,7 +137,7 @@ def _insert_new(conn: Any, snapshot: ApprovalSnapshot) -> bool:
     conn.execute(
         f"""
         INSERT INTO approvals ({_COLUMNS}) VALUES (
-            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
         )
         """,
         _params(snapshot),
@@ -206,6 +217,7 @@ def _params(snapshot: ApprovalSnapshot) -> tuple[object, ...]:
         _json_or_null(option_json(snapshot.option_parts)),
         snapshot.book_id,
         snapshot.pdf_page,
+        snapshot.difficulty,
     )
 
 
@@ -230,6 +242,7 @@ def _snapshot(row: tuple[object, ...]) -> ApprovalSnapshot:
         option_parts=option_from_json(row[16]) if len(row) > 16 else None,
         book_id=None if len(row) <= 17 or row[17] is None else str(row[17]),
         pdf_page=None if len(row) <= 18 or row[18] is None else int(row[18]),
+        difficulty="" if len(row) <= 19 or row[19] is None else str(row[19]),
     )
 
 
