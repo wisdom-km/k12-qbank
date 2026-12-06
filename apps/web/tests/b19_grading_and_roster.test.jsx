@@ -248,12 +248,19 @@ describe("batch b19 grading fit and roster", () => {
       buttonNamed("+ 新增学生").click();
     });
     expect(document.querySelector('[aria-label="学生姓名"]')).toBeTruthy();
+    expect(document.querySelector('[aria-label="搜学号、姓名或班级"]')).toBeNull();
+    expect(document.querySelector('[aria-label="在读学生"]')).toBeNull();
     await act(async () => {
       buttonNamed("批量导入 (Excel / CSV)").click();
     });
     expect(document.body.textContent).toContain("批量导入名册（Excel / CSV）");
     expect(document.body.textContent).toContain("下载 Excel 模板");
+    expect(document.querySelector('[aria-label="学生姓名"]')).toBeNull();
+    expect(document.querySelector('[aria-label="在读学生"]')).toBeNull();
 
+    await act(async () => {
+      buttonNamed("名册列表").click();
+    });
     const liveRow = [...document.querySelectorAll("li")].find((item) => item.textContent.includes("在读甲"));
     await act(async () => {
       [...liveRow.querySelectorAll("button")].find((item) => item.textContent.includes("学籍流水")).click();
