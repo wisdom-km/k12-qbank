@@ -12,6 +12,7 @@ import { SettingsPage } from "./settings_page.jsx";
 import { ClassAnalyticsPage } from "./class_analytics_page.jsx";
 import { LearningReportPage } from "./learning_report_page.jsx";
 import { ParentSharePage } from "./parent_share_page.jsx";
+import { RosterPage } from "./roster_page.jsx";
 import { StudentHistoryPage } from "./student_history_page.jsx";
 import { TeacherPage } from "./teacher_page.jsx";
 
@@ -41,6 +42,7 @@ export function AppRoutes() {
         <Route path="/analytics" element={<ClassAnalyticsPage />} />
         <Route path="/students" element={<StudentHistoryPage />} />
         <Route path="/students/:studentId" element={<StudentHistoryPage />} />
+        <Route path="/roster" element={<RosterPage />} />
         <Route path="/reports" element={<LearningReportPage />} />
         <Route path="/reports/:studentId" element={<LearningReportPage />} />
         <Route element={<AdminGate />}>

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { loadAcademic } from "./academic_subjects.js";
 import { call, getSession, subscribe } from "./auth.js";
 import { getBranding, loadBranding, subscribeBranding } from "./branding.js";
 import { BrandMark, Icon } from "./icons.jsx";
@@ -19,8 +20,32 @@ export function AppShell({ children }) {
   const intakeBadge = useSyncExternalStore(subscribeIntakeBadge, getIntakeBadge, getIntakeBadge);
   const gradingBadge = useSyncExternalStore(subscribeGradingBadge, getGradingBadge, getGradingBadge);
   const [open, setOpen] = useState(false);
+  const [rosterScope, setRosterScope] = useState("");
   useEffect(() => subscribeShellClose(() => setOpen(false)), []);
   const admin = Boolean(session && session.role === "admin");
+  useEffect(() => {
+    if (!session) {
+      setRosterScope("");
+      return undefined;
+    }
+    const known = session.student_roster_scope;
+    if (session.role === "admin" || known === "own" || known === "school" || known === "none") {
+      setRosterScope(known || (session.role === "admin" ? "school" : ""));
+      return undefined;
+    }
+    let live = true;
+    loadAcademic()
+      .then((body) => {
+        if (live) setRosterScope((body && body.student_roster_scope) || "none");
+      })
+      .catch(() => {
+        if (live) setRosterScope("none");
+      });
+    return () => {
+      live = false;
+    };
+  }, [session]);
+  const showRoster = admin || rosterScope === "own" || rosterScope === "school";
   const path = location.pathname;
   const onAdmin = path === "/admin";
   const onCompose = path === "/";
@@ -28,6 +53,7 @@ export function AppShell({ children }) {
   const onGrade = path === "/grading" || path.startsWith("/papers/");
   const onStudents = path === "/analytics" || path.startsWith("/students");
   const onReports = path.startsWith("/reports");
+  const onRoster = path === "/roster" || path.startsWith("/roster/");
   const onSettings = path === "/settings";
 
   useEffect(() => {
@@ -102,6 +128,7 @@ export function AppShell({ children }) {
                 <NavLink to="/grading" on={onGrade} icon="grade" label="AI 批改台" badge={gradingBadge} onClick={close} />
                 <NavLink to="/analytics" on={onStudents} icon="students" label="学生学情" onClick={close} />
                 <NavLink to="/reports" on={onReports} icon="report" label="学习报告" onClick={close} />
+                {showRoster ? <NavLink to="/roster" on={onRoster} icon="roster" label="学生名册" onClick={close} /> : null}
               </nav>
               <div className={admin ? "border-t border-light-outline-variant" : "border-t border-light-outline-variant lg:hidden"} />
               <nav className={admin ? "flex flex-col gap-gutter-xs" : "flex flex-col gap-gutter-xs lg:hidden"} aria-label="更多">

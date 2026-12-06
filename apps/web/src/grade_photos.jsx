@@ -5,6 +5,26 @@ import { boxClass } from "./grade_boxes.js";
 import { Icon } from "./icons.jsx";
 
 const STOPS = [50, 75, 100, 125, 150, 200, 250, 300];
+
+export function fitPhotoBox(availW, availH, natW, natH) {
+  if (!(availW > 0) || !(availH > 0) || !(natW > 0) || !(natH > 0)) return null;
+  const scale = Math.min(availW / natW, availH / natH);
+  return { width: Math.floor(natW * scale), height: Math.floor(natH * scale) };
+}
+
+function contentSize(node) {
+  const style = window.getComputedStyle(node);
+  const padX = readPx(style.paddingLeft) + readPx(style.paddingRight);
+  const padY = readPx(style.paddingTop) + readPx(style.paddingBottom);
+  const width = node.clientWidth || node.getBoundingClientRect().width;
+  const height = node.clientHeight || node.getBoundingClientRect().height;
+  return { width: Math.max(0, width - padX), height: Math.max(0, height - padY) };
+}
+
+function readPx(value) {
+  const number = Number.parseFloat(value);
+  return Number.isFinite(number) ? number : 0;
+}
 const pageTabOn = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded bg-light-surface-container-lowest text-light-primary font-label text-label-md whitespace-nowrap";
 const pageTabOff = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-center rounded text-light-on-surface-variant font-label text-label-md whitespace-nowrap";
 const zoomIcon = "w-6 h-6 inline-flex items-center justify-center rounded text-light-on-surface-variant hover:bg-light-surface-container-low";
@@ -22,6 +42,13 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const [note, setNote] = useState("");
+  const [frameSize, setFrameSize] = useState(null);
+  const [natural, setNatural] = useState(null);
+  const [seenUrl, setSeenUrl] = useState(url);
+  if (url !== seenUrl) {
+    setSeenUrl(url);
+    setNatural(null);
+  }
 
   useEffect(() => {
     let stop = false;
@@ -147,6 +174,21 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
   }, [url, zoom.mode, full]);
 
   useEffect(() => {
+    const node = frameRef.current;
+    if (!node || !url || zoom.mode === "percent") return undefined;
+    function measure() {
+      const next = contentSize(node);
+      if (!(next.width > 0) || !(next.height > 0)) return;
+      setFrameSize((current) => (current && current.width === next.width && current.height === next.height ? current : next));
+    }
+    measure();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [url, zoom.mode, full]);
+
+  useEffect(() => {
     if (!focusPage) return;
     const row = pages.find((item) => Number(item.page_no) === Number(focusPage));
     if (row && row.intake_id !== current) setCurrent(row.intake_id);
@@ -173,7 +215,8 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
   }, [onPage, page, current, url]);
   const zoomed = zoom.mode === "percent";
   const shortId = "#" + String(paperId || "").slice(0, 8);
-  const frameSkin = "photo-frame w-full min-h-0 flex-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant max-lg:h-[38vh] max-lg:max-h-[38vh] max-lg:flex-none";
+  const mobileCap = full ? "" : " max-lg:h-[38vh] max-lg:max-h-[38vh] max-lg:flex-none";
+  const frameSkin = "photo-frame w-full min-h-0 flex-1 p-2 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant" + mobileCap;
   const fitClass = frameSkin + " overflow-hidden flex items-center justify-center";
   const photoAlt = page ? "收卷原图 第 " + page.page_no + " 页" : "收卷原图";
   const pageBoxes = showBoxes && page ? boxes.filter((box) => Number(box.page_no) === Number(page.page_no)) : [];
@@ -197,6 +240,13 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
       ))}
     </div>
   ) : null;
+  const fitted = zoomed ? null : fitPhotoBox(frameSize && frameSize.width, frameSize && frameSize.height, natural && natural.w, natural && natural.h);
+  function onPhotoLoad(event) {
+    const img = event.currentTarget;
+    const next = { w: img.naturalWidth || 0, h: img.naturalHeight || 0 };
+    if (!(next.w > 0) || !(next.h > 0)) return;
+    setNatural((current) => (current && current.w === next.w && current.h === next.h ? current : next));
+  }
   const photoFrame = url ? (
     <div
       ref={frameRef}
@@ -207,13 +257,18 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
       {zoomed ? (
         <div style={{ width: zoom.percent + "%", minHeight: "calc(100% + 64px)" }}>
           <div className="relative w-full">
-            <img className="block h-auto max-w-none" style={{ width: "100%" }} src={url} alt={photoAlt} draggable="false" />
+            <img className="block h-auto max-w-none" style={{ width: "100%" }} src={url} alt={photoAlt} draggable="false" onLoad={onPhotoLoad} />
             {overlay}
           </div>
         </div>
+      ) : fitted ? (
+        <div className="relative shrink-0" data-photo-fit style={{ width: fitted.width + "px", height: fitted.height + "px" }}>
+          <img className="w-full h-full block" src={url} alt={photoAlt} draggable="false" onLoad={onPhotoLoad} />
+          {overlay}
+        </div>
       ) : (
         <div className="relative inline-flex items-center justify-center max-w-full max-h-full">
-          <img className="max-w-full max-h-full w-auto h-auto object-contain block" src={url} alt={photoAlt} draggable="false" />
+          <img className="max-w-full max-h-full w-auto h-auto object-contain block" src={url} alt={photoAlt} draggable="false" onLoad={onPhotoLoad} />
           {overlay}
         </div>
       )}
@@ -297,7 +352,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
               </div>
             ) : null}
           </div>
-          {photoFrame}
+          <div className="flex-1 min-h-0 flex flex-col">{photoFrame}</div>
         </div>
       ) : <div className="flex-1 min-h-0 flex flex-col max-lg:min-h-[12rem]">{photoFrame}</div>}
     </section>

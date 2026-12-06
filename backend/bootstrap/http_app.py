@@ -130,6 +130,13 @@ def _mount_web(app: FastAPI) -> None:
             include_in_schema=False,
         )
 
+    icon = _WEB / "icons" / "app-192.png"
+    if icon.is_file():
+        def favicon() -> FileResponse:
+            return FileResponse(icon, media_type="image/png")
+
+        app.add_api_route("/favicon.ico", favicon, methods=["GET"], include_in_schema=False)
+
     for path in (
         "/",
         "/login",
@@ -139,6 +146,7 @@ def _mount_web(app: FastAPI) -> None:
         "/analytics",
         "/reports",
         "/reports/{student_id}",
+        "/roster",
         "/students",
         "/students/{student_id}",
         "/intake",

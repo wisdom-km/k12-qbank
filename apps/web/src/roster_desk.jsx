@@ -4,17 +4,23 @@ import { call, getSession, subscribe } from "./auth.js";
 import { Icon } from "./icons.jsx";
 import { RosterImportCard } from "./roster_import_card.jsx";
 import { StudentCreateForm } from "./student_create_form.jsx";
+import { formatBeijingTime } from "./time_format.js";
 import { btnDangerOutline, btnOutline, btnPrimary, field } from "./ui_tone.js";
 
 const section = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
+const tabOn = "min-h-11 px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap";
+const tabOff = "min-h-11 px-gutter-md rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md whitespace-nowrap";
+const chip = "inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm";
+const chipMuted = "inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm";
 
-export function RosterDesk({ onChanged, includeArchived = false }) {
+export function RosterDesk({ onChanged, creating = false, importing = false, onCloseCreate }) {
   const session = useSyncExternalStore(subscribe, getSession, getSession);
   const [academic, setAcademic] = useState(null);
   const [subjects, setSubjects] = useState([]);
   const [active, setActive] = useState([]);
   const [archived, setArchived] = useState([]);
-  const [creating, setCreating] = useState(false);
+  const [tab, setTab] = useState("active");
+  const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -22,6 +28,7 @@ export function RosterDesk({ onChanged, includeArchived = false }) {
   const role = (academic && academic.role) || (session && session.role) || "";
   const canWrite = role === "admin" || scope === "own" || scope === "school";
   const cap = academic ? maxGradeOf(academic) : 12;
+  const shown = (tab === "archived" ? archived : active).filter((row) => matchesQuery(row, query));
 
   useEffect(() => {
     let live = true;
@@ -42,41 +49,28 @@ export function RosterDesk({ onChanged, includeArchived = false }) {
       .then((body) => {
         if (live) setActive(Array.isArray(body.students) ? body.students : []);
       })
-      .catch((reason) => {
+      .catch(() => {
         if (!live) return;
         setActive([]);
-        setError(reason && reason.message ? "在读名册暂时读不到" : "在读名册暂时读不到");
+        setError("在读名册暂时读不到");
+      });
+    call("/api/students?status=archived")
+      .then((body) => {
+        if (live) setArchived(Array.isArray(body.students) ? body.students : []);
+      })
+      .catch(() => {
+        if (live) setError("已休学名册暂时读不到");
       });
     return () => {
       live = false;
     };
   }, []);
 
-  useEffect(() => {
-    if (!includeArchived) {
-      setArchived([]);
-      return undefined;
-    }
-    let live = true;
-    call("/api/students?status=archived")
-      .then((body) => {
-        if (live) setArchived(Array.isArray(body.students) ? body.students : []);
-      })
-      .catch((reason) => {
-        if (live) setError(reason && reason.message ? reason.message : "已休学名册暂时读不到");
-      });
-    return () => {
-      live = false;
-    };
-  }, [includeArchived]);
-
-  async function refresh(nextArchived) {
+  async function refresh() {
     const activeBody = await call("/api/students?status=active");
     setActive(Array.isArray(activeBody.students) ? activeBody.students : []);
-    if (nextArchived) {
-      const archivedBody = await call("/api/students?status=archived");
-      setArchived(Array.isArray(archivedBody.students) ? archivedBody.students : []);
-    }
+    const archivedBody = await call("/api/students?status=archived");
+    setArchived(Array.isArray(archivedBody.students) ? archivedBody.students : []);
     if (onChanged) onChanged();
   }
 
@@ -86,8 +80,8 @@ export function RosterDesk({ onChanged, includeArchived = false }) {
     try {
       await call("/api/students", { method: "POST", body: JSON.stringify(body) });
       setNotice("学生已新增");
-      setCreating(false);
-      await refresh(includeArchived);
+      if (onCloseCreate) onCloseCreate();
+      await refresh();
       return true;
     } catch (reason) {
       setError(reason && reason.message ? reason.message : "新增失败");
@@ -97,25 +91,26 @@ export function RosterDesk({ onChanged, includeArchived = false }) {
 
   return (
     <section className={section} aria-label="学生名册">
-      <div className="flex flex-wrap items-center justify-end gap-gutter-sm">
-        {canWrite ? <button type="button" className={btnPrimary} onClick={() => setCreating((value) => !value)}><Icon name="user-plus" />新增学生</button> : null}
-      </div>
-      {scope === "school" || role === "admin" ? <RosterImportCard onImported={() => refresh(includeArchived)} /> : null}
+      {importing && canWrite ? <RosterImportCard onImported={() => refresh()} /> : null}
       {creating && canWrite ? <StudentCreateForm onCreate={createStudent} submitLabel="新增学生" /> : null}
       {notice ? <p className="font-body text-body-md text-success" role="status">{notice}</p> : null}
       {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}
-      <ul className="list-none p-0 m-0">
-        {active.map((row) => (
-          <RosterRow key={row.student_id} row={row} subjects={subjects} maxGrade={cap} canWrite={canWrite} archived={false} onChanged={() => refresh(includeArchived)} onNote={setNotice} onError={setError} />
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div role="tablist" aria-label="名册状态" className="inline-flex flex-wrap gap-gutter-xs">
+          <button type="button" role="tab" aria-selected={tab === "active"} className={tab === "active" ? tabOn : tabOff} onClick={() => setTab("active")}>在读学生 ({active.length})</button>
+          <button type="button" role="tab" aria-selected={tab === "archived"} className={tab === "archived" ? tabOn : tabOff} onClick={() => setTab("archived")}>已休学归档 ({archived.length})</button>
+        </div>
+        <label className="min-w-[12rem] flex-1 max-w-sm">
+          <span className="sr-only">搜学号、姓名或班级</span>
+          <input className={field} aria-label="搜学号、姓名或班级" placeholder="搜学号、姓名或班级" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+      </div>
+      <ul className="list-none p-0 m-0" aria-label={tab === "archived" ? "已休学学生" : "在读学生"}>
+        {shown.map((row) => (
+          <RosterRow key={row.student_id} row={row} subjects={subjects} maxGrade={cap} canWrite={canWrite} archived={tab === "archived"} onChanged={refresh} onNote={setNotice} onError={setError} />
         ))}
+        {shown.length === 0 ? <li className="font-body text-body-md text-light-on-surface-variant py-gutter-sm">没有匹配的学生</li> : null}
       </ul>
-      {includeArchived ? (
-        <ul className="list-none p-0 m-0" aria-label="已休学学生">
-          {archived.map((row) => (
-            <RosterRow key={row.student_id} row={row} subjects={subjects} maxGrade={cap} canWrite={canWrite} archived onChanged={() => refresh(true)} onNote={setNotice} onError={setError} />
-          ))}
-        </ul>
-      ) : null}
     </section>
   );
 }
@@ -123,6 +118,9 @@ export function RosterDesk({ onChanged, includeArchived = false }) {
 function RosterRow({ row, subjects, maxGrade, canWrite, archived, onChanged, onNote, onError }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => draftOf(row));
+  const [eventsOpen, setEventsOpen] = useState(false);
+  const [events, setEvents] = useState(null);
+  const [eventFault, setEventFault] = useState("");
   const ids = subjectIdsOf(row);
   const grade = row.grade_label || row.grade || "未填年级";
 
@@ -165,26 +163,71 @@ function RosterRow({ row, subjects, maxGrade, canWrite, archived, onChanged, onN
     }
   }
 
+  async function toggleEvents() {
+    const next = !eventsOpen;
+    setEventsOpen(next);
+    setEventFault("");
+    if (!next || events) return;
+    try {
+      const body = await call("/api/students/" + row.student_id + "/enrollment-events");
+      setEvents((body && body.events) || []);
+    } catch (reason) {
+      setEvents([]);
+      setEventFault(reason && reason.message ? reason.message : "学籍流水没有载入");
+    }
+  }
+
   return (
     <li className="flex flex-col gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
         <span className="min-w-0 flex flex-wrap items-center gap-gutter-xs">
           <span className="font-body text-body-md">{[row.external_id, row.name, grade, row.class_name].filter((part) => String(part || "").trim()).join(" · ")}</span>
-          {row.graduated ? <span className="inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">已毕业</span> : null}
-          {ids.map((id) => <span key={id} className="inline-flex px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">{subjectLabel(id, subjects)}</span>)}
-          <span className="font-label text-label-sm text-light-on-surface-variant">{statusText(row.status)}</span>
+          {row.graduated ? <span className={chipMuted}>已毕业</span> : null}
+          {ids.map((id) => <span key={id} className={chip}>{subjectLabel(id, subjects)}</span>)}
+          <span className={row.status === "active" ? chip : chipMuted}>{statusText(row.status)}</span>
         </span>
-        {canWrite ? (
-          <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
-            {archived ? null : <button type="button" className={btnOutline} onClick={() => { setDraft(draftOf(row)); setOpen((value) => !value); }}>编辑</button>}
-            {archived ? <button type="button" className={btnPrimary} onClick={reactivate}><Icon name="restore" />一键复学</button> : <button type="button" className={btnDangerOutline} onClick={archive}><Icon name="archive" />休学归档</button>}
-          </span>
-        ) : null}
+        <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
+          {canWrite && !archived ? <button type="button" className={btnOutline} onClick={() => { setDraft(draftOf(row)); setOpen((value) => !value); }}>编辑</button> : null}
+          {canWrite && archived ? <button type="button" className={btnPrimary} onClick={reactivate}><Icon name="restore" />一键复学</button> : null}
+          {canWrite && !archived ? <button type="button" className={btnDangerOutline} onClick={archive}><Icon name="archive" />休学归档</button> : null}
+          <button type="button" className={btnOutline} onClick={toggleEvents}>学籍流水</button>
+        </span>
       </div>
+      {eventsOpen ? <EventList events={events} fault={eventFault} /> : null}
       {open && canWrite ? <EditForm row={row} draft={draft} setDraft={setDraft} subjects={subjects} maxGrade={maxGrade} onSave={save} /> : null}
     </li>
   );
 }
+
+function EventList({ events, fault }) {
+  return (
+    <div className="flex flex-col gap-gutter-xs">
+      {fault ? <p className="font-body text-body-md text-light-error">{fault}</p> : null}
+      <ul className="list-none p-0 m-0" aria-label="学籍流水">
+        {(events || []).map((event) => (
+          <li key={event.event_id || event.event_type + String(event.occurred_at || "")} className="font-body text-body-md text-light-on-surface">
+            {eventLine(event)}
+          </li>
+        ))}
+        {events && events.length === 0 ? <li className="font-body text-body-md text-light-on-surface-variant">还没有学籍流水</li> : null}
+      </ul>
+    </div>
+  );
+}
+
+function eventLine(event) {
+  const label = EVENT_LABEL[event.event_type];
+  const kind = label ? label + " " + event.event_type : event.event_type;
+  return [kind, event.grade_label, event.class_name, formatBeijingTime(event.occurred_at)].filter((part) => String(part || "").trim()).join(" · ");
+}
+
+const EVENT_LABEL = {
+  enrolled: "入学",
+  class_changed: "换班",
+  grade_adjusted: "调级",
+  archived: "休学归档",
+  reactivated: "复学",
+};
 
 function EditForm({ row, draft, setDraft, subjects, maxGrade, onSave }) {
   const grades = gradeChoices(maxGrade);
@@ -265,6 +308,13 @@ function sameList(left, right) {
     if (left[index] !== right[index]) return false;
   }
   return true;
+}
+
+function matchesQuery(row, query) {
+  const needle = String(query || "").trim().toLowerCase();
+  if (!needle) return true;
+  const hay = [row.external_id, row.name, row.class_name].map((part) => String(part || "").toLowerCase()).join(" ");
+  return hay.includes(needle);
 }
 
 function statusText(status) {

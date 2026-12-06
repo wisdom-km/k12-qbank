@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
-import { call } from "./auth.js";
+import { call, getSession } from "./auth.js";
 import { formatMathText } from "./math_text.js";
 import { formatBeijingTime } from "./time_format.js";
 import { focusTeacherView } from "./nav_state.js";
-import { RosterDesk } from "./roster_desk.jsx";
 import { studentLabel } from "./student_label.js";
 import { btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
 
@@ -41,7 +40,6 @@ export function StudentHistoryPage() {
   const [issued, setIssued] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [listTick, setListTick] = useState(0);
   const [pane, setPane] = useState("overview");
   const [includeArchived, setIncludeArchived] = useState(false);
 
@@ -60,7 +58,7 @@ export function StudentHistoryPage() {
     return () => {
       live = false;
     };
-  }, [navigate, studentId, listTick]);
+  }, [navigate, studentId]);
 
   useEffect(() => {
     if (!studentId) {
@@ -197,7 +195,6 @@ export function StudentHistoryPage() {
           </div>
           <AnalyticsSegments current="student" />
         </div>
-        <RosterDesk includeArchived={includeArchived} onChanged={() => setListTick((value) => value + 1)} />
         {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
         {students && students.length === 0 ? <EmptyState /> : null}
         {studentId && history ? (
@@ -425,12 +422,23 @@ export function IssuedCard({ paper, busy, onHandout }) {
   );
 }
 
+function canOpenRoster() {
+  const session = getSession();
+  if (!session) return false;
+  if (session.role === "admin") return true;
+  const scope = session.student_roster_scope;
+  return scope === "own" || scope === "school";
+}
+
 function EmptyState() {
   return (
     <section className={section}>
       <h1 className="font-headline text-headline-lg">还没有可查看的学生</h1>
       <p className="font-body text-body-md text-light-on-surface-variant">授权学生出现后，这里汇总已确认的答题记录。未确认的建议不会计入。</p>
-      <Link className={btnPrimary} to="/" onClick={() => focusTeacherView("compose")}>去题库与组卷</Link>
+      <div className="flex flex-wrap gap-gutter-sm">
+        {canOpenRoster() ? <Link className={btnOutline} to="/roster">去学生名册</Link> : null}
+        <Link className={btnPrimary} to="/" onClick={() => focusTeacherView("compose")}>去题库与组卷</Link>
+      </div>
     </section>
   );
 }
