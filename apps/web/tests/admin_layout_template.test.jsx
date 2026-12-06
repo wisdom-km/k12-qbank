@@ -235,7 +235,7 @@ describe("admin layout templates", () => {
     await act(async () => {
       button("预览模板 PDF").click();
     });
-    await settle(() => document.querySelector("iframe") && document.querySelector("iframe").getAttribute("src") === "blob:preview-synth#navpanes=0&view=FitH");
+    await settle(() => document.querySelector("iframe") && document.querySelector("iframe").getAttribute("src") === "blob:preview-synth#navpanes=0&view=Fit");
     expect(document.body.textContent).toContain("预览未保存");
     expect(document.body.textContent).toContain("新标签页打开预览");
     URL.revokeObjectURL.mockClear();

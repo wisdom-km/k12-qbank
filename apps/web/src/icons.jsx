@@ -90,17 +90,20 @@ const ICONS = {
   check: IconCircleCheck,
 };
 
-export function BrandMark({ src = "" }) {
+export function BrandMark({ src = "", large = false }) {
+  const box = large
+    ? "inline-flex items-center justify-center w-full h-full rounded-2xl shrink-0 overflow-hidden"
+    : "inline-flex items-center justify-center w-8 h-8 rounded shrink-0 overflow-hidden";
   if (src) {
     return (
-      <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-light-surface-container-low shrink-0 overflow-hidden">
+      <span className={box + " bg-light-surface-container-low"}>
         <img src={src} alt="" className="w-full h-full object-cover" />
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary shrink-0" aria-hidden="true">
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+    <span className={box + " bg-light-primary text-light-on-primary"} aria-hidden="true">
+      <svg className={large ? "w-14 h-14" : "w-5 h-5"} viewBox="0 0 24 24" fill="currentColor">
         <path d="M6.2 18.6c2.6-1.4 4-3.8 4.2-7.4H7.6V8.8h3.6C11.5 5.8 12.5 3.8 14.9 2.8l1.6 2c-1.5.7-2.2 2-2.5 4h3.4v2.4h-3.6c-.3 2.6-1.5 4.5-3.4 5.7z" />
       </svg>
     </span>

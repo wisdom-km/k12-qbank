@@ -7,7 +7,7 @@ import { btnDangerOutline, btnOutline, btnPrimary, btnSoft, field } from "./ui_t
 function pdfFrameSrc(url) {
   if (!url) return "";
   if (String(url).includes("navpanes=0")) return url;
-  return url + "#navpanes=0&view=FitH";
+  return url + "#navpanes=0&view=Fit";
 }
 
 const FIELDS = [
@@ -333,8 +333,8 @@ export function LayoutTemplatePanel() {
         模板名称
         <input className={field} name="template-name" value={name} onChange={(event) => setName(event.target.value)} />
       </label>
-      <div className="flex flex-wrap items-center gap-gutter-xs">
-        <span>快速预设：</span>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-xs items-center">
+        <span className="md:col-span-2 xl:col-span-3">快速预设：</span>
         {LAYOUT_PRESETS.map((preset) => (
           <button key={preset.id} type="button" className={btnSoft} onClick={() => applyPreset(preset)} disabled={busy}>
             {preset.title}
@@ -358,8 +358,8 @@ export function LayoutTemplatePanel() {
           删除模板
         </button>
       </div>
-      <div className="layout-studio grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)] gap-gutter-md items-start mt-gutter-md">
-        <div>
+      <div className="layout-studio mx-auto w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[minmax(0,32rem)_minmax(16rem,1fr)] gap-gutter-md items-start mt-gutter-md">
+        <div className="min-w-0 w-full">
           {geometry && (
             <LayoutCanvas
               params={params}
@@ -384,7 +384,7 @@ export function LayoutTemplatePanel() {
               </ul>
             </div>
           )}
-          <div className="layout-sliders">
+          <div className="layout-sliders grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
             {SLIDER_GROUPS.map(([title, fields]) => (
               <fieldset key={title}>
                 <legend>{title}</legend>
@@ -408,7 +408,7 @@ export function LayoutTemplatePanel() {
           </div>
           <details className="advanced-params">
             <summary>高级数值微调（原始 pt 参数）</summary>
-            <div className="template-fields grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-gutter-sm">
+            <div className="template-fields grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-sm">
               {FIELDS.map(([key, label]) => (
                 <label key={key}>
                   {label}
@@ -423,7 +423,7 @@ export function LayoutTemplatePanel() {
             </div>
           </details>
         </div>
-        <div className="layout-preview-pane">
+        <div className="layout-preview-pane min-w-0 w-full">
           <label className="layout-check">
             <input
               type="checkbox"
@@ -452,13 +452,13 @@ export function LayoutTemplatePanel() {
             ))}
           </details>
           {previewUrl ? (
-            <div>
-              <p>
+            <div className="h-[70vh] min-h-[26rem] max-h-[740px] w-full flex flex-col">
+              <p className="shrink-0">
                 <a href={previewUrl} target="_blank" rel="noreferrer">
                   新标签页打开预览
                 </a>
               </p>
-              <iframe className="w-full max-w-full border border-light-outline-variant rounded bg-light-surface-container-lowest lg:sticky lg:top-4 h-[calc(100vh-260px)] min-h-[680px]" title="模板预览" src={pdfFrameSrc(previewUrl)} />
+              <iframe className="flex-1 min-h-0 w-full border border-light-outline-variant rounded bg-light-surface-container-lowest" title="模板预览" src={pdfFrameSrc(previewUrl)} />
             </div>
           ) : (
             <div className="preview-placeholder min-h-64 grid place-items-center text-center text-light-on-surface-variant border border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-lowest">拖动左侧画布元素或点击『预览模板 PDF』查看可打印效果</div>

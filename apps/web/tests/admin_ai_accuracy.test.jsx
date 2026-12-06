@@ -81,6 +81,10 @@ function button(label) {
   return [...document.querySelectorAll("button")].find((item) => item.textContent === label);
 }
 
+function labeledRow(label) {
+  return [...document.querySelectorAll("tr")].find((item) => item.textContent.includes(label));
+}
+
 function adminGets(path) {
   if (path === "/api/session") return jsonResponse(200, admin);
   if (path === "/api/account/sessions") return jsonResponse(200, { sessions: [] });
@@ -185,13 +189,20 @@ describe("admin accuracy report", () => {
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-missing" });
     });
     await renderAdmin();
-    await settle(() => document.body.textContent.includes("学号匹配：一致 7"));
-    expect(document.body.textContent).toContain("页码匹配：一致 2");
-    expect(document.body.textContent).toContain("总体一致率 0.8");
+    await settle(() => {
+      const row = labeledRow("学号匹配");
+      return Boolean(row && row.textContent.includes("一致 7"));
+    });
+    expect(labeledRow("页码匹配").textContent).toContain("一致 2");
+    expect(labeledRow("运行状态").textContent).toContain("成功 3");
+    const rateCard = [...document.querySelectorAll("article")].find((item) => item.textContent.includes("总体一致率"));
+    expect(rateCard.textContent.replace(/\s/g, "")).toContain("总体一致率0.8");
     expect(document.body.textContent).toContain("本地判分");
     expect(document.body.textContent).toContain("模型判分");
-    expect(document.body.textContent).toContain("输入 token 20");
-    const row = [...document.querySelectorAll("tr")].find((item) => item.textContent.includes("0.6"));
+    expect(document.body.textContent).toContain("判分来源");
+    expect(document.body.textContent).toContain("一致率");
+    expect(document.body.textContent).toContain("输入 20");
+    const row = [...document.querySelectorAll("tr")].find((item) => item.querySelector(".hint") && item.textContent.includes("0.6"));
     expect(row.textContent).toContain("1");
     expect(row.querySelector(".hint").textContent).toBe("1");
     expect(document.body.textContent).not.toContain("synth-transcribe-secret");
@@ -222,11 +233,14 @@ describe("admin accuracy report", () => {
       select.value = option.value;
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await settle(() => document.body.textContent.includes("学号匹配：一致 1"));
+    await settle(() => {
+      const row = labeledRow("学号匹配");
+      return Boolean(row && row.textContent.includes("未读到 4"));
+    });
     const filtered = fetch.mock.calls.map((call) => String(call[0])).filter((path) => path.includes("model=synth-model-b"));
     expect(filtered[0]).toContain("provider=synth-prov");
     expect(filtered[0]).toContain("model=synth-model-b");
-    const row = [...document.querySelectorAll("tr")].find((item) => item.textContent.includes("0.6"));
+    const row = [...document.querySelectorAll("tr")].find((item) => item.querySelector(".hint") && item.textContent.includes("0.6"));
     expect(row.querySelector(".hint").textContent).toBe("0");
   });
 
