@@ -40,7 +40,7 @@
 | 第一段：网页核验、出卷、确认 | [docs/exec-plans/active/rational-number-loop.md](docs/exec-plans/active/rational-number-loop.md)。该计划停在 main `aa629cd`。其后的草稿导入和 ADR 0016 已在 main。产品顺序见 [docs/adr/0015-publication-and-practice.md](docs/adr/0015-publication-and-practice.md) |
 | 登录、授权和审计 | [docs/exec-plans/active/identity-and-audit.md](docs/exec-plans/active/identity-and-audit.md)。`PHASE_SLICES` 含 identity。会话见 [docs/adr/0025-roles-and-session.md](docs/adr/0025-roles-and-session.md)。库见 [docs/adr/0028-postgres-and-memory.md](docs/adr/0028-postgres-and-memory.md) |
 | 拍卷、安卓 | 排在第一段网页之后。PRD 的 US-03、AC-03、AC-06 |
-| 桌面壳 | [docs/adr/0011-web-and-desktop.md](docs/adr/0011-web-and-desktop.md)。网页在老师电脑上能核验并打开 PDF 之前不做 |
+| 桌面壳 | [docs/adr/0055-web-first-and-lan-print-agent.md](docs/adr/0055-web-first-and-lan-print-agent.md)。Windows 端统一走网页端，放弃打包桌面壳。打印演进走机构单主机轻量打印代理，当前暂缓。0011 原文不改，文末有 2026-12-06 修订 |
 | 改门禁或 `scripts/check*` | 停下问人。读 [docs/gates/HOW-TO-FIX.md](docs/gates/HOW-TO-FIX.md) |
 | 补测试 | ARCHITECTURE 的测试策略；对应 AC |
 | 查一条 ADR 的状态 | [docs/adr/README.md](docs/adr/README.md)。状态是 proposed、accepted 或 superseded |

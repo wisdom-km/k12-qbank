@@ -48,6 +48,8 @@
 
 2026-12-06：0054 已采纳。网页图标改为 `@tabler/icons-react`，统一 stroke 1.75。不改 0001–0053 的正文。
 
+2026-12-06：0055 已采纳。Windows 网页优先，不做桌面壳。手机先走 390px 网页。打印的中期演进改为机构单主机轻量打印代理。0011 只在文末追加修订，不改原文。
+
 | 编号 | 标题 | 状态 | 切片 |
 | --- | --- | --- | --- |
 | [0001](0001-long-lived-tier.md) | 按长期项目做 | accepted | 全库 |
@@ -104,3 +106,4 @@
 | [0052](0052-build-time-tailwind.md) | 本地构建期 Tailwind CSS | accepted | 全库/web |
 | [0053](0053-encrypted-ai-slot-config-and-heroicons.md) | 加密的多槽位 AI 配置与 Heroicons | accepted | ai、web |
 | [0054](0054-tabler-icons-adoption.md) | 网页图标改用 Tabler Icons | accepted | web |
+| [0055](0055-web-first-and-lan-print-agent.md) | Windows 网页优先、移动端演进与机构单主机轻量打印代理 | accepted | 全库 |
