@@ -1992,6 +1992,21 @@ export interface components {
              * @default 0
              */
             pdf_page: number;
+            /**
+             * Type
+             * @default
+             */
+            type: string;
+            /**
+             * Difficulty
+             * @default
+             */
+            difficulty: string;
+            /**
+             * Point Ids
+             * @default []
+             */
+            point_ids: string[];
         };
         /** CatalogListResponse */
         CatalogListResponse: {
@@ -2267,6 +2282,8 @@ export interface components {
             options?: string[] | null;
             /** Point Ids */
             point_ids?: string[] | null;
+            /** Difficulty */
+            difficulty?: string | null;
         };
         /** MatchCounts */
         MatchCounts: {
@@ -4288,7 +4305,13 @@ export interface operations {
     };
     catalog_list_api_catalog_get: {
         parameters: {
-            query?: never;
+            query?: {
+                point_id?: string;
+                chapter?: string;
+                question_type?: string;
+                difficulty?: string;
+                subject_id?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4302,6 +4325,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

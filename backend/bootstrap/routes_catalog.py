@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 
 from backend.bootstrap.http_errors import error_response
 from backend.catalog.api import ApprovalSnapshot, option_json, resolved_space, stem_json
+from backend.catalog.application.catalog_search import CatalogFilter, difficulty_rejected, kept
 from backend.catalog.application.import_book import import_book
 from backend.catalog.application.lesson_view import lesson_tree, placement
 from backend.catalog.application.publish_version import parts_for_revise, publish_version, retire_version, revise_text
@@ -43,6 +44,9 @@ class CatalogItem(BaseModel):
     lesson_title: str = ""
     lesson_order: int = 0
     pdf_page: int = 0
+    type: str = ""
+    difficulty: str = ""
+    point_ids: list[str] = []
 
 
 class CatalogListResponse(BaseModel):
@@ -103,11 +107,28 @@ class BookImportResponse(BaseModel):
 
 def register_catalog(app: FastAPI) -> None:
     @app.get("/api/catalog", response_model=CatalogListResponse)
-    def catalog_list(request: Request) -> JSONResponse:
+    def catalog_list(
+        request: Request,
+        point_id: str = "",
+        chapter: str = "",
+        question_type: str = "",
+        difficulty: str = "",
+        subject_id: str = "",
+    ) -> JSONResponse:
         refused = signed_in(request.state.actor)
         if refused is not None:
             return error_response(request.state.request_id, refused)
+        query = CatalogFilter(
+            point_id.strip(),
+            chapter.strip(),
+            question_type.strip(),
+            difficulty.strip(),
+            subject_id.strip(),
+        )
+        if difficulty_rejected(query.difficulty):
+            return error_response(request.state.request_id, Err("validation_failed", "validation_failed"))
         loop = request.app.state.loop
+        tagged = _tagged_versions(loop, query.point_id) if query.restricts_point else None
         rows = loop.approvals.list_snapshots()
         cached: dict[str, tuple[object, ...]] = {}
         items = []
@@ -116,6 +137,8 @@ def register_catalog(app: FastAPI) -> None:
             if book_id not in cached:
                 cached[book_id] = () if not book_id else loop.books.lessons_of(book_id)
             placed = placement(row, cached[book_id])
+            if not kept(row, str(placed["chapter_title"]), query, tagged):
+                continue
             items.append(
                 CatalogItem(
                     question_version_id=row.question_version_id,
@@ -134,6 +157,9 @@ def register_catalog(app: FastAPI) -> None:
                     lesson_title=str(placed["lesson_title"]),
                     lesson_order=int(placed["lesson_order"]),
                     pdf_page=int(placed["pdf_page"]),
+                    type=row.type,
+                    difficulty=row.difficulty,
+                    point_ids=_point_ids(loop, row.question_version_id),
                 )
             )
         return JSONResponse(CatalogListResponse(items=items).model_dump())
@@ -265,7 +291,24 @@ def _snapshot_body(snapshot: ApprovalSnapshot) -> dict[str, object]:
         "formula_note": _formula_note(snapshot),
         "stem_parts": stem_json(snapshot.stem_parts),
         "option_parts": option_json(snapshot.option_parts),
+        "type": snapshot.type,
+        "difficulty": snapshot.difficulty,
     }
+
+
+def _tagged_versions(loop: object, point_id: str) -> frozenset[str]:
+    """Approved-or-not ids that cite the point. The route drops unapproved rows after this."""
+    tagger = getattr(loop, "knowledge_tagger", None)
+    if tagger is None:
+        return frozenset()
+    return frozenset(tagger.versions_for_point(point_id))
+
+
+def _point_ids(loop: object, question_version_id: str) -> list[str]:
+    tagger = getattr(loop, "knowledge_tagger", None)
+    if tagger is None:
+        return []
+    return [link.knowledge_point_id for link in tagger.points_on(question_version_id)]
 
 
 def _formula_note(snapshot: ApprovalSnapshot) -> str:

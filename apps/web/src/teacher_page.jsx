@@ -1,13 +1,16 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { call, getSession } from "./auth.js";
 import { attemptBlock, canHandOut, confirmReady, showConflictReload } from "./confirm_gate.js";
+import { BasketQueue } from "./basket_queue.jsx";
+import { CatalogFilterBar, QuestionMarks } from "./catalog_filter_bar.jsx";
+import { catalogQuery, chapterOptions, filtersActive } from "./catalog_search.js";
 import { Icon } from "./icons.jsx";
 import { groupCatalog, lessonChoiceIds } from "./lesson_groups.js";
 import { formatMathText } from "./math_text.js";
 import { QuestionDesk } from "./question_desk.jsx";
 import { createPaperActions, layoutIssueText } from "./paper_loop.js";
 import { initialPaperState, paperReducer } from "./paper_state.js";
-import { filterItems, questionTypes, studentLabel } from "./student_label.js";
+import { filterItems, studentLabel } from "./student_label.js";
 import { btnOutline, btnPrimary, btnSoft, btnWide, field, questionCard, questionCardOn, segOff, segOn } from "./ui_tone.js";
 
 const REVIEW_VERSION_ID = "rev-1";
@@ -83,6 +86,20 @@ export function TeacherPage() {
   useEffect(() => {
     return () => {
       releaseBundle(bundleUrlRef);
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    call("/api/knowledge/points")
+      .then((body) => {
+        if (live) setPoints((body && body.points) || []);
+      })
+      .catch(() => {
+        if (live) setPoints([]);
+      });
+    return () => {
+      live = false;
     };
   }, []);
 
@@ -185,11 +202,45 @@ export function TeacherPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("");
+  const [pointId, setPointId] = useState("");
+  const [chapterFilter, setChapterFilter] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState("");
+  const [points, setPoints] = useState([]);
+  const [bank, setBank] = useState([]);
   const [inspector, setInspector] = useState("basket");
   const [bundleUrl, setBundleUrl] = useState("");
   const bundleUrlRef = useRef("");
   const batchKeyRef = useRef("");
+  const filterReady = useRef(false);
   const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey, templateId, paperTitle } = state;
+  useEffect(() => {
+    if (!filtersActive({ pointId, chapter: chapterFilter, questionType: typeFilter, difficulty: difficultyFilter })) {
+      setBank(items);
+    }
+  }, [items, pointId, chapterFilter, typeFilter, difficultyFilter]);
+  useEffect(() => {
+    if (!filterReady.current) {
+      filterReady.current = true;
+      return undefined;
+    }
+    let live = true;
+    const path = catalogQuery({
+      pointId,
+      chapter: chapterFilter,
+      questionType: typeFilter,
+      difficulty: difficultyFilter,
+    });
+    call(path)
+      .then((body) => {
+        if (live) set("items")((body && body.items) || []);
+      })
+      .catch((reason) => {
+        if (live) setError((reason && reason.message) || "题库筛选失败");
+      });
+    return () => {
+      live = false;
+    };
+  }, [pointId, chapterFilter, typeFilter, difficultyFilter]);
   const { selectedStudentIds, batchPapers } = state;
   const batchKey = (batchPapers || []).map((row) => row.paper_id).join("\n");
   useEffect(() => {
@@ -206,7 +257,6 @@ export function TeacherPage() {
   const layoutNotice = layoutIssueText(errorCode, error);
   const filtered = filterItems(items, query, statusFilter, typeFilter);
   const grouped = groupCatalog(filtered);
-  const types = questionTypes(items);
   const readyCount = filterItems(items, "", "ready", "").length;
   const pendingCount = filterItems(items, "", "pending", "").length;
   const showLegacy = !(session && session.legacy_confirm_enabled === false);
@@ -238,31 +288,38 @@ export function TeacherPage() {
             <button type="button" className={statusFilter === "pending" ? segOn : segOff} aria-pressed={statusFilter === "pending"} onClick={() => setStatusFilter("pending")}>待核验 ({pendingCount})</button>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_180px] gap-gutter-sm">
-          <label className="relative block">
-            <span className="sr-only">搜索</span>
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant pointer-events-none">
-              <Icon name="search" />
-            </span>
-            <input
-              className="w-full pl-10 pr-gutter-md py-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface"
-              name="catalog-query"
-              aria-label="搜索题干或题号"
-              placeholder="搜索题干或题号…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <label>
-            <span className="sr-only">题型</span>
-            <select className={field} name="catalog-type" aria-label="题型" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
-              <option value="">全部题型</option>
-              {types.map((kind) => (
-                <option key={kind} value={kind}>{kind}</option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <label className="relative block min-w-0">
+          <span className="sr-only">搜索</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant pointer-events-none">
+            <Icon name="search" />
+          </span>
+          <input
+            className="w-full max-w-full pl-10 pr-gutter-md py-gutter-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface"
+            name="catalog-query"
+            aria-label="搜索题干或题号"
+            placeholder="搜索题干或题号…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <CatalogFilterBar
+          points={points}
+          chapters={chapterOptions(bank.length ? bank : items)}
+          pointId={pointId}
+          chapter={chapterFilter}
+          questionType={typeFilter}
+          difficulty={difficultyFilter}
+          onPoint={setPointId}
+          onChapter={setChapterFilter}
+          onType={setTypeFilter}
+          onDifficulty={setDifficultyFilter}
+          onReset={() => {
+            setPointId("");
+            setChapterFilter("");
+            setTypeFilter("");
+            setDifficultyFilter("");
+          }}
+        />
         {filtered.length > 0 && (
           <div className="catalog-tree">
             {grouped.books.map((book) => (
@@ -288,6 +345,7 @@ export function TeacherPage() {
                               chosen={chosen}
                               onOpen={openQuestion}
                               onToggleRow={(id) => toggleChosen(set, chosen, id)}
+                              points={points}
                             />
                           );
                         })}
@@ -308,6 +366,7 @@ export function TeacherPage() {
                 chosen={chosen}
                 onOpen={openQuestion}
                 onToggleRow={(id) => toggleChosen(set, chosen, id)}
+                points={points}
               />
             )}
           </div>
@@ -322,9 +381,20 @@ export function TeacherPage() {
           <QuestionDesk
             item={item}
             onPublish={publish}
-            onChanged={(next) => {
+            onPointCreated={(point) => {
+              if (!point || !point.point_id) return;
+              setPoints((rows) => (rows.some((row) => row.point_id === point.point_id) ? rows : rows.concat(point)));
+            }}
+            onChanged={(next, previousId) => {
               setItem(next);
-              set("items")((rows) => rows.map((row) => (row.question_version_id === next.question_version_id ? { ...row, ...next } : row)));
+              set("items")((rows) => rows.map((row) => (
+                row.question_version_id === next.question_version_id || row.question_version_id === previousId
+                  ? { ...row, ...next }
+                  : row
+              )));
+              if (previousId && previousId !== next.question_version_id) {
+                set("chosen")((ids) => ids.map((id) => (id === previousId ? next.question_version_id : id)));
+              }
             }}
           />
         ) : (
@@ -334,14 +404,12 @@ export function TeacherPage() {
           <button type="button" className={btnOutline} onClick={() => set("chosen")([])} disabled={!chosen.length}>清空选题</button>
         </div>
         {chosen.length > 0 && (
-          <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
-            {chosen.map((id) => (
-              <li key={id} className="flex items-center justify-between gap-gutter-sm">
-                <span className="font-mono text-mono-sm truncate">{id}</span>
-                <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={() => toggleChosen(set, chosen, id)}>移除</button>
-              </li>
-            ))}
-          </ul>
+          <BasketQueue
+            chosen={chosen}
+            items={items}
+            onChange={(next) => set("chosen")(next)}
+            onRemove={(id) => toggleChosen(set, chosen, id)}
+          />
         )}
         <label>
           版式模板
@@ -556,7 +624,7 @@ export function TeacherPage() {
   );
 }
 
-function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onOpen, onToggleRow }) {
+function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onOpen, onToggleRow, points }) {
   return (
     <div className="lesson-block">
       <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -578,7 +646,7 @@ function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onO
                     <div className="flex flex-wrap items-center gap-gutter-sm min-w-0">
                       <span className="font-mono text-mono-sm">{row.question_version_id}</span>
                       <span className={ready ? verifiedPill : pendingPill}>{ready ? "已核验" : "待核验"}</span>
-                      {row.question_type ? <span className="font-label text-label-sm text-light-on-surface-variant">{row.question_type}</span> : null}
+                      <QuestionMarks row={row} points={points} />
                     </div>
                     {ready ? (
                       <label className={chosen.includes(row.question_version_id) ? "inline-flex items-center min-h-11 px-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap shrink-0" : "inline-flex items-center min-h-11 px-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md whitespace-nowrap shrink-0"}>

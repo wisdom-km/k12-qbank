@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from backend.bootstrap.http_errors import error_response
 from backend.bootstrap.routes_catalog import _snapshot_body
+from backend.catalog.application.catalog_search import DIFFICULTIES
 from backend.catalog.application.lesson_view import placement
 from backend.catalog.application.option_lines import option_parts_from_lines
 from backend.catalog.application.publish_version import restore_version, retire_version, revise_text
@@ -24,6 +25,7 @@ class MaintainBody(BaseModel):
     answer_text: str | None = None
     options: list[str] | None = None
     point_ids: list[str] | None = None
+    difficulty: str | None = None
 
 
 class PointBody(BaseModel):
@@ -71,6 +73,8 @@ def _revise(question_version_id: str, body: MaintainBody, request: Request) -> J
     snapshot = loop.approvals.read_snapshot(question_version_id)
     if snapshot is None:
         return error_response(request.state.request_id, Err("not_found", "the question version does not exist"))
+    if body.difficulty is not None and body.difficulty not in DIFFICULTIES:
+        return error_response(request.state.request_id, Err("validation_failed", "validation_failed"))
     option_parts = None
     if body.options is not None:
         built = option_parts_from_lines(body.options)
@@ -89,6 +93,9 @@ def _revise(question_version_id: str, body: MaintainBody, request: Request) -> J
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
     saved = result.value
+    if body.difficulty is not None and saved.difficulty != body.difficulty:
+        loop.approvals.set_difficulty(saved.question_version_id, body.difficulty)
+        saved = loop.approvals.read_snapshot(saved.question_version_id) or saved
     if body.point_ids is not None and loop.knowledge_tagger is not None:
         try:
             loop.knowledge_tagger.force_points(saved.question_version_id, tuple(body.point_ids), saved.subject_id)
