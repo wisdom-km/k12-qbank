@@ -358,8 +358,8 @@ export function LayoutTemplatePanel() {
           删除模板
         </button>
       </div>
-      <div className="layout-studio mx-auto w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[minmax(0,32rem)_minmax(16rem,1fr)] gap-gutter-md items-start mt-gutter-md">
-        <div className="min-w-0 w-full">
+      <div className="layout-studio w-full grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch mt-gutter-sm">
+        <div className="flex flex-col gap-gutter-sm min-w-0 w-full">
           {geometry && (
             <LayoutCanvas
               params={params}
@@ -384,6 +384,50 @@ export function LayoutTemplatePanel() {
               </ul>
             </div>
           )}
+        </div>
+        <div className="layout-preview-pane min-w-0 w-full flex flex-col gap-gutter-sm bg-light-surface-container rounded-md p-gutter-md border border-light-outline-variant/60">
+          <label className="layout-check">
+            <input
+              type="checkbox"
+              checked={autoOn}
+              onChange={(event) => {
+                autoRef.current = event.target.checked;
+                setAutoOn(event.target.checked);
+                if (!event.target.checked) window.clearTimeout(timerRef.current);
+              }}
+            />
+            拖动/调整后自动刷新真实 PDF
+          </label>
+          <details className="sample-picker mt-gutter-sm border border-light-outline-variant rounded-md px-gutter-sm py-gutter-xs bg-light-surface-container-lowest">
+            <summary>样例题（已选 {picked.length} / 3 题，点击切换）</summary>
+            {picked.length >= 3 && <p className="layout-hint">最多同时预览 3 道样例题，请先取消勾选 1 道再选其他题</p>}
+            {items.map((row) => (
+              <label key={row.question_version_id}>
+                <input
+                  type="checkbox"
+                  checked={picked.includes(row.question_version_id)}
+                  disabled={picked.length >= 3 && !picked.includes(row.question_version_id)}
+                  onChange={() => toggle(row.question_version_id)}
+                />
+                {row.question_version_id}
+              </label>
+            ))}
+          </details>
+          {previewUrl ? (
+            <div className="flex-1 min-h-[28rem] w-full flex flex-col">
+              <p className="shrink-0">
+                <a href={previewUrl} target="_blank" rel="noreferrer">
+                  新标签页打开预览
+                </a>
+              </p>
+              <iframe className="flex-1 min-h-0 w-full border border-light-outline-variant rounded bg-light-surface-container-lowest" title="模板预览" src={pdfFrameSrc(previewUrl)} />
+            </div>
+          ) : (
+            <div className="preview-placeholder flex-1 min-h-[28rem] w-full grid place-items-center text-center text-light-on-surface-variant border border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-lowest">拖动左侧画布元素或点击『预览模板 PDF』查看可打印效果</div>
+          )}
+        </div>
+      </div>
+      <div className="w-full mt-gutter-md">
           <div className="layout-sliders grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
             {SLIDER_GROUPS.map(([title, fields]) => (
               <fieldset key={title}>
@@ -422,48 +466,6 @@ export function LayoutTemplatePanel() {
               ))}
             </div>
           </details>
-        </div>
-        <div className="layout-preview-pane min-w-0 w-full">
-          <label className="layout-check">
-            <input
-              type="checkbox"
-              checked={autoOn}
-              onChange={(event) => {
-                autoRef.current = event.target.checked;
-                setAutoOn(event.target.checked);
-                if (!event.target.checked) window.clearTimeout(timerRef.current);
-              }}
-            />
-            拖动/调整后自动刷新真实 PDF
-          </label>
-          <details className="sample-picker mt-gutter-sm border border-light-outline-variant rounded-md px-gutter-sm py-gutter-xs bg-light-surface-container-lowest">
-            <summary>样例题（已选 {picked.length} / 3 题，点击切换）</summary>
-            {picked.length >= 3 && <p className="layout-hint">最多同时预览 3 道样例题，请先取消勾选 1 道再选其他题</p>}
-            {items.map((row) => (
-              <label key={row.question_version_id}>
-                <input
-                  type="checkbox"
-                  checked={picked.includes(row.question_version_id)}
-                  disabled={picked.length >= 3 && !picked.includes(row.question_version_id)}
-                  onChange={() => toggle(row.question_version_id)}
-                />
-                {row.question_version_id}
-              </label>
-            ))}
-          </details>
-          {previewUrl ? (
-            <div className="h-[70vh] min-h-[26rem] max-h-[740px] w-full flex flex-col">
-              <p className="shrink-0">
-                <a href={previewUrl} target="_blank" rel="noreferrer">
-                  新标签页打开预览
-                </a>
-              </p>
-              <iframe className="flex-1 min-h-0 w-full border border-light-outline-variant rounded bg-light-surface-container-lowest" title="模板预览" src={pdfFrameSrc(previewUrl)} />
-            </div>
-          ) : (
-            <div className="preview-placeholder min-h-64 grid place-items-center text-center text-light-on-surface-variant border border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-lowest">拖动左侧画布元素或点击『预览模板 PDF』查看可打印效果</div>
-          )}
-        </div>
       </div>
     </section>
   );
