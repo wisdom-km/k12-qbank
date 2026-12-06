@@ -197,6 +197,7 @@ class HttpSessionTest(unittest.TestCase):
                 "/students/student-synth",
                 "/reports",
                 "/reports/student-synth",
+                "/roster",
                 "/papers/paper-synth/grade",
                 "/intake",
                 "/grading",
@@ -219,6 +220,9 @@ class HttpSessionTest(unittest.TestCase):
             self.assertEqual(document["display"], "standalone")
             self.assertEqual(document["start_url"], "/")
             self.assertNotIn("serviceworker", manifest_response.text.lower())
+            favicon = client.get("/favicon.ico")
+            self.assertEqual(favicon.status_code, 200)
+            self.assertIn("image/png", favicon.headers["content-type"])
             for icon_path in ("/icons/app-192.png", "/icons/app-512.png"):
                 icon = client.get(icon_path)
                 self.assertEqual(icon.status_code, 200, icon_path)
@@ -237,6 +241,8 @@ class HttpSessionTest(unittest.TestCase):
         self.assertNotIn("/students/{student_id}", paths)
         self.assertNotIn("/reports", paths)
         self.assertNotIn("/reports/{student_id}", paths)
+        self.assertNotIn("/roster", paths)
+        self.assertNotIn("/favicon.ico", paths)
         self.assertNotIn("/papers/{paper_id}/grade", paths)
         self.assertNotIn("/intake", paths)
         self.assertNotIn("/grading", paths)

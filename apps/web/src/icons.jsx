@@ -42,6 +42,7 @@ import IconTag from "@tabler/icons-react/dist/esm/icons/IconTag.mjs";
 import IconTimeline from "@tabler/icons-react/dist/esm/icons/IconTimeline.mjs";
 import IconUser from "@tabler/icons-react/dist/esm/icons/IconUser.mjs";
 import IconUserPlus from "@tabler/icons-react/dist/esm/icons/IconUserPlus.mjs";
+import IconUsers from "@tabler/icons-react/dist/esm/icons/IconUsers.mjs";
 import IconX from "@tabler/icons-react/dist/esm/icons/IconX.mjs";
 
 const ICONS = {
@@ -66,6 +67,7 @@ const ICONS = {
   chevron: IconChevronDown,
   settings: IconSettings,
   students: IconSchool,
+  roster: IconUsers,
   report: IconReportAnalytics,
   grade: IconRobot,
   refresh: IconRefresh,
