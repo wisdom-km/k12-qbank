@@ -377,6 +377,7 @@ function OrgSection({ admin, brand, name, slogan, setName, setSlogan, onSaveName
           <div className="flex flex-col">
             <span className="font-title text-title-md text-light-on-surface">机构 Slogan</span>
             <span className="font-label text-label-md text-light-on-surface-variant">展示在左上角机构名称下方及登录页品牌区</span>
+            <span className="font-label text-label-md text-light-on-surface-variant">保存后会同步展示在登录页左侧品牌主区与工作台左上角</span>
           </div>
           <div className="flex items-center gap-gutter-xs">
             <input aria-label="机构 Slogan" className={FIELD} value={slogan} readOnly={!admin} onChange={(event) => setSlogan(event.target.value)} />

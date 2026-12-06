@@ -73,13 +73,7 @@ export function AiAccuracyPanel() {
 }
 
 function Report({ report }) {
-  if (isEmpty(report)) {
-    return (
-      <p className="note">
-        暂无已完成对账的 AI 识别记录。当前阈值 {shown(report.current_threshold)}。
-      </p>
-    );
-  }
+  const empty = isEmpty(report);
   const runs = report.runs || {};
   const items = report.items || {};
   const external = runs.external_match || {};
@@ -87,8 +81,12 @@ function Report({ report }) {
   const judged = items.by_judged_by || {};
   const failed = runs.failed_by_code || {};
   return (
-    <div>
-      <p className="note">当前阈值 {shown(report.current_threshold)}</p>
+    <div className="flex flex-col gap-gutter-md">
+      {empty ? (
+        <p className="note">暂无已完成对账的 AI 识别记录。当前阈值 {shown(report.current_threshold)}。</p>
+      ) : (
+        <p className="note">当前阈值 {shown(report.current_threshold)}</p>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm">
         <article className="bg-light-surface-container-low rounded-lg p-gutter-md">
           <p className="font-label text-label-sm text-light-on-surface-variant">总体一致率</p>
@@ -107,33 +105,67 @@ function Report({ report }) {
           <p className="font-headline text-headline-md tabular-nums">{runs.input_tokens} / {runs.output_tokens}</p>
         </article>
       </div>
-      <h3>运行</h3>
-      <p>
-        成功 {runs.succeeded}，失败 {runs.failed}，进行中 {runs.active}
-      </p>
-      {Object.keys(failed).length > 0 && (
-        <p>
-          失败原因{" "}
-          {Object.entries(failed)
-            .map(([code, count]) => code + " " + count)
-            .join("，")}
-        </p>
-      )}
-      <p>
-        学号匹配：一致 {external.matched}，不一致 {external.mismatched}，未读到 {external.missing}
-      </p>
-      <p>
-        页码匹配：一致 {page.matched}，不一致 {page.mismatched}，未读到 {page.missing}
-      </p>
-      <p>
-        输入 token {runs.input_tokens}，输出 token {runs.output_tokens}
-      </p>
-      <h3>对账</h3>
-      <p>
-        已批改 {items.decided_total}，关联 AI {items.linked_ai}，未关联 {items.unlinked_manual}，总体一致率 {shown(items.agreement_rate)}
-      </p>
-      <p>本地判分：{judgeLine(judged.local)}</p>
-      <p>模型判分：{judgeLine(judged.model)}</p>
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
+        <article className="border border-light-outline-variant rounded-lg p-gutter-md bg-light-surface-container-lowest">
+          <h3 className="font-title text-title-md mb-gutter-sm">运行与识别健康度</h3>
+          <table className="w-full text-left">
+            <tbody>
+              <HealthRow label="运行状态" cells={[
+                cell("成功", runs.succeeded, false),
+                cell("失败", runs.failed, Number(runs.failed) > 0),
+                cell("进行中", runs.active, false),
+              ]} />
+              <HealthRow label="学号匹配" cells={[
+                cell("一致", external.matched, false),
+                cell("不一致", external.mismatched, Number(external.mismatched) > 0),
+                cell("未读到", external.missing, false),
+              ]} />
+              <HealthRow label="页码匹配" cells={[
+                cell("一致", page.matched, false),
+                cell("不一致", page.mismatched, Number(page.mismatched) > 0),
+                cell("未读到", page.missing, false),
+              ]} />
+              <HealthRow label="Token 消耗" cells={[
+                cell("输入", runs.input_tokens, false),
+                cell("输出", runs.output_tokens, false),
+              ]} />
+            </tbody>
+          </table>
+          {Object.keys(failed).length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-gutter-sm">
+              {Object.entries(failed).map(([code, count]) => (
+                <span key={code} className="inline-flex items-center rounded-full bg-light-error-container text-light-error px-2 py-0.5 font-label text-label-sm tabular-nums">
+                  {code} × {count}
+                </span>
+              ))}
+            </div>
+          )}
+        </article>
+        <article className="border border-light-outline-variant rounded-lg p-gutter-md bg-light-surface-container-lowest">
+          <h3 className="font-title text-title-md mb-gutter-sm">判分通道对账（本地 vs 模型）</h3>
+          <div className="report-scroll">
+            <table className="w-full text-left">
+              <thead>
+                <tr>
+                  <th>判分来源</th>
+                  <th>题数</th>
+                  <th>可判定</th>
+                  <th>一致</th>
+                  <th>不一致</th>
+                  <th>一致率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <JudgeRow label="本地判分" row={judged.local} />
+                <JudgeRow label="模型判分" row={judged.model} />
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-gutter-sm font-label text-label-sm text-light-on-surface-variant tabular-nums">
+            已批改 {items.decided_total} · 关联 AI {items.linked_ai} · 未关联 {items.unlinked_manual}
+          </p>
+        </article>
+      </div>
       <h3>阈值测算</h3>
       <div className="report-scroll">
         <table>
@@ -248,9 +280,35 @@ function isEmpty(report) {
   return (runs.total || 0) === 0 && (items.decided_total || 0) === 0;
 }
 
-function judgeLine(row) {
-  if (!row) return "—";
-  return "题数 " + row.total + "，可判定 " + row.decisive + "，一致 " + row.agreed + "，不一致 " + row.disagreed + "，一致率 " + shown(row.agreement_rate);
+function cell(label, value, warn) {
+  return { text: label + " " + shown(value), warn };
+}
+
+function HealthRow({ label, cells }) {
+  return (
+    <tr className="border-b border-light-outline-variant last:border-b-0">
+      <th className="py-2 pr-3 font-label text-label-sm text-light-on-surface-variant font-medium">{label}</th>
+      {cells.map((item, index) => (
+        <td key={label + "-" + index} className={"py-2 px-2 font-body text-body-md tabular-nums " + (item.warn ? "text-light-error" : "text-light-on-surface")}>
+          {item.text}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+function JudgeRow({ label, row }) {
+  const disagreed = row ? Number(row.disagreed) > 0 : false;
+  return (
+    <tr>
+      <td>{label}</td>
+      <td className="tabular-nums">{row ? row.total : "—"}</td>
+      <td className="tabular-nums">{row ? row.decisive : "—"}</td>
+      <td className="tabular-nums">{row ? row.agreed : "—"}</td>
+      <td className={"tabular-nums " + (disagreed ? "text-light-error" : "")}>{row ? row.disagreed : "—"}</td>
+      <td className="tabular-nums">{row ? shown(row.agreement_rate) : "—"}</td>
+    </tr>
+  );
 }
 
 function shown(value) {

@@ -8,7 +8,7 @@ const reviewControl = "h-11 min-h-11 w-auto min-w-[9.5rem] px-gutter-sm rounded 
 function pdfFrameSrc(url) {
   if (!url) return "";
   if (String(url).includes("navpanes=0")) return url;
-  return url + "#navpanes=0&view=FitH";
+  return url + "#navpanes=0&view=Fit";
 }
 
 const SPACES = [
@@ -366,8 +366,8 @@ export function LayoutOverridePanel() {
         </select>
       </label>
       {view && (
-        <div className="layout-studio grid grid-cols-1 lg:grid-cols-[minmax(380px,460px)_minmax(0,1fr)] gap-gutter-lg items-start mt-gutter-md">
-          <div>
+        <div className="layout-studio grid grid-cols-1 lg:grid-cols-[minmax(360px,460px)_minmax(0,1fr)] gap-gutter-md items-start mt-gutter-md">
+          <div className="min-w-0 w-full">
             <p className="note">
               有效档位 {view.effective_space} · 当前实际样式 {styleLabel} · 空数 {view.blank_count} · 默认空宽 {view.default_blank_width}（
               {formatPtCm(view.default_blank_width)}） · 默认框高 {view.default_box_height == null ? "随页" : view.default_box_height} · 内容宽度{" "}
@@ -500,7 +500,7 @@ export function LayoutOverridePanel() {
               </label>
             </details>
           </div>
-          <div className="layout-preview-pane">
+          <div className="layout-preview-pane w-full max-w-[680px] mx-auto lg:sticky lg:top-4">
             <label className="layout-check">
               <input
                 type="checkbox"
@@ -514,13 +514,13 @@ export function LayoutOverridePanel() {
               切题/调整后自动刷新 PDF
             </label>
             {previewUrl ? (
-              <div>
-                <p>
+              <div className="h-[74vh] min-h-[30rem] max-h-[800px] w-full flex flex-col">
+                <p className="shrink-0">
                   <a href={previewUrl} target="_blank" rel="noreferrer">
                     新标签页打开
                   </a>
                 </p>
-                <iframe className="w-full max-w-full border border-light-outline-variant rounded bg-light-surface-container-lowest lg:sticky lg:top-4 h-[calc(100vh-220px)] min-h-[680px]" title="版式预览" src={pdfFrameSrc(previewUrl)} />
+                <iframe className="flex-1 min-h-0 w-full border border-light-outline-variant rounded bg-light-surface-container-lowest" title="版式预览" src={pdfFrameSrc(previewUrl)} />
               </div>
             ) : (
               <div className="preview-placeholder min-h-64 grid place-items-center text-center text-light-on-surface-variant border border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-lowest">选择档位后可预览这道题的可打印效果</div>

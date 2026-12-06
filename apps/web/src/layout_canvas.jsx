@@ -93,8 +93,12 @@ export function LayoutCanvas({ params, geometry, badIds, onChange, onCommit }) {
   return (
     <div className="layout-canvas-wrap bg-light-surface-container rounded-md p-gutter-sm overflow-hidden">
       <p className="layout-hud m-0 mb-gutter-sm text-light-primary font-body text-body-md">{hud || idle}</p>
+      <div
+        className="layout-canvas-frame mx-auto w-full max-w-[460px] xl:max-w-[500px]"
+        style={{ "--page-aspect": pageHeight > 0 ? String(pageWidth / pageHeight) : "0.707" }}
+      >
       <svg
-        className="layout-paper"
+        className="layout-paper max-h-[70vh] w-auto max-w-full h-auto"
         viewBox={`0 0 ${pageWidth} ${pageHeight}`}
         role="img"
         aria-label="卷面画布"
@@ -142,6 +146,7 @@ export function LayoutCanvas({ params, geometry, badIds, onChange, onCommit }) {
           <Handle box={qr} name="qr-resize" />
         </g>
       </svg>
+      </div>
     </div>
   );
 }

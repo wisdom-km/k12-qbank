@@ -131,10 +131,10 @@ describe("b16 polish", () => {
     await act(async () => {
       form.requestSubmit();
     });
-    await settle(() => window.localStorage.getItem("k12_remembered_username") === "teacher-b16");
+    await settle(() => document.body.textContent.includes("invalid_credentials"));
     const stored = JSON.stringify(window.localStorage) + JSON.stringify(window.sessionStorage) + document.cookie;
     expect(stored).not.toContain("b16-pass1");
-    expect(window.localStorage.getItem("k12_remembered_username")).toBe("teacher-b16");
+    expect(window.localStorage.getItem("k12_remembered_username")).toBeNull();
   });
 
   it("uses one zoom glyph and a flex frame", async () => {

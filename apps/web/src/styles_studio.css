@@ -5,10 +5,23 @@
   user-select: none;
 }
 
+.layout-canvas-frame {
+  width: min(100%, 460px, calc(70vh * var(--page-aspect, 0.707)));
+  max-width: min(100%, 500px, calc(70vh * var(--page-aspect, 0.707)));
+}
+
+@media (min-width: 1280px) {
+  .layout-canvas-frame {
+    width: min(100%, 500px, calc(70vh * var(--page-aspect, 0.707)));
+    max-width: min(100%, 500px, calc(70vh * var(--page-aspect, 0.707)));
+  }
+}
+
 .layout-paper {
   display: block;
   width: 100%;
   height: auto;
+  max-height: 70vh;
   background: #ffffff;
   border-radius: 2px;
   box-shadow: 0 10px 24px rgba(25, 28, 34, 0.08);
