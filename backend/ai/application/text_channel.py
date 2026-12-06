@@ -8,7 +8,7 @@ from backend.ai.domain.json_text import extract_json
 from backend.ai.domain.model import ModelFault
 from backend.kernel.result import Err, Ok
 
-_UNCONFIGURED = "请机构管理员在『设置 → 机构共享 AI 接口』中启用并配置『学情分析与报告文本』槽位"
+_UNCONFIGURED = "请机构管理员在『管理后台 → 共享 AI 接口』中启用并配置『学情分析与报告文本』槽位"
 _DRAFT_FAILED = "学情草稿暂时无法生成"
 
 

@@ -6,7 +6,7 @@ import { dropSession } from "../src/auth.js";
 import { applyBranding, DEFAULT_BRAND } from "../src/branding.js";
 import { AppRoutes } from "../src/routes.jsx";
 
-const GUIDE = "请机构管理员在『设置 → 机构共享 AI 接口』中启用并配置『学情分析与报告文本』槽位";
+const GUIDE = "请机构管理员在『管理后台 → 共享 AI 接口』中启用并配置『学情分析与报告文本』槽位";
 
 function jsonResponse(status, body) {
   return {

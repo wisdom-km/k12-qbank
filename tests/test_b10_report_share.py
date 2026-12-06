@@ -20,7 +20,7 @@ ADMIN_SECRET = "admin-pass1"
 ADMIN_NEXT = "admin-pass2"
 NAME = "合成丁名"
 EXTERNAL = "ext-b10-d"
-_GUIDE = "请机构管理员在『设置 → 机构共享 AI 接口』中启用并配置『学情分析与报告文本』槽位"
+_GUIDE = "请机构管理员在『管理后台 → 共享 AI 接口』中启用并配置『学情分析与报告文本』槽位"
 
 
 class DraftPacketTest(unittest.TestCase):
