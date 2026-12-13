@@ -48,7 +48,7 @@ export function GradingHub({ call }) {
       </main>
     );
   }
-  return <GradePage paperId={active} call={call} papers={papers} onSwitchPaper={setActive} />;
+  return <GradePage key={active} paperId={active} call={call} papers={papers} onSwitchPaper={setActive} />;
 }
 
 async function scorePaper(call, paper) {

@@ -55,9 +55,29 @@ export function TeacherPage() {
   const setErrorCode = set("errorCode");
   const setMessage = set("message");
 
+  const [loadPhase, setLoadPhase] = useState("loading");
+  const [loadNotice, setLoadNotice] = useState("");
+  const [loadRequestId, setLoadRequestId] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
+
   useEffect(() => {
-    loop.load().catch((reason) => setError(reason.message));
-  }, [loop]);
+    let live = true;
+    setLoadPhase("loading");
+    setLoadNotice("");
+    setLoadRequestId("");
+    loop.load().then(() => {
+      if (!live) return;
+      setLoadPhase("ready");
+    }).catch((reason) => {
+      if (!live) return;
+      setLoadPhase("error");
+      setLoadNotice(teacherFacingError(reason, "无法连接到服务，请检查网络或本地证书后重试"));
+      setLoadRequestId(reason && reason.request_id ? String(reason.request_id) : "");
+    });
+    return () => {
+      live = false;
+    };
+  }, [loop, reloadTick]);
 
   useEffect(() => {
     const focus = new URLSearchParams(window.location.search).get("focus") || "";
@@ -116,7 +136,7 @@ export function TeacherPage() {
       })
       .catch((reason) => {
         if (!live) return;
-        setTemplateNote(reason && reason.message ? String(reason.message) : "版式模板列表没有载入");
+        setTemplateNote(teacherFacingError(reason, "版式模板列表没有载入"));
       });
     return () => {
       live = false;
@@ -259,7 +279,8 @@ export function TeacherPage() {
   const grouped = groupCatalog(filtered);
   const readyCount = filterItems(items, "", "ready", "").length;
   const pendingCount = filterItems(items, "", "pending", "").length;
-  const showLegacy = !(session && session.legacy_confirm_enabled === false);
+  const showLegacy = Boolean(session && session.legacy_confirm_enabled !== false);
+  const writesLocked = loadPhase !== "ready";
 
   function openQuestion(row) {
     loop.selectQuestion(row.question_version_id);
@@ -278,15 +299,25 @@ export function TeacherPage() {
           </div>
           {session && <p className="sr-only">当前老师：{session.actor_teacher_id}</p>}
         </header>
+        {loadPhase === "loading" ? <p className="font-body text-body-md text-light-on-surface-variant">正在载入题库</p> : null}
+        {loadPhase === "error" ? (
+          <div role="alert" className="flex flex-col items-start gap-gutter-sm">
+            <p className="font-body text-body-md text-light-error">{loadNotice}</p>
+            {loadRequestId ? <p className="font-mono text-mono-sm text-light-on-surface-variant">请求编号 {loadRequestId}</p> : null}
+            <button type="button" className={btnOutline} onClick={() => setReloadTick((value) => value + 1)}>重新加载</button>
+          </div>
+        ) : null}
         {error && <p className="font-body text-body-md text-light-error">{error}</p>}
         {message && <p className="font-body text-body-md text-success">{message}</p>}
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <h2 className="font-headline text-headline-md">题库核验与组卷</h2>
+          {loadPhase === "ready" ? (
           <div className="bg-light-surface-container p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs" role="group" aria-label="核验状态">
             <button type="button" className={statusFilter === "all" ? segOn : segOff} aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>全部 ({items.length})</button>
             <button type="button" className={statusFilter === "ready" ? segOn : segOff} aria-pressed={statusFilter === "ready"} onClick={() => setStatusFilter("ready")}>可出卷 ({readyCount})</button>
             <button type="button" className={statusFilter === "pending" ? segOn : segOff} aria-pressed={statusFilter === "pending"} onClick={() => setStatusFilter("pending")}>待核验 ({pendingCount})</button>
           </div>
+          ) : null}
         </div>
         <label className="relative block min-w-0">
           <span className="sr-only">搜索</span>
@@ -374,7 +405,7 @@ export function TeacherPage() {
       </section>
       <aside className="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto bg-light-surface border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
         <div className="grid grid-cols-2 gap-gutter-xs bg-light-surface-container p-gutter-xs rounded-md" role="tablist" aria-label="检查器模式">
-          <button type="button" role="tab" aria-selected={inspector === "basket"} className={inspector === "basket" ? segOn : segOff} onClick={() => setInspector("basket")}>组卷篮 ({chosen.length} 题)</button>
+          <button type="button" role="tab" aria-selected={inspector === "basket"} className={inspector === "basket" ? segOn : segOff} onClick={() => setInspector("basket")}>{loadPhase === "ready" ? "组卷篮 (" + chosen.length + " 题)" : "组卷篮"}</button>
           <button type="button" role="tab" aria-selected={inspector === "verify"} className={inspector === "verify" ? segOn : segOff} onClick={() => setInspector("verify")}>原题核验</button>
         </div>
         {inspector === "verify" ? (
@@ -471,16 +502,16 @@ export function TeacherPage() {
           纸卷名称
           <input className={field} aria-label="纸卷名称" value={paperTitle || ""} onChange={(event) => set("paperTitle")(event.target.value)} />
         </label>
-        <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={!(approved || chosen.length >= 2)}>
+        <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={writesLocked || !(approved || chosen.length >= 2)}>
           {selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
         </button>
         {batchPapers.length > 0 && (
           <div className="batch-result flex flex-col gap-gutter-sm">
             <div className="batch-actions flex flex-wrap items-center gap-gutter-sm">
-              <button type="button" className={btnSoft} onClick={openBundle}>
+              <button type="button" className={btnSoft} onClick={openBundle} disabled={writesLocked}>
                 合并打开打印 PDF（共 {batchPapers.length} 份）
               </button>
-              <button type="button" className={btnSoft} onClick={() => loop.handOutAll()}>
+              <button type="button" className={btnSoft} onClick={() => loop.handOutAll()} disabled={writesLocked}>
                 全部正式发放
               </button>
             </div>
@@ -535,7 +566,7 @@ export function TeacherPage() {
           </a>
         )}
         {canHandOut(paper, issuing) && (
-          <button type="button" className={btnPrimary} onClick={() => loop.handOut()}>
+          <button type="button" className={btnPrimary} onClick={() => loop.handOut()} disabled={writesLocked}>
             正式发放
           </button>
         )}
@@ -596,7 +627,7 @@ export function TeacherPage() {
           type="button"
           className={btnPrimary}
           onClick={() => loop.confirm()}
-          disabled={!confirmReady(paper, attempt) || Boolean(blocked) || issuing}
+          disabled={writesLocked || !confirmReady(paper, attempt) || Boolean(blocked) || issuing}
         >
           确认
         </button>
@@ -710,6 +741,12 @@ function releaseBundle(bundleUrlRef) {
   if (!bundleUrlRef.current) return;
   URL.revokeObjectURL(bundleUrlRef.current);
   bundleUrlRef.current = "";
+}
+
+function teacherFacingError(reason, fallback) {
+  const raw = reason && reason.message ? String(reason.message) : "";
+  if (!raw || /failed to fetch|load failed|networkerror/i.test(raw)) return fallback;
+  return raw;
 }
 
 function readBundleError(text) {

@@ -56,7 +56,7 @@ export function AppRoutes() {
 
 function GradeRoute() {
   const { paperId } = useParams();
-  return <GradePage paperId={paperId} call={call} />;
+  return <GradePage key={paperId} paperId={paperId} call={call} />;
 }
 
 function GradingHubRoute() {
