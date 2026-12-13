@@ -13,17 +13,26 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from backend.ai.adapters.config_cipher import AesSlotCipher
-from backend.ai.adapters.memory_slots import MemoryAiSlotConfigs
-from backend.ai.adapters.slot_probe import probe_slot
-from backend.ai.adapters.slot_vision import SlotVision
-from backend.ai.application.slot_url import reject_base_url
-from backend.ai.application.slots import apply_update, probe_saved, public_document, resolve
-from backend.ai.domain.probe import ProbeFault
-from backend.bootstrap.http_app import create_app
-from backend.bootstrap.synthetic import ACTOR_ADMIN_ID, SYNTH_SECRET
-from backend.kernel.result import Err, Ok
-from backend.practice.api import current_review_threshold
+# The module builds its default app at import. Keep that import off a process DSN.
+_PROCESS_DSN = os.environ.get("K12_PG_DSN")
+os.environ["K12_PG_DSN"] = ""
+try:
+    from backend.ai.adapters.config_cipher import AesSlotCipher
+    from backend.ai.adapters.memory_slots import MemoryAiSlotConfigs
+    from backend.ai.adapters.slot_probe import probe_slot
+    from backend.ai.adapters.slot_vision import SlotVision
+    from backend.ai.application.slot_url import reject_base_url
+    from backend.ai.application.slots import apply_update, probe_saved, public_document, resolve
+    from backend.ai.domain.probe import ProbeFault
+    from backend.bootstrap.http_app import create_app
+    from backend.bootstrap.synthetic import ACTOR_ADMIN_ID, SYNTH_SECRET
+    from backend.kernel.result import Err, Ok
+    from backend.practice.api import current_review_threshold
+finally:
+    if _PROCESS_DSN is None:
+        os.environ.pop("K12_PG_DSN", None)
+    else:
+        os.environ["K12_PG_DSN"] = _PROCESS_DSN
 
 UNIT_KEY = "unit-key-9a3f"
 OTHER_KEY = "unit-key-other"
@@ -60,6 +69,9 @@ class SlotRulesTest(unittest.TestCase):
         os.environ["K12_AI_PROVIDER"] = "mock"
         for name in ("K12_AI_BASE_URL", "K12_AI_MODEL", "K12_AI_API_KEY", "K12_AI_REVIEW_THRESHOLD"):
             os.environ.pop(name, None)
+        self._dsn = mock.patch.dict(os.environ, {"K12_PG_DSN": ""}, clear=False)
+        self._dsn.start()
+        self.addCleanup(self._dsn.stop)
 
     def tearDown(self) -> None:
         for name, value in self._saved.items():
@@ -226,6 +238,20 @@ class SlotRulesTest(unittest.TestCase):
             self.assertEqual(refused.json()["code"], "config_key_missing")
             self.assertNotIn(UNIT_KEY, refused.text)
             self.assertIsNone(app.state.loop.ai_slots.get("vision_grading"))
+
+    def test_admin_login_uses_memory_when_process_dsn_is_a_placeholder(self) -> None:
+        """M00-B. Memory slot HTTP stays in memory when the process DSN was set."""
+        placeholder = "postgresql://k12:placeholder@127.0.0.1:1/k12_not_used"
+        with mock.patch.dict(os.environ, {"K12_PG_DSN": placeholder}, clear=False):
+            with mock.patch.dict(os.environ, {"K12_PG_DSN": ""}, clear=False):
+                self.assertEqual(os.environ.get("K12_PG_DSN", ""), "")
+                app = create_app(seed=True)
+                self.assertIsNotNone(app.state.loop.ai_slots)
+                self.assertIsNotNone(app.state.loop.identity.audits.rows)
+                with TestClient(app) as client:
+                    headers = _admin(client)
+                self.assertIn("X-K12-CSRF", headers)
+            self.assertEqual(os.environ.get("K12_PG_DSN"), placeholder)
 
     def test_http_save_returns_only_the_hint_and_the_audit_omits_the_key(self) -> None:
         app = create_app(seed=True)

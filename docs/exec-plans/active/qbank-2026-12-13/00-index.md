@@ -13,6 +13,7 @@
 - [09　验证、恢复和放行](09-validation.md)
 - [10　阶段进度与交接记录](10-delivery.md)
 - [持续进度与交接台账](progress.md)
+- [运行台账](progress.csv)
 
 另见 [逐项进度表](../mistake-review.md)、[产品范围与验收总览](../product-scope-2026-12-13.md)。D、R 编号依业务语义重排。08 沿用原审查编号。10 的 M00～M08 是交付阶段，不能与仓库 M-01 等强制项混用。
 
