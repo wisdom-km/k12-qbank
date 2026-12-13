@@ -98,8 +98,18 @@ def upload_intake(
     if purpose not in {None, "intake"}:
         return _refuse(logger, request_id, started, "file_purpose_conflict", "file_purpose_conflict")
     current = intake.current(paper_id, page_no)  # type: ignore[attr-defined]
+    if current is not None and current.checksum == digest and not current.archived_at:
+        return Ok(_duplicate_body(current))
     if current is not None and not replace:
         return _refuse(logger, request_id, started, "page_already_received", "page_already_received")
+    matches = tuple(intake.find_active_by_checksum(digest))  # type: ignore[attr-defined]
+    if _elsewhere(matches, paper_id, page_no):
+        return _refuse_ownership(
+            logger,
+            request_id,
+            started,
+            _conflict_scope(practice, paper, matches, paper_id, page_no),
+        )
     files.store_bytes(file_id, stored)  # type: ignore[attr-defined]
     row = IntakePage(
         intake_id="intake-" + uuid.uuid4().hex,
@@ -112,8 +122,16 @@ def upload_intake(
         located_by=located_by,
     )
     try:
-        intake.place(row, replace=replace)  # type: ignore[attr-defined]
+        held = intake.place(row, replace=replace)  # type: ignore[attr-defined]
     except StoreFault as fault:
+        if fault.code == "intake_ownership_conflict":
+            raced = tuple(intake.find_active_by_checksum(digest))  # type: ignore[attr-defined]
+            return _refuse_ownership(
+                logger,
+                request_id,
+                started,
+                _conflict_scope(practice, paper, raced, paper_id, page_no),
+            )
         return _refuse(logger, request_id, started, fault.code, fault.code)
     except Exception:
         emit(
@@ -126,6 +144,8 @@ def upload_intake(
             started=started,
         )
         return Err("store_failed", "the store failed")
+    if held.intake_id != row.intake_id:
+        return Ok(_duplicate_body(held))
     _audit(
         logger,
         request_id,
@@ -227,6 +247,60 @@ def read_intake_image(
         False,
     )
     return Ok((data, content_type_of(kind)))
+
+
+def _duplicate_body(row: IntakePage) -> dict[str, object]:
+    return {
+        "intake_id": row.intake_id,
+        "paper_id": row.paper_id,
+        "page_no": row.page_no,
+        "file_id": row.file_id,
+        "uploaded_at": row.uploaded_at,
+        "located_by": row.located_by,
+        "duplicate": True,
+    }
+
+
+def _elsewhere(matches: tuple[IntakePage, ...], paper_id: str, page_no: int) -> bool:
+    return any((row.paper_id, row.page_no) != (paper_id, page_no) for row in matches)
+
+
+def _conflict_scope(
+    practice: object,
+    paper: Paper,
+    matches: tuple[IntakePage, ...],
+    paper_id: str,
+    page_no: int,
+) -> str:
+    saw_other_paper = False
+    for row in matches:
+        if (row.paper_id, row.page_no) == (paper_id, page_no):
+            continue
+        if row.paper_id == paper_id:
+            continue
+        other = practice.get_paper(row.paper_id)  # type: ignore[attr-defined]
+        other_student = "" if other is None else str(getattr(other, "student_id", "") or "")
+        if other_student != paper.student_id:
+            return "other_student"
+        saw_other_paper = True
+    if saw_other_paper:
+        return "other_paper"
+    return "other_page"
+
+
+def _refuse_ownership(logger: Logger, request_id: str, started: float, scope: str) -> Err:
+    detail = json.dumps({"conflict_scope": scope}, ensure_ascii=True, separators=(",", ":"))
+    emit(
+        logger,
+        level="WARN",
+        event="intake_ownership_conflict",
+        request_id=request_id,
+        module=_MODULE,
+        outcome="intake_ownership_conflict",
+        started=started,
+        detail=detail,
+    )
+    return Err("intake_ownership_conflict", "这张照片已归属其他试卷或页面，请核对归属后再处理")
 
 
 def _allows(actor_role: str, actor_id: str, paper: Paper) -> bool:

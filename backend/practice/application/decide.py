@@ -113,8 +113,18 @@ def save_decision(
     allowed = _paper(store, paper_id, actor_id, actor_role, logger, request_id, started)
     if isinstance(allowed, Err):
         return allowed
-    if not any(item.order_no == order_no for item in items.items_of(paper_id)):
+    target_item = next((item for item in items.items_of(paper_id) if item.order_no == order_no), None)
+    if target_item is None:
         return _refuse(logger, request_id, started, "not_found")
+    received = set(_numbers(facts, "received_pages"))
+    if target_item.page_no not in received:
+        return _refuse(
+            logger,
+            request_id,
+            started,
+            "intake_photo_required",
+            "该题所在页面尚未收到真实作答影像，不能写入正式成绩",
+        )
     fact = _suggestion_for(facts, order_no)
     planned = plan_decision(
         action,
@@ -379,7 +389,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _refuse(logger: Logger, request_id: str, started: float, code: str) -> Err:
+def _refuse(logger: Logger, request_id: str, started: float, code: str, message: str | None = None) -> Err:
     emit(
         logger,
         level="WARN",
@@ -389,4 +399,4 @@ def _refuse(logger: Logger, request_id: str, started: float, code: str) -> Err:
         outcome=code,
         started=started,
     )
-    return Err(code, code)
+    return Err(code, code if message is None else message)

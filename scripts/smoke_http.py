@@ -181,7 +181,7 @@ def _grade(base: str) -> int:
         uploaded = _json(
             _put_bytes(
                 base + "/api/practice/papers/" + paper_id + "/pages/" + str(page) + "/intake?located_by=manual",
-                _jpeg(),
+                _jpeg(b"-" + str(page).encode("ascii")),
             )
         )
         intake_id = uploaded.get("intake_id")
@@ -284,11 +284,11 @@ def _put_json(url: str, body: dict[str, object], expect: int = 200) -> urllib.re
     return response
 
 
-def _jpeg() -> bytes:
+def _jpeg(mark: bytes = b"") -> bytes:
     payload = b"EXIF-MARKER-SYNTH"
     length = len(payload) + 2
     segment = bytes((0xFF, 0xE1, (length >> 8) & 0xFF, length & 0xFF)) + payload
-    return b"\xff\xd8" + segment + bytes((0xFF, 0xDA, 0x00, 0x02)) + b"IMAGE-BYTES-SYNTH" + b"\xff\xd9"
+    return b"\xff\xd8" + segment + bytes((0xFF, 0xDA, 0x00, 0x02)) + b"IMAGE-BYTES-SYNTH" + mark + b"\xff\xd9"
 
 
 def _put_bytes(url: str, body: bytes, expect: int = 200) -> urllib.response.addinfourl:

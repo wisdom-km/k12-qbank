@@ -39,6 +39,8 @@ const REFUSAL = {
   cannot_adopt_unsure: "不确定的建议不能采用",
   suggestion_stale: "这张照片已经换过，请重新识别或手评",
   suggestion_required: "当前没有建议，请手评",
+  intake_ownership_conflict: "这张照片已归属其他试卷或页面，请核对后再上传",
+  intake_photo_required: "该题所在页面尚未收到作答照片，请先收卷拍照后再批改",
 };
 
 const RETRY = ["incorrect", "partial", "blank"];
@@ -580,9 +582,10 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
 
 function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, onManual, onSave, onCancel, selected, onLocate, cropSrc }) {
   const suggestion = item.suggestion;
+  const photoMissing = item.intake_status !== "received";
   const usable = Boolean(suggestion && !item.stale && suggestion.verdict !== "unsure");
   const canRevise = Boolean(suggestion && !item.stale);
-  const actions = item.decision ? [] : actionButtons({ usable, canRevise, onAdopt, onRevise, onManual });
+  const actions = item.decision ? [] : actionButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled: photoMissing });
   const shell = cardShell(item, loud, selected, editing);
   return (
     <li className={suggestion && suggestion.needs_review ? "needs-review" : ""}>
@@ -612,6 +615,7 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
             <p>标准答案 {formatMathText(item.standard_answer)}</p>
             {item.stale ? <p>这张照片已经换过，请重新识别或手评</p> : null}
             {suggestion && suggestion.verdict === "unsure" ? <p>不确定，请手评</p> : null}
+            {photoMissing && !item.decision ? <p>缺作答照片，请先收卷后再批改</p> : null}
           </div>
         )}
         {(item.boxes || []).length ? (
@@ -620,7 +624,9 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
         <HandwritingCrop src={cropSrc} boxes={item.boxes || []} pageNo={pageOfItem(item)} active={wantsCloseup(item, Boolean(editing))} />
         {item.decision ? (
           <div className="flex justify-end">
-            <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={canRevise ? onRevise : onManual}>修改</button>
+            {photoMissing ? null : (
+              <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={canRevise ? onRevise : onManual}>修改</button>
+            )}
           </div>
         ) : (
           <div className={(actions.length >= 3 ? "grid grid-cols-1 lg:grid-cols-3 gap-gutter-sm" : "grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm") + " min-w-0"}>{actions}</div>
@@ -663,16 +669,16 @@ function cardShell(item, loud, selected, editing) {
   return "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
 }
 
-function actionButtons({ usable, canRevise, onAdopt, onRevise, onManual }) {
+function actionButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled }) {
   const buttons = [];
   if (usable) {
-    buttons.push(<button key="adopt" type="button" className={actionPrimary} onClick={onAdopt}>确认采纳</button>);
+    buttons.push(<button key="adopt" type="button" className={actionPrimary} onClick={onAdopt} disabled={disabled}>确认采纳</button>);
   }
   if (canRevise) {
-    buttons.push(<button key="revise" type="button" className={actionOutline} onClick={onRevise}>改判</button>);
+    buttons.push(<button key="revise" type="button" className={actionOutline} onClick={onRevise} disabled={disabled}>改判</button>);
   }
   if (!usable || canRevise) {
-    buttons.push(<button key="manual" type="button" className={actionOutline} onClick={onManual}>手评批注</button>);
+    buttons.push(<button key="manual" type="button" className={actionOutline} onClick={onManual} disabled={disabled}>手评批注</button>);
   }
   return buttons;
 }

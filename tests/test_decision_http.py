@@ -98,6 +98,7 @@ class DecisionHttpTest(unittest.TestCase):
         with TestClient(app) as client:
             token = _login(client, ACTOR_TEACHER_ID)
             paper_id = _paper(app, client, token)
+            _upload(client, token, paper_id)
             refused = _decide(client, token, paper_id, 1, {"action": "adopt"})
             revised = _decide(client, token, paper_id, 1, {"action": "revise", "verdict": "incorrect"})
             saved = _decide(client, token, paper_id, 1, {"action": "manual", "verdict": "incorrect"})
@@ -139,7 +140,7 @@ class DecisionHttpTest(unittest.TestCase):
             _seed(app, intake_id, paper_id, (_fact(paper_id, 1, "correct", 0.91, "model"),))
             replaced = client.put(
                 "/api/practice/papers/" + paper_id + "/pages/1/intake?located_by=manual&replace=true",
-                content=_jpeg(),
+                content=b"\xff\xd8" + b"IMAGE-BYTES-R7-REPLACED" + b"\xff\xd9",
                 headers={"Content-Type": "image/jpeg", "X-K12-CSRF": token},
             )
             refused = _decide(client, token, paper_id, 1, {"action": "adopt"})
