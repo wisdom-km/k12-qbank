@@ -1736,6 +1736,46 @@ export interface components {
             by_type: components["schemas"]["TypeRow"][];
             sample_status: components["schemas"]["SampleStatus"];
         };
+        /** AdoptConfidentBody */
+        AdoptConfidentBody: {
+            /** Expected Threshold */
+            expected_threshold?: number | null;
+            /**
+             * Operation Key
+             * @default
+             */
+            operation_key: string;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["AdoptPreviewItem"][];
+        };
+        /** AdoptPreviewItem */
+        AdoptPreviewItem: {
+            /** Order No */
+            order_no: number;
+            /**
+             * Intake Id
+             * @default
+             */
+            intake_id: string;
+            /**
+             * Ai Run Id
+             * @default
+             */
+            ai_run_id: string;
+            /**
+             * Verdict
+             * @default
+             */
+            verdict: string;
+            /**
+             * Expected Decision Id
+             * @default
+             */
+            expected_decision_id: string;
+        };
         /** AttachPublicationAssetBody */
         AttachPublicationAssetBody: {
             /** File Id */
@@ -2080,6 +2120,18 @@ export interface components {
              * @default
              */
             comment: string;
+            /** Expected Decision Id */
+            expected_decision_id?: string | null;
+            /**
+             * Operation Key
+             * @default
+             */
+            operation_key: string;
+            /**
+             * Expected Intake Id
+             * @default
+             */
+            expected_intake_id: string;
         };
         /** ExamScoreBody */
         ExamScoreBody: {
@@ -5740,7 +5792,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdoptConfidentBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

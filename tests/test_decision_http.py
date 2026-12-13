@@ -22,7 +22,7 @@ from backend.bootstrap.http_app import create_app
 from backend.bootstrap.synthetic import ACTOR_TEACHER_ID, SYNTH_SECRET
 from backend.catalog.api import ApprovalSnapshot
 from backend.identity.domain.records import Grant, Student
-from backend.practice.adapters.memory_decision import MemoryDecisions
+from backend.practice.adapters.memory_decision import _MemoryView
 from backend.practice.domain.item import PracticeItem
 
 STUDENT_ID = "student-hidden-r7"
@@ -182,7 +182,11 @@ class DecisionHttpTest(unittest.TestCase):
                     ),
                 )
                 held = _decide(client, token, paper_id, 5, {"action": "adopt"})
-                taken = client.post(_bulk(paper_id), json={}, headers=_csrf(token))
+                taken = client.post(
+                    _bulk(paper_id),
+                    json=_adopt_body(client, paper_id, "batch-r7-threshold"),
+                    headers=_csrf(token),
+                )
                 review = client.get(_review(paper_id))
         self.assertEqual(held.status_code, 200, held.text)
         self.assertEqual(taken.status_code, 200, taken.text)
@@ -213,7 +217,11 @@ class DecisionHttpTest(unittest.TestCase):
                     ),
                 )
                 review = client.get(_review(paper_id))
-                taken = client.post(_bulk(paper_id), json={}, headers=_csrf(token))
+                taken = client.post(
+                    _bulk(paper_id),
+                    json=_adopt_body(client, paper_id, "batch-r7-env"),
+                    headers=_csrf(token),
+                )
         self.assertEqual(review.json()["threshold"], 0.95)
         self.assertEqual(review.json()["items"][0]["suggestion"]["needs_review"], False)
         self.assertEqual(review.json()["items"][1]["suggestion"]["needs_review"], True)
@@ -343,7 +351,7 @@ class DecisionHttpTest(unittest.TestCase):
                             },
                         )
                     self.assertEqual(saved.status_code, 200, saved.text)
-                    with mock.patch.object(MemoryDecisions, "replace", side_effect=RuntimeError("forced-store")):
+                    with mock.patch.object(_MemoryView, "insert", side_effect=RuntimeError("forced-store")):
                         with redirect_stdout(buffer):
                             failed = _decide(
                                 client,
@@ -515,6 +523,18 @@ def _review(paper_id: str) -> str:
 
 def _bulk(paper_id: str) -> str:
     return "/api/practice/papers/" + paper_id + "/decisions/adopt-confident"
+
+
+def _adopt_body(client: TestClient, paper_id: str, operation_key: str) -> dict[str, object]:
+    review = client.get(_review(paper_id))
+    if review.status_code != 200:
+        raise AssertionError(review.text)
+    preview = review.json()["adopt_preview"]
+    return {
+        "expected_threshold": preview["expected_threshold"],
+        "operation_key": operation_key,
+        "items": preview["items"],
+    }
 
 
 def _details(app: object) -> list[dict[str, object]]:

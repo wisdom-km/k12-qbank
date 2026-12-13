@@ -48,7 +48,19 @@ class ReviewBoxesTest(unittest.TestCase):
         body = result.value
         self.assertEqual(
             set(body),
-            {"paper_id", "threshold", "confirmed", "total", "correct", "done", "mismatch_pages", "items"},
+            {
+                "paper_id",
+                "threshold",
+                "confirmed",
+                "total",
+                "correct",
+                "done",
+                "recheck_count",
+                "recheck_orders",
+                "adopt_preview",
+                "mismatch_pages",
+                "items",
+            },
         )
         first = body["items"][0]
         self.assertEqual(
@@ -64,6 +76,9 @@ class ReviewBoxesTest(unittest.TestCase):
                 "suggestion",
                 "decision",
                 "boxes",
+                "needs_recheck",
+                "recheck_reason",
+                "current_intake_id",
             },
         )
         self.assertEqual(

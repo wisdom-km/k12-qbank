@@ -39,6 +39,7 @@ def register_intake(app: FastAPI) -> None:
             items=loop.items,
             files=loop.files,
             intake=loop.intake,
+            decisions=loop.decisions,
             logger=loop.logger,
             request_id=request.state.request_id,
         )

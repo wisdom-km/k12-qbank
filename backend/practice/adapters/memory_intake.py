@@ -22,6 +22,10 @@ class MemoryIntake:
         with self._lock:
             return self._current(paper_id, page_no)
 
+    def current_unlocked(self, paper_id: str, page_no: int) -> IntakePage | None:
+        """Read one live row without the intake lock. Callers already hold the decision lock."""
+        return self._current(paper_id, page_no)
+
     def currents(self, paper_id: str) -> tuple[IntakePage, ...]:
         with self._lock:
             rows = [row for row in self._rows.values() if row.paper_id == paper_id and row.superseded_at is None]

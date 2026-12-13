@@ -17,13 +17,15 @@ class Ok(Generic[T]):
 class Err:
     code: str
     message: str
+    extra: dict[str, object] | None = None
 
 
 class StoreFault(Exception):
     """A mapped store refusal. Callers turn it into Err. It is not a crash."""
 
-    def __init__(self, code: str) -> None:
+    def __init__(self, code: str, detail: dict[str, object] | None = None) -> None:
         super().__init__(code)
         self.code = code
+        self.detail = detail
 
 

@@ -141,7 +141,11 @@ def _v017_round_trip(dsn: str) -> None:
             with conn.transaction():
                 for statement in sql_statements(item.down.read_text(encoding="utf-8")):
                     conn.execute(statement)
-                conn.execute("DELETE FROM schema_migrations WHERE version = %s", ("V017",))
+                # V017 drops the table. V031's columns go with it, so that version must be reapplied.
+                conn.execute(
+                    "DELETE FROM schema_migrations WHERE version IN (%s, %s)",
+                    ("V017", "V031"),
+                )
         _expect_v017(dsn, False)
     finally:
         migrate(dsn, root, "up")

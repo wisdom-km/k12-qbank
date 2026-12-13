@@ -3835,6 +3835,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdoptConfidentBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4388,6 +4398,69 @@
           "sample_status"
         ],
         "title": "AccuracyResponse"
+      },
+      "AdoptConfidentBody": {
+        "properties": {
+          "expected_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Threshold"
+          },
+          "operation_key": {
+            "type": "string",
+            "title": "Operation Key",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdoptPreviewItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "AdoptConfidentBody"
+      },
+      "AdoptPreviewItem": {
+        "properties": {
+          "order_no": {
+            "type": "integer",
+            "title": "Order No"
+          },
+          "intake_id": {
+            "type": "string",
+            "title": "Intake Id",
+            "default": ""
+          },
+          "ai_run_id": {
+            "type": "string",
+            "title": "Ai Run Id",
+            "default": ""
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict",
+            "default": ""
+          },
+          "expected_decision_id": {
+            "type": "string",
+            "title": "Expected Decision Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_no"
+        ],
+        "title": "AdoptPreviewItem"
       },
       "AttachPublicationAssetBody": {
         "properties": {
@@ -5028,6 +5101,27 @@
           "comment": {
             "type": "string",
             "title": "Comment",
+            "default": ""
+          },
+          "expected_decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Decision Id"
+          },
+          "operation_key": {
+            "type": "string",
+            "title": "Operation Key",
+            "default": ""
+          },
+          "expected_intake_id": {
+            "type": "string",
+            "title": "Expected Intake Id",
             "default": ""
           }
         },

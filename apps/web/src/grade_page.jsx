@@ -41,6 +41,11 @@ const REFUSAL = {
   suggestion_required: "当前没有建议，请手评",
   intake_ownership_conflict: "这张照片已归属其他试卷或页面，请核对后再上传",
   intake_photo_required: "该题所在页面尚未收到作答照片，请先收卷拍照后再批改",
+  decision_conflict: "这份结论已经更新，请刷新后再改",
+  evidence_changed: "原图已更换，请刷新后再复核",
+  batch_preview_required: "请先核对批量确认预览，再提交这一组题目",
+  batch_preview_changed: "预览之后卷面有变化，这一组没有写入",
+  decision_needs_recheck: "这道题正在待复核，不能计入再练",
 };
 
 const RETRY = ["incorrect", "partial", "blank"];
@@ -48,6 +53,7 @@ const RETRY = ["incorrect", "partial", "blank"];
 const FOLLOW = {
   no_retry_items: "暂无可再练的已确认错题",
   decision_required: "有题还没有老师结论，不能再出练习",
+  decision_needs_recheck: "这道题正在待复核，不能计入再练",
   invalid_order_no: "题号无效",
   retired: "有题已经停用，不能再出练习",
   question_retired: "有题已经停用，不能再出练习",
@@ -250,7 +256,10 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     if (!canWrite()) return;
     const targetPaperId = paperId;
     const reqGen = genRef.current;
-    call(decisionUrl(targetPaperId, orderNo), { method: "PUT", body: JSON.stringify({ action: "adopt" }) })
+    call(decisionUrl(targetPaperId, orderNo), {
+      method: "PUT",
+      body: JSON.stringify(decisionPayload(reviewRef.current, orderNo, { action: "adopt" })),
+    })
       .then(() => {
         if (!sameGen(targetPaperId, reqGen)) return null;
         return call("/api/practice/papers/" + targetPaperId + "/review");
@@ -281,12 +290,14 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     const draftNow = shownDraft;
     call(decisionUrl(targetPaperId, editingNow.orderNo), {
       method: "PUT",
-      body: JSON.stringify({
-        action: editingNow.action,
-        verdict: draftNow.verdict,
-        corrected_transcription: draftNow.transcript,
-        comment: draftNow.comment,
-      }),
+      body: JSON.stringify(
+        decisionPayload(reviewRef.current, editingNow.orderNo, {
+          action: editingNow.action,
+          verdict: draftNow.verdict,
+          corrected_transcription: draftNow.transcript,
+          comment: draftNow.comment,
+        }),
+      ),
     })
       .then(() => {
         if (!sameGen(targetPaperId, reqGen)) return null;
@@ -305,17 +316,26 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
 
   function askBulk() {
     if (!canWrite()) return;
-    setPreview(confidentOrders(shownReview));
+    setPreview(previewItems(shownReview).items.map((item) => item.order_no));
     setNote("");
   }
 
   function confirmBulk() {
     if (!canWrite()) return;
+    const prepared = previewItems(reviewRef.current);
+    if (!prepared.items.length) {
+      setNote("请先核对批量确认预览，再提交这一组题目");
+      return;
+    }
     const targetPaperId = paperId;
     const reqGen = genRef.current;
     call("/api/practice/papers/" + targetPaperId + "/decisions/adopt-confident", {
       method: "POST",
-      body: "{}",
+      body: JSON.stringify({
+        expected_threshold: prepared.expected_threshold,
+        operation_key: operationKey(),
+        items: prepared.items,
+      }),
     })
       .then(() => {
         if (!sameGen(targetPaperId, reqGen)) return null;
@@ -485,6 +505,9 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
       {shownStatus === "loading" ? <p className="font-body text-body-md text-light-on-surface-variant">正在载入纸卷批改内容</p> : null}
       {shownStatus === "error" ? <button type="button" className={btnOutline} onClick={retryLoad}>重试</button> : null}
       {shownNote ? <p className="text-light-error font-body text-body-md">{shownNote}</p> : null}
+      {ready && shownReview && shownReview.recheck_count > 0 ? (
+        <p className="font-body text-body-md text-light-error">待复核 {shownReview.recheck_count} 题</p>
+      ) : null}
       {ready && shownReview && shownReview.done ? <p className="font-label text-label-md text-success">已批完</p> : null}
       {ready ? (
       <button type="button" className="w-full min-h-11 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={askBulk}>
@@ -603,6 +626,7 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
             </span>
           )}
         </div>
+        {item.needs_recheck ? <p className="font-body text-body-md text-light-error">待复核，请对照新的作答照片后再确认</p> : null}
         {item.decision ? (
           <p className="font-body text-body-md text-light-on-surface-variant">
             {snippet(item.stem)} · 标准答案 {formatMathText(item.standard_answer)}
@@ -716,9 +740,47 @@ function confidentOrders(review) {
 
 function defaultRetry(review) {
   return (review && review.items ? review.items : [])
-    .filter((item) => item.decision && RETRY.includes(item.decision.verdict))
+    .filter((item) => item.decision && !item.needs_recheck && RETRY.includes(item.decision.verdict))
     .map((item) => item.order_no)
     .sort((left, right) => left - right);
+}
+
+function operationKey() {
+  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function decisionPayload(review, orderNo, fields) {
+  const item = ((review && review.items) || []).find((row) => row.order_no === orderNo) || null;
+  return {
+    ...fields,
+    expected_decision_id: (item && item.decision && item.decision.decision_id) || "",
+    expected_intake_id: (item && item.current_intake_id) || "",
+    operation_key: operationKey(),
+  };
+}
+
+function previewItems(review) {
+  const server = review && review.adopt_preview;
+  if (server && Array.isArray(server.items)) {
+    const threshold = server.expected_threshold != null ? server.expected_threshold : review.threshold;
+    return { expected_threshold: threshold, items: server.items };
+  }
+  const threshold = review && review.threshold != null ? review.threshold : 0.6;
+  const items = (review && review.items ? review.items : [])
+    .filter((item) => {
+      const suggestion = item.suggestion;
+      if (!suggestion || item.decision || item.needs_recheck) return false;
+      if (item.intake_status && item.intake_status !== "received") return false;
+      return suggestion.judged_by === "local" && suggestion.confidence >= threshold && suggestion.verdict !== "unsure";
+    })
+    .map((item) => ({
+      order_no: item.order_no,
+      intake_id: item.current_intake_id || "",
+      ai_run_id: (item.suggestion && item.suggestion.run_id) || "",
+      verdict: item.suggestion.verdict,
+      expected_decision_id: (item.decision && item.decision.decision_id) || "",
+    }));
+  return { expected_threshold: threshold, items };
 }
 
 function followLabel(reason) {

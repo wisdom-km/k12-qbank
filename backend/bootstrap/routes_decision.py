@@ -17,6 +17,23 @@ class DecisionBody(BaseModel):
     verdict: str = ""
     corrected_transcription: str = ""
     comment: str = ""
+    expected_decision_id: str | None = None
+    operation_key: str = ""
+    expected_intake_id: str = ""
+
+
+class AdoptPreviewItem(BaseModel):
+    order_no: int
+    intake_id: str = ""
+    ai_run_id: str = ""
+    verdict: str = ""
+    expected_decision_id: str = ""
+
+
+class AdoptConfidentBody(BaseModel):
+    expected_threshold: float | None = None
+    operation_key: str = ""
+    items: list[AdoptPreviewItem] = []
 
 
 def register_decision(app: FastAPI) -> None:
@@ -59,13 +76,17 @@ def register_decision(app: FastAPI) -> None:
             facts=recognition_of(loop, paper_id),
             logger=loop.logger,
             request_id=request.state.request_id,
+            expected_decision_id=body.expected_decision_id,
+            operation_key=body.operation_key,
+            expected_intake_id=body.expected_intake_id,
+            intake=loop.intake,
         )
         if isinstance(result, Err):
             return error_response(request.state.request_id, result)
         return JSONResponse(result.value)
 
     @app.post("/api/practice/papers/{paper_id}/decisions/adopt-confident")
-    def adopt_ready(paper_id: str, request: Request) -> JSONResponse:
+    def adopt_ready(paper_id: str, body: AdoptConfidentBody, request: Request) -> JSONResponse:
         loop = request.app.state.loop
         actor = request.state.actor
         result = adopt_confident(
@@ -78,6 +99,10 @@ def register_decision(app: FastAPI) -> None:
             facts=recognition_of(loop, paper_id),
             logger=loop.logger,
             request_id=request.state.request_id,
+            expected_threshold=body.expected_threshold,
+            operation_key=body.operation_key,
+            preview_items=[item.model_dump() for item in body.items],
+            intake=loop.intake,
         )
         if isinstance(result, Err):
             return error_response(request.state.request_id, result)

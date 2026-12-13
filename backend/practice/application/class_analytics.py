@@ -97,6 +97,8 @@ def _tally(
         current = {row.order_no: row for row in decisions.currents(paper.paper_id)}  # type: ignore[attr-defined]
         for item in _item_rows(items, paper, catalog):
             decision = current.get(item.order_no)
+            if decision is not None and getattr(decision, "needs_recheck", False):
+                continue
             verdict = "" if decision is None else str(decision.verdict)
             if verdict not in _MODULE_VERDICTS:
                 continue

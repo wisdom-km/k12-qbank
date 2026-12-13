@@ -15,14 +15,14 @@
 | M00-A | 2026-12-13 规格立档、审批登记与持续进度台账 | 已合入（PR #161，2d7b9df103a9b10a20cad90fbad421d62be2584c） | 不声称业务路径已开工 | 未完成 | 已合入 | 未通过 |
 | M00-B | 5 项独立 PG 测试身份隔离修复 + 联合恢复/演练脚本目标实例唯一校验 + 基线证据 | 已合入（PR #162，9c02f43625f49db49ddb59bedb605d874237ea14） | 不声称业务路径已开工 | 未完成 | 已合入 | 未通过 |
 | M01-A | P0-01 切卷上下文隔离 + P0-02 异常页受控唯一页码 + 前端失败态不渲染假零 | 已合入（PR #163，329e413252f6203e633f8d53fd72145163bf8200） | 已开工（老师可见的批改台与首页） | 未完成 | 已合入 | 未通过 |
-| M01-B | P0-03 同图幂等与跨学生归属待核 + D01 禁止正式纸卷无图手评 | 当前批次，待合入 | 已开工（收卷归属与正式结论门禁） | 未完成 | 未合入 | 未通过 |
-| M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M01-B | P0-03 同图幂等与跨学生归属待核 + D01 禁止正式纸卷无图手评 | 已合入（PR #164，f7f7b11a67a108e32a518391d09e09721686178f） | 已开工（收卷归属与正式结论门禁） | 未完成 | 已合入 | 未通过 |
+| M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 当前批次，待合入 | 已开工（批改结论并发、批量预览与换图待复核） | 未完成 | 未合入 | 未通过 |
 | M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M03 | PERF-01～08 完整 90 卷×9 题真实权限冷暖基线采样、班级统计与千卷列表优化及前后对照 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M04～M08 | 待后续评审授权（不在 M00～M03 范围内） | 待后续授权，不在当前编码范围内 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。当前批次是 M01-B，待合入。133 项运行台账见 [progress.csv](progress.csv)。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。当前批次是 M01-C，待合入。133 项运行台账见 [progress.csv](progress.csv)。
 
 ## 交接日志
 
@@ -99,3 +99,25 @@
 - 人工复核与批准位置：敏感改动需人工看过。归属拒绝的 HTTP 正文、前端文案和 WARN 不得出现对方姓名、学号、student_id 或无权查看的 paper_id；conflict_scope 只允许 other_student、other_paper、other_page。拒绝发生在写盘之前。正式结论门禁在服务端，缺图的 manual、adopt、revise 都不能写入。并发时同一 checksum 的事务锁保证至多一条有效归属。`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。
 - 回滚或关闭办法：不合并本分支。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12 与端口 8765。
 - 下一个最小可执行任务：M01-C。P0-04 批量确认精确预览整组原子校验、P0-05 期望修订与操作标识防旧重放、P0-06 换图独立持久待复核。当前未开始。
+
+### M01-C 修复前复现
+
+修复生产代码前，在无 `K12_PG_DSN` 的环境下运行 `python -m unittest tests.test_m01c_decision_concurrency -v`。解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。退出码 1。16 项里 1 通过、15 失败，共 33 个失败断言。时间 2026-12-13T17:29:56Z，耗时 2.596 秒。当时通过的一项是 `test_latest_expected_id_still_allows_a_correction`：携带当前结论 id 的改判返回 200，因为服务端忽略未知字段，改判本身仍被允许。失败现象如下。随后的测试断言锁定目标行为，没有保留「错误依旧存在」的断言。
+
+1. P0-05「对 → 改错 → 迟到的旧对」：第三次 `PUT` 带第一次的 `expected_decision_id` 和 `operation_key`，HTTP 200，正文 `{"verdict":"correct","source":"adopted",...}`。当前结论被改回 `correct`。不带 `expected_decision_id`、只重放旧 `operation_key` 时同样 200，结论回到 `correct`。`expected_intake_id` 传 `intake-gone` 时手评仍 200 并写入 `manual`。响应没有 `decision_conflict` 或 `evidence_changed`。
+2. P0-04 空请求体和 `items: []`：`POST .../decisions/adopt-confident` 都是 200，正文 `order_nos` 为 `[1, 2]`，两题都被写入。预览阈值 0.9 只含第 1 题时，服务端按运行时阈值 0.6 写成 `[1, 2]`，第 2 题置信度 0.7 也被采纳。预览后新 run 使第 2 题变为可批采时，仍 200 并写入两题，没有 `batch_preview_changed`。换图后再提交旧预览，返回 200 且 `order_nos` 为 `[]`，没有整组拒绝。已手评后再提交「预期尚无结论」的预览，返回 200 且 `order_nos` 为 `[]`。第 2 页没有收卷照片时，批量接口仍 200，`order_nos` 为 `[1, 2]`，第 2 题写入 `adopted`（样例 `decision-3edf490ba98a466190601c73970ccfcf`）。
+3. P0-06：两页三题都已手评后，用不同字节替换第 2 页。上传响应没有 `recheck_required`（值为 null）。`GET /review` 的 `done` 为 true，`recheck_orders` 为 null，题上没有 `needs_recheck`。历史仍是 3 行，判定没有被删。同字节重传仍是 `duplicate: true`，但响应同样没有 `recheck_required`。换图后再插入新的成功 AI run，`done` 仍是 true，`needs_recheck` 仍是 null。同一判定再次提交时 `decision_id` 不变（样例 `decision-fef796fcf50847e1bcf5050e3d840df6`）。自动再练返回 `['q-v1', 'q-v1']`，显式指定第 3 题返回 `['q-v1']`，都不是拒绝。
+
+### M01-C
+
+- 阶段与需求编号：M01-C。P0-04 批量确认必须提交预览集合并整组原子校验，缺图按 D01 拒绝。P0-05 单题结论用期望修订和操作标识挡住旧重放与并发覆盖。P0-06 不同字节换图后，受影响题保持原判定，并持久标成待复核。新增迁移 V031。不新增依赖。
+- 实际基线与分支：父提交 `f7f7b11a67a108e32a518391d09e09721686178f`（PR #164 合入 main）。分支 `fix/m01c-decision-concurrency-batch-preview-and-recheck`。本段写回时提交尚未产生，因此不写本批 SHA。提交后 SHA 就是包含本文件的那一次提交。
+- 复现、预期和证据路径：修复前的 15 项失败记在上一节。预期是迟到的旧「对」返回 409 `decision_conflict` 且不改回当前结论；看旧图提交返回 409 `evidence_changed`；空预览返回 409 `batch_preview_required` 且零写入；预览集合、照片、建议或已有结论任一不符返回 409 `batch_preview_changed` 且零写入；不同字节替换第 2 页只把依赖该页的题标成待复核，第 1 题保持有效，`done` 为 false；同字节重传不标记；重跑 AI 不清除标记；待复核题即使判定不变也写入新版本并清除标记；自动再练跳过待复核题，显式指定返回 409 `decision_needs_recheck`。证据是 `tests/test_m01c_decision_concurrency.py`、`tests/catalog/test_v031_pg.py`、`apps/web/tests/grade_page.test.jsx` 和本文件。
+- 已改文件及原因：`V031__decision_concurrency.sql` 给 `teacher_decision` 增加 `operation_key`、`evidence_intake_id`、`needs_recheck`、`recheck_reason`、`recheck_marked_at`。前四列 NOT NULL 且默认空值或 false，时间列可空，不回填。`decide.py` 在卷级咨询锁里校验并写入单题和批量结论；审查视图返回待复核、当前照片和 `adopt_preview`，`done` 要求题目齐、必需页齐且没有待复核。`pg_decision.py` 与 `memory_decision.py` 用同一把卷锁。PostgreSQL 锁键是 `hashtext('k12.decision.paper')` 加 `hashtext(paper_id)`。`intake_photo.py` 只在不同字节替换成功后标记受影响题，不改原判定。`follow_up.py`、`class_analytics.py`、`student_history.py`、`learning_report.py` 不把待复核结论当成正式掌握。`http_errors.py` 把新错误码映射为 409。`grade_page.jsx` 提交期望结论、当前照片和每次点击的 `operation_key`，批量确认提交预览集合。`test_decision_pg.py` 在拆掉 V017 的表之后重新套用 V031。规格与台账见 `docs/spec-changelog.md`、`docs/implementation-matrix.md`、本目录 `progress.csv` 与本文件。
+- 状态、数据迁移及兼容：开发状态为当前批次，待合入。迁移是 V001–V031。旧行靠默认值留空，不改历史判定。省略 `expected_decision_id` 的旧客户端仍可写入；显式空字符串表示预期当前没有结论。G0 已开工，范围是老师可见的批改结论、批量确认和换图待复核。G1 未完成。G2 未合入。G3 未通过。DEC-01、02、04、05、06 未签字。DEC-03 仍是已记录的同意。M-14 与 issue #47 仍打开。本批没有调用 GitHub Issues API。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m01c-pg`（postgres:16-alpine，PostgreSQL 16.16，只绑定 127.0.0.1:55433，库 `k12_m01c_scratch`，trust 认证，DSN 无密码）上 `python -m unittest discover -s tests -v` 退出码 0，Ran 1018 tests in 174.480s，OK（1018 通过、0 失败、0 跳过）。其中 `test_v031_down_then_up` 为 ok。测完 `docker rm -f k12-m01c-pg`，容器已不在。无 K12_PG_DSN 时同一命令退出码 0，Ran 1018 tests in 133.090s，OK (skipped=226)，即 792 通过、0 失败、226 跳过。`apps/web` 的 `npm test` 退出码 0，37 个文件、179 项通过，vitest 5.1.1，开始 2026-12-14 01:56:02，耗时 12.77 秒。`npm run build` 退出码 0，vite 6.4.6，built in 2.31s。dist 不提交。`python scripts/export_openapi.py` 退出码 0，`python scripts/check_api_types.py --write` 退出码 0，并写了 `api.types.ts`。OpenAPI 有内容差异，已纳入本批。
+- 未验证及阻塞：G2 未合入，G3 未通过。映射缺失时的整卷待复核已写在 `recheck_targets`，没有单独的 HTTP 夹具。待复核题不进入普通初批批采；同判定重新确认会写入新版本。识别与判定都没变时的批量再次确认、原报告更正版发布，不在本批。D04～D11 未做。真机 8443、试用容器、试用库 k12_trial、本地库 k12、`.env.trial`、端口 8765 与三个 git tag 本批不改。本批没有做无头浏览器走查，批改台由 vitest 锁定。机构未对 DEC-01、02、04、05、06 签字。CI 四项在开 PR 后另记。`K12_CHECK_PORT=8776`、无 K12_PG_DSN 时 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，RESULT: PASS。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。同一次输出里 check_logging、check_boundaries、smoke_docs 与 unittest discover 均为退出码 0。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。交接正文写入后 `git diff --check` 退出码 0。
+- 指标对比：无。M03 冷暖基线未采样。
+- 人工复核与批准位置：敏感改动需人工看过。冲突响应只带当前结论 id、判定、当前 intake id 和是否待复核，不写其他学生的姓名、学号或 student_id。批量差异只带题序和原因码。正式结论和批量采纳都先查在用收卷照片。换图只标记依赖该页的题，不删除原判定。`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。
+- 回滚或关闭办法：不合并本分支。V031 有配套 down。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12 与端口 8765。
+- 下一个最小可执行任务：开 PR 后等四项 CI 全绿，保持 OPEN，不合入 main。M02-A 仍未开始。

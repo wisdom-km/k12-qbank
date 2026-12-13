@@ -48,6 +48,11 @@ _STATUS = {
     "cannot_adopt_unsure": 409,
     "suggestion_stale": 409,
     "suggestion_required": 409,
+    "decision_conflict": 409,
+    "evidence_changed": 409,
+    "batch_preview_required": 409,
+    "batch_preview_changed": 409,
+    "decision_needs_recheck": 409,
     "invalid_action": 409,
     "invalid_verdict": 409,
     "note_too_long": 409,
@@ -69,10 +74,11 @@ def error_response(request_id: str, err: Err, status: int | None = None) -> JSON
         code, message = "unauthenticated", "sign in"
     else:
         code, message = err.code, err.message
-    return JSONResponse(
-        status_code=status,
-        content={"code": code, "message": message, "request_id": request_id},
-    )
+    content: dict[str, object] = {"code": code, "message": message, "request_id": request_id}
+    for key, value in (err.extra or {}).items():
+        if key not in content:
+            content[key] = value
+    return JSONResponse(status_code=status, content=content)
 
 
 def run_use(request: object, work: object) -> Ok[object] | Err:
