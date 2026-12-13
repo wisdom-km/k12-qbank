@@ -89,3 +89,8 @@
 | 2026-12-06 | V028 给 `student_report_reviews` 增加 `term_key`，主键改为 `(student_id, subject_id, term_key)`，并建 `knowledge_points` 与 `question_knowledge_tags`。学习报告增加 `scope` 与 `term_key`。PDF 仅在 `include_name=1` 时印姓名，审计 `report_pdf_exported_with_name` 只记学生编号和学科。名册模板与预演导入是 `GET /api/students/import/template` 和 `POST /api/students/import`。题库维护是 `PUT /api/catalog/{id}/revise`、停用与恢复。管理员 `GET /api/admin/governance/summary` 与 `POST /api/admin/students/{id}/purge` 要求学号完全一致。网页图标见 ADR 0054。本变更保持未合并。 | 用户要求全周期成长档案、知识点落库、零依赖 Excel 导入、题库维护、Tabler Icons 和 US-12 数据治理。 |
 
 DEC-03 已有同意记录。DEC-01、02、04、05、06 仍待机构确认。
+
+
+## 2026-12-13 评审版
+
+[单班闭环及后续规格](exec-plans/active/qbank-2026-12-13/00-index.md) 整合纸卷证据、教学与学生端、错题、成绩和能力、家庭共用、P0/P1 与性能。来源为当日产品对齐、07c74b7 本地审查与专项诊断。2026-12-13 用户已确认整册规格并授权按 M00-A / M00-B → M01～M03 推进（见 docs/approvals.md）；本批 M00-A 仅完成文档立档与持续进度台账建立，无业务代码、迁移、豁免、机构审批或发布状态变更。
