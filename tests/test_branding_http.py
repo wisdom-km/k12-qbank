@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+import os
 import unittest
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
-from backend.bootstrap.http_app import create_app
-from backend.bootstrap.synthetic import ACTOR_ADMIN_ID, ACTOR_TEACHER_ID, SYNTH_SECRET
+# The module builds its default app at import. Keep that import off a process DSN.
+_PROCESS_DSN = os.environ.get("K12_PG_DSN")
+os.environ["K12_PG_DSN"] = ""
+try:
+    from backend.bootstrap.http_app import create_app
+    from backend.bootstrap.synthetic import ACTOR_ADMIN_ID, ACTOR_TEACHER_ID, SYNTH_SECRET
+finally:
+    if _PROCESS_DSN is None:
+        os.environ.pop("K12_PG_DSN", None)
+    else:
+        os.environ["K12_PG_DSN"] = _PROCESS_DSN
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"unit-png"
 JPEG = b"\xff\xd8\xff" + b"unit-jpeg"
@@ -16,6 +27,27 @@ SVG = b"<svg xmlns='http://www.w3.org/2000/svg'></svg>"
 
 
 class BrandingHttpTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._dsn = mock.patch.dict(os.environ, {"K12_PG_DSN": ""}, clear=False)
+        self._dsn.start()
+        self.addCleanup(self._dsn.stop)
+
+    def test_admin_login_uses_memory_when_process_dsn_is_a_placeholder(self) -> None:
+        """M00-B. A process DSN must not skip the synthetic admin on this memory app."""
+        placeholder = "postgresql://k12:placeholder@127.0.0.1:1/k12_not_used"
+        with mock.patch.dict(os.environ, {"K12_PG_DSN": placeholder}, clear=False):
+            with mock.patch.dict(os.environ, {"K12_PG_DSN": ""}, clear=False):
+                self.assertEqual(os.environ.get("K12_PG_DSN", ""), "")
+                app = create_app(seed=True)
+                self.assertIsNotNone(app.state.loop.identity.audits.rows)
+                with TestClient(app) as client:
+                    token = _login(client, ACTOR_ADMIN_ID)
+                    public = client.get("/api/branding")
+                self.assertTrue(token)
+                self.assertEqual(public.status_code, 200)
+                self.assertEqual(public.json()["org_name"], "番茄教育")
+            self.assertEqual(os.environ.get("K12_PG_DSN"), placeholder)
+
     def test_public_read_starts_at_the_default_and_hides_bytes(self) -> None:
         with TestClient(create_app(seed=True)) as client:
             body = client.get("/api/branding")

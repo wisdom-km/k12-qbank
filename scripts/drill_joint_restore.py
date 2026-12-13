@@ -9,6 +9,7 @@ does not write publication ports.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import os
 import re
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-_LIVE = frozenset({"k12", "postgres"})
+_LIVE = frozenset({"k12", "k12_trial", "postgres"})
 _SRC = "k12_m11_src"
 _DST = "k12_m11_dst"
 _DRILL = frozenset({_SRC, _DST})
@@ -41,7 +42,9 @@ def database_name(dsn: str) -> str:
 
 
 def refused(name: str) -> bool:
-    return name in _LIVE or name in _DRILL
+    folded = name.casefold()
+    blocked = {item.casefold() for item in _LIVE | _DRILL}
+    return folded in blocked
 
 
 def replace_database(dsn: str, name: str) -> str:
@@ -76,19 +79,89 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _container(port: str) -> str | None:
+class DrillContainerError(RuntimeError):
+    """The drill must not choose a container."""
+
+
+def requested_container(flag: str | None) -> str:
+    """The command flag wins. The environment is used only when the flag is empty."""
+    chosen = (flag or "").strip()
+    if chosen:
+        return chosen
+    return os.environ.get("K12_DRILL_PG_CONTAINER", "").strip()
+
+
+def _trial_container(name: str) -> bool:
+    return "k12-trial-postgres" in name.casefold()
+
+
+def match_host_port(ports: str, port: str) -> bool:
+    """True when this Ports cell publishes host ``port`` to 5432/tcp."""
+    if not port.isdigit():
+        return False
+    pattern = re.compile(
+        rf"(?:^|[\s,])(?:\d{{1,3}}(?:\.\d{{1,3}}){{3}}|\[::\]):{re.escape(port)}->5432/tcp"
+    )
+    return pattern.search(ports) is not None
+
+
+def _container_hint(port: str, detail: str) -> str:
+    return (
+        "DRILL FAIL: no single container publishes this port "
+        f"({detail} for :{port}->5432/tcp). "
+        "Check docker ps and pass --container or set K12_DRILL_PG_CONTAINER. "
+        "Names containing k12-trial-postgres are ignored. "
+        "The drill will not pick the first container."
+    )
+
+
+def select_container(listing: str, port: str, requested: str) -> str:
+    """Return one container id, or refuse trial names, zero matches, and many matches."""
+    chosen = requested.strip()
+    if chosen:
+        if _trial_container(chosen):
+            raise DrillContainerError(
+                "DRILL FAIL: refusing container "
+                f"{chosen} because its name contains k12-trial-postgres"
+            )
+        return chosen
+    matched: list[str] = []
+    for raw in listing.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        parts = line.split("\t")
+        if len(parts) < 3:
+            continue
+        ident = parts[0].strip()
+        name = parts[1].strip()
+        ports = "\t".join(parts[2:]).strip()
+        if _trial_container(name) or _trial_container(ident):
+            continue
+        if match_host_port(ports, port):
+            matched.append(ident)
+    if len(matched) != 1:
+        raise DrillContainerError(_container_hint(port, f"found {len(matched)}"))
+    return matched[0]
+
+
+def _listing(port: str) -> str:
     completed = subprocess.run(
-        ["docker", "ps", "--filter", f"publish={port}", "--format", "{{.ID}}"],
+        ["docker", "ps", "--format", "{{.ID}}\t{{.Names}}\t{{.Ports}}"],
         capture_output=True,
         text=True,
         check=False,
     )
     if completed.returncode != 0:
-        return None
-    found = [line.strip() for line in completed.stdout.splitlines() if line.strip()]
-    if len(found) != 1:
-        return None
-    return found[0]
+        raise DrillContainerError(_container_hint(port, f"docker ps exited {completed.returncode}"))
+    return completed.stdout
+
+
+def _container(port: str, requested: str = "") -> str:
+    chosen = requested.strip()
+    if chosen:
+        return select_container("", port, chosen)
+    return select_container(_listing(port), port, "")
 
 
 def _docker(container: str, args: list[str], payload: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
@@ -253,7 +326,10 @@ def _drop(container: str, name: str) -> None:
     _psql(container, "postgres", f"DROP DATABASE IF EXISTS {name}")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Joint restore drill for one scratch database.")
+    parser.add_argument("--container", default=None)
+    args = parser.parse_args(argv)
     started = time.perf_counter()
     dsn = os.environ.get("K12_PG_DSN", "").strip()
     if not dsn:
@@ -264,6 +340,11 @@ def main() -> int:
         print(f"DRILL FAIL: refusing database {name}")
         return 2
     try:
+        container = _container(_port(dsn), requested_container(args.container))
+    except DrillContainerError as exc:
+        print(str(exc))
+        return 2
+    try:
         import psycopg
 
         with psycopg.connect(dsn, connect_timeout=5) as conn:
@@ -272,10 +353,6 @@ def main() -> int:
             print("DRILL FAIL: current_database refused")
             return 2
         role = _role(dsn)
-        container = _container(_port(dsn))
-        if container is None:
-            print("DRILL FAIL: no single container publishes this port")
-            return 1
     except Exception as exc:
         print(f"DRILL FAIL: {_public(exc)}")
         return 1

@@ -12,8 +12,8 @@
 
 | 批次 | 范围 | 开发状态 | G0 开工 | G1 完成 | G2 合入 | G3 发布 |
 | --- | --- | --- | --- | --- | --- | --- |
-| M00-A | 2026-12-13 规格立档、审批登记与持续进度台账 | 当前批次，纯文档，待合入 | 不声称业务路径已开工 | 未完成 | 未合入 | 未通过 |
-| M00-B | 5 项独立 PG 测试身份隔离修复 + 联合恢复/演练脚本目标实例唯一校验 + 基线证据 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M00-A | 2026-12-13 规格立档、审批登记与持续进度台账 | 已合入（PR #161，2d7b9df103a9b10a20cad90fbad421d62be2584c） | 不声称业务路径已开工 | 未完成 | 已合入 | 未通过 |
+| M00-B | 5 项独立 PG 测试身份隔离修复 + 联合恢复/演练脚本目标实例唯一校验 + 基线证据 | 当前批次，待合入 | 不声称业务路径已开工 | 未完成 | 未合入 | 未通过 |
 | M01-A | P0-01 切卷上下文隔离 + P0-02 异常页受控唯一页码 + 前端失败态不渲染假零 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M01-B | P0-03 同图幂等与跨学生归属待核 + D01 禁止正式纸卷无图手评 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
@@ -21,6 +21,8 @@
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M03 | PERF-01～08 完整 90 卷×9 题真实权限冷暖基线采样、班级统计与千卷列表优化及前后对照 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M04～M08 | 待后续评审授权（不在 M00～M03 范围内） | 待后续授权，不在当前编码范围内 | 未记录 | 未完成 | 未合入 | 未通过 |
+
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。133 项运行台账见 [progress.csv](progress.csv)。
 
 ## 交接日志
 
@@ -45,3 +47,17 @@
 - `docs/spec-changelog.md`：只改「2026-12-13 评审版」末尾状态句。
 - `docs/exec-plans/active/qbank-2026-12-13/progress.md`：新建本台账。
 - 一并纳入本分支、本批不改写正文的既有评审文档：`PRD.md`、`ARCHITECTURE.md`、`docs/exec-plans/active/mistake-review.md`、`docs/exec-plans/active/product-scope-2026-12-13.md`，以及 `docs/exec-plans/active/qbank-2026-12-13/` 下除上述两处指定修改外的原文。
+
+### M00-B
+
+- 阶段与需求编号：M00-B。独立 PG 下 5 项内存 HTTP 测试的环境隔离、联合恢复与试用包演练的目标库和容器唯一校验、133 项运行台账。不改 `backend/bootstrap/seed.py`，不改业务切片，不新增迁移。迁移仍是 V001–V030。
+- 实际基线与分支：父提交 `2d7b9df103a9b10a20cad90fbad421d62be2584c`（PR #161 合入 main）。分支 `fix/m00b-pg-test-isolation-and-drill-guards`。本段写回时提交尚未产生，因此不写本批 SHA。提交后 SHA 就是包含本文件的那一次提交。
+- 复现、预期和证据路径：进程带非空 `K12_PG_DSN` 时，`create_app(seed=True)` 仍走内存，但正式补种在 DSN 非空时跳过合成管理员，内存 HTTP 登录得到 401。预期是这三组测试在 setUp 把 `K12_PG_DSN` 置空并在结束时恢复，即使调用前进程里是占位 DSN 也仍为内存模式并通过。演练不得对 `k12`、`k12_trial`、`postgres` 或名称含 `k12-trial-postgres` 的容器动手；未指定容器时只接受恰好一个 `:端口->5432/tcp`。证据是本文件、`progress.csv` 的 ENG-02，以及下面的命令。
+- 已改文件及原因：三个内存 HTTP 测试文件隔离环境变量并加回归断言。两个演练脚本补充库名与容器校验。`progress.csv` 导入 133 项并追加 ENG-01、ENG-02、ENG-03、OPS-01、OPS-02。`00-index.md` 增加相对链接。`CHANGELOG.md` 只补已合入的 PR #158 至 PR #161。`progress.md` 更新总览。未改 `docs/implementation-matrix.md` 与 `docs/WAIVERS.md`。
+- 状态、数据迁移及兼容：开发状态为当前批次，待合入。无数据迁移，无正式启动行为变更。G0 不声称业务路径已开工。G1 未完成。G2 未合入。G3 未通过。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。无 `K12_PG_DSN` 时 `python -m unittest tests.test_ai_channel_http tests.test_branding_http tests.test_ai_slots tests.test_drill_joint_restore tests.test_drill_trial_pack -v` 退出码 0，41 项里 40 通过、1 跳过（联合恢复实跑因未设 DSN 跳过）。占位 DSN（`127.0.0.1:1`，库名 `k12_not_used`）下同一组去掉实跑用例，退出码 0，40 项通过。隔离容器 `k12-m00b-pg` 使用 `postgres:16-alpine`，只绑定 `127.0.0.1:55433`，库名 `k12_m00b_scratch`，并有 `postgres` 角色供演练脚本的本地 `psql` 使用。`python -m unittest discover -s tests -v` 退出码 0，Ran 983 tests，OK（983 通过、0 失败、0 跳过）。原 5 项 `test_probe_skips_the_network_until_configured`、`test_teacher_cannot_write_and_admin_text_is_public`、`test_logo_magic_rejects_svg_and_oversize_and_restores`、`test_production_without_a_config_key_starts_and_refuses_a_new_key`、`test_http_save_returns_only_the_hint_and_the_audit_omits_the_key` 均为 ok。测完 `docker rm -f k12-m00b-pg`，容器已不在。无 `K12_PG_DSN`、`K12_CHECK_PORT=8776` 时 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。其中 `python scripts/check_logging.py`、`python scripts/check_boundaries.py`、`python scripts/smoke_docs.py`、`python -m unittest discover -s tests -v` 均为退出码 0。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。`apps/web` 的 `npm test` 退出码 0，35 个文件、161 项通过。`python scripts/export_openapi.py` 退出码 0，工作区 OpenAPI 内容无差异。`python scripts/check_api_types.py` 退出码 0，输出 `api types match`。本段写入后 `git diff --check` 退出码 0，`python scripts/smoke_docs.py` 退出码 0（`SMOKE PASS`）。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。宿主端口 8765 的 LISTENING 数为 0。
+- 未验证及阻塞：G2 未合入，G3 未通过。机构未对 DEC-01、02、04、05、06 签字。试用容器、试用库 `k12_trial`、本地库 `k12`、`.env.trial`、端口 8765 与三个 git tag 本批不改。显式传入不含 `k12-trial-postgres` 的容器 ID 时，脚本不再询问 Docker 名称。M01-A、OPS-01、OPS-02 未开始。CI 四项在开 PR 后另记。
+- 指标对比：无。M03 冷暖基线未采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。
+- 回滚或关闭办法：不合并本分支。不移动 git tag，不重建试用容器，不改 `.env.trial`。
+- 下一个最小可执行任务：M01-A。P0-01 切卷上下文隔离、P0-02 异常页受控唯一页码，以及前端失败态不渲染假零。当前未开始。
