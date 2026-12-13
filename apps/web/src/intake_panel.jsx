@@ -64,9 +64,12 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
       body: shot.blob,
       headers,
     })
-      .then(() => {
+      .then((body) => {
         busy.current.delete(shot.id);
-        patch(setShots, shot.id, { phase: "done", note: "已收" });
+        patch(setShots, shot.id, {
+          phase: "done",
+          note: body && body.duplicate ? "这张照片已收过，未重复入库" : "已收",
+        });
         setTick((value) => value + 1);
       })
       .catch((reason) => {
@@ -79,6 +82,10 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
             holdPage: pageNo,
             holdBy: locatedBy,
           });
+          return;
+        }
+        if (reason && reason.code === "intake_ownership_conflict") {
+          patch(setShots, shot.id, { phase: "failed", note: "这张照片已归属其他试卷或页面，请核对归属" });
           return;
         }
         patch(setShots, shot.id, { phase: "failed", note: (reason && reason.code) || "上传失败" });

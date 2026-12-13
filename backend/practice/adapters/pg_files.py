@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import time
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
@@ -87,14 +89,35 @@ class PgFiles:
 
     def _write_bytes(self, file_id: str, data: bytes) -> None:
         path = self._dir / file_id
-        temporary = path.with_suffix(".tmp")
-        temporary.write_bytes(data)
-        os.replace(temporary, path)
+        temporary = self._dir / f"{file_id}.{uuid.uuid4().hex[:8]}.tmp"
+        expected = hashlib.sha256(data).hexdigest()
+        try:
+            temporary.write_bytes(data)
+            written = temporary.read_bytes()
+            if len(written) != len(data) or hashlib.sha256(written).hexdigest() != expected:
+                raise OSError("file bytes do not match the digest")
+            _replace_file(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
     def _path(self, file_id: str) -> Path | None:
         if _FILE_ID.fullmatch(file_id) is None:
             return None
         return self._dir / file_id
+
+
+def _replace_file(source: Path, target: Path) -> None:
+    """Replace the target. Windows can refuse while another writer closes the same path."""
+    waited = 0.0
+    while True:
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if waited >= 0.5:
+                raise
+            time.sleep(0.02)
+            waited += 0.02
 
 
 def _run(pool: object, work: Callable[[Any], T]) -> T:

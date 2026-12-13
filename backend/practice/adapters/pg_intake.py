@@ -85,16 +85,33 @@ class PgIntake:
         )
         return int(row[0]) if row is not None else 0
 
-    def place(self, row: IntakePage, *, replace: bool) -> None:
-        def work(conn: Any) -> None:
-            _insert_file(conn, row)
+    def find_active_by_checksum(self, checksum: str) -> tuple[IntakePage, ...]:
+        return _run(self._pool, lambda conn: _active_by_checksum(conn, checksum))
+
+    def place(self, row: IntakePage, *, replace: bool) -> IntakePage:
+        def work(conn: Any) -> IntakePage:
+            # Two int4 keys. The migration lock is a different bigint key space.
+            conn.execute(
+                "SELECT pg_advisory_xact_lock(hashtext('k12.intake.checksum'), hashtext(%s))",
+                (row.checksum,),
+            )
+            if row.superseded_at is None and _owned_elsewhere(conn, row):
+                raise StoreFault("intake_ownership_conflict")
             current = _one(
                 conn,
                 "WHERE paper_id = %s AND page_no = %s AND superseded_at IS NULL",
                 (row.paper_id, row.page_no),
             )
+            if (
+                row.superseded_at is None
+                and current is not None
+                and current.checksum == row.checksum
+                and not current.archived_at
+            ):
+                return current
             if current is not None and not replace:
                 raise StoreFault("page_already_received")
+            _insert_file(conn, row)
             if current is not None:
                 conn.execute(
                     """
@@ -125,8 +142,24 @@ class PgIntake:
                 if (exc.diag.constraint_name or "") == "intake_page_current":
                     raise StoreFault("page_already_received") from None
                 raise
+            return row
 
-        _run(self._pool, work)
+        return _run(self._pool, work)
+
+
+def _active_by_checksum(conn: Any, checksum: str) -> tuple[IntakePage, ...]:
+    return _many_where(
+        conn,
+        "WHERE intake.superseded_at IS NULL AND files.checksum = %s",
+        (checksum,),
+    )
+
+
+def _owned_elsewhere(conn: Any, row: IntakePage) -> bool:
+    for other in _active_by_checksum(conn, row.checksum):
+        if (other.paper_id, other.page_no) != (row.paper_id, row.page_no):
+            return True
+    return False
 
 
 def _insert_file(conn: Any, row: IntakePage) -> None:

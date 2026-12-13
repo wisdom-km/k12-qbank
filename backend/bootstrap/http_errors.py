@@ -37,6 +37,8 @@ _STATUS = {
     "page_out_of_range": 400,
     "qr_mismatch": 409,
     "page_already_received": 409,
+    "intake_ownership_conflict": 409,
+    "intake_photo_required": 409,
     "file_purpose_conflict": 409,
     "ai_run_in_progress": 409,
     "ai_daily_limit": 429,

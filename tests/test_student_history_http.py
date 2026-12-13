@@ -171,7 +171,25 @@ def _issued(client: TestClient, token: str, student_id: str, versions: list[str]
     return str(opened.json()["paper_id"])
 
 
+def _receive(client: TestClient, token: str, paper_id: str) -> None:
+    status = client.get("/api/practice/papers/" + paper_id + "/intake")
+    if status.status_code != 200:
+        raise AssertionError(status.text)
+    for row in status.json().get("pages") or []:
+        if row.get("received"):
+            continue
+        page_no = int(row.get("page_no") or 0)
+        uploaded = client.put(
+            "/api/practice/papers/" + paper_id + "/pages/" + str(page_no) + "/intake?located_by=manual",
+            content=b"\xff\xd8" + b"photo-" + paper_id.encode("ascii") + b"-" + str(page_no).encode("ascii") + b"\xff\xd9",
+            headers={"Content-Type": "image/jpeg", "X-K12-CSRF": token},
+        )
+        if uploaded.status_code != 200:
+            raise AssertionError(uploaded.text)
+
+
 def _decide(client: TestClient, token: str, paper_id: str, order_no: int, body: dict[str, str]) -> object:
+    _receive(client, token, paper_id)
     return client.put(
         "/api/practice/papers/" + paper_id + "/items/" + str(order_no) + "/decision",
         json=body,

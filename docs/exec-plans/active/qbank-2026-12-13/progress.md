@@ -14,15 +14,15 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | M00-A | 2026-12-13 规格立档、审批登记与持续进度台账 | 已合入（PR #161，2d7b9df103a9b10a20cad90fbad421d62be2584c） | 不声称业务路径已开工 | 未完成 | 已合入 | 未通过 |
 | M00-B | 5 项独立 PG 测试身份隔离修复 + 联合恢复/演练脚本目标实例唯一校验 + 基线证据 | 已合入（PR #162，9c02f43625f49db49ddb59bedb605d874237ea14） | 不声称业务路径已开工 | 未完成 | 已合入 | 未通过 |
-| M01-A | P0-01 切卷上下文隔离 + P0-02 异常页受控唯一页码 + 前端失败态不渲染假零 | 当前批次，待合入 | 已开工（老师可见的批改台与首页） | 未完成 | 未合入 | 未通过 |
-| M01-B | P0-03 同图幂等与跨学生归属待核 + D01 禁止正式纸卷无图手评 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M01-A | P0-01 切卷上下文隔离 + P0-02 异常页受控唯一页码 + 前端失败态不渲染假零 | 已合入（PR #163，329e413252f6203e633f8d53fd72145163bf8200） | 已开工（老师可见的批改台与首页） | 未完成 | 已合入 | 未通过 |
+| M01-B | P0-03 同图幂等与跨学生归属待核 + D01 禁止正式纸卷无图手评 | 当前批次，待合入 | 已开工（收卷归属与正式结论门禁） | 未完成 | 未合入 | 未通过 |
 | M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M03 | PERF-01～08 完整 90 卷×9 题真实权限冷暖基线采样、班级统计与千卷列表优化及前后对照 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M04～M08 | 待后续评审授权（不在 M00～M03 范围内） | 待后续授权，不在当前编码范围内 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。当前批次是 M01-A，待合入。133 项运行台账见 [progress.csv](progress.csv)。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。当前批次是 M01-B，待合入。133 项运行台账见 [progress.csv](progress.csv)。
 
 ## 交接日志
 
@@ -75,3 +75,27 @@
 - 人工复核与批准位置：`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。
 - 回滚或关闭办法：不合并本分支。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12 与端口 8765。
 - 下一个最小可执行任务：M01-B。P0-03 同图幂等与跨学生归属待核，以及 D01 禁止正式纸卷无图手评。当前未开始。
+
+### M01-B 修复前复现
+
+修复生产代码前，在无 `K12_PG_DSN` 的环境下运行 `python -m unittest tests.test_m01b_intake_and_d01.MemoryIntakeOwnershipTest tests.test_m01b_intake_and_d01.MemoryPhotoGateTest tests.test_m01b_intake_and_d01.PgFilesAtomicWriteTest -v`。解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。退出码 1。13 项里 10 失败、3 通过。时间 2026-12-13T16:12:35Z，耗时 1.793 秒。当时通过的三项是：同页不同字节且 replace=false 返回 409 `page_already_received`；同页不同字节且 replace=true 替换并保留历史；收到该页照片后手评返回 200。失败现象如下。随后的测试断言锁定目标行为，不保留「错误依旧存在」的断言。
+
+1. P0-03 同页同字节、replace=false：第二次上传 HTTP 409，正文 `{"code":"page_already_received","message":"page_already_received"}`，不是原 `intake_id`。
+2. P0-03 同页同字节、replace=true：返回新的 `intake_id`（样例 `intake-23c0eeb8172a4b7bbb2794ac374ddf62` 不等于首次 `intake-7e197d81b4fb477487e4c3af1b0d587a`），并新写一行。
+3. P0-03 同一照片字节手动传给另一名学生、同人另一卷、同卷另一页：`upload_intake` 返回 `Ok`，正文含新的 `intake_id`、`replaced: false`，静默归档。样例另一学生卷 `paper_id` `d76cacb1f9d243258a96ecc99fe92afe`，`file_id` `file-c6dd6afebea95c6e`。
+4. D01 无图手评：`PUT .../decision` action=manual 返回 200，并写入 `teacher_decision`（`source` 为 `manual`，`decided_at` `2026-12-13T16:12:36Z`）。多页卷只收第 1 页时，第 2 页题同样返回 200。
+5. PgFiles：`backend/practice/adapters/pg_files.py` 的 `_write_bytes` 固定使用 `path.with_suffix(".tmp")`。8 个线程同时写同一 `file_id` 时，5 次 `PermissionError(13, '另一个程序正在使用此文件，进程无法访问。')`。
+
+### M01-B
+
+- 阶段与需求编号：M01-B。P0-03 同页同字节幂等、跨学生/跨卷/错页同图归属拦截，PgFiles 并发原子落盘，D01 禁止正式纸卷在没有作答影像时写入正式结论。不新增数据库迁移，迁移仍是 V001–V030。不新增依赖。
+- 实际基线与分支：父提交 `329e413252f6203e633f8d53fd72145163bf8200`（PR #163 合入 main）。分支 `fix/m01b-intake-ownership-idempotency-and-d01-photo-gate`。本段写回时提交尚未产生，因此不写本批 SHA。提交后 SHA 就是包含本文件的那一次提交。
+- 复现、预期和证据路径：修复前的 10 项失败记在上一节。预期是同页同字节在 replace=false 和 replace=true 时都返回原 intake_id，并带 duplicate=true，不新增行、不重写文件、不触发新识别；同页不同字节且 replace=false 仍是 409 page_already_received，replace=true 才替换并保留历史；同一字节手动传到另一名学生、同人另一卷、同卷另一页都是 409 intake_ownership_conflict，响应和 WARN 不写对方姓名、学号、student_id 或无权卷号，被拒绝的请求不写目标页；两个线程同时把相同字节传到两张不同学生卷时恰好一次成功、一次 409，只留一条有效归属；临时文件名每次唯一，写入后核对字节数和 SHA-256，再原子替换；无收卷照片时 manual、adopt、revise 都是 409 intake_photo_required 且零写入，收到该页后手评 200；多页卷只收第 1 页时第 1 页可批，第 2 页仍拒绝。历史 teacher_decision 不自动删除、不回写。证据是 `tests/test_m01b_intake_and_d01.py`、`apps/web/tests/m01b_d01_and_intake.test.jsx` 和本文件。
+- 已改文件及原因：`backend/practice/application/intake_photo.py` 把归属和同页预检放在 `store_bytes` 之前；同字节走幂等；跨归属返回 409，并写一条脱敏 WARN（event=intake_ownership_conflict，detail 只有 conflict_scope：other_student、other_paper 或 other_page）。`memory_intake.py` 与 `pg_intake.py` 增加 `find_active_by_checksum`，并在同一把锁或同一事务里复查；PostgreSQL 使用 `pg_advisory_xact_lock(hashtext('k12.intake.checksum'), hashtext(checksum))`。`pg_files.py` 的临时文件改为 `{file_id}.{8位hex}.tmp`，核对摘要后替换；Windows 上对同一目标的 `PermissionError` 最多再等 0.5 秒，仍失败则原样抛出；清理用 `unlink(missing_ok=True)`，不写空的 except pass。`decide.py` 在 `plan_decision` 之前拒绝该题页不在 received_pages 里的 manual、adopt、revise。`http_errors.py` 把上述两个新码映射为 409。`grade_page.jsx` 补中文错误码，缺图且尚无历史结论时禁用写入并提示「缺作答照片，请先收卷后再批改」。`intake_panel.jsx` 对 duplicate=true 和 intake_ownership_conflict 给出中文提示。合法批改夹具改为先上传每一未收页，且每页字节不同。`scripts/smoke_http.py` 的批改冒烟按页附加不同字节，避免和前面那张卷的同一张合成图冲突。规格与台账见 `docs/spec-changelog.md`、`docs/implementation-matrix.md`、本目录 `progress.csv` 与本文件。
+- 状态、数据迁移及兼容：开发状态为当前批次，待合入。无数据迁移。已有缺图结论保持原样。G0 已开工，范围是老师可见的收卷归属与正式结论门禁。G1 未完成。G2 未合入。G3 未通过。DEC-01、02、04、05、06 未签字。DEC-03 仍是已记录的同意。M-14 与 issue #47 仍打开。本批没有调用 GitHub Issues API。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m01b-pg`（postgres:16-alpine，只绑定 127.0.0.1:55433，库 `k12_m01b_scratch`，trust 认证，DSN 无密码）上 `python -m unittest discover -s tests -v` 退出码 0，Ran 1001 tests in 146.697s，OK（1001 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m01b-pg`，容器已不在。无 K12_PG_DSN 时同一命令退出码 0，Ran 1001 tests in 109.412s，OK (skipped=225)，即 776 通过、0 失败、225 跳过。`apps/web` 的 `npm test` 退出码 0，37 个文件、179 项通过，vitest 5.1.1，开始 2026-12-14 00:38:55，耗时 11.07 秒。`npm run build` 退出码 0，vite 6.4.6，built in 1.86s。dist 不提交。`python scripts/export_openapi.py` 退出码 0，`python scripts/check_api_types.py` 退出码 0（api types match），OpenAPI 与 api.types.ts 无内容差异。第一次 `scripts/check.ps1` 用了 PATH 上的 `G:\BaseWare\Anaconda\python.exe`（没有 uvicorn），并且当时清理临时文件写成了空的 except pass，退出码 1，RESULT: NOT MET（M-02、M-05、M-06）。修好这两处并把 k12-qbank 放在 PATH 最前后，`K12_CHECK_PORT=8776`、无 K12_PG_DSN 的第二次 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，RESULT: PASS。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。同一次输出里 check_logging、check_boundaries、smoke_docs 与 unittest discover 均为退出码 0。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。交接正文写入后 `git diff --check`、`python scripts/smoke_docs.py`、`python scripts/check_boundaries.py` 与 `python scripts/check_logging.py` 退出码都是 0。
+- 未验证及阻塞：G2 未合入，G3 未通过。M01-C 的 P0-04～06 未做。`adopt_confident` 未加这道缺图门禁，因为它只采纳已经从当前有效照片产生的建议。真机 8443、试用容器、试用库 k12_trial、本地库 k12、`.env.trial`、端口 8765 与三个 git tag 本批不改。本批没有做无头浏览器走查，批改台与上传提示由 vitest 锁定。机构未对 DEC-01、02、04、05、06 签字。CI 四项在开 PR 后另记。
+- 指标对比：无。M03 冷暖基线未采样。
+- 人工复核与批准位置：敏感改动需人工看过。归属拒绝的 HTTP 正文、前端文案和 WARN 不得出现对方姓名、学号、student_id 或无权查看的 paper_id；conflict_scope 只允许 other_student、other_paper、other_page。拒绝发生在写盘之前。正式结论门禁在服务端，缺图的 manual、adopt、revise 都不能写入。并发时同一 checksum 的事务锁保证至多一条有效归属。`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。
+- 回滚或关闭办法：不合并本分支。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12 与端口 8765。
+- 下一个最小可执行任务：M01-C。P0-04 批量确认精确预览整组原子校验、P0-05 期望修订与操作标识防旧重放、P0-06 换图独立持久待复核。当前未开始。
