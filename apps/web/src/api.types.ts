@@ -1775,6 +1775,11 @@ export interface components {
              * @default
              */
             expected_decision_id: string;
+            /**
+             * Page Intakes
+             * @default []
+             */
+            page_intakes: components["schemas"]["PreviewPageIntake"][];
         };
         /** AttachPublicationAssetBody */
         AttachPublicationAssetBody: {
@@ -2431,6 +2436,16 @@ export interface components {
             draft_params?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** PreviewPageIntake */
+        PreviewPageIntake: {
+            /** Page No */
+            page_no: number;
+            /**
+             * Intake Id
+             * @default
+             */
+            intake_id: string;
         };
         /** PrintBundleBody */
         PrintBundleBody: {

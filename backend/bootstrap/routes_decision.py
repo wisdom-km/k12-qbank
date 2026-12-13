@@ -22,12 +22,18 @@ class DecisionBody(BaseModel):
     expected_intake_id: str = ""
 
 
+class PreviewPageIntake(BaseModel):
+    page_no: int
+    intake_id: str = ""
+
+
 class AdoptPreviewItem(BaseModel):
     order_no: int
     intake_id: str = ""
     ai_run_id: str = ""
     verdict: str = ""
     expected_decision_id: str = ""
+    page_intakes: list[PreviewPageIntake] = []
 
 
 class AdoptConfidentBody(BaseModel):

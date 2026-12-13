@@ -148,7 +148,8 @@ def save_decision(
     if target_item is None:
         return _refuse(logger, request_id, started, "not_found")
     received = set(_numbers(facts, "received_pages"))
-    if target_item.page_no not in received:
+    needed = dependent_pages(target_item)
+    if needed is None or any(page not in received for page in needed):
         return _refuse(
             logger,
             request_id,
@@ -156,6 +157,7 @@ def save_decision(
             "intake_photo_required",
             "该题所在页面尚未收到真实作答影像，不能写入正式成绩",
         )
+    pages = needed
     fact = _suggestion_for(facts, order_no)
     planned = plan_decision(
         action,
@@ -171,7 +173,16 @@ def save_decision(
     incoming_id = "decision-" + identify()
 
     def work(view: object) -> Ok[tuple[TeacherDecision, bool]] | Err:
-        live = _live_page(view, intake, paper_id, target_item.page_no)
+        lives: dict[int, str] = {}
+        for page in pages:
+            found = _live_page(view, intake, paper_id, page)
+            if not found:
+                return Err(
+                    "intake_photo_required",
+                    "该题所在页面尚未收到真实作答影像，不能写入正式成绩",
+                )
+            lives[page] = found
+        live = lives[target_item.page_no]
         current = view.current(paper_id, order_no)  # type: ignore[attr-defined]
         previous = tuple(view.item_rows(paper_id, order_no))  # type: ignore[attr-defined]
         incoming = _row_from_plan(
@@ -388,9 +399,10 @@ def _batch_retry(
             return "fresh"
         matched.append((raw, current, item))
     for raw, current, item in matched:
-        live = live_of(item.page_no)
+        if current.needs_recheck or _photo_reason(item, raw, live_of):
+            return "fresh"
         wanted = str(raw.get("intake_id") or "")
-        if live != wanted or current.evidence_intake_id != wanted:
+        if current.evidence_intake_id != wanted:
             return "fresh"
     return "retry" if matched else "fresh"
 
@@ -427,11 +439,9 @@ def _batch_differences(
         if item is None:
             differences.append({"order_no": order_no, "reason": "set_changed"})
             continue
-        pages = dependent_pages(item)
-        if pages is None or any(not live_of(page) for page in pages):
-            differences.append({"order_no": order_no, "reason": "photo_missing"})
-        elif live_of(item.page_no) != str(raw.get("intake_id") or ""):
-            differences.append({"order_no": order_no, "reason": "photo_changed"})
+        photo = _photo_reason(item, raw, live_of)
+        if photo:
+            differences.append({"order_no": order_no, "reason": photo})
         fact = _suggestion_for(facts, order_no)
         if (
             fact is None
@@ -447,6 +457,38 @@ def _batch_differences(
         if current_id != expected_id or (current is not None and current.needs_recheck):
             differences.append({"order_no": order_no, "reason": "decision_changed"})
     return differences
+
+
+def _pin_map(raw: object) -> dict[int, str] | None:
+    if not isinstance(raw, list) or not raw:
+        return None
+    pins: dict[int, str] = {}
+    for row in raw:
+        if not isinstance(row, dict):
+            return None
+        try:
+            page_no = int(row["page_no"])  # type: ignore[arg-type]
+        except (KeyError, TypeError, ValueError):
+            return None
+        if page_no in pins:
+            return None
+        pins[page_no] = str(row.get("intake_id") or "")
+    return pins
+
+
+def _photo_reason(item: PracticeItem, raw: dict[str, object], live_of: Callable[[int], str]) -> str:
+    """photo_missing, photo_changed, or an empty string when every dependent page still matches."""
+    pages = dependent_pages(item)
+    if pages is None or any(not live_of(page) for page in pages):
+        return "photo_missing"
+    if live_of(item.page_no) != str(raw.get("intake_id") or ""):
+        return "photo_changed"
+    pins = _pin_map(raw.get("page_intakes"))
+    if len(pages) == 1 and pins is None:
+        return ""
+    if pins is None or set(pins) != set(pages) or any(live_of(page) != pins[page] for page in pages):
+        return "photo_changed"
+    return ""
 
 
 def _can_adopt(
@@ -489,9 +531,10 @@ def _adopt_preview(
     for item in paper_items:
         fact = suggestions.get(item.order_no)
         decision = current.get(item.order_no)
+        pages = dependent_pages(item)
         if fact is None or fact.unreadable or not confident_local(fact, threshold) or decision is not None:
             continue
-        if not _item_has_photo(item, page_intakes):
+        if pages is None or not all(page_intakes.get(page) for page in pages):
             continue
         rows.append(
             {
@@ -500,6 +543,9 @@ def _adopt_preview(
                 "ai_run_id": fact.run_id,
                 "verdict": fact.verdict,
                 "expected_decision_id": "",
+                "page_intakes": [
+                    {"page_no": page, "intake_id": page_intakes.get(page, "")} for page in pages
+                ],
             }
         )
     return rows

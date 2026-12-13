@@ -4454,6 +4454,14 @@
             "type": "string",
             "title": "Expected Decision Id",
             "default": ""
+          },
+          "page_intakes": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewPageIntake"
+            },
+            "type": "array",
+            "title": "Page Intakes",
+            "default": []
           }
         },
         "type": "object",
@@ -5957,6 +5965,24 @@
           "question_version_ids"
         ],
         "title": "PreviewBody"
+      },
+      "PreviewPageIntake": {
+        "properties": {
+          "page_no": {
+            "type": "integer",
+            "title": "Page No"
+          },
+          "intake_id": {
+            "type": "string",
+            "title": "Intake Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_no"
+        ],
+        "title": "PreviewPageIntake"
       },
       "PrintBundleBody": {
         "properties": {

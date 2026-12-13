@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import unittest
 import uuid
+from dataclasses import replace
 from datetime import datetime, timezone
 from unittest import mock
 
@@ -330,6 +331,152 @@ class BatchPreviewTest(unittest.TestCase):
             self.assertIsNone(_current(app, paper_id, 2))
             self.assertIsNone(_current(app, paper_id, 1))
 
+    def test_span_item_without_page_two_refuses_a_manual_decision(self) -> None:
+        app = _app()
+        with TestClient(app) as client:
+            token = _login(client)
+            paper_id = _paper(app, client, token)
+            _items(app, paper_id, _span_items(paper_id))
+            _upload(client, token, paper_id, 1, "M01C-D01-SPAN-P1")
+            missing = _decide(client, token, paper_id, 2, {"action": "manual", "verdict": "correct"})
+            kept = _decide(client, token, paper_id, 1, {"action": "manual", "verdict": "incorrect"})
+        with self.subTest("missing page"):
+            self.assertEqual(missing.status_code, 409, missing.text)
+            self.assertEqual(missing.json().get("code"), "intake_photo_required")
+            self.assertIsNone(_current(app, paper_id, 2))
+        with self.subTest("page one still grades"):
+            self.assertEqual(kept.status_code, 200, kept.text)
+            self.assertEqual(_current(app, paper_id, 1).verdict, "incorrect")
+
+    def test_locked_reread_refuses_a_dependent_page_that_is_gone(self) -> None:
+        from backend.practice.application.decide import save_decision
+
+        app = _app()
+        with TestClient(app) as client:
+            token = _login(client)
+            paper_id = _paper(app, client, token)
+            _items(app, paper_id, _span_items(paper_id))
+            _upload(client, token, paper_id, 1, "M01C-D01-LOCK-P1")
+        result = save_decision(
+            paper_id=paper_id,
+            order_no=2,
+            action="manual",
+            verdict="correct",
+            corrected_transcription="",
+            comment="",
+            actor_id=ACTOR_TEACHER_ID,
+            actor_role="teacher",
+            store=app.state.loop.practice,
+            items=app.state.loop.items,
+            decisions=app.state.loop.decisions,
+            facts={"received_pages": [1, 2]},
+            logger=_SilentLog(),
+            request_id="m01c-lock-photo",
+            intake=_DropPage(2),
+        )
+        self.assertIsInstance(result, Err)
+        self.assertEqual(result.code, "intake_photo_required")
+        self.assertIsNone(_current(app, paper_id, 2))
+
+    def test_replay_is_idempotent_until_a_later_revision(self) -> None:
+        app = _app()
+        with TestClient(app) as client:
+            token = _login(client)
+            paper_id = _confident_pair(app, client, token, "M01C-P04-REPLAY")
+            review = client.get(_review(paper_id))
+            preview = review.json()["adopt_preview"]
+            body = {
+                "expected_threshold": preview["expected_threshold"],
+                "operation_key": "batch-replay",
+                "items": preview["items"],
+            }
+            first = client.post(_bulk(paper_id), json=body, headers=_csrf(token))
+            written = len(_history(app, paper_id))
+            second = client.post(_bulk(paper_id), json=body, headers=_csrf(token))
+            current = _current(app, paper_id, 1)
+            revised = _decide(
+                client,
+                token,
+                paper_id,
+                1,
+                {
+                    "action": "manual",
+                    "verdict": "incorrect",
+                    "operation_key": "op-after-batch",
+                    "expected_decision_id": current.decision_id,
+                    "expected_intake_id": current.evidence_intake_id,
+                },
+            )
+            third = client.post(_bulk(paper_id), json=body, headers=_csrf(token))
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertEqual(len(_history(app, paper_id)), written + 1)
+        self.assertEqual(revised.status_code, 200, revised.text)
+        with self.subTest("changed batch"):
+            self.assertEqual(third.status_code, 409, third.text)
+            self.assertEqual(third.json().get("code"), "batch_preview_changed")
+            self.assertEqual(_current(app, paper_id, 1).verdict, "incorrect")
+            self.assertEqual(len(_history(app, paper_id)), written + 1)
+
+    def test_replacing_only_page_two_rejects_the_pinned_preview(self) -> None:
+        app = _app()
+        with TestClient(app) as client:
+            token = _login(client)
+            paper_id = _paper(app, client, token)
+            _items(app, paper_id, _span_items(paper_id))
+            first_intake = _upload(client, token, paper_id, 1, "M01C-P04-PIN-P1")
+            second_intake = _upload(client, token, paper_id, 2, "M01C-P04-PIN-P2")
+            _seed(
+                app,
+                first_intake,
+                paper_id,
+                (
+                    _fact(paper_id, 1, "correct", 0.95, "local", "run-pin-1"),
+                    _fact(paper_id, 2, "correct", 0.95, "local", "run-pin-1"),
+                ),
+                "run-pin-1",
+            )
+            _seed(
+                app,
+                second_intake,
+                paper_id,
+                (_fact(paper_id, 3, "incorrect", 0.95, "local", "run-pin-2"),),
+                "run-pin-2",
+                "2026-11-25T00:00:02Z",
+            )
+            preview = client.get(_review(paper_id)).json()["adopt_preview"]
+            pinned = {item["order_no"]: item for item in preview["items"]}
+            body = {
+                "expected_threshold": preview["expected_threshold"],
+                "operation_key": "batch-span-pin",
+                "items": preview["items"],
+            }
+            adopted = client.post(_bulk(paper_id), json=body, headers=_csrf(token))
+            written = len(_history(app, paper_id))
+            replay = client.post(_bulk(paper_id), json=body, headers=_csrf(token))
+            replaced = client.put(
+                _intake(paper_id, 2) + "&replace=true",
+                content=_jpeg("M01C-P04-PIN-P2-NEW"),
+                headers={"Content-Type": "image/jpeg", "X-K12-CSRF": token},
+            )
+            taken = client.post(_bulk(paper_id), json=body, headers=_csrf(token))
+        self.assertEqual(sorted(pinned), [1, 2, 3])
+        self.assertEqual(
+            [(row["page_no"], row["intake_id"]) for row in pinned[2]["page_intakes"]],
+            [(1, first_intake), (2, second_intake)],
+        )
+        self.assertEqual(adopted.status_code, 200, adopted.text)
+        self.assertEqual(replay.status_code, 200, replay.text)
+        self.assertEqual(len(_history(app, paper_id)), written)
+        self.assertEqual(replaced.status_code, 200, replaced.text)
+        with self.subTest("page two pin"):
+            self.assertEqual(taken.status_code, 409, taken.text)
+            reasons = {(row.get("order_no"), row.get("reason")) for row in taken.json().get("differences") or []}
+            self.assertIn((2, "photo_changed"), reasons)
+        with self.subTest("unwritten"):
+            self.assertEqual(len(_history(app, paper_id)), written)
+            self.assertTrue(_current(app, paper_id, 2).needs_recheck)
+
 
 class RecheckTest(unittest.TestCase):
     def test_replacing_page_two_marks_only_the_dependent_items(self) -> None:
@@ -477,6 +624,90 @@ class RecheckTest(unittest.TestCase):
         with self.subTest("explicit"):
             self.assertIsInstance(explicit, Err)
             self.assertEqual(getattr(explicit, "code", ""), "decision_needs_recheck")
+
+    def test_old_operation_key_does_not_clear_recheck(self) -> None:
+        app = _app()
+        with TestClient(app) as client:
+            token = _login(client)
+            paper_id = _paper(app, client, token)
+            _items(app, paper_id, _span_items(paper_id))
+            _upload(client, token, paper_id, 1, "M01C-P06-KEY-P1")
+            _upload(client, token, paper_id, 2, "M01C-P06-KEY-P2")
+            saved = _decide(
+                client,
+                token,
+                paper_id,
+                2,
+                {"action": "manual", "verdict": "incorrect", "operation_key": "op-keep-recheck"},
+            )
+            replaced = client.put(
+                _intake(paper_id, 2) + "&replace=true",
+                content=_jpeg("M01C-P06-KEY-NEW"),
+                headers={"Content-Type": "image/jpeg", "X-K12-CSRF": token},
+            )
+            before = _current(app, paper_id, 2)
+            replay = _decide(
+                client,
+                token,
+                paper_id,
+                2,
+                {
+                    "action": "manual",
+                    "verdict": "correct",
+                    "operation_key": "op-keep-recheck",
+                    "expected_decision_id": before.decision_id,
+                },
+            )
+        self.assertEqual(saved.status_code, 200, saved.text)
+        self.assertEqual(replaced.status_code, 200, replaced.text)
+        self.assertTrue(before.needs_recheck)
+        self.assertEqual(replay.status_code, 200, replay.text)
+        after = _current(app, paper_id, 2)
+        self.assertEqual(after.decision_id, before.decision_id)
+        self.assertTrue(after.needs_recheck)
+        self.assertEqual(after.verdict, "incorrect")
+        self.assertEqual(len([row for row in _history(app, paper_id) if row.order_no == 2]), 1)
+
+    def test_empty_items_mark_every_current_decision(self) -> None:
+        app = _app()
+        with TestClient(app) as client:
+            token = _login(client)
+            paper_id, _intakes = _confirmed_span(app, client, token, "M01C-R08-EMPTY")
+            _items(app, paper_id, ())
+            replaced = client.put(
+                _intake(paper_id, 1) + "&replace=true",
+                content=_jpeg("M01C-R08-EMPTY-NEW"),
+                headers={"Content-Type": "image/jpeg", "X-K12-CSRF": token},
+            )
+            review = client.get(_review(paper_id))
+        self.assertEqual(replaced.status_code, 200, replaced.text)
+        body = replaced.json()
+        self.assertEqual(body.get("recheck_required"), True)
+        self.assertEqual(body.get("recheck_orders"), [1, 2, 3])
+        self.assertTrue(all(_current(app, paper_id, order).needs_recheck for order in (1, 2, 3)))
+        self.assertFalse(review.json()["done"])
+
+    def test_invalid_page_mapping_marks_every_current_decision(self) -> None:
+        app = _app()
+        with TestClient(app) as client:
+            token = _login(client)
+            paper_id, _intakes = _confirmed_span(app, client, token, "M01C-R08-MAP")
+            rows = _span_items(paper_id)
+            _items(app, paper_id, (rows[0], replace(rows[1], page_no=0), rows[2]))
+            replaced = client.put(
+                _intake(paper_id, 2) + "&replace=true",
+                content=_jpeg("M01C-R08-MAP-NEW"),
+                headers={"Content-Type": "image/jpeg", "X-K12-CSRF": token},
+            )
+            review = client.get(_review(paper_id))
+        self.assertEqual(replaced.status_code, 200, replaced.text)
+        body = replaced.json()
+        self.assertEqual(body.get("recheck_required"), True)
+        self.assertEqual(sorted(body.get("recheck_orders") or []), [1, 2, 3])
+        payload = review.json()
+        self.assertFalse(payload["done"])
+        self.assertTrue(all(item["needs_recheck"] for item in payload["items"]))
+        self.assertTrue(all(_current(app, paper_id, order).needs_recheck for order in (1, 2, 3)))
 
 
 def _app() -> object:
@@ -699,30 +930,63 @@ def _jpeg(marker: str) -> bytes:
     return b"\xff\xd8" + marker.encode("ascii") + b"\xff\xd9"
 
 
+class _SilentLog:
+    def log(self, event: object) -> None:
+        return
+
+
+class _DropPage:
+    def __init__(self, missing_page: int) -> None:
+        self.missing_page = missing_page
+
+    def current_unlocked(self, paper_id: str, page_no: int) -> object | None:
+        if page_no == self.missing_page:
+            return None
+        return _LiveIntake("intake-lock-" + str(page_no))
+
+
+class _LiveIntake:
+    def __init__(self, intake_id: str) -> None:
+        self.intake_id = intake_id
+        self.archived_at = None
+        self.superseded_at = None
+
+
 def _plant(app: object) -> None:
     identity = app.state.loop.identity  # type: ignore[attr-defined]
+    if getattr(identity, "students", None) is not None:
+        _plant_into(identity)
+        return
+    opener = app.state.loop.opener  # type: ignore[attr-defined]
+    with opener() as database:
+        _plant_into(database)
+
+
+def _plant_into(database: object) -> None:
     now = datetime.now(timezone.utc)
-    if identity.students.by_id(STUDENT_ID) is None:
-        identity.students.insert(
-            Student(
-                student_id=STUDENT_ID,
-                external_id="synth-m01c",
-                name="m01c-student",
-                grade="g7",
-                subject_id="math",
-                status="active",
-                created_by=ACTOR_TEACHER_ID,
-                created_at=now,
-                updated_at=now,
-            )
+    students = database.students  # type: ignore[attr-defined]
+    if students.by_id(STUDENT_ID) is not None:
+        return
+    students.insert(
+        Student(
+            student_id=STUDENT_ID,
+            external_id="synth-m01c",
+            name="m01c-student",
+            grade="g7",
+            subject_id="math",
+            status="active",
+            created_by=ACTOR_TEACHER_ID,
+            created_at=now,
+            updated_at=now,
         )
-        identity.grants.insert(
-            Grant(
-                grant_id=str(uuid.uuid4()),
-                teacher_id=ACTOR_TEACHER_ID,
-                student_id=STUDENT_ID,
-                subject_id="math",
-                granted_by=ACTOR_TEACHER_ID,
-                granted_at=now,
-            )
+    )
+    database.grants.insert(  # type: ignore[attr-defined]
+        Grant(
+            grant_id=str(uuid.uuid4()),
+            teacher_id=ACTOR_TEACHER_ID,
+            student_id=STUDENT_ID,
+            subject_id="math",
+            granted_by=ACTOR_TEACHER_ID,
+            granted_at=now,
         )
+    )
