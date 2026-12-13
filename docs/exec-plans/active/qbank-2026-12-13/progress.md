@@ -1,0 +1,47 @@
+# 持续进度与交接台账
+
+「R1 到 R6 只在服务端用例里执行。AI 建议不是老师结论。旧卷保存发卷时的版本。」
+
+## 授权范围
+
+授权范围 = M00～M03（见 [docs/approvals.md](../../../approvals.md) 2026-12-13 记录）。M04～M08 标为「待后续授权，不在当前编码范围内」。不修改 [docs/implementation-matrix.md](../../../implementation-matrix.md)（按 [10-delivery.md](10-delivery.md) 仅在代码实现后更新）。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。
+
+开发状态只说明这一批做到哪。G0、G1、G2、G3 按 ARCHITECTURE.md「关口」单独填写。文档立档不是业务完成，也不是合入或对外发布。
+
+## 阶段与拆批总览
+
+| 批次 | 范围 | 开发状态 | G0 开工 | G1 完成 | G2 合入 | G3 发布 |
+| --- | --- | --- | --- | --- | --- | --- |
+| M00-A | 2026-12-13 规格立档、审批登记与持续进度台账 | 当前批次，纯文档，待合入 | 不声称业务路径已开工 | 未完成 | 未合入 | 未通过 |
+| M00-B | 5 项独立 PG 测试身份隔离修复 + 联合恢复/演练脚本目标实例唯一校验 + 基线证据 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M01-A | P0-01 切卷上下文隔离 + P0-02 异常页受控唯一页码 + 前端失败态不渲染假零 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M01-B | P0-03 同图幂等与跨学生归属待核 + D01 禁止正式纸卷无图手评 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M03 | PERF-01～08 完整 90 卷×9 题真实权限冷暖基线采样、班级统计与千卷列表优化及前后对照 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M04～M08 | 待后续评审授权（不在 M00～M03 范围内） | 待后续授权，不在当前编码范围内 | 未记录 | 未完成 | 未合入 | 未通过 |
+
+## 交接日志
+
+### M00-A
+
+- 阶段与需求编号：M00-A。2026-12-13 规格立档、审批登记与持续进度台账。纯文档。
+- 实际基线与分支：基线 `07c74b707496d5a4ee2cf1c7779a5c33940883db`。分支 `docs/m00a-2026-12-13-spec-approval-and-progress`，从该 main 切出并保留既有工作区文档。提交前（本段写回时）：HEAD 仍是该基线，尚未产生本批提交，因此没有提交后 SHA。`git status --short` 只有 `M ARCHITECTURE.md`、`M PRD.md`、`M docs/approvals.md`、`M docs/spec-changelog.md`，以及未跟踪的 `docs/exec-plans/active/mistake-review.md`、`docs/exec-plans/active/product-scope-2026-12-13.md`、`docs/exec-plans/active/qbank-2026-12-13/`。没有业务代码、迁移、锁文件或脚本改动。提交后：上述文档进入同一次提交，父提交为该基线；提交完成后用 `git rev-parse HEAD` 与 `git status --short` 核对 SHA 和工作区，不在提交前填写 SHA。
+- 复现、预期和证据路径：本批不复现业务缺陷。预期是批准表有 2026-12-13 行，索引与规格变更说明写明已确认且只授权 M00～M03，本台账可交接。证据在 `docs/approvals.md`、`docs/spec-changelog.md`、`docs/exec-plans/active/qbank-2026-12-13/00-index.md` 和本文件。相对链接检查打印 `LINKS_OK`，所在 PowerShell 退出码 0。
+- 已改文件及原因：见下方「已改文件」。既有评审正文除指定状态句外不改写。
+- 状态、数据迁移及兼容：开发状态为当前批次、纯文档、待合入。无数据迁移，无行为兼容变更。G0 不声称业务路径已开工。G1 未完成。G2 未合入。G3 未通过。
+- 测试命令与退出码：进程内没有 `K12_PG_DSN`，也没有其他 `K12_*` 变量。解释器为 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`（3.12.16），已放在该进程 PATH 最前。本机 Git 目录与 `C:\Program Files\Git` 下都没有 `openssl.exe`，因此没有把 OpenSSL 目录加入 PATH。`K12_CHECK_PORT=8776`，避免占用 8765。未读取 `.env.trial`。全量门禁只跑一遍：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1`，退出码 0，`RESULT: PASS`。同一次输出写明 `python scripts/check_logging.py` 退出码 0，`python scripts/check_boundaries.py` 退出码 0，`python scripts/smoke_docs.py` 退出码 0，`python -m unittest discover -s tests -v` 退出码 0。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。门禁前 `git diff --check` 退出码 0。M-01 与 M-08 的 MANUAL 行是既有「此处不能代查分支保护」说明，不是失败。
+- 未验证及阻塞：独立 PG 的 5 项失败留到 M00-B。联合恢复与演练的目标实例唯一校验未做。G3 未通过。机构未对 DEC-01、02、04、05、06 签字。真机验收与对外发布未做。试用容器、本地库 k12、端口 8765 与 git tag 本批不触碰，故不把它们写成已复验。
+- 指标对比：无。M03 的冷暖基线与前后对照未采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-13 行。`docs/WAIVERS.md` 仍无豁免。
+- 回滚或关闭办法：不合并本分支，或在未推送前丢掉这一提交。不移动 git tag，不重建试用容器，不改 `.env.trial`。
+- 下一个最小可执行任务：M00-B。5 项独立 PG 测试身份隔离修复，加上联合恢复/演练脚本的目标实例唯一校验和基线证据。当前未开始。
+
+### 已改文件
+
+- `docs/approvals.md`：追加 2026-12-13 批准行。2026-11-14 原行不改。表底声明保留，并写明该行仍不是机构对 DEC-01、02、04、05、06 的确认，也不是对外发布许可。
+- `docs/exec-plans/active/qbank-2026-12-13/00-index.md`：更新状态句，并链接本台账。
+- `docs/spec-changelog.md`：只改「2026-12-13 评审版」末尾状态句。
+- `docs/exec-plans/active/qbank-2026-12-13/progress.md`：新建本台账。
+- 一并纳入本分支、本批不改写正文的既有评审文档：`PRD.md`、`ARCHITECTURE.md`、`docs/exec-plans/active/mistake-review.md`、`docs/exec-plans/active/product-scope-2026-12-13.md`，以及 `docs/exec-plans/active/qbank-2026-12-13/` 下除上述两处指定修改外的原文。
