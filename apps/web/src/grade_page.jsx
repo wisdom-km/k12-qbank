@@ -1,6 +1,6 @@
 /** One paper, one conclusion per item. A suggestion is not a result until the teacher saves it. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AiPanel } from "./ai_panel.jsx";
 import { boxTone, overlayBoxes, pageOfItem, wantsCloseup } from "./grade_boxes.js";
@@ -74,14 +74,55 @@ function quietCall(call, path) {
   }
 }
 
+function emptyDraft() {
+  return { verdict: "correct", transcript: "", comment: "" };
+}
+
+function emptyLive() {
+  return { pageNo: 0, intakeId: "", url: "" };
+}
+
+function normalizeMismatch(body) {
+  const raw = body && Array.isArray(body.mismatch_pages) ? body.mismatch_pages : [];
+  const pages = [];
+  for (const value of raw) {
+    const number = Number(value);
+    if (Number.isInteger(number) && number > 0 && !pages.includes(number)) pages.push(number);
+  }
+  return pages;
+}
+
+function pageForMismatch(current, mismatch) {
+  if (mismatch.length === 0) return "";
+  if (mismatch.length === 1) return String(mismatch[0]);
+  if (mismatch.some((page) => String(page) === String(current))) return String(current);
+  return "";
+}
+
+function loadLabel(reason) {
+  const code = reason && reason.code;
+  if (code && REFUSAL[code]) return REFUSAL[code];
+  const message = reason && reason.message ? String(reason.message) : "";
+  if (!message || /failed to fetch|load failed|networkerror/i.test(message)) {
+    return "无法连接到服务，请检查网络后重试";
+  }
+  return message;
+}
+
 export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }) {
   const navigate = useNavigate();
+  const activePaperRef = useRef(paperId);
+  activePaperRef.current = paperId;
+  const genRef = useRef(0);
+  const reviewRef = useRef(null);
+  const [trackedPaper, setTrackedPaper] = useState(paperId);
+  const [reloadKey, setReloadKey] = useState(0);
   const [review, setReview] = useState(null);
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState(null);
   const [editing, setEditing] = useState(null);
-  const [draft, setDraft] = useState({ verdict: "correct", transcript: "", comment: "" });
-  const [pageNo, setPageNo] = useState("1");
+  const [draft, setDraft] = useState(emptyDraft);
+  const [pageNo, setPageNo] = useState("");
   const [picked, setPicked] = useState([]);
   const [follow, setFollow] = useState(null);
   const [followCount, setFollowCount] = useState(0);
@@ -91,44 +132,112 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
   const [selectedOrder, setSelectedOrder] = useState(0);
   const [focusPage, setFocusPage] = useState(0);
   const [focusTick, setFocusTick] = useState(0);
-  const [live, setLive] = useState({ pageNo: 0, intakeId: "", url: "" });
+  const [live, setLive] = useState(emptyLive);
+  const [loadStatus, setLoadStatus] = useState("loading");
+  const switched = trackedPaper !== paperId;
+  if (switched) {
+    setTrackedPaper(paperId);
+    genRef.current += 1;
+    setLoadStatus("loading");
+    setReview(null);
+    setPreview(null);
+    setEditing(null);
+    setDraft(emptyDraft());
+    setPageNo("");
+    setPicked([]);
+    setFollow(null);
+    setFollowCount(0);
+    setFollowNote("");
+    setBusy(false);
+    setLive(emptyLive());
+    setSelectedOrder(0);
+    setFocusPage(0);
+    setNote("");
+    setRoster({ paper: null, rows: [], papers: [] });
+  }
+  const shownReview = switched ? null : review;
+  const shownNote = switched ? "" : note;
+  const shownPreview = switched ? null : preview;
+  const shownEditing = switched ? null : editing;
+  const shownDraft = switched ? emptyDraft() : draft;
+  const shownPage = switched ? "" : pageNo;
+  const shownPicked = switched ? [] : picked;
+  const shownFollow = switched ? null : follow;
+  const shownFollowCount = switched ? 0 : followCount;
+  const shownFollowNote = switched ? "" : followNote;
+  const shownLive = switched ? emptyLive() : live;
+  const shownSelected = switched ? 0 : selectedOrder;
+  const shownFocus = switched ? 0 : focusPage;
+  const shownStatus = switched ? "loading" : loadStatus;
+  const shownRoster = switched ? { paper: null, rows: [], papers: [] } : roster;
+  reviewRef.current = shownReview;
+  const mismatch = normalizeMismatch(shownReview);
+  const validPageNo = pageForMismatch(shownPage, mismatch);
+  if (!switched && shownPage !== validPageNo) setPageNo(validPageNo);
+
+  function sameGen(targetPaperId, reqGen) {
+    return activePaperRef.current === targetPaperId && genRef.current === reqGen;
+  }
+
+  function canWrite() {
+    if (shownStatus !== "ready" || !shownReview) return false;
+    if (shownReview.paper_id && shownReview.paper_id !== paperId) return false;
+    return activePaperRef.current === paperId;
+  }
+
+  function applyReview(body) {
+    setReview(body);
+    setPicked(defaultRetry(body));
+    setNote("");
+    setEditing(null);
+    setLoadStatus("ready");
+    setPageNo((current) => pageForMismatch(current, normalizeMismatch(body)));
+  }
 
   useEffect(() => {
+    const reqPaperId = paperId;
+    const reqGen = genRef.current;
     let stop = false;
-    call("/api/practice/papers/" + paperId + "/review")
+    call("/api/practice/papers/" + reqPaperId + "/review")
       .then((body) => {
-        if (!stop) {
-          setReview(body);
-          setPicked(defaultRetry(body));
-        }
+        if (stop || !sameGen(reqPaperId, reqGen)) return;
+        if (body && body.paper_id && body.paper_id !== reqPaperId) return;
+        applyReview(body);
       })
       .catch((reason) => {
-        if (!stop) setNote(label(reason));
+        if (stop || !sameGen(reqPaperId, reqGen)) return;
+        setNote(loadLabel(reason));
+        setLoadStatus("error");
       });
     return () => {
       stop = true;
     };
-  }, [paperId, call]);
+  }, [paperId, call, reloadKey]);
 
   useEffect(() => {
+    const reqPaperId = paperId;
+    const reqGen = genRef.current;
     let stop = false;
     Promise.all([quietCall(call, "/api/practice/papers"), quietCall(call, "/api/students")]).then(([papersBody, studentsBody]) => {
-      if (stop) return;
+      if (stop || !sameGen(reqPaperId, reqGen)) return;
       const list = papersBody && Array.isArray(papersBody.papers) ? papersBody.papers : [];
-      const paper = list.find((row) => row && row.paper_id === paperId) || null;
+      const paper = list.find((row) => row && row.paper_id === reqPaperId) || null;
       const rows = studentsBody && Array.isArray(studentsBody.students) ? studentsBody.students : [];
       setRoster({ paper, rows, papers: list });
     });
     return () => {
       stop = true;
     };
-  }, [paperId, call]);
+  }, [paperId, call, reloadKey]);
 
-  function refresh(body) {
-    setReview(body);
-    setPicked(defaultRetry(body));
+  function retryLoad() {
+    genRef.current += 1;
+    setLoadStatus("loading");
+    setReview(null);
     setNote("");
+    setPreview(null);
     setEditing(null);
+    setReloadKey((value) => value + 1);
   }
 
   function fail(reason) {
@@ -136,10 +245,23 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
   }
 
   function adopt(orderNo) {
-    call(decisionUrl(paperId, orderNo), { method: "PUT", body: JSON.stringify({ action: "adopt" }) })
-      .then(() => call("/api/practice/papers/" + paperId + "/review"))
-      .then(refresh)
-      .catch(fail);
+    if (!canWrite()) return;
+    const targetPaperId = paperId;
+    const reqGen = genRef.current;
+    call(decisionUrl(targetPaperId, orderNo), { method: "PUT", body: JSON.stringify({ action: "adopt" }) })
+      .then(() => {
+        if (!sameGen(targetPaperId, reqGen)) return null;
+        return call("/api/practice/papers/" + targetPaperId + "/review");
+      })
+      .then((body) => {
+        if (!body || !sameGen(targetPaperId, reqGen)) return;
+        if (body.paper_id && body.paper_id !== targetPaperId) return;
+        applyReview(body);
+      })
+      .catch((reason) => {
+        if (!sameGen(targetPaperId, reqGen)) return;
+        fail(reason);
+      });
   }
 
   function openEditor(orderNo, action) {
@@ -150,53 +272,97 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
 
   function saveEditor(event) {
     event.preventDefault();
-    if (!editing) return;
-    call(decisionUrl(paperId, editing.orderNo), {
+    if (!canWrite() || !shownEditing) return;
+    const targetPaperId = paperId;
+    const reqGen = genRef.current;
+    const editingNow = shownEditing;
+    const draftNow = shownDraft;
+    call(decisionUrl(targetPaperId, editingNow.orderNo), {
       method: "PUT",
       body: JSON.stringify({
-        action: editing.action,
-        verdict: draft.verdict,
-        corrected_transcription: draft.transcript,
-        comment: draft.comment,
+        action: editingNow.action,
+        verdict: draftNow.verdict,
+        corrected_transcription: draftNow.transcript,
+        comment: draftNow.comment,
       }),
     })
-      .then(() => call("/api/practice/papers/" + paperId + "/review"))
-      .then(refresh)
-      .catch(fail);
+      .then(() => {
+        if (!sameGen(targetPaperId, reqGen)) return null;
+        return call("/api/practice/papers/" + targetPaperId + "/review");
+      })
+      .then((body) => {
+        if (!body || !sameGen(targetPaperId, reqGen)) return;
+        if (body.paper_id && body.paper_id !== targetPaperId) return;
+        applyReview(body);
+      })
+      .catch((reason) => {
+        if (!sameGen(targetPaperId, reqGen)) return;
+        fail(reason);
+      });
   }
 
   function askBulk() {
-    setPreview(confidentOrders(review));
+    if (!canWrite()) return;
+    setPreview(confidentOrders(shownReview));
     setNote("");
   }
 
   function confirmBulk() {
-    call("/api/practice/papers/" + paperId + "/decisions/adopt-confident", {
+    if (!canWrite()) return;
+    const targetPaperId = paperId;
+    const reqGen = genRef.current;
+    call("/api/practice/papers/" + targetPaperId + "/decisions/adopt-confident", {
       method: "POST",
       body: "{}",
     })
-      .then(() => call("/api/practice/papers/" + paperId + "/review"))
-      .then((body) => {
-        setPreview(null);
-        refresh(body);
+      .then(() => {
+        if (!sameGen(targetPaperId, reqGen)) return null;
+        return call("/api/practice/papers/" + targetPaperId + "/review");
       })
-      .catch(fail);
+      .then((body) => {
+        if (!body || !sameGen(targetPaperId, reqGen)) return;
+        if (body.paper_id && body.paper_id !== targetPaperId) return;
+        setPreview(null);
+        applyReview(body);
+      })
+      .catch((reason) => {
+        if (!sameGen(targetPaperId, reqGen)) return;
+        fail(reason);
+      });
   }
 
   async function relocate(event) {
     const file = event.target.files && event.target.files[0];
     event.target.value = "";
     if (!file) return;
+    const targetPage = Number(validPageNo);
+    const opened = normalizeMismatch(reviewRef.current);
+    if (shownStatus !== "ready" || !paperId || !opened.includes(targetPage)) {
+      setNote("请先选择异常页");
+      return;
+    }
+    const targetPaperId = paperId;
+    const reqGen = genRef.current;
     try {
       const photo = await preparePhoto(file);
+      const latest = normalizeMismatch(reviewRef.current);
+      if (activePaperRef.current !== targetPaperId || genRef.current !== reqGen || !latest.includes(targetPage)) {
+        setNote("纸卷或异常页已变化，请重新确认后再上传");
+        return;
+      }
       const query = "?located_by=manual&replace=true";
-      await call("/api/practice/papers/" + paperId + "/pages/" + pageNo + "/intake" + query, {
+      await call("/api/practice/papers/" + targetPaperId + "/pages/" + targetPage + "/intake" + query, {
         method: "PUT",
         body: photo.blob,
         headers: { "Content-Type": "image/jpeg" },
       });
-      refresh(await call("/api/practice/papers/" + paperId + "/review"));
+      if (!sameGen(targetPaperId, reqGen)) return;
+      const body = await call("/api/practice/papers/" + targetPaperId + "/review");
+      if (!sameGen(targetPaperId, reqGen)) return;
+      if (body && body.paper_id && body.paper_id !== targetPaperId) return;
+      applyReview(body);
     } catch (reason) {
+      if (!sameGen(targetPaperId, reqGen)) return;
       fail(reason);
     }
   }
@@ -211,52 +377,73 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
   }
 
   function followUp() {
-    const orderNos = picked.slice();
+    if (!canWrite()) return;
+    const targetPaperId = paperId;
+    const reqGen = genRef.current;
+    const orderNos = shownPicked.slice();
     setBusy(true);
     setFollowNote("");
-    call("/api/practice/papers/" + paperId + "/follow-up", {
+    call("/api/practice/papers/" + targetPaperId + "/follow-up", {
       method: "POST",
       body: JSON.stringify({ order_nos: orderNos }),
     })
       .then((body) => {
+        if (!sameGen(targetPaperId, reqGen)) return;
         setFollow(body);
         setFollowCount(orderNos.length);
         setBusy(false);
       })
       .catch((reason) => {
+        if (!sameGen(targetPaperId, reqGen)) return;
         setFollowNote(followLabel(reason));
         setBusy(false);
       });
   }
 
   function handFollow() {
-    if (!follow) return;
+    if (!shownFollow) return;
+    const targetPaperId = paperId;
+    const reqGen = genRef.current;
+    const followId = shownFollow.paper_id;
     setBusy(true);
     setFollowNote("");
-    call("/api/practice/papers/" + follow.paper_id + "/handout", { method: "POST", body: "{}" })
+    call("/api/practice/papers/" + followId + "/handout", { method: "POST", body: "{}" })
       .then((body) => {
+        if (!sameGen(targetPaperId, reqGen)) return;
         setFollow(body);
         setBusy(false);
       })
       .catch((reason) => {
+        if (!sameGen(targetPaperId, reqGen)) return;
         setFollowNote(followLabel(reason));
         setBusy(false);
       });
   }
 
-  const items = review ? ranked(review.items || []) : [];
+  const items = shownReview ? ranked(shownReview.items || []) : [];
   const confirmed = items.filter((item) => item.decision);
   const pending = items.filter((item) => !item.decision);
   const firstPending = pending.length ? pending[0].order_no : 0;
-  const mismatch = review ? review.mismatch_pages || [] : [];
-  const studentId = (roster.paper && roster.paper.student_id) || (review && review.student_id) || "";
-  const printed = (roster.paper && roster.paper.printed_external_id) || "";
-  const identity = visibleIdentity(studentId, roster.rows, printed);
-  const switchPapers = papers || roster.papers || [];
-  const confident = confidentOrders(review);
+  const studentId = (shownRoster.paper && shownRoster.paper.student_id) || (shownReview && shownReview.student_id) || "";
+  const printed = (shownRoster.paper && shownRoster.paper.printed_external_id) || "";
+  const identity = visibleIdentity(studentId, shownRoster.rows, printed);
+  const switchPapers = papers || shownRoster.papers || [];
+  const confident = confidentOrders(shownReview);
 
   function switchPaper(next) {
     if (!next || next === paperId) return;
+    if (shownPreview || shownEditing) {
+      let proceed = true;
+      try {
+        if (typeof window.confirm === "function") {
+          const answer = window.confirm("当前卷还有未保存的批改，切换后将放弃。继续切换？");
+          proceed = answer !== false;
+        }
+      } catch {
+        proceed = true;
+      }
+      if (!proceed) return;
+    }
     if (onSwitchPaper) onSwitchPaper(next);
     else navigate("/papers/" + next + "/grade");
   }
@@ -280,96 +467,106 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     });
   }
 
+  const ready = shownStatus === "ready";
+
   return (
     <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] min-h-screen bg-light-surface min-w-0">
-      <GradePhotos paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} confirmed={review ? review.confirmed : null} total={review ? review.total : null} boxes={overlayBoxes(items, selectedOrder)} selectedOrder={selectedOrder} onSelectOrder={selectFromPhoto} focusPage={focusPage} focusTick={focusTick} onPage={rememberPage} />
+      <GradePhotos key={paperId} paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} confirmed={shownReview ? shownReview.confirmed : null} total={shownReview ? shownReview.total : null} boxes={overlayBoxes(items, shownSelected)} selectedOrder={shownSelected} onSelectOrder={selectFromPhoto} focusPage={shownFocus} focusTick={focusTick} onPage={rememberPage} />
       <aside className="min-w-0 overflow-x-hidden break-words bg-light-surface border-l border-light-outline-variant p-gutter-lg max-lg:pb-24 flex flex-col justify-between gap-gutter-md">
       <div className="flex flex-col gap-gutter-md">
       <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
       <div className="flex items-center justify-between gap-gutter-sm">
         <span className="font-title text-title-lg text-light-on-surface">逐题复核与确认</span>
-        {review ? <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">已确认 {review.confirmed} / {review.total}</span> : null}
+        {ready && shownReview ? <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">已确认 {shownReview.confirmed} / {shownReview.total}</span> : null}
       </div>
       <p className="font-body text-body-md text-light-on-surface-variant">AI 建议只有经老师采用或改判后才算结果</p>
-      {review && review.done ? <p className="font-label text-label-md text-success">已批完</p> : null}
+      {shownStatus === "loading" ? <p className="font-body text-body-md text-light-on-surface-variant">正在载入纸卷批改内容</p> : null}
+      {shownStatus === "error" ? <button type="button" className={btnOutline} onClick={retryLoad}>重试</button> : null}
+      {shownNote ? <p className="text-light-error font-body text-body-md">{shownNote}</p> : null}
+      {ready && shownReview && shownReview.done ? <p className="font-label text-label-md text-success">已批完</p> : null}
+      {ready ? (
       <button type="button" className="w-full min-h-11 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={askBulk}>
         采用全部高把握本机判结果 ({confident.length} 题)
       </button>
-      {mismatch.length ? (
+      ) : null}
+      {ready && mismatch.length ? (
         <p className="text-light-error font-body text-body-md">照片上的学号或页码和这张卷对不上，请核对</p>
       ) : null}
-      {mismatch.length ? (
+      {ready && mismatch.length ? (
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <label>
             页
-            <select className={field} aria-label="重新定位的页" value={pageNo} onChange={(event) => setPageNo(event.target.value)}>
+            <select className={field} aria-label="重新定位的页" value={validPageNo} onChange={(event) => setPageNo(event.target.value)}>
+              {mismatch.length > 1 ? <option value="" disabled>请选择异常页</option> : null}
               {mismatch.map((page) => (
-                <option key={page} value={page}>第 {page} 页</option>
+                <option key={page} value={String(page)}>第 {page} 页</option>
               ))}
             </select>
           </label>
+          {mismatch.length > 1 && !validPageNo ? <p className="font-body text-body-md text-light-on-surface-variant">请先选择异常页</p> : null}
           <label className="relative inline-flex items-center justify-center min-h-12 px-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg">
             重新定位这张照片
-            <input className="sr-only" type="file" accept="image/*" aria-label="重新定位这张照片" onChange={relocate} />
+            <input className="sr-only" type="file" accept="image/*" aria-label="重新定位这张照片" disabled={!validPageNo} onChange={relocate} />
           </label>
         </div>
       ) : null}
-      {preview ? (
+      {ready && shownPreview ? (
         <div role="dialog" aria-label="确认采用" className="border border-light-primary rounded-md p-gutter-md bg-light-on-primary-container flex flex-col gap-gutter-sm">
-          <p>{preview.length ? "将采用第 " + preview.join("、") + " 题" : "没有可一次采用的题"}</p>
+          <p>{shownPreview.length ? "将采用第 " + shownPreview.join("、") + " 题" : "没有可一次采用的题"}</p>
           <div className="flex flex-wrap items-center gap-gutter-sm">
-            <button type="button" className={btnPrimary} onClick={confirmBulk} disabled={!preview.length}>确认采用</button>
+            <button type="button" className={btnPrimary} onClick={confirmBulk} disabled={!shownPreview.length}>确认采用</button>
             <button type="button" className={btnOutline} onClick={() => setPreview(null)}>取消</button>
           </div>
         </div>
       ) : null}
-      {note ? <p className="text-light-error font-body text-body-md">{note}</p> : null}
-      {live.intakeId ? <AiPanel intakeId={live.intakeId} call={call} paperId={paperId} pageNo={live.pageNo} /> : null}
+      {ready && shownLive.intakeId ? <AiPanel intakeId={shownLive.intakeId} call={call} paperId={paperId} pageNo={shownLive.pageNo} /> : null}
       </div>
+      {ready ? (
       <ol className="flex flex-col gap-gutter-sm list-none p-0 m-0">
         {items.map((item) => (
           <GradeCard
             key={item.order_no}
             item={item}
             loud={!item.decision && (item.order_no === firstPending || Boolean(item.suggestion && item.suggestion.needs_review))}
-            editing={editing && editing.orderNo === item.order_no ? editing : null}
-            draft={draft}
+            editing={shownEditing && shownEditing.orderNo === item.order_no ? shownEditing : null}
+            draft={shownDraft}
             setDraft={setDraft}
             onAdopt={() => adopt(item.order_no)}
             onRevise={() => openEditor(item.order_no, "revise")}
             onManual={() => openEditor(item.order_no, "manual")}
             onSave={saveEditor}
             onCancel={() => setEditing(null)}
-            selected={selectedOrder === item.order_no}
+            selected={shownSelected === item.order_no}
             onLocate={() => locate(item)}
-            cropSrc={Number(live.pageNo) === pageOfItem(item) ? live.url : ""}
+            cropSrc={Number(shownLive.pageNo) === pageOfItem(item) ? shownLive.url : ""}
           />
         ))}
       </ol>
+      ) : null}
       </div>
-      {review ? (
+      {ready && shownReview ? (
         <div className="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm" aria-label="按错题生成再练纸卷">
           <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
             {confirmed.map((item) => (
               <li key={item.order_no}>
                 <label className="inline-flex items-center gap-gutter-sm font-body text-body-md">
-                  <input type="checkbox" aria-label={"再练题 " + item.order_no} checked={picked.includes(item.order_no)} onChange={() => toggleRetry(item.order_no)} />
+                  <input type="checkbox" aria-label={"再练题 " + item.order_no} checked={shownPicked.includes(item.order_no)} onChange={() => toggleRetry(item.order_no)} />
                   第 {item.order_no} 题 {VERDICT[item.decision.verdict] || item.decision.verdict}
                 </label>
               </li>
             ))}
           </ul>
-          {picked.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无可再练的已确认错题</p> : null}
-          <button type="button" className={btnPrimary} onClick={followUp} disabled={picked.length === 0 || busy}>
-            按错题生成再练纸卷 ({picked.length} 题)
+          {shownPicked.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无可再练的已确认错题</p> : null}
+          <button type="button" className={btnPrimary} onClick={followUp} disabled={shownPicked.length === 0 || busy}>
+            按错题生成再练纸卷 ({shownPicked.length} 题)
           </button>
-          {followNote ? <p className="text-light-error font-body text-body-md">{followNote}</p> : null}
-          {follow ? (
+          {shownFollowNote ? <p className="text-light-error font-body text-body-md">{shownFollowNote}</p> : null}
+          {shownFollow ? (
             <div className="flex flex-col gap-gutter-sm">
-              <p>新卷号 {follow.paper_id}</p>
-              <p>包含 {followCount} 题</p>
-              <p>状态 {follow.status}</p>
-              {follow.file_id ? <p><a href={"/api/practice/files/" + follow.file_id}>打开 PDF</a></p> : null}
+              <p>新卷号 {shownFollow.paper_id}</p>
+              <p>包含 {shownFollowCount} 题</p>
+              <p>状态 {shownFollow.status}</p>
+              {shownFollow.file_id ? <p><a href={"/api/practice/files/" + shownFollow.file_id}>打开 PDF</a></p> : null}
               <button type="button" className={btnPrimary} onClick={handFollow} disabled={busy}>正式发放</button>
               <p><Link to="/">返回老师页</Link></p>
             </div>
