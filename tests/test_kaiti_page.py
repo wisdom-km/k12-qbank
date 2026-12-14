@@ -13,6 +13,16 @@ from backend.practice.domain.page_face import PaperPage
 
 ROOT = Path(__file__).resolve().parents[1]
 _MESSAGE = "this synthetic page cannot encode the formula"
+
+
+def _vendored_fonts(root: Path, suffix: str) -> list[Path]:
+    skip = {"node_modules", "dist", ".git"}
+    return [
+        path
+        for path in root.rglob("*" + suffix)
+        if path.is_file() and not (set(path.parts) & skip)
+    ]
+
 def _installed_face() -> str | None:
     face = load_system_face()
     if face is None:
@@ -129,8 +139,8 @@ class KaitiPageTest(unittest.TestCase):
         self.assertIn("状态：accepted", adopted)
         self.assertIn("状态：proposed", waiting)
         self.assertIn("需要人工决定", waiting)
-        self.assertFalse(any(ROOT.rglob("*.ttf")))
-        self.assertFalse(any(ROOT.rglob("*.otf")))
+        self.assertEqual(_vendored_fonts(ROOT, ".ttf"), [])
+        self.assertEqual(_vendored_fonts(ROOT, ".otf"), [])
 
     def test_a_collection_header_points_at_the_first_face(self) -> None:
         data = b"ttcf" + struct.pack(">II", 0x00010000, 1) + struct.pack(">I", 0x1234)

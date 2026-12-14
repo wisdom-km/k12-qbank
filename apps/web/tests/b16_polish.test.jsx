@@ -247,7 +247,7 @@ describe("b16 polish", () => {
     const host = await renderNode(<AdminPage />);
     await settle(() => host.querySelector('[aria-label="管理工作流"]'));
     const nav = host.querySelector('[aria-label="管理工作流"]');
-    const labels = ["机构品牌与校历", "教师与学生授权", "共享 AI 接口", "整书导入", "卷面模板画布", "逐题排版复核", "AI 识别率对账", "会话与审计", "常规与外观"];
+    const labels = ["机构品牌与校历", "教师与学生授权", "共享 AI 接口", "整书导入", "卷面模板画布", "逐题排版复核", "知识库与知识包", "AI 识别率对账", "会话与审计", "常规与外观"];
     expect([...nav.querySelectorAll("button")].map((item) => item.textContent.trim())).toEqual(labels);
     expect(host.textContent).not.toContain("全部模块");
     expect(host.querySelector('[aria-label="设置二级菜单"]')).toBeNull();

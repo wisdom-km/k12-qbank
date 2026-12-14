@@ -9,6 +9,7 @@ import { HandoverPanel } from "./admin_handover.jsx";
 import { TeacherList, tone } from "./admin_people.jsx";
 import { AdminRoster } from "./admin_roster.jsx";
 import { GovernanceCard } from "./governance_card.jsx";
+import { KnowledgeStudio } from "./knowledge_studio.jsx";
 import { RosterImportCard } from "./roster_import_card.jsx";
 import { SUBJECTS, actionLabel, studentOption } from "./admin_labels.js";
 import { formatBeijingTime } from "./time_format.js";
@@ -29,6 +30,7 @@ const GROUPS = [
     ["import", "整书导入", "book"],
     ["template", "卷面模板画布", "edit"],
     ["override", "逐题排版复核", "check"],
+    ["knowledge", "知识库与知识包", "database"],
   ]],
   ["质量与治理", [
     ["accuracy", "AI 识别率对账", "heartbeat"],
@@ -156,6 +158,7 @@ export function AdminPage() {
       {current === "import" && <BookImportPanel onImported={() => reload().catch(setError)} />}
       {current === "template" && <LayoutTemplatePanel />}
       {current === "override" && <LayoutOverridePanel />}
+      {current === "knowledge" && <KnowledgeStudio role="admin" showPack embedded />}
       {current === "accuracy" && <AiAccuracyPanel />}
       {current === "people" && <>
       <section className={card}>

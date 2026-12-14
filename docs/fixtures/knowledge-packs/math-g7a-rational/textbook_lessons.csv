@@ -1,0 +1,15 @@
+node_id,subject_id,edition,volume,parent_id,node_type,title,sort_order,point_ids
+ed-pep,math,人教版,七年级上册,,edition,人教版,1,
+vol-g7a,math,人教版,七年级上册,ed-pep,volume,七年级上册,1,
+ch-1,math,人教版,七年级上册,vol-g7a,chapter,第一章 有理数,1,
+sec-11,math,人教版,七年级上册,ch-1,section,1.1 正数和负数,1,
+les-11,math,人教版,七年级上册,sec-11,lesson,正文,1,g7a-pos-neg
+les-11-ex,math,人教版,七年级上册,sec-11,lesson,习题课,2,g7a-pos-neg
+sec-12,math,人教版,七年级上册,ch-1,section,1.2 有理数,2,
+les-12a,math,人教版,七年级上册,sec-12,lesson,正文,1,g7a-concept
+les-12-axis,math,人教版,七年级上册,sec-12,lesson,数轴、相反数与绝对值,2,g7a-number-line;g7a-opposite;g7a-absolute;g7a-compare
+les-12-ex,math,人教版,七年级上册,sec-12,lesson,习题课,3,g7a-compare
+sec-13,math,人教版,七年级上册,ch-1,section,1.3 有理数的加减法,3,
+les-add,math,人教版,七年级上册,sec-13,lesson,加法,1,g7a-add
+les-sub,math,人教版,七年级上册,sec-13,lesson,减法,2,g7a-sub
+les-13-ex,math,人教版,七年级上册,sec-13,lesson,习题课,3,g7a-add;g7a-sub

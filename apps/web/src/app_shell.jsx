@@ -49,6 +49,7 @@ export function AppShell({ children }) {
   const path = location.pathname;
   const onAdmin = path === "/admin";
   const onCompose = path === "/";
+  const onKnowledge = path === "/knowledge" || path.startsWith("/knowledge/");
   const onIntake = path === "/intake";
   const onGrade = path === "/grading" || path.startsWith("/papers/");
   const onStudents = path === "/analytics" || path.startsWith("/students");
@@ -124,6 +125,7 @@ export function AppShell({ children }) {
               <p className="font-label text-label-sm text-light-on-surface-variant">教学闭环</p>
               <nav className="flex flex-col gap-gutter-xs" aria-label="主导航">
                 <NavLink to="/" on={onCompose} icon="book" label="题库与组卷" onClick={close} />
+                <NavLink to="/knowledge" on={onKnowledge} icon="database" label="知识库" onClick={close} />
                 <NavLink to="/intake" on={onIntake} icon="inbox" label="收卷与缺页" badge={intakeBadge} onClick={close} />
                 <NavLink to="/grading" on={onGrade} icon="grade" label="AI 批改台" badge={gradingBadge} onClick={close} />
                 <NavLink to="/analytics" on={onStudents} icon="students" label="学生学情" onClick={close} />

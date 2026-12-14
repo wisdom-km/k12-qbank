@@ -143,6 +143,7 @@ def _mount_web(app: FastAPI) -> None:
         "/",
         "/login",
         "/admin",
+        "/knowledge",
         "/account",
         "/settings",
         "/analytics",
