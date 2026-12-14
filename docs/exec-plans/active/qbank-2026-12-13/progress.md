@@ -4,7 +4,7 @@
 
 ## 授权范围
 
-授权范围 = M00～M03（见 [docs/approvals.md](../../../approvals.md) 2026-12-13 记录）。M04～M08 标为「待后续授权，不在当前编码范围内」。不修改 [docs/implementation-matrix.md](../../../implementation-matrix.md)（按 [10-delivery.md](10-delivery.md) 仅在代码实现后更新）。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。
+授权范围 = M00～M03（见 [docs/approvals.md](../../../approvals.md) 2026-12-13 记录）。M00～M03 编码批次已收口。M04～M08 标为「架构方案已细化、待后续正式编码授权」，不在当前编码范围内。本批文档同步不扩大授权。不修改 [docs/implementation-matrix.md](../../../implementation-matrix.md)（按 [10-delivery.md](10-delivery.md) 仅在代码实现后更新）。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。
 
 开发状态只说明这一批做到哪。G0、G1、G2、G3 按 ARCHITECTURE.md「关口」单独填写。文档立档不是业务完成，也不是合入或对外发布。
 
@@ -19,10 +19,10 @@
 | M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 已合入（PR #165，3bde591ecf15dc65b92ce6d9675c8627ba23b9d1） | 已开工（批改结论并发、批量预览与换图待复核） | 未完成 | 已合入 | 未通过 |
 | M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 已合入（PR #166，460e155b3d6d80a37607f816950ccd7a724f9c38） | 已开工（批量出卷、新增学生、名册导入） | 未完成 | 已合入 | 未通过 |
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 已合入（PR #167，fd201ec31f91ae79468734cc832210eada492967） | 已开工（学习报告、旧分享、PDF 与班级统计口径） | 未完成 | 已合入 | 未通过 |
-| M03 | PERF-01～08。M03-A 做 PERF-01、PERF-02、PERF-03；PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 留到 M03-B。M03-B 做这五项收官实测 | 当前批次，已开发待合入。M03-A 已合入。M03-B 已开发待合入。整行 M03 未完成。 | 已开工（班级统计、学情与纸卷列表）。M03-B 已开工（索引决策、组卷草稿、分段计时与综合回归） | 未完成 | 未合入。M03-A 已合入。M03-B 未合入。 | 未通过 |
-| M04～M08 | 待后续评审授权（不在 M00～M03 范围内） | 待后续授权，不在当前编码范围内 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M03 | PERF-01～08。M03-A 做 PERF-01、PERF-02、PERF-03。M03-B 做 PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 | 已合入。M03-A 已合入（PR #168，e466bd203e027428bcdada95126d0267f718dd0d）。M03-B 已合入（PR #169，449eb09ed6ab67873c7672313a212e8aaa978b4c）。整行 M03 编码批次已收口。 | 已开工（班级统计、学情与纸卷列表）。M03-B 已开工（索引决策、组卷草稿、分段计时与综合回归） | 未完成 | 已合入。M03-A 已合入。M03-B 已合入。 | 未通过 |
+| M04～M08 | 待后续正式编码授权（不在 M00～M03 范围内）。知识库架构与 M04-A/B/C 节奏已写入 04、05、06、07、10 | 架构方案已细化、待后续正式编码授权 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。PR #169 已普通合并入 main `449eb09ed6ab67873c7672313a212e8aaa978b4c`。M03-B 进入 main。M03-A 与 M03-B 均已合入，整行 M03 编码批次已收口。M03-A 与 M03-B 交接正文保留合入前的记录。G1 未完成。G3 未通过。M04～M08 仍是架构方案已细化、待后续正式编码授权。
 
 ## 交接日志
 
@@ -250,6 +250,32 @@ G3 未通过。
 - 没验证什么：G1 未完成。G2 未合入。G3 未通过。S07～S19 未做。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。人工复核时长和费用未测。四项 CI 在开 PR 后另记。
 
 G0 已开工（索引决策、组卷草稿、分段计时与综合回归）。
+G1 未完成。
+G2 未合入。
+G3 未通过。
+
+### 文档同步（M03 收口与知识库 M04 规格）
+
+- 阶段与需求编号：文档同步。补记 PR #169（M03-B）已合入 main 的合并提交，收口 M00～M03 总览，并把用户已确认的知识库可维护架构与 M04-A / M04-B / M04-C 节奏写入规格。没有新的 US/AC 编号。不启动 M04 编码。
+- 实际基线与分支：父提交 `449eb09ed6ab67873c7672313a212e8aaa978b4c`（PR #169 普通合并入 main）。分支 `docs/sync-m03-closure-and-knowledge-base-m04-spec`。本段写回时提交尚未产生，因此不写本批 SHA。
+- 复现、预期和证据路径：本批不复现业务缺陷。预期是总览表写明 M03-A 与 M03-B 均已合入，M04～M08 仍为架构方案已细化、待后续正式编码授权。知识库细则在 `06-data.md`、`04-teaching.md`、`05-student.md`、`07-contracts.md`、`10-delivery.md` 和 `docs/spec-changelog.md`。`docs/approvals.md` 与 `docs/WAIVERS.md` 不改。M03-A 与 M03-B 交接正文保留合入前的记录。
+- 已改文件及原因：`06-data.md` 写下 PostgreSQL 唯一真相源、V028 扩展、不可变卡片版本、作用域和草稿箱，并标明非当前已建表。`04-teaching.md` 写下左树右编、权限、OCR/AI 核验和知识包。`05-student.md` 对齐标准卡版本与学生只读已核准内容。`07-contracts.md` 增加三条 M04 拟定用例。`10-delivery.md` 写下 M04-A/B/C，并标明仍待正式编码授权。`docs/spec-changelog.md` 追加 2026-12-14 规格细化。`progress.md` 与 `progress.csv` 补上 PR #169 的合并提交 `449eb09ed6ab67873c7672313a212e8aaa978b4c`。没有改 Python、JS、SQL、锁文件或门禁脚本。
+- 状态、数据迁移及兼容：开发状态为纯文档，待合入。无数据迁移，无行为兼容变更。编码授权仍是 M00～M03。M04～M08 不在当前编码范围内。G0 不声称业务路径已开工。G1 未完成。G2 未合入。G3 未通过。DEC-01、02、04、05、06 未签字。DEC-03 仍是已记录的同意。M-14 与 issue #47 仍打开。本批没有调用 GitHub Issues API。S07～S19 仍未开始。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。无 K12_PG_DSN，`K12_CHECK_PORT=8776`。`python scripts/smoke_docs.py` 退出码 0，输出 `SMOKE PASS`。`python scripts/check_boundaries.py` 退出码 0，输出 `LINT PASS`。`python scripts/check_logging.py` 退出码 0，输出 `M-04 PASS`。`git diff --check` 退出码 0。`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。`docs/exec-plans/active/qbank-2026-12-13` 的 Markdown 相对链接检查打印 `LINKS_OK`。`progress.csv` 为 139 条数据，每行 15 列。这次检查跑在完成说明数字写入之前；数字写入后再跑一遍同样的命令。
+- 未验证及阻塞：G1 未完成。G2 未合入。G3 未通过。M04～M08 未获编码授权，未实现。S07～S19 仍未开始。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。四项 CI 在开 PR 后另记。
+- 指标对比：无。本批不重跑 M03 采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。这两个文件本批没有修改。知识库方案是规格记录，不是新的编码批准。
+- 回滚或关闭办法：不合并本分支。没有新迁移。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：开 PR 后等四项 CI 全绿，保持 OPEN，不合入 main。不在本批启动 M04 编码。
+
+### 完成说明
+
+- 改了什么：台账写上 PR #169 的合并提交，M00～M03 编码批次在总览里收口。知识库的 PostgreSQL 关系骨架、不可变卡片版本、左树右编、OCR/AI 草稿箱和双向知识包写入规格。M04 拆成 M04-A、M04-B、M04-C。编码授权没有扩大。
+- 对应 US/AC：没有新的 US/AC。M03 对应 PERF-01 至 PERF-08，代码已在 main。M04 仍是规格，不是已实现功能。S07～S19 整行仍未开始。
+- 命令和退出码：`python scripts/smoke_docs.py` 退出码 0。`python scripts/check_boundaries.py` 退出码 0。`python scripts/check_logging.py` 退出码 0。`git diff --check` 退出码 0。`K12_CHECK_PORT=8776`、无 K12_PG_DSN 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。相对链接 `LINKS_OK`。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。M04 编码未做。S07～S19 未做。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。四项 CI 在开 PR 后另记。
+
+G0 不声称业务路径已开工（本批只同步文档）。
 G1 未完成。
 G2 未合入。
 G3 未通过。
