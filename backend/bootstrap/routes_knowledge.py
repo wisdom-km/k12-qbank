@@ -60,6 +60,9 @@ class CardBody(BaseModel):
     source_book: str = ""
     source_page: str = ""
     source_ref: str = ""
+    ocr_crop_file_id: str = ""
+    confidence: float | None = None
+    uncertainty_reason: str = ""
 
 
 class VersionBody(BaseModel):
@@ -68,9 +71,16 @@ class VersionBody(BaseModel):
     source_book: str = ""
     source_page: str = ""
     is_major_revision: bool = False
+    ocr_crop_file_id: str = ""
+    confidence: float | None = None
+    uncertainty_reason: str = ""
 
 
 def register_knowledge(app: FastAPI) -> None:
+    from backend.bootstrap.routes_knowledge_review import attach_knowledge_review
+
+    attach_knowledge_review(app)
+
     @app.get("/api/knowledge/points/{point_id}/impact")
     def point_impact(point_id: str, request: Request) -> JSONResponse:
         refused = signed_in(request.state.actor)
@@ -265,7 +275,17 @@ def register_knowledge(app: FastAPI) -> None:
                 bank,
                 role,
                 user_id,
-                bank.create_card(role, user_id, card, sections, body.source_book, body.source_page),
+                bank.create_card(
+                    role,
+                    user_id,
+                    card,
+                    sections,
+                    body.source_book,
+                    body.source_page,
+                    body.ocr_crop_file_id,
+                    body.confidence,
+                    body.uncertainty_reason,
+                ),
             ),
             extra={"version_no": 1},
         )
@@ -294,6 +314,9 @@ def register_knowledge(app: FastAPI) -> None:
                     body.source_book,
                     body.source_page,
                     body.is_major_revision,
+                    body.ocr_crop_file_id,
+                    body.confidence,
+                    body.uncertainty_reason,
                 ),
             ),
         )
@@ -502,6 +525,10 @@ def _version_summary(version: object) -> dict[str, object]:
         "created_at": version.created_at,  # type: ignore[attr-defined]
         "approved_by": version.approved_by,  # type: ignore[attr-defined]
         "approved_at": version.approved_at,  # type: ignore[attr-defined]
+        "ocr_crop_file_id": version.ocr_crop_file_id,  # type: ignore[attr-defined]
+        "confidence": version.confidence,  # type: ignore[attr-defined]
+        "uncertainty_reason": version.uncertainty_reason,  # type: ignore[attr-defined]
+        "has_crop_image": bool(str(version.ocr_crop_file_id or "").strip()),  # type: ignore[attr-defined]
     }
 
 
@@ -510,6 +537,7 @@ def _version_full(version: object) -> dict[str, object]:
     body["sections"] = [{"heading": heading, "body": text} for heading, text in version.sections]  # type: ignore[attr-defined]
     body["source_book"] = version.source_book  # type: ignore[attr-defined]
     body["source_page"] = version.source_page  # type: ignore[attr-defined]
+    body["created_by"] = version.created_by  # type: ignore[attr-defined]
     return body
 
 

@@ -4,7 +4,7 @@
 
 ## 授权范围
 
-授权范围 = M00～M04（见 [docs/approvals.md](../../../approvals.md) 2026-12-13 与 2026-12-14 记录）。M00～M03 编码批次已收口。M04 已授权。M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040），M04-B 待合入，M04-C 未开始。M05～M08 仍待后续授权。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。DEC-01、02、04、05、06 与 G3 状态不因本批改变。
+授权范围 = M00～M04（见 [docs/approvals.md](../../../approvals.md) 2026-12-13 与 2026-12-14 记录）。M00～M03 编码批次已收口。M04 已授权。M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040），M04-B 已合入（e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70），M04-C 待合入。M05～M08 仍待后续授权。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。DEC-01、02、04、05、06 与 G3 状态不因本批改变。
 
 开发状态只说明这一批做到哪。G0、G1、G2、G3 按 ARCHITECTURE.md「关口」单独填写。文档立档不是业务完成，也不是合入或对外发布。
 
@@ -20,10 +20,10 @@
 | M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 已合入（PR #166，460e155b3d6d80a37607f816950ccd7a724f9c38） | 已开工（批量出卷、新增学生、名册导入） | 未完成 | 已合入 | 未通过 |
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 已合入（PR #167，fd201ec31f91ae79468734cc832210eada492967） | 已开工（学习报告、旧分享、PDF 与班级统计口径） | 未完成 | 已合入 | 未通过 |
 | M03 | PERF-01～08。M03-A 做 PERF-01、PERF-02、PERF-03。M03-B 做 PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 | 已合入。M03-A 已合入（PR #168，e466bd203e027428bcdada95126d0267f718dd0d）。M03-B 已合入（PR #169，449eb09ed6ab67873c7672313a212e8aaa978b4c）。整行 M03 编码批次已收口。 | 已开工（班级统计、学情与纸卷列表）。M03-B 已开工（索引决策、组卷草稿、分段计时与综合回归） | 未完成 | 已合入。M03-A 已合入。M03-B 已合入。 | 未通过 |
-| M04 | M04-A 数据合同、V033 与知识库后端 API。M04-B 左树右编、离线 KaTeX 与七上「有理数」知识包。M04-C 未开始 | M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040）。M04-B 待合入。M04-C 未开始 | 已开工（知识库维护工作台） | 未完成 | 未合入 | 未通过 |
+| M04 | M04-A 数据合同、V033 与知识库后端 API。M04-B 左树右编、离线 KaTeX 与七上「有理数」知识包。M04-C OCR/AI 草稿箱与左图右文核验工作台 | M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040）。M04-B 已合入（e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70）。M04-C 待合入 | 已开工（草稿箱与左图右文核验工作台） | 未完成 | 未合入 | 未通过 |
 | M05～M08 | 待后续正式编码授权 | 待后续正式编码授权 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。PR #169 已普通合并入 main `449eb09ed6ab67873c7672313a212e8aaa978b4c`。M03-B 进入 main。M03-A 与 M03-B 均已合入，整行 M03 编码批次已收口。M03-A 与 M03-B 交接正文保留合入前的记录。G1 未完成。G3 未通过。PR #170 已普通合并入 main `647584d2de01a46de3c6850ed462266b967a0f5e`。PR #171 已普通合并入 main `c56fc7578080a99ea461804e750f55be0687e303`。收卷列表补丁进入 main。2026-12-14 授权扩展到 M04。当前批次是 M04-A。M05～M08 仍待后续授权。PR #172 已普通合并入 main `8ee2597cd1e592a2cda1ede143f22cb2cf9dd040`。M04-A 进入 main。M04-A 交接正文保留合入前的记录。当前批次是 M04-B，待合入。M04-C 未开始。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。PR #169 已普通合并入 main `449eb09ed6ab67873c7672313a212e8aaa978b4c`。M03-B 进入 main。M03-A 与 M03-B 均已合入，整行 M03 编码批次已收口。M03-A 与 M03-B 交接正文保留合入前的记录。G1 未完成。G3 未通过。PR #170 已普通合并入 main `647584d2de01a46de3c6850ed462266b967a0f5e`。PR #171 已普通合并入 main `c56fc7578080a99ea461804e750f55be0687e303`。收卷列表补丁进入 main。2026-12-14 授权扩展到 M04。当前批次是 M04-A。M05～M08 仍待后续授权。PR #172 已普通合并入 main `8ee2597cd1e592a2cda1ede143f22cb2cf9dd040`。M04-A 进入 main。M04-A 交接正文保留合入前的记录。当前批次是 M04-B，待合入。M04-C 未开始。PR #173 已普通合并入 main `e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70`。M04-B 进入 main。M04-B 交接正文保留合入前的记录。当前批次是 M04-C，待合入。不启动 M05。
 
 ## 交接日志
 
@@ -356,6 +356,33 @@ G3 未通过。
 - 没验证什么：G1 未完成。G2 未合入。G3 未通过。M04-C 与 M05～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
 
 G0 已开工（知识库维护工作台）。
+G1 未完成。
+G2 未合入。
+G3 未通过。
+
+### M04-C
+
+- 阶段与需求编号：M04-C。知识库 OCR / AI 草稿箱、左图右文人工核验工作台，以及同名或相似知识点提示（关联已有节点，或新建节点后再关联）。不含 M05～M08。不接外部付费 AI 或 OCR。识别草稿只经受控接口和本地合成夹具入库。不新增迁移。迁移保持 V001–V033。不新增 Python 或前端依赖。不改 `docs/approvals.md`、`docs/WAIVERS.md`、`scripts/check.conf`。不改题库、批改台、收卷与学情页面的核心逻辑。批改台只复用已导出的 `fitPhotoBox`。
+- 实际基线与分支：父提交 `e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70`（PR #173 普通合并入 main）。分支 `feat/m04c-knowledge-ocr-review-workbench`。本段写回时提交尚未产生，因此不写本批 SHA。
+- 依赖：按 RULES.md「依赖」。没有新的 Python 包，也没有新的前端包。KaTeX 仍是 M04-B 已合入的 0.19.1。原图切片预览复用批改台 `fitPhotoBox`。公式预览复用 `MathRichText`，`trust` 仍为 false。
+- 复现、预期和证据路径：本批不是缺陷修复。预期是管理员在 `/knowledge` 看到「待核验草稿箱 (N)」，能上传 PNG 或 JPEG 切片并录入 `origin` 为 `ocr` 或 `ai_draft` 的待核验草稿；左栏按容器等比完整显示原图，右栏给出来源、置信度、不确定原因、KaTeX 预览和同名知识点；核准后进入标准库并离开队列；退回已发布卡上的新建议时，已发布版本的标题和内容保持不变；普通教师看不到该入口。证据是 `tests/knowledge/test_m04c_review_workbench.py`、`apps/web/tests/m04c_knowledge_review.test.jsx` 和本文件。
+- 已改文件及原因：`backend/knowledge/rules.py` 增加置信度校验、待核验队列组装和同名相似纯函数。`pg_rows.py` 的版本插入写出 V033 已有的 `ocr_crop_file_id`、`confidence`、`uncertainty_reason`，并提供把审阅状态标成 `rejected` 的更新。`memory_bank.py` 与 `pg_bank.py` 对称读写这三列，并实现绑定、退回和队列。`routes_knowledge.py` 的创建、追加版本和版本回传带上这三列。`routes_knowledge_review.py` 提供切片上传、按卡片和版本鉴权读图、待核验队列、绑定和退回。`http_gate.py` 放行该上传路径至 10 MiB。`knowledge_studio.jsx` 只在管理员下切换「标准库维护」与「待核验草稿箱」。`knowledge_review_workbench.jsx` 与 `knowledge_crop_viewer.jsx` 是核验台和原图栏。`api.openapi.json` 与 `api.types.ts` 由导出脚本重生。`m04b_knowledge_studio.test.jsx` 为队列接口补了空列表桩。未改 V028 与 V033 的 SQL。未改 `grade_photos.jsx` 与 `math_text.js`。
+- 状态、数据迁移及兼容：开发状态为当前批次，待合入。无新迁移。`origin` 为 `ocr` 或 `ai_draft` 时，创建和追加版本都进入 `pending_review`，不改已有 `active_version_no`。已核准版本不能退回。尚无已发布版时，退回把卡片状态置回 `draft`。已有已发布版时，卡片状态、当前版本号和标题保持已发布值。G0 已开工，范围是草稿箱与左图右文核验工作台。G1 未完成。G2 未合入。G3 未通过。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m04c-pg` 使用本机已有的 `postgres:16-alpine`，只绑定 `127.0.0.1:55433`，库名 `k12_m04c_scratch`，认证为 trust。`migrate up` 到 V033，共 33 条。`python -m unittest discover -s tests -v` 退出码 0，Ran 1070 tests in 193.649s，OK（1070 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m04c-pg`，55433 没有 LISTENING。`apps/web` 的 `npm test` 退出码 0，44 个文件、214 项通过。`npm run build` 退出码 0，vite 6.4.6，built in 3.03s。`dist/assets/` 有 20 个本地 `.woff2`，CSS 中 `data:font` 为 0。dist 被 gitignore，不提交。无头 Edge 在临时内存服务 `127.0.0.1:8788` 上走查 1920×1080 与 1280×800。管理员导入七上「有理数」样本包后录入一条标题含「绝对值」的 OCR 草稿。原图 `GET /api/knowledge/cards/ocr-mxnp3fbv/versions/1/crop-image` 为 HTTP 200、`image/png`。自然尺寸 80×40。1920 下显示 508×254，框内 799×254，比例保持。全屏 1873×937，Esc 退出。1280 下显示 479×240，框内 479×254，比例 0.9979。两个视口 `.katex` 均为 1。1920 请求到的 3 个字体（KaTeX_Math-Italic、KaTeX_Size4-Regular、KaTeX_Main-Regular）都是 `127.0.0.1:8788` 的 HTTP 200。1280 沿用同一文档，没有新的字体请求。两个管理员宽度和两个教师宽度的 `scrollWidth` 都等于 `clientWidth`。业务 console error 为 0。CSP error 为 0。非预期 requestfailed 为 0。控制台只有既有的 Permissions-Policy `interest-cohort` 提示，响应头未改。相似提示为「绝对值 · 相似 · 第一章 有理数」，点击「关联此知识点」。退回另一条草稿后，已发布卡标题仍是「绝对值」。核准并发布后队列为「待核验草稿箱 (0)」。教师两个视口都没有「待核验草稿箱」，页面是「标准库查阅」。测完已停 8788 与调试端口 9333。`python scripts/export_openapi.py` 退出码 0。`python scripts/check_api_types.py --write` 后，无参 `python scripts/check_api_types.py` 退出码 0，输出 `api types match`。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。同一次输出里 `python scripts/check_boundaries.py` 退出码 0，`LINT PASS`；`python scripts/check_logging.py` 退出码 0，`M-04 PASS`；`python scripts/smoke_docs.py` 退出码 0。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。`check.ps1` 自身的发现不带数据库，其中的 PostgreSQL 用例会跳过；0 跳过只记隔离库那一次全量发现。其后单独再跑 `python scripts/check_boundaries.py` 退出码 0，`LINT PASS`。`python scripts/check_logging.py` 退出码 0，`M-04 PASS`。`python scripts/smoke_docs.py` 退出码 0，`SMOKE PASS`。无参 `python scripts/check_api_types.py` 退出码 0，输出 `api types match`。`git diff --check` 退出码 0。
+- 未验证及阻塞：G1 未完成。G2 未合入。G3 未通过。M05～M08 未授权。S07～S19 仍未开始。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
+- 指标对比：无。本批不重跑 M03 采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-14 行仍授权 M04，不含 M05～M08，不替代 DEC-01、02、04、05、06，不构成 G3。该文件与 `docs/WAIVERS.md` 本批没有修改。
+- 回滚或关闭办法：不合并本分支。没有新迁移。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：开 PR 后等四项 CI 全绿，保持 OPEN，不合入 main。不启动 M05。
+
+### 完成说明
+
+- 改了什么：V033 已有的切片、置信度和不确定原因在内存与 PostgreSQL 上完整读写。管理员可上传受控原图并在左图右文工作台核验、关联或新建知识点，再核准发布或退回。
+- 对应 US/AC：对应 M04 的知识与方法标注、权限、版本和迁移合同。M05～M08 与 S07～S19 仍未开始。
+- 命令和退出码：隔离库 `python -m unittest discover -s tests -v` 退出码 0，1070 通过、0 失败、0 跳过。`apps/web` 的 `npm test` 退出码 0，44 个文件、214 项通过。`npm run build` 退出码 0。无头 Edge 两个视口原图 HTTP 200、等比无裁切、`.katex` 均为 1、CSP 为 0。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。M05～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
+
+G0 已开工（草稿箱与左图右文核验工作台）。
 G1 未完成。
 G2 未合入。
 G3 未通过。

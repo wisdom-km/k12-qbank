@@ -381,10 +381,11 @@ def _insert_version(conn: Any, version: CardVersion) -> None:
     conn.execute(
         """
         INSERT INTO knowledge_card_versions (
-            card_id, version_no, title, sections_json, source_book, source_page, review_status,
-            is_major_revision, created_by, created_at, approved_by, approved_at
+            card_id, version_no, title, sections_json, source_book, source_page, ocr_crop_file_id,
+            confidence, uncertainty_reason, review_status, is_major_revision, created_by, created_at,
+            approved_by, approved_at
         )
-        VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """,
         (
             version.card_id,
@@ -393,6 +394,9 @@ def _insert_version(conn: Any, version: CardVersion) -> None:
             json.dumps([{"heading": heading, "body": body} for heading, body in version.sections], ensure_ascii=False),
             version.source_book,
             version.source_page,
+            version.ocr_crop_file_id,
+            version.confidence,
+            version.uncertainty_reason,
             version.review_status,
             version.is_major_revision,
             version.created_by,
@@ -400,6 +404,17 @@ def _insert_version(conn: Any, version: CardVersion) -> None:
             version.approved_by,
             version.approved_at or None,
         ),
+    )
+
+
+def _mark_review(conn: Any, card_id: str, version_no: int, review_status: str) -> None:
+    conn.execute(
+        """
+        UPDATE knowledge_card_versions
+        SET review_status = %s
+        WHERE card_id = %s AND version_no = %s
+        """,
+        (review_status, card_id, version_no),
     )
 
 

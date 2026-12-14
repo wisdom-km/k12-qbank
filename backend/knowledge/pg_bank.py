@@ -28,6 +28,7 @@ from backend.knowledge.pg_rows import (
     _same_points,
     _snap,
     _stamp,
+    _mark_review,
     _upsert_card,
     _version,
     _version_exists,
@@ -38,6 +39,8 @@ from backend.knowledge.rules import (
     can_revise_card,
     can_see_card,
     checked_card_type,
+    checked_confidence,
+    review_items,
     filter_cards,
     initial_card_status,
     merged_point,
@@ -209,12 +212,16 @@ class PgKnowledgeBank:
         sections: tuple[tuple[str, str], ...],
         source_book: str = "",
         source_page: str = "",
+        ocr_crop_file_id: str = "",
+        confidence: float | None = None,
+        uncertainty_reason: str = "",
     ) -> tuple[KnowledgeCard, CardVersion]:
         checked_card_type(card.card_type)
         if not card.card_id.strip() or not card.subject_id.strip() or not card.title.strip():
             raise KnowledgeFault("invalid")
         points = _same_points(self._points, card.subject_id, card.point_ids)
         _same_method(self._methods, card.subject_id, card.method_id)
+        score = checked_confidence(confidence)
         status = initial_card_status(role, card.scope, card.origin, card.status)
         stamp = _stamp()
         stored = KnowledgeCard(
@@ -241,6 +248,9 @@ class PgKnowledgeBank:
             sections,
             source_book,
             source_page,
+            ocr_crop_file_id.strip(),
+            score,
+            uncertainty_reason.strip(),
             review_status=status,
             created_by=user_id,
             created_at=stamp,
@@ -265,7 +275,14 @@ class PgKnowledgeBank:
         source_book: str = "",
         source_page: str = "",
         major: bool = False,
+        ocr_crop_file_id: str = "",
+        confidence: float | None = None,
+        uncertainty_reason: str = "",
     ) -> tuple[KnowledgeCard, CardVersion]:
+        score = checked_confidence(confidence)
+        crop = ocr_crop_file_id.strip()
+        reason = uncertainty_reason.strip()
+
         def work(conn: Any) -> tuple[KnowledgeCard, CardVersion]:
             card = _card_by_id(conn, card_id)
             if card is None:
@@ -289,6 +306,9 @@ class PgKnowledgeBank:
                 sections,
                 source_book,
                 source_page,
+                crop,
+                score,
+                reason,
                 is_major_revision=major,
                 review_status=review,
                 created_by=user_id,
@@ -386,6 +406,64 @@ class PgKnowledgeBank:
             "active_version_no": card.active_version_no,
             "version_count": len(versions),
         }
+
+    def bind_card(
+        self,
+        role: str,
+        user_id: str,
+        card_id: str,
+        point_ids: tuple[str, ...],
+        method_id: str,
+    ) -> KnowledgeCard:
+        def load(conn: Any) -> KnowledgeCard:
+            card = _card_by_id(conn, card_id)
+            if card is None:
+                raise KnowledgeFault("not_found")
+            if not can_publish_card(role, user_id, card):
+                raise KnowledgeFault("permission_denied")
+            return card
+
+        card = _run(self._pool, load)
+        points = _same_points(self._points, card.subject_id, point_ids)
+        _same_method(self._methods, card.subject_id, method_id)
+        stored = replace(card, point_ids=points, method_id=method_id.strip())
+
+        def save(conn: Any) -> KnowledgeCard:
+            _upsert_card(conn, stored)
+            return stored
+
+        return _run(self._pool, save)
+
+    def reject_version(self, role: str, user_id: str, card_id: str, version_no: int) -> tuple[KnowledgeCard, CardVersion]:
+        _admin(role)
+        if not user_id:
+            raise KnowledgeFault("permission_denied")
+
+        def work(conn: Any) -> tuple[KnowledgeCard, CardVersion]:
+            card = _card_by_id(conn, card_id)
+            if card is None:
+                raise KnowledgeFault("not_found")
+            version = _version(conn, card_id, version_no)
+            if version.review_status == "approved":
+                raise KnowledgeFault("invalid")
+            rejected = replace(version, review_status="rejected")
+            stored = replace(card, status="draft") if card.active_version_no == 0 else card
+            _mark_review(conn, card_id, version_no, "rejected")
+            if stored is not card:
+                _upsert_card(conn, stored)
+            return stored, rejected
+
+        return _run(self._pool, work)
+
+    def review_queue(self, role: str, subject_id: str = "") -> tuple[dict[str, object], ...]:
+        _admin(role)
+        points = tuple(self._points.list_points())  # type: ignore[attr-defined]
+
+        def work(conn: Any) -> tuple[dict[str, object], ...]:
+            cards = tuple(_cards(conn))
+            return review_items(cards, lambda card_id: _versions(conn, card_id), points, subject_id)
+
+        return _run(self._pool, work)
 
     def preview_pack(self, role: str, raw: bytes) -> dict[str, object]:
         _admin(role)

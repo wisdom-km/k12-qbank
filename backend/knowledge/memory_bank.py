@@ -40,9 +40,11 @@ from backend.knowledge.rules import (
     can_revise_card,
     can_see_card,
     checked_card_type,
+    checked_confidence,
     filter_cards,
     initial_card_status,
     merged_point,
+    review_items,
 )
 
 
@@ -175,6 +177,9 @@ class MemoryKnowledgeBank:
         sections: tuple[tuple[str, str], ...],
         source_book: str = "",
         source_page: str = "",
+        ocr_crop_file_id: str = "",
+        confidence: float | None = None,
+        uncertainty_reason: str = "",
     ) -> tuple[KnowledgeCard, CardVersion]:
         checked_card_type(card.card_type)
         if not card.card_id.strip() or not card.subject_id.strip() or not card.title.strip():
@@ -183,6 +188,7 @@ class MemoryKnowledgeBank:
             raise KnowledgeFault("duplicate")
         points = _same_points(self._points, card.subject_id, card.point_ids)
         _same_method(self._methods, card.subject_id, card.method_id)
+        score = checked_confidence(confidence)
         status = initial_card_status(role, card.scope, card.origin, card.status)
         stamp = _stamp()
         stored = KnowledgeCard(
@@ -209,6 +215,9 @@ class MemoryKnowledgeBank:
             sections,
             source_book,
             source_page,
+            ocr_crop_file_id.strip(),
+            score,
+            uncertainty_reason.strip(),
             review_status=status,
             created_by=user_id,
             created_at=stamp,
@@ -227,12 +236,16 @@ class MemoryKnowledgeBank:
         source_book: str = "",
         source_page: str = "",
         major: bool = False,
+        ocr_crop_file_id: str = "",
+        confidence: float | None = None,
+        uncertainty_reason: str = "",
     ) -> tuple[KnowledgeCard, CardVersion]:
         card = self._need_card(card_id)
         if not can_revise_card(role, user_id, card):
             raise KnowledgeFault("permission_denied")
         if not title.strip():
             raise KnowledgeFault("invalid")
+        score = checked_confidence(confidence)
         review = "pending_review" if card.origin in {"ocr", "ai_draft"} or role != "admin" else "draft"
         version_no = card.latest_version_no + 1
         if any(item.version_no == version_no for item in self._versions.get(card_id, ())):
@@ -248,6 +261,9 @@ class MemoryKnowledgeBank:
             sections,
             source_book,
             source_page,
+            ocr_crop_file_id.strip(),
+            score,
+            uncertainty_reason.strip(),
             is_major_revision=major,
             review_status=review,
             created_by=user_id,
@@ -322,6 +338,44 @@ class MemoryKnowledgeBank:
             "active_version_no": card.active_version_no,
             "version_count": len(versions),
         }
+
+    def bind_card(
+        self,
+        role: str,
+        user_id: str,
+        card_id: str,
+        point_ids: tuple[str, ...],
+        method_id: str,
+    ) -> KnowledgeCard:
+        card = self._need_card(card_id)
+        if not can_publish_card(role, user_id, card):
+            raise KnowledgeFault("permission_denied")
+        points = _same_points(self._points, card.subject_id, point_ids)
+        _same_method(self._methods, card.subject_id, method_id)
+        stored = replace(card, point_ids=points, method_id=method_id.strip())
+        self._cards[card_id] = stored
+        return stored
+
+    def reject_version(self, role: str, user_id: str, card_id: str, version_no: int) -> tuple[KnowledgeCard, CardVersion]:
+        _admin(role)
+        if not user_id:
+            raise KnowledgeFault("permission_denied")
+        card = self._need_card(card_id)
+        version = self._version(card_id, version_no)
+        if version.review_status == "approved":
+            raise KnowledgeFault("invalid")
+        rejected = replace(version, review_status="rejected")
+        stored = replace(card, status="draft") if card.active_version_no == 0 else card
+        self._cards[card_id] = stored
+        self._versions[card_id] = tuple(
+            rejected if item.version_no == version_no else item for item in self._versions[card_id]
+        )
+        return stored, rejected
+
+    def review_queue(self, role: str, subject_id: str = "") -> tuple[dict[str, object], ...]:
+        _admin(role)
+        points = tuple(self._points.list_points())  # type: ignore[attr-defined]
+        return review_items(tuple(self._cards.values()), lambda card_id: self._versions.get(card_id, ()), points, subject_id)
 
     def preview_pack(self, role: str, raw: bytes) -> dict[str, object]:
         _admin(role)
