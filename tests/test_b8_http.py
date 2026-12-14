@@ -131,16 +131,9 @@ class B8HttpTest(unittest.TestCase):
                 files={"file": ("roster.csv", _csv_bytes(), "text/csv")},
                 headers=_csrf(token),
             )
-            bad = client.post(
-                "/api/students/import?dry_run=0",
-                files={"file": ("roster.csv", "学号,姓名,当前年级,班级,入学日期,报读学科,任课老师账号\n, ,年级,1班,昨天,火星语,\n".encode("utf-8"), "text/csv")},
-                headers=_csrf(token),
-            )
-            applied = client.post(
-                "/api/students/import?dry_run=0",
-                files={"file": ("roster.csv", _csv_bytes(), "text/csv")},
-                headers=_csrf(token),
-            )
+            bad_bytes = "学号,姓名,当前年级,班级,入学日期,报读学科,任课老师账号\n, ,年级,1班,昨天,火星语,\n".encode("utf-8")
+            _preview_bad, bad = _commit_import(client, token, bad_bytes)
+            applied = _commit_import(client, token, _csv_bytes(), preview)[1]
             again = client.post(
                 "/api/students/import?dry_run=1",
                 files={"file": ("roster.csv", _csv_bytes(), "text/csv")},
@@ -348,11 +341,7 @@ class B8UnitTest(unittest.TestCase):
 
                 boom.calls = 0
                 with mock.patch.object(roster_import, "_write_one", boom):
-                    response = client.post(
-                        "/api/students/import?dry_run=0",
-                        files={"file": ("roster.csv", _two_rows(), "text/csv")},
-                        headers=_csrf(token),
-                    )
+                    _preview_rows, response = _commit_import(client, token, _two_rows())
                 listed = client.get("/api/admin/students", headers=_csrf(token))
         self.assertNotEqual(response.status_code, 200)
         names = [row.get("name") for row in listed.json()["students"]]
@@ -407,6 +396,34 @@ def _review(text: str, term_key: str) -> dict[str, object]:
         "suggestions": "",
         "term_key": term_key,
     }
+
+
+def _commit_import(
+    client: TestClient,
+    token: str,
+    content: bytes,
+    preview: object | None = None,
+) -> tuple[object, object]:
+    if preview is None:
+        preview = client.post(
+            "/api/students/import?dry_run=1",
+            files={"file": ("roster.csv", content, "text/csv")},
+            headers=_csrf(token),
+        )
+    body = preview.json()  # type: ignore[attr-defined]
+    applied = client.post(
+        "/api/students/import",
+        params={
+            "dry_run": 0,
+            "preview_token": body.get("preview_token", ""),
+            "expected_file_sha256": body.get("file_sha256", ""),
+            "expected_plan_digest": body.get("plan_digest", ""),
+            "expected_roster_revision": body.get("roster_revision", ""),
+        },
+        files={"file": ("roster.csv", content, "text/csv")},
+        headers=_csrf(token),
+    )
+    return preview, applied
 
 
 def _csv_bytes() -> bytes:

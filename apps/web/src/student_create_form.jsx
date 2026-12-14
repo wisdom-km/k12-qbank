@@ -5,7 +5,12 @@ import { btnOutline, btnPrimary } from "./ui_tone.js";
 
 const createField = "w-full h-11 px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface";
 
-export function StudentCreateForm({ onCreate, submitLabel = "创建学生", onCancel }) {
+function freshKey() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+}
+
+export function StudentCreateForm({ onCreate, submitLabel = "创建学生", onCancel, unknown = false }) {
   const [subjects, setSubjects] = useState([]);
   const [maxGrade, setMaxGrade] = useState(12);
   const [name, setName] = useState("");
@@ -16,6 +21,7 @@ export function StudentCreateForm({ onCreate, submitLabel = "创建学生", onCa
   const [enrolledOn, setEnrolledOn] = useState(isoToday);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [operationKey, setOperationKey] = useState(freshKey);
 
   useEffect(() => {
     let live = true;
@@ -66,12 +72,14 @@ export function StudentCreateForm({ onCreate, submitLabel = "创建学生", onCa
         grade_code: code,
         enrolled_on: enrolledOn || isoToday(),
         auto_promote: true,
+        operation_key: operationKey,
       });
       if (ok) {
         setName("");
         setExternalId("");
         setClassName("");
         setEnrolledOn(isoToday());
+        setOperationKey(freshKey());
       }
     } finally {
       setBusy(false);
@@ -113,6 +121,7 @@ export function StudentCreateForm({ onCreate, submitLabel = "创建学生", onCa
       </div>
       <div className="pt-gutter-sm border-t border-light-outline-variant/60 flex flex-wrap items-center gap-gutter-sm">
         <button type="button" className={btnPrimary} disabled={busy} onClick={submit}>{submitLabel}</button>
+        {unknown ? <button type="button" className={btnOutline} disabled={busy} onClick={submit}>安全重试</button> : null}
         {onCancel ? <button type="button" className={btnOutline} onClick={onCancel}>返回名册列表</button> : null}
       </div>
       {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}

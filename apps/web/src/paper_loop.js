@@ -132,25 +132,79 @@ export function createPaperActions(io) {
     setIssuing(true);
     return run(async () => {
       const snap = io.get();
+      const ids = studentIds.slice();
+      const intent = batchIntent(snap, ids);
+      const reuse = snap.batchOperationKey && snap.batchIntent === intent && snap.batchPhase !== "done";
+      const key = reuse ? snap.batchOperationKey : freshKey();
+      io.setBatchOperationKey(key);
+      io.setBatchIntent(intent);
+      io.setBatchStudentIds(ids);
+      const body = batchBody(snap, io.reviewVersionId, ids);
+      body.operation_key = key;
       try {
-        const opened = await io.call("/api/practice/papers/batch", {
-          method: "POST",
-          body: JSON.stringify(batchBody(snap, io.reviewVersionId, studentIds)),
-        });
+        let opened;
+        try {
+          opened = await io.call("/api/practice/papers/batch", {
+            method: "POST",
+            body: JSON.stringify(body),
+          });
+        } catch (reason) {
+          if (unknownResult(reason)) {
+            io.setBatchPhase("unknown");
+            io.setError("");
+            io.setErrorCode("");
+            io.setMessage("结果待查（请勿直接重建新批次）");
+            return;
+          }
+          throw reason;
+        }
         const posted = acceptResponse(token, generation.current, opened);
         if (!posted.apply || !posted.body) return;
-        const rows = Array.isArray(posted.body.papers) ? posted.body.papers : [];
-        io.setBatchPapers(rows);
-        if (rows[0]) rememberPaper(rows[0]);
-        const nextPapers = await io.call("/api/practice/papers");
-        const listed = acceptResponse(token, generation.current, nextPapers);
-        if (!listed.apply || !listed.body) return;
-        writePapers(listed.body.papers);
-        io.setMessage("已批量出卷 " + String(posted.body.count || rows.length) + " 份");
+        showBatch(posted.body);
+        try {
+          const nextPapers = await io.call("/api/practice/papers");
+          const listed = acceptResponse(token, generation.current, nextPapers);
+          if (listed.apply && listed.body) writePapers(listed.body.papers);
+        } catch (reason) {
+          if (!unknownResult(reason)) throw reason;
+        }
       } finally {
         if (generation.current === token) setIssuing(false);
       }
     });
+  }
+
+  function queryBatch() {
+    const key = io.get().batchOperationKey;
+    if (!key) return;
+    return run(async () => {
+      const body = await io.call("/api/practice/papers/batch/" + encodeURIComponent(key));
+      showBatch(body || {});
+    });
+  }
+
+  function retryFailed() {
+    const snap = io.get();
+    const ids = Array.isArray(snap.batchStudentIds) && snap.batchStudentIds.length
+      ? snap.batchStudentIds.slice()
+      : selectedIds(snap);
+    return issueMany(ids);
+  }
+
+  function showBatch(body) {
+    const rows = Array.isArray(body.papers) ? body.papers : [];
+    io.setBatchPapers(rows);
+    if (rows[0]) rememberPaper(rows[0]);
+    const succeeded = Number(body.succeeded_count != null ? body.succeeded_count : rows.length);
+    const failed = Number(body.failed_count || 0);
+    const status = body.status || (failed ? "partial_failed" : "completed");
+    if (status === "completed" && failed === 0) {
+      io.setBatchPhase("done");
+      io.setMessage("已批量出卷 " + String(body.count != null ? body.count : rows.length) + " 份");
+      return;
+    }
+    io.setBatchPhase("partial");
+    io.setMessage("成功 " + String(succeeded) + " 份、失败 " + String(failed) + " 份");
   }
 
   function handOutAll() {
@@ -319,7 +373,25 @@ export function createPaperActions(io) {
     });
   }
 
-  return { load, issue, handOut, handOutAll, choosePaper, selectQuestion, confirm, retry };
+  return { load, issue, handOut, handOutAll, choosePaper, selectQuestion, confirm, retry, queryBatch, retryFailed };
+}
+
+function freshKey() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+}
+
+function unknownResult(reason) {
+  if (!reason || reason.status) return !reason;
+  const text = String(reason.message || "");
+  return reason.name === "TypeError" || text === "Failed to fetch" || text.indexOf("NetworkError") >= 0;
+}
+
+function batchIntent(snap, studentIds) {
+  const chosen = (snap.chosen || []).slice().join(",");
+  const subject = snap.item && snap.item.subject_id ? snap.item.subject_id : "";
+  const question = chosen || (snap.item && snap.item.question_version_id ? snap.item.question_version_id : "");
+  return [studentIds.join("\n"), subject, question, snap.templateId || "", snap.paperTitle || ""].join("\u0001");
 }
 
 function selectedIds(snap) {

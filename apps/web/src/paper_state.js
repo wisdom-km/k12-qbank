@@ -10,6 +10,10 @@ export const initialPaperState = {
   paper: null,
   papers: [],
   batchPapers: [],
+  batchOperationKey: "",
+  batchIntent: "",
+  batchPhase: "",
+  batchStudentIds: [],
   attempt: null,
   decision: "adopt",
   operationKey: "key-web-1",
@@ -41,6 +45,7 @@ export function createPaperStore(start = initialPaperState) {
     chosen: (start.chosen || []).slice(),
     selectedStudentIds: (start.selectedStudentIds || []).slice(),
     batchPapers: (start.batchPapers || []).map((row) => ({ ...row })),
+    batchStudentIds: (start.batchStudentIds || []).slice(),
   };
   function set(key) {
     return (value) => {

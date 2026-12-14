@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import threading
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime, timezone
+from collections.abc import Iterator
 
 from backend.identity.application.conflict import Conflict
 from backend.identity.adapters.memory_enrollment import MemoryAcademic, MemoryEvents, MemorySubjects
@@ -254,6 +257,34 @@ class MemoryDb:
         self.academic = MemoryAcademic()
         self.subjects = MemorySubjects()
         self.events = MemoryEvents()
+        self._student_key_lock = threading.Lock()
+        self._import_key_lock = threading.Lock()
+        self.create_keys: dict[tuple[str, str], tuple[str, str]] = {}
+        self.import_applies: dict[tuple[str, str], tuple[str, str]] = {}
+
+    @contextmanager
+    def student_create_lock(self, created_by: str, operation_key: str) -> Iterator[None]:
+        _ = created_by, operation_key
+        with self._student_key_lock:
+            yield
+
+    def read_student_create(self, created_by: str, operation_key: str) -> tuple[str, str] | None:
+        return self.create_keys.get((created_by, operation_key))
+
+    def save_student_create(self, created_by: str, operation_key: str, intent_digest: str, student_id: str) -> None:
+        self.create_keys[(created_by, operation_key)] = (intent_digest, student_id)
+
+    @contextmanager
+    def roster_import_lock(self, created_by: str, operation_key: str) -> Iterator[None]:
+        _ = created_by, operation_key
+        with self._import_key_lock:
+            yield
+
+    def read_roster_import(self, created_by: str, operation_key: str) -> tuple[str, str] | None:
+        return self.import_applies.get((created_by, operation_key))
+
+    def save_roster_import(self, created_by: str, operation_key: str, preview_token: str, summary_json: str) -> None:
+        self.import_applies[(created_by, operation_key)] = (preview_token, summary_json)
 
 
 def _same_grant(grant: Grant, teacher_id: str, student_id: str, subject_id: str) -> bool:

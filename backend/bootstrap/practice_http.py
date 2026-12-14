@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import uuid
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
@@ -16,7 +15,7 @@ from backend.identity.application.notes import note, started
 from backend.identity.application.students import get_visible_student
 from backend.kernel.result import Err, Ok
 from backend.practice.api import IssuePaperCommand, Paper
-from backend.practice.application.batch_issue import open_batch_papers
+
 from backend.practice.application.class_analytics import read_class_analytics
 from backend.practice.application.follow_up import issue_follow_up
 from backend.practice.application.intake_photo import pages_of
@@ -308,68 +307,9 @@ def issue_response(body: object, request: Request) -> JSONResponse:
 
 
 def issue_batch_response(body: object, request: Request) -> JSONResponse:
-    loop = request.app.state.loop
-    actor = str(request.state.actor.user_id)
-    versions = [item.question_version_id for item in body.items]  # type: ignore[attr-defined]
-    if not versions and str(body.question_version_id).strip():  # type: ignore[attr-defined]
-        versions = [str(body.question_version_id)]  # type: ignore[attr-defined]
-    shared = uuid.uuid4().hex
+    from backend.bootstrap.batch_http import respond_batch
 
-    def work(db: object) -> Ok[object] | Err:
-        today = request.app.state.deps.clock.now().date().isoformat()
-        question_id = versions[0] if versions else ""
-        title = _title(request, str(body.subject_id), question_id, str(getattr(body, "paper_title", "") or ""), today)  # type: ignore[attr-defined]
-
-        def face_of(student_id: str) -> dict[str, str]:
-            stamp = issue_stamp(db, student_id, request.app.state.deps.clock.now().date())
-            return {
-                "paper_title": title,
-                "batch_id": shared,
-                "grade_snapshot": stamp["grade_snapshot"],
-                "term_key": stamp["term_key"],
-                "class_name_snapshot": stamp["class_name_snapshot"],
-            }
-
-        return open_batch_papers(
-            teacher_id=actor,
-            student_ids=body.student_ids,  # type: ignore[attr-defined]
-            subject_id=body.subject_id,  # type: ignore[attr-defined]
-            review_version_id=body.review_version_id,  # type: ignore[attr-defined]
-            question_version_ids=versions,
-            qr_printed=paper_qr_enabled(),
-            external_id_of=lambda student_id: _external_id(db, request, student_id),
-            template_id=body.template_id,  # type: ignore[attr-defined]
-            approvals=loop.approvals,
-            auth=loop.auth,
-            store=loop.practice,
-            items=loop.items,
-            writer=loop.composed,
-            files=loop.files,
-            renderer=loop.renderer,
-            logger=loop.logger,
-            request_id=request.state.request_id,
-            attempt_text=_attempt_text(),
-            publications=loop.publications,
-            bind_attempt=not _production(),
-            layouts=loop.layouts,
-            templates=loop.templates,
-            face_of=face_of,
-        )
-
-    result = run_use(request, work)
-    if isinstance(result, Err):
-        status = 403 if result.code == "unauthorized" else None
-        return error_response(request.state.request_id, result, status=status)
-    opened = result.value
-    return JSONResponse(
-        {
-            "count": len(opened),
-            "papers": [
-                paper_body(row.paper, row.fixture_answer_id, row.render_code, row.render_message, request=request, reveal_external_id=True)
-                for row in opened
-            ],
-        }
-    )
+    return respond_batch(body, request)
 
 
 def follow_up_response(paper_id: str, body: object, request: Request) -> JSONResponse:

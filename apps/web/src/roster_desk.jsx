@@ -23,6 +23,7 @@ export function RosterDesk({ onChanged, view = "list", onChangeView }) {
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [refreshOnly, setRefreshOnly] = useState(false);
 
   const scope = (academic && academic.student_roster_scope) || (session && session.student_roster_scope) || "none";
   const role = (academic && academic.role) || (session && session.role) || "";
@@ -79,15 +80,43 @@ export function RosterDesk({ onChanged, view = "list", onChangeView }) {
   async function createStudent(body) {
     setNotice("");
     setError("");
+    setRefreshOnly(false);
+    let created;
     try {
-      await call("/api/students", { method: "POST", body: JSON.stringify(body) });
-      setNotice("学生已新增");
+      created = await call("/api/students", { method: "POST", body: JSON.stringify(body) });
+    } catch (reason) {
+      if (!reason || !reason.status) {
+        setNotice("提交结果未知，请先点击刷新名册核对，或点击安全重试（不会重复分配学号）");
+        return false;
+      }
+      setError(reason.message ? reason.message : "新增失败");
+      return false;
+    }
+    const external = created && created.external_id ? String(created.external_id) : "";
+    const line = "学生已新增（学号：" + external + "）";
+    if (created && created.student_id) {
+      setActive((rows) => (rows.some((row) => row.student_id === created.student_id) ? rows : [created, ...rows]));
+    }
+    try {
       await refresh();
+      setNotice(line);
       if (onChangeView) onChangeView("list");
       return true;
     } catch (reason) {
-      setError(reason && reason.message ? reason.message : "新增失败");
-      return false;
+      setNotice(line + "，但名册列表暂时刷新失败");
+      setRefreshOnly(true);
+      return true;
+    }
+  }
+
+  async function refreshList() {
+    setError("");
+    try {
+      await refresh();
+      setRefreshOnly(false);
+      if (onChangeView) onChangeView("list");
+    } catch (reason) {
+      setRefreshOnly(true);
     }
   }
 
@@ -96,8 +125,15 @@ export function RosterDesk({ onChanged, view = "list", onChangeView }) {
       <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md" aria-label="新增学生">
         <h2 className="font-headline text-headline-md text-light-on-surface">新增学生</h2>
         <p className="font-body text-body-md text-light-on-surface-variant">填写基础学籍与入学学科，保存后可在名册列表查看与授权</p>
+        {notice ? <p className="font-body text-body-md text-success" role="status">{notice}</p> : null}
         {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}
-        <StudentCreateForm onCreate={createStudent} submitLabel="新增学生" onCancel={() => onChangeView && onChangeView("list")} />
+        {refreshOnly ? <button type="button" className={btnOutline} onClick={refreshList}>仅刷新列表</button> : null}
+        <StudentCreateForm
+          onCreate={createStudent}
+          submitLabel="新增学生"
+          onCancel={() => onChangeView && onChangeView("list")}
+          unknown={notice.indexOf("提交结果未知") >= 0}
+        />
       </section>
     );
   }

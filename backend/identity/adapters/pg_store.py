@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
 
@@ -429,6 +431,66 @@ class PgDb:
         self.subjects = PgSubjects(conn)
         self.events = PgEvents(conn)
         self.conn = conn
+
+    @contextmanager
+    def student_create_lock(self, created_by: str, operation_key: str) -> Iterator[None]:
+        self.conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtext(%s), hashtext(%s))",
+            ("k12.student.create", created_by + "\n" + operation_key),
+        )
+        yield
+
+    def read_student_create(self, created_by: str, operation_key: str) -> tuple[str, str] | None:
+        row = self.conn.execute(
+            """
+            SELECT intent_digest, student_id
+            FROM student_create_key
+            WHERE created_by = %s AND operation_key = %s
+            """,
+            (created_by, operation_key),
+        ).fetchone()
+        if row is None:
+            return None
+        return str(row[0]), str(row[1])
+
+    def save_student_create(self, created_by: str, operation_key: str, intent_digest: str, student_id: str) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO student_create_key (created_by, operation_key, intent_digest, student_id, created_at)
+            VALUES (%s, %s, %s, %s, NOW())
+            """,
+            (created_by, operation_key, intent_digest, student_id),
+        )
+
+    @contextmanager
+    def roster_import_lock(self, created_by: str, operation_key: str) -> Iterator[None]:
+        self.conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtext(%s), hashtext(%s))",
+            ("k12.roster.import", created_by + "\n" + operation_key),
+        )
+        yield
+
+    def read_roster_import(self, created_by: str, operation_key: str) -> tuple[str, str] | None:
+        row = self.conn.execute(
+            """
+            SELECT preview_token, summary_json
+            FROM roster_import_apply
+            WHERE created_by = %s AND operation_key = %s
+            """,
+            (created_by, operation_key),
+        ).fetchone()
+        if row is None:
+            return None
+        return str(row[0]), str(row[1])
+
+    def save_roster_import(self, created_by: str, operation_key: str, preview_token: str, summary_json: str) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO roster_import_apply (created_by, operation_key, preview_token, summary_json, created_at)
+            VALUES (%s, %s, %s, %s, NOW())
+            """,
+            (created_by, operation_key, preview_token, summary_json),
+        )
 
 
 def _write(conn: Any, statement: str, params: tuple[object, ...]) -> None:

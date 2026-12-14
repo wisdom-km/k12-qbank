@@ -26,10 +26,20 @@ class SheetFault(Exception):
 
 def file_from_multipart(content_type: str, body: bytes) -> tuple[bytes, str]:
     """Read the file part with the standard library. No python-multipart."""
+    payload, filename, _fields = multipart_parts(content_type, body)
+    return payload, filename
+
+
+def multipart_parts(content_type: str, body: bytes) -> tuple[bytes, str, dict[str, str]]:
+    """Read the file part and the text fields. No python-multipart."""
     boundary = _boundary(content_type)
     if boundary == "":
         raise SheetFault("缺少文件")
     token = b"--" + boundary.encode("latin-1", "replace")
+    payload = b""
+    filename = ""
+    found = False
+    fields: dict[str, str] = {}
     for part in body.split(token):
         chunk = part[2:] if part.startswith(b"\r\n") else part
         if chunk.startswith(b"--") or chunk == b"":
@@ -39,15 +49,21 @@ def file_from_multipart(content_type: str, body: bytes) -> tuple[bytes, str]:
             header, sep, data = chunk.partition(b"\n\n")
         if sep == b"":
             continue
-        text = header.decode("latin-1", "replace")
-        if "name=\"file\"" not in text and "name='file'" not in text:
-            continue
         if data.endswith(b"\r\n"):
             data = data[:-2]
         elif data.endswith(b"\n"):
             data = data[:-1]
-        return data, _filename(text)
-    raise SheetFault("缺少文件")
+        text = header.decode("latin-1", "replace")
+        name = _part_name(text)
+        if name == "file":
+            payload = data
+            filename = _filename(text)
+            found = True
+        elif name:
+            fields[name] = data.decode("utf-8", "replace")
+    if not found:
+        raise SheetFault("缺少文件")
+    return payload, filename, fields
 
 
 def _boundary(content_type: str) -> str:
@@ -60,6 +76,14 @@ def _boundary(content_type: str) -> str:
         end = raw.find('"', 1)
         return raw[1:end] if end > 1 else ""
     return raw.split(";", 1)[0].strip()
+
+
+def _part_name(header: str) -> str:
+    for piece in header.split(";"):
+        item = piece.strip()
+        if item.lower().startswith("name="):
+            return item.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
 
 
 def _filename(header: str) -> str:

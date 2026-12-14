@@ -7,7 +7,8 @@ import uuid
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 
-from backend.identity.application.academic_admin import add_event, enrollment_year, load_settings
+from backend.identity.application.academic_admin import add_event, enrollment_year, load_settings, subject_ids
+from backend.identity.application.op_digest import digest, sha256_bytes, sha256_text
 from backend.identity.application.deps import Deps
 from backend.identity.application.guard import admin_or_school
 from backend.identity.application.notes import note, started
@@ -37,6 +38,10 @@ class _Plan:
     student_id: str
 
 
+_CHANGED = "文件内容或名册已变化，请重新预演后再确认写入"
+_REQUIRED = "请先预演后再确认写入"
+
+
 def import_roster(
     db: object,
     actor: object,
@@ -45,6 +50,7 @@ def import_roster(
     dry_run: bool,
     deps: Deps,
     request_id: str,
+    binding: dict[str, str] | None = None,
 ) -> Ok[dict[str, object]] | Err:
     mark = started()
     refused = admin_or_school(actor)
@@ -57,9 +63,77 @@ def import_roster(
     settings = load_settings(db)
     plans, errors = _check(db, table, settings.enabled_subjects, settings.max_grade_code)
     preview = _preview(table, plans, errors)
-    if dry_run or errors:
+    file_sha = sha256_bytes(payload)
+    revision = _roster_revision(db)
+    plan_digest = _plan_digest(plans)
+    token = sha256_text(file_sha + "\n" + revision + "\n" + plan_digest)
+    preview["file_sha256"] = file_sha
+    preview["roster_revision"] = revision
+    preview["plan_digest"] = plan_digest
+    preview["preview_token"] = token
+    if dry_run:
         preview["applied"] = False
         return Ok(preview)
+    fields = binding or {}
+    expected_token = str(fields.get("preview_token") or "").strip()
+    expected_file = str(fields.get("expected_file_sha256") or "").strip()
+    expected_plan = str(fields.get("expected_plan_digest") or "").strip()
+    expected_revision = str(fields.get("expected_roster_revision") or "").strip()
+    if not expected_token or not expected_file or not expected_plan or not expected_revision:
+        return Err("import_preview_required", _REQUIRED)
+    quoted = sha256_text(expected_file + "\n" + expected_revision + "\n" + expected_plan)
+    if file_sha != expected_file or expected_token != quoted:
+        return Err("import_preview_changed", _CHANGED)
+    key = str(fields.get("operation_key") or "").strip()
+    if len(key) > 80:
+        return Err("validation_failed", "operation_key 过长")
+    current_matches = (
+        expected_token == token
+        and expected_file == file_sha
+        and expected_plan == plan_digest
+        and expected_revision == revision
+    )
+    actor_id = str(getattr(actor, "user_id", "") or "")
+    if key:
+        lock = getattr(db, "roster_import_lock", None)
+        if lock is None:
+            return Err("store_failed", "the store failed")
+        with lock(actor_id, key):
+            prior = db.read_roster_import(actor_id, key)  # type: ignore[attr-defined]
+            if prior is not None:
+                prior_token, summary = prior
+                if prior_token != expected_token:
+                    return Err("import_preview_changed", _CHANGED)
+                loaded = json.loads(summary)
+                if isinstance(loaded, dict):
+                    return Ok(loaded)
+                return Err("import_preview_changed", _CHANGED)
+            if not current_matches:
+                return Err("import_preview_changed", _CHANGED)
+            if errors:
+                preview["applied"] = False
+                return Ok(preview)
+            done = _apply(db, actor, plans, settings, deps, request_id, mark, preview)
+            db.save_roster_import(actor_id, key, token, json.dumps(done, ensure_ascii=True, default=str))  # type: ignore[attr-defined]
+            return Ok(done)
+    if not current_matches:
+        return Err("import_preview_changed", _CHANGED)
+    if errors:
+        preview["applied"] = False
+        return Ok(preview)
+    return Ok(_apply(db, actor, plans, settings, deps, request_id, mark, preview))
+
+
+def _apply(
+    db: object,
+    actor: object,
+    plans: list[_Plan],
+    settings: object,
+    deps: Deps,
+    request_id: str,
+    mark: float,
+    preview: dict[str, object],
+) -> dict[str, object]:
     created = updated = reactivated = 0
     made: list[str] = []
     try:
@@ -91,11 +165,77 @@ def import_roster(
         outcome="ok",
         detail=detail,
     )
-    preview["applied"] = True
-    preview["created"] = created
-    preview["updated"] = updated
-    preview["reactivated"] = reactivated
-    return Ok(preview)
+    done = dict(preview)
+    done["applied"] = True
+    done["created"] = created
+    done["updated"] = updated
+    done["reactivated"] = reactivated
+    return done
+
+
+def _roster_revision(db: object) -> str:
+    settings = load_settings(db)
+    students = []
+    for student in sorted(db.students.list_all(), key=lambda row: row.student_id):  # type: ignore[attr-defined]
+        students.append(
+            {
+                "student_id": student.student_id,
+                "external_id": student.external_id,
+                "name": student.name,
+                "grade": student.grade,
+                "class_name": student.class_name,
+                "status": student.status,
+                "enrolled_on": _stamp(student.enrolled_on),
+                "updated_at": _stamp(student.updated_at),
+                "grade_offset": student.grade_offset,
+                "subjects": list(subject_ids(db, student)),
+            }
+        )
+    teachers = []
+    for user in sorted(db.users.list_role("teacher"), key=lambda row: row.user_id):  # type: ignore[attr-defined]
+        teachers.append(
+            {
+                "user_id": user.user_id,
+                "status": user.status,
+                "student_roster_scope": user.student_roster_scope,
+            }
+        )
+    return digest(
+        {
+            "students": students,
+            "enabled_subjects": list(settings.enabled_subjects),
+            "max_grade_code": settings.max_grade_code,
+            "teachers": teachers,
+        }
+    )
+
+
+def _plan_digest(plans: list[_Plan]) -> str:
+    rows = [
+        {
+            "row_no": plan.row_no,
+            "action": plan.action,
+            "external_id": plan.external_id,
+            "name": plan.name,
+            "grade_code": plan.grade_code,
+            "class_name": plan.class_name,
+            "enrolled_on": plan.enrolled_on.isoformat(),
+            "subjects": list(plan.subjects),
+            "teacher_id": plan.teacher_id,
+            "student_id": plan.student_id,
+        }
+        for plan in sorted(plans, key=lambda plan: plan.row_no)
+    ]
+    return digest({"plans": rows})
+
+
+def _stamp(value: object) -> str:
+    if value is None:
+        return ""
+    iso = getattr(value, "isoformat", None)
+    if callable(iso):
+        return str(iso())
+    return str(value)
 
 
 def _check(

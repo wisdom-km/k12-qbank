@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from backend.bootstrap.http_errors import error_response, run_use
 from backend.identity.application.guard import signed_in
 from backend.identity.application.roster_import import import_roster
-from backend.identity.application.roster_sheet import SheetFault, file_from_multipart, template_bytes
+from backend.identity.application.roster_sheet import SheetFault, multipart_parts, template_bytes
 from backend.kernel.result import Err, Ok
 
 _OVERHEAD = 2_200_000
@@ -31,10 +31,25 @@ def register_import(app: FastAPI) -> None:
         )
 
     @app.post("/api/students/import")
-    async def students_import(request: Request, dry_run: int = 1) -> JSONResponse:
-        payload, filename, failed = await _payload(request)
+    async def students_import(
+        request: Request,
+        dry_run: int = 1,
+        preview_token: str = "",
+        expected_file_sha256: str = "",
+        expected_plan_digest: str = "",
+        expected_roster_revision: str = "",
+        operation_key: str = "",
+    ) -> JSONResponse:
+        payload, filename, fields, failed = await _payload(request)
         if failed is not None:
             return error_response(request.state.request_id, failed)
+        binding = {
+            "preview_token": fields.get("preview_token") or preview_token,
+            "expected_file_sha256": fields.get("expected_file_sha256") or expected_file_sha256,
+            "expected_plan_digest": fields.get("expected_plan_digest") or expected_plan_digest,
+            "expected_roster_revision": fields.get("expected_roster_revision") or expected_roster_revision,
+            "operation_key": fields.get("operation_key") or operation_key,
+        }
 
         def work(db: object) -> Ok[object] | Err:
             return import_roster(
@@ -45,6 +60,7 @@ def register_import(app: FastAPI) -> None:
                 dry_run != 0,
                 request.app.state.deps,
                 request.state.request_id,
+                binding,
             )
 
         result = run_use(request, work)
@@ -55,21 +71,21 @@ def register_import(app: FastAPI) -> None:
         return _json(request, result)
 
 
-async def _payload(request: Request) -> tuple[bytes, str, Err | None]:
+async def _payload(request: Request) -> tuple[bytes, str, dict[str, str], Err | None]:
     raw_length = request.headers.get("content-length")
     if raw_length is not None:
         try:
             if int(raw_length) > _OVERHEAD:
-                return b"", "", Err("payload_too_large", "文件超过 2 MB")
+                return b"", "", {}, Err("payload_too_large", "文件超过 2 MB")
         except ValueError:
-            return b"", "", Err("validation_failed", "validation_failed")
+            return b"", "", {}, Err("validation_failed", "validation_failed")
     content_type = request.headers.get("content-type", "")
     if "multipart/form-data" in content_type:
         try:
-            payload, filename = file_from_multipart(content_type, await request.body())
+            payload, filename, fields = multipart_parts(content_type, await request.body())
         except SheetFault as exc:
-            return b"", "", Err("validation_failed", exc.message)
-        return payload, filename, None
+            return b"", "", {}, Err("validation_failed", exc.message)
+        return payload, filename, fields, None
     payload = await request.body()
     hinted = request.headers.get("x-filename", "")
     if hinted:
@@ -78,7 +94,7 @@ async def _payload(request: Request) -> tuple[bytes, str, Err | None]:
         filename = "roster.xlsx"
     else:
         filename = "roster.csv"
-    return payload, filename, None
+    return payload, filename, {}, None
 
 
 def _json(request: Request, result: Ok[object] | Err) -> JSONResponse:

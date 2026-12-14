@@ -2581,6 +2581,56 @@
               "default": 1,
               "title": "Dry Run"
             }
+          },
+          {
+            "name": "preview_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Preview Token"
+            }
+          },
+          {
+            "name": "expected_file_sha256",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Expected File Sha256"
+            }
+          },
+          {
+            "name": "expected_plan_digest",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Expected Plan Digest"
+            }
+          },
+          {
+            "name": "expected_roster_revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Expected Roster Revision"
+            }
+          },
+          {
+            "name": "operation_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Operation Key"
+            }
           }
         ],
         "responses": {
@@ -3238,6 +3288,43 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/papers/batch/{operation_key}": {
+      "get": {
+        "summary": "Issue Batch Status",
+        "operationId": "issue_batch_status_api_practice_papers_batch__operation_key__get",
+        "parameters": [
+          {
+            "name": "operation_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Operation Key"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4585,6 +4672,11 @@
             "type": "string",
             "title": "Paper Title",
             "default": ""
+          },
+          "operation_key": {
+            "type": "string",
+            "title": "Operation Key",
+            "default": ""
           }
         },
         "type": "object",
@@ -5082,6 +5174,11 @@
             "type": "boolean",
             "title": "Auto Promote",
             "default": true
+          },
+          "operation_key": {
+            "type": "string",
+            "title": "Operation Key",
+            "default": ""
           }
         },
         "type": "object",

@@ -1,12 +1,36 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getSession } from "./auth.js";
 import { Icon } from "./icons.jsx";
 import { btnOutline, btnPrimary, card } from "./ui_tone.js";
 
+const CHANGED = "文件内容或名册已变化，请重新预演后再确认写入";
+
+function freshKey() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+}
+
 export function RosterImportCard({ onImported }) {
   const [preview, setPreview] = useState(null);
+  const [file, setFile] = useState(null);
+  const [fileName, setFileName] = useState("");
+  const [operationKey, setOperationKey] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const genRef = useRef(0);
+
+  function takeFile(next) {
+    const generation = genRef.current + 1;
+    genRef.current = generation;
+    setPreview(null);
+    setError("");
+    setBusy(Boolean(next));
+    setFile(next || null);
+    setFileName(next && next.name ? next.name : "");
+    const key = next ? freshKey() : "";
+    setOperationKey(key);
+    if (next) void previewFile(next, generation);
+  }
 
   async function download(format) {
     setError("");
@@ -24,37 +48,54 @@ export function RosterImportCard({ onImported }) {
     URL.revokeObjectURL(url);
   }
 
-  async function previewFile(file) {
-    if (!file) return;
-    setBusy(true);
-    setError("");
+  async function previewFile(next, generation) {
     try {
-      const body = await postFile(file, 1);
+      const body = await postFile(next, 1, null, "");
+      if (genRef.current !== generation) return;
       setPreview(body);
     } catch (reason) {
+      if (genRef.current !== generation) return;
       setPreview(null);
-      setError(reason.message || "预演失败");
+      setError((reason && reason.message) || "预演失败");
     } finally {
-      setBusy(false);
+      if (genRef.current === generation) setBusy(false);
     }
   }
 
-  async function commit(file) {
+  async function commit() {
+    if (!file || !preview || busy) return;
+    const generation = genRef.current;
     setBusy(true);
     setError("");
     try {
-      const body = await postFile(file, 0);
+      const body = await postFile(file, 0, preview, operationKey);
+      if (genRef.current !== generation) return;
       setPreview(body);
       if (onImported) onImported();
     } catch (reason) {
-      setError(reason.message || "写入失败");
+      if (genRef.current !== generation) return;
+      if (reason && reason.code === "import_preview_changed") {
+        setPreview(null);
+        setFile(null);
+        setError(CHANGED);
+      } else {
+        setError((reason && reason.message) || "写入失败");
+      }
     } finally {
-      setBusy(false);
+      if (genRef.current === generation) setBusy(false);
     }
   }
 
   const errors = preview && Array.isArray(preview.errors) ? preview.errors : [];
-  const canWrite = preview && errors.length === 0 && preview.total_rows > 0 && !preview.applied;
+  const bound = Boolean(
+    preview
+    && preview.preview_token
+    && preview.file_sha256
+    && preview.plan_digest
+    && preview.roster_revision
+    && file,
+  );
+  const canWrite = bound && errors.length === 0 && preview.total_rows > 0 && !preview.applied;
 
   return (
     <section className={card}>
@@ -69,10 +110,8 @@ export function RosterImportCard({ onImported }) {
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
-          const file = event.dataTransfer.files && event.dataTransfer.files[0];
-          const input = event.currentTarget.querySelector("input[name=roster-file]");
-          if (input) input.fileRef = file;
-          previewFile(file);
+          const dropped = event.dataTransfer.files && event.dataTransfer.files[0];
+          takeFile(dropped || null);
         }}
       >
         <input
@@ -81,13 +120,11 @@ export function RosterImportCard({ onImported }) {
           type="file"
           accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={(event) => {
-            const file = event.target.files && event.target.files[0];
-            previewFile(file);
-            event.target.setAttribute("data-file-name", file ? file.name : "");
-            event.target.fileRef = file;
+            const picked = event.target.files && event.target.files[0];
+            takeFile(picked || null);
           }}
         />
-        将 Excel 或 CSV 拖到这里，或点击选择
+        {fileName ? "已选择 " + fileName : "将 Excel 或 CSV 拖到这里，或点击选择"}
       </label>
       {busy ? <p className="font-label text-label-md">正在读取…</p> : null}
       {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
@@ -99,18 +136,7 @@ export function RosterImportCard({ onImported }) {
             {(preview.to_reactivate_or_update || []).map((row) => <li key={"u" + row.row} className="font-label text-label-md">第 {row.row} 行{row.action === "reactivate" ? "复学" : "更新"} {row.name}</li>)}
             {errors.map((row) => <li key={"e" + row.row + row.column} className="font-body text-body-md text-light-error">第 {row.row} 行 {row.column}：{row.message}</li>)}
           </ul>
-          <button
-            type="button"
-            className={btnPrimary}
-            disabled={!canWrite || busy}
-            onClick={() => {
-              const input = document.querySelector("input[name=roster-file]");
-              const file = input && (input.fileRef || (input.files && input.files[0]));
-              if (file) commit(file);
-            }}
-          >
-            确认写入数据库
-          </button>
+          <button type="button" className={btnPrimary} disabled={!canWrite || busy} onClick={commit}>确认写入数据库</button>
           {preview.applied ? <p className="font-label text-label-md">已写入。新建 {preview.created || 0}，更新 {preview.updated || 0}，复学 {preview.reactivated || 0}。</p> : null}
         </div>
       ) : null}
@@ -118,9 +144,16 @@ export function RosterImportCard({ onImported }) {
   );
 }
 
-async function postFile(file, dryRun) {
+async function postFile(file, dryRun, binding, operationKey) {
   const data = new FormData();
   data.append("file", file, file.name);
+  if (binding) {
+    data.append("preview_token", String(binding.preview_token || ""));
+    data.append("expected_file_sha256", String(binding.file_sha256 || ""));
+    data.append("expected_plan_digest", String(binding.plan_digest || ""));
+    data.append("expected_roster_revision", String(binding.roster_revision || ""));
+  }
+  if (operationKey) data.append("operation_key", operationKey);
   const headers = {};
   const session = getSession();
   if (session && session.csrf_token) headers["X-K12-CSRF"] = session.csrf_token;
@@ -141,6 +174,8 @@ async function postFile(file, dryRun) {
     const message = body.message || (body.errors && body.errors[0] && body.errors[0].message) || "导入失败";
     const error = new Error(message);
     error.body = body;
+    error.code = body.code || "";
+    error.status = response.status;
     throw error;
   }
   return body;

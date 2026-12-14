@@ -12,6 +12,7 @@ import json
 import os
 import re
 import secrets
+from urllib.parse import urlencode
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
@@ -329,7 +330,7 @@ def _roster(admin: Any, school: Any, own: Any, plain: Any, vault: Any) -> str:
         or preview.get("errors")
     ):
         _fail("3", "roster_preview")
-    applied_status, applied = _upload(school, blob, dry_run=False)
+    applied_status, applied = _upload(school, blob, dry_run=False, binding=preview if isinstance(preview, dict) else None)
     if applied_status != 200 or not isinstance(applied, dict) or applied.get("applied") is not True or applied.get("created") != 1:
         _fail("3", "roster_import")
     return _imported_id(school)
@@ -348,11 +349,16 @@ def _imported_id(school: Any) -> str:
     return str(matched[0]["student_id"])
 
 
-def _upload(client: Any, blob: bytes, *, dry_run: bool) -> tuple[int, object]:
-    flag = "1" if dry_run else "0"
+def _upload(client: Any, blob: bytes, *, dry_run: bool, binding: dict[str, object] | None = None) -> tuple[int, object]:
+    query = {"dry_run": "1" if dry_run else "0"}
+    if binding:
+        query["preview_token"] = str(binding.get("preview_token") or "")
+        query["expected_file_sha256"] = str(binding.get("file_sha256") or "")
+        query["expected_plan_digest"] = str(binding.get("plan_digest") or "")
+        query["expected_roster_revision"] = str(binding.get("roster_revision") or "")
     return client.request(
         "POST",
-        "/api/students/import?dry_run=" + flag,
+        "/api/students/import?" + urlencode(query),
         raw=blob,
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         extra_headers={"x-filename": "roster.xlsx"},
