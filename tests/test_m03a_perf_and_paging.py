@@ -253,6 +253,8 @@ class M03AMemoryTest(unittest.TestCase):
             self.assertEqual(kind1["page_count"], 9)
             self.assertEqual(kind1["received_pages"], 9)
             self.assertEqual(kind1["missing_pages"], 0)
+            self.assertEqual(kind1["missing_page_nos"], [])
+            self.assertEqual(kind1["latest_uploaded_at"], "2026-12-13T08:00:00+00:00")
             self.assertTrue(kind1["has_received"])
             self.assertEqual(kind1["confirmed_items"], 9)
             self.assertEqual(kind1["total_items"], 9)
@@ -260,6 +262,8 @@ class M03AMemoryTest(unittest.TestCase):
             kind3 = by_id["p-s30-3"]
             self.assertEqual(kind3["received_pages"], 7)
             self.assertEqual(kind3["missing_pages"], 2)
+            self.assertEqual(kind3["missing_page_nos"], [8, 9])
+            self.assertEqual(kind3["latest_uploaded_at"], "2026-12-13T08:00:00+00:00")
             self.assertEqual(kind3["confirmed_items"], 7)
             self.assertEqual(kind3["recheck_count"], 1)
             self.assertEqual(ids[:2], ["p-s30-3", "p-s29-3"])
@@ -300,6 +304,119 @@ class M03AMemoryTest(unittest.TestCase):
             refused = client.get("/api/practice/papers", params={"limit": 0})
             self.assertEqual(refused.status_code, 400, refused.text)
             self.assertEqual(refused.json()["code"], "validation_failed")
+
+
+class M03AIntakeGapTest(unittest.TestCase):
+    def test_list_returns_missing_page_numbers_from_the_batch_read(self) -> None:
+        from datetime import datetime, timezone
+
+        from backend.identity.domain.records import Grant
+        from backend.practice.domain.intake_page import IntakePage
+        from backend.practice.domain.item import PracticeItem
+        from backend.practice.domain.paper import Paper
+
+        app = _memory_app()
+        loop = app.state.loop  # type: ignore[attr-defined]
+        _bench().seed_teacher(loop)  # type: ignore[attr-defined]
+        when = datetime(2026, 12, 14, tzinfo=timezone.utc)
+        with loop.opener() as db:
+            db.grants.insert(
+                Grant(
+                    grant_id="g-gap",
+                    teacher_id="teacher-m03a",
+                    student_id="s01",
+                    subject_id="math",
+                    granted_by="teacher-m03a",
+                    granted_at=when,
+                )
+            )
+        early = "2026-12-14T01:00:00+00:00"
+        later = "2026-12-14T03:00:00+00:00"
+        photos = {
+            "p-page-1": ((1, early),),
+            "p-page-2": ((2, later),),
+            "p-none": (),
+            "p-both": ((1, early), (2, later)),
+        }
+        writer = getattr(loop, "composed", None)
+        if not hasattr(writer, "place_composed"):
+            writer = loop.items
+        for paper_id, rows in photos.items():
+            paper = Paper(
+                paper_id=paper_id,
+                teacher_id="teacher-m03a",
+                student_id="s01",
+                subject_id="math",
+                question_version_id="q1",
+                answer_version_id="a1",
+                asset_ids=(),
+                layout_template_id="tpl-m03a",
+                review_version_id="rv-m03a",
+                file_id=None,
+                status="已发放",
+                slots_per_page=1,
+                layout_kind="slots",
+                issued_on="2026-12-14",
+                paper_title="gap",
+            )
+            items = tuple(
+                PracticeItem(
+                    paper_id=paper_id,
+                    order_no=page,
+                    question_version_id="q1",
+                    answer_version_id="a1",
+                    page_no=page,
+                )
+                for page in (1, 2)
+            )
+            writer.place_composed(paper, items)
+            for page, stamp in rows:
+                loop.intake.place(
+                    IntakePage(
+                        intake_id=paper_id + "-p" + str(page),
+                        paper_id=paper_id,
+                        page_no=page,
+                        file_id=paper_id + "-f" + str(page),
+                        checksum=paper_id + "-c" + str(page),
+                        uploaded_by="teacher-m03a",
+                        uploaded_at=stamp,
+                        located_by="manual",
+                    ),
+                    replace=False,
+                )
+        reads: list[str] = []
+        intake = loop.intake
+        batch = intake.currents_of_many
+        single = intake.currents
+
+        def currents_of_many(paper_ids: object) -> object:
+            reads.append("batch")
+            return batch(paper_ids)
+
+        def currents(paper_id: str) -> object:
+            reads.append("one")
+            return single(paper_id)
+
+        intake.currents_of_many = currents_of_many  # type: ignore[method-assign]
+        intake.currents = currents  # type: ignore[method-assign]
+        with TestClient(app) as client:
+            token = _login(client)
+            response = client.get("/api/practice/papers", headers=_csrf(token))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(reads, ["batch"])
+        by_id = {row["paper_id"]: row for row in response.json()["papers"]}
+        self.assertEqual(by_id["p-page-1"]["missing_page_nos"], [2])
+        self.assertEqual(by_id["p-page-1"]["missing_pages"], 1)
+        self.assertEqual(by_id["p-page-1"]["latest_uploaded_at"], early)
+        self.assertEqual(by_id["p-page-2"]["missing_page_nos"], [1])
+        self.assertEqual(by_id["p-page-2"]["missing_pages"], 1)
+        self.assertEqual(by_id["p-page-2"]["latest_uploaded_at"], later)
+        self.assertEqual(by_id["p-none"]["missing_page_nos"], [1, 2])
+        self.assertEqual(by_id["p-none"]["missing_pages"], 2)
+        self.assertEqual(by_id["p-none"]["latest_uploaded_at"], "")
+        self.assertEqual(by_id["p-both"]["missing_page_nos"], [])
+        self.assertEqual(by_id["p-both"]["missing_pages"], 0)
+        self.assertEqual(by_id["p-both"]["latest_uploaded_at"], later)
 
 
 class M03APgTest(unittest.TestCase):
