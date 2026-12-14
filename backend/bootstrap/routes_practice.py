@@ -197,6 +197,8 @@ def register_practice(app: FastAPI) -> None:
             item["page_count"] = row["page_count"]  # type: ignore[index]
             item["received_pages"] = row["received_pages"]  # type: ignore[index]
             item["missing_pages"] = row["missing_pages"]  # type: ignore[index]
+            item["missing_page_nos"] = row["missing_page_nos"]  # type: ignore[index]
+            item["latest_uploaded_at"] = row["latest_uploaded_at"]  # type: ignore[index]
             item["has_received"] = row["has_received"]  # type: ignore[index]
             item["confirmed_items"] = row["confirmed_items"]  # type: ignore[index]
             item["total_items"] = row["total_items"]  # type: ignore[index]

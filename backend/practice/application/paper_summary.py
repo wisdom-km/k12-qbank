@@ -73,7 +73,8 @@ def _pack(
     for paper in papers:
         found_items = item_rows.get(paper.paper_id, ())
         page_count = pages_of(paper, found_items)
-        received = _received(intake_rows.get(paper.paper_id, ()), page_count)
+        missing_page_nos, latest_uploaded_at = _intake_gap(intake_rows.get(paper.paper_id, ()), page_count)
+        received = page_count - len(missing_page_nos) if page_count > 0 else 0
         total_items, confirmed, recheck = _item_counts(found_items, decision_rows.get(paper.paper_id, ()))
         packed.append(
             {
@@ -83,7 +84,9 @@ def _pack(
                 "status": str(paper.status or ""),
                 "page_count": page_count,
                 "received_pages": received,
-                "missing_pages": max(0, page_count - received),
+                "missing_pages": len(missing_page_nos),
+                "missing_page_nos": missing_page_nos,
+                "latest_uploaded_at": latest_uploaded_at,
                 "has_received": received > 0,
                 "confirmed_items": confirmed,
                 "total_items": total_items,
@@ -104,16 +107,21 @@ def _grouped(store: object, batch_name: str, one_name: str, paper_ids: list[str]
     return {paper_id: tuple(one(paper_id)) for paper_id in paper_ids}
 
 
-def _received(pages: tuple[object, ...], page_count: int) -> int:
-    """Pages 1..page_count that have a current intake row. Same rule as the intake screen."""
+def _intake_gap(pages: tuple[object, ...], page_count: int) -> tuple[list[int], str]:
+    """Missing page numbers and the newest current upload. Rows are already loaded."""
     if page_count <= 0:
-        return 0
-    found: set[int] = set()
+        return [], ""
+    stamps: dict[int, str] = {}
     for page in pages:
         number = int(getattr(page, "page_no", 0) or 0)
-        if 1 <= number <= page_count:
-            found.add(number)
-    return len(found)
+        if number < 1 or number > page_count:
+            continue
+        stamp = str(getattr(page, "uploaded_at", "") or "")
+        if number not in stamps or stamp > stamps[number]:
+            stamps[number] = stamp
+    missing = [number for number in range(1, page_count + 1) if number not in stamps]
+    latest = max(stamps.values(), default="")
+    return missing, latest
 
 
 def _item_counts(items: tuple[object, ...], decisions: tuple[object, ...]) -> tuple[int, int, int]:

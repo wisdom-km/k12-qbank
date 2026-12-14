@@ -181,9 +181,9 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
         {visible.map((paper) => {
           const body = progress[paper.paper_id];
           const counts = pageCounts(paper, body);
-          const missing = body && Array.isArray(body.pages) ? body.pages.filter((page) => page && !page.received).map((page) => page.page_no) : [];
+          const missing = missingNos(paper, body);
           const missingLabel = missing.length ? "缺第 " + missing.join("、") + " 页" : counts.total > counts.received ? "缺 " + (counts.total - counts.received) + " 页" : "";
-          const uploaded = latestUploaded(body);
+          const uploaded = body && Array.isArray(body.pages) ? latestUploaded(body) : formatBeijingTime(paper.latest_uploaded_at);
           const canDelete = (body || paper.received_pages != null) && counts.received === 0;
           const active = paper.paper_id === selectedId;
           return (
@@ -354,6 +354,14 @@ function latestUploaded(body) {
 
 function shortCode(paper) {
   return "#" + String(paper.paper_id || "").slice(0, 8);
+}
+
+function missingNos(paper, body) {
+  if (body && Array.isArray(body.pages)) {
+    return body.pages.filter((page) => page && !page.received).map((page) => page.page_no);
+  }
+  if (Array.isArray(paper && paper.missing_page_nos)) return paper.missing_page_nos;
+  return [];
 }
 
 function pageCounts(paper, body) {
