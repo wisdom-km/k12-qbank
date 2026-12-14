@@ -124,7 +124,7 @@ describe("session pages", () => {
           retired: false,
         });
       }
-      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/login");
@@ -194,7 +194,7 @@ describe("session pages", () => {
           retired: false,
         });
       }
-      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
@@ -224,7 +224,7 @@ describe("session pages", () => {
           retired: false,
         });
       }
-      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
@@ -335,7 +335,7 @@ describe("session pages", () => {
       if (path === "/api/catalog") return jsonResponse(200, { items: rows });
       if (path === "/api/catalog/q-v1") return jsonResponse(200, rows[0]);
       if (path === "/api/catalog/q-v2") return jsonResponse(200, rows[1]);
-      if (path === "/api/practice/papers" && options.method === "POST") {
+      if (path.split("?")[0] === "/api/practice/papers" && options.method === "POST") {
         return jsonResponse(200, { paper_id: "paper-r4", status: "可打印", file_id: "file-r4" });
       }
       if (path === "/api/practice/papers/paper-r4/attempt") {
@@ -346,7 +346,7 @@ describe("session pages", () => {
           fixture_answer_id: "fix-1",
         });
       }
-      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
@@ -364,10 +364,10 @@ describe("session pages", () => {
       button.click();
     });
     await settle(() =>
-      fetch.mock.calls.some((call) => call[0] === "/api/practice/papers" && call[1] && call[1].method === "POST"),
+      fetch.mock.calls.some((call) => call[0].split("?")[0] === "/api/practice/papers" && call[1] && call[1].method === "POST"),
     );
     const posted = fetch.mock.calls.find(
-      (call) => call[0] === "/api/practice/papers" && call[1] && call[1].method === "POST",
+      (call) => call[0].split("?")[0] === "/api/practice/papers" && call[1] && call[1].method === "POST",
     );
     expect(JSON.parse(posted[1].body).items).toEqual([
       { question_version_id: "q-v1" },
@@ -406,7 +406,7 @@ describe("session pages", () => {
         const id = path.slice("/api/catalog/".length);
         return jsonResponse(200, rows.find((item) => item.question_version_id === id) || rows[0]);
       }
-      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
@@ -450,7 +450,7 @@ describe("session pages", () => {
       if (path === "/api/session") return jsonResponse(200, teacher);
       if (path === "/api/catalog") return jsonResponse(200, { items: [row] });
       if (path.startsWith("/api/catalog/")) return jsonResponse(200, row);
-      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
@@ -472,7 +472,7 @@ describe("session pages", () => {
           retired: false,
         });
       }
-      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");
@@ -496,7 +496,7 @@ describe("session pages", () => {
           retired: false,
         });
       }
-      if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+      if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
       return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-test" });
     });
     await renderAt("/");

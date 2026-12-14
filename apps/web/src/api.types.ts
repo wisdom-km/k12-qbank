@@ -5243,7 +5243,12 @@ export interface operations {
     };
     papers_api_practice_papers_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number | null;
+                offset?: number;
+                status?: string;
+                intake_filter?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5256,9 +5261,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

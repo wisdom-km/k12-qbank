@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from backend.kernel.result import Err, Ok
 from backend.practice.application.analytics_dict import SCORE_NOTE, percent
+from backend.practice.application.read_batch import load_views
 
 _MODULE_VERDICTS = frozenset({"correct", "incorrect", "partial", "blank"})
 _WRONG = frozenset({"incorrect", "partial", "blank"})
@@ -29,17 +30,28 @@ def list_student_summaries(
     visible = _visible_students(actor, students, grants)
     if isinstance(visible, Err):
         return visible
+    views = load_views(
+        actor,
+        auth,
+        practice,
+        catalog,
+        [str(student.student_id) for student in visible],
+        items,
+        decisions,
+        books,
+        None,
+    )
     rows: list[dict[str, object]] = []
     for student in visible:
         walked = _walk(
             actor,
             student.student_id,
-            auth,
-            practice,
-            items,
-            decisions,
-            catalog,
-            books,
+            views.auth,
+            views.practice,
+            views.items,
+            views.decisions,
+            views.catalog,
+            views.books,
             detail=False,
         )
         body = _student_body(student)
@@ -78,15 +90,26 @@ def read_student_history(
         return Err("not_found", "not_found")
     if role == "teacher" and not _granted(grants, _actor_id(actor), student_id):
         return Err("permission_denied", "permission_denied")
+    views = load_views(
+        actor,
+        auth,
+        practice,
+        catalog,
+        [student_id],
+        items,
+        decisions,
+        books,
+        None,
+    )
     walked = _walk(
         actor,
         student_id,
-        auth,
-        practice,
-        items,
-        decisions,
-        catalog,
-        books,
+        views.auth,
+        views.practice,
+        views.items,
+        views.decisions,
+        views.catalog,
+        views.books,
         detail=True,
     )
     weak = walked["weak_groups"]
@@ -434,7 +457,12 @@ def _visible_students(actor: object, students: object, grants: object) -> list[o
     if role != "teacher":
         return Err("permission_denied", "permission_denied")
     teacher_id = _actor_id(actor)
-    return [row for row in students.list_all() if _granted(grants, teacher_id, row.student_id)]  # type: ignore[attr-defined]
+    active = {
+        str(grant.student_id)
+        for grant in grants.list_all()  # type: ignore[attr-defined]
+        if grant.teacher_id == teacher_id and grant.revoked_at is None
+    }
+    return [row for row in students.list_all() if str(row.student_id) in active]  # type: ignore[attr-defined]
 
 
 def _granted(grants: object, teacher_id: str, student_id: str) -> bool:

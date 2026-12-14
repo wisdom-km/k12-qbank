@@ -56,22 +56,22 @@ export function AppShell({ children }) {
   const onRoster = path === "/roster" || path.startsWith("/roster/");
   const onSettings = path === "/settings";
 
+  const sessionUser = session ? session.user_id || session.username || "" : "";
   useEffect(() => {
-    if (!session) return undefined;
+    if (!session) {
+      setGradingBadge(0);
+      setIntakeBadge(0);
+      return undefined;
+    }
     let live = true;
-    call("/api/practice/papers")
-      .then(async (body) => {
-        const papers = body && Array.isArray(body.papers) ? body.papers : [];
+    setGradingBadge(0);
+    setIntakeBadge(0);
+    call("/api/practice/papers?limit=1")
+      .then((body) => {
         if (!live) return;
-        setGradingBadge(papers.filter((row) => row && row.status === "已发放").length);
-        const rows = await Promise.all(
-          papers.map((paper) =>
-            call("/api/practice/papers/" + paper.paper_id + "/intake")
-              .then((page) => [paper, page])
-              .catch(() => [paper, null]),
-          ),
-        );
-        if (live) setIntakeBadge(missingPapers(rows));
+        const badges = body && body.nav_badges ? body.nav_badges : null;
+        setGradingBadge(badges ? Number(badges.grading_ready_papers) || 0 : 0);
+        setIntakeBadge(badges ? Number(badges.intake_missing_papers) || 0 : 0);
       })
       .catch(() => {
         if (!live) return;
@@ -81,7 +81,7 @@ export function AppShell({ children }) {
     return () => {
       live = false;
     };
-  }, [session]);
+  }, [session, sessionUser]);
 
   function close() {
     setOpen(false);
@@ -176,19 +176,4 @@ function Tab({ to, on, icon, label, badge = 0, onClick }) {
       {badge > 0 ? <span className="pointer-events-none absolute top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums text-center leading-5">{badge}</span> : null}
     </span>
   );
-}
-
-function missingPapers(rows) {
-  let missing = 0;
-  for (const pair of rows) {
-    const paper = pair[0];
-    const body = pair[1];
-    if (!paper) continue;
-    const pages = body && Array.isArray(body.pages) ? body.pages : [];
-    const received = pages.filter((page) => page && page.received).length;
-    const total = body && body.page_count ? Number(body.page_count) : Number(paper.page_count) || 0;
-    const open = total > 0 && received < total && (paper.status === "已发放" || received > 0);
-    if (open) missing += 1;
-  }
-  return missing;
 }

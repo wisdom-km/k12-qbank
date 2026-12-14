@@ -139,7 +139,7 @@ describe("m02a batch roster import", () => {
           enabled_subjects: ["math"],
         }));
       }
-      if (url === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
+      if (url.split("?")[0] === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
       if (url === "/api/students?status=active") {
         listReads += 1;
         if (listReads > 1) return Promise.resolve(jsonResponse(503, { code: "store_failed", message: "名册暂时不可用" }));
@@ -260,7 +260,7 @@ describe("m02a batch roster import", () => {
           templates: [{ template_id: "builtin-default", name: "系统默认 A4", is_default: true }],
         }));
       }
-      if (url === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
+      if (url.split("?")[0] === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
       if (url === "/api/practice/papers/batch" && method === "POST") {
         batchPosts += 1;
         const body = JSON.parse(options.body);
@@ -346,7 +346,7 @@ describe("m02a batch roster import", () => {
       if (url === "/api/layout/templates") {
         return Promise.resolve(jsonResponse(200, { templates: [{ template_id: "builtin-default", name: "系统默认 A4", is_default: true }] }));
       }
-      if (url === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
+      if (url.split("?")[0] === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
       if (url === "/api/practice/papers/batch" && method === "POST") {
         posts.push(JSON.parse(options.body));
         return Promise.reject(new TypeError("Failed to fetch"));

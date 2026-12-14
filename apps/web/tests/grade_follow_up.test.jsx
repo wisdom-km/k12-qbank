@@ -188,7 +188,7 @@ describe("teacher paper list", () => {
           retired: false,
         };
       }
-      if (path === "/api/practice/papers") {
+      if (path.split("?")[0] === "/api/practice/papers") {
         return {
           papers: [
             {

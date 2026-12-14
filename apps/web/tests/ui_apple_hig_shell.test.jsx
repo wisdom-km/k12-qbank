@@ -122,7 +122,7 @@ function teacherRoutes(path) {
   if (path === "/api/catalog") return jsonResponse(200, { items });
   if (path.startsWith("/api/catalog/")) return jsonResponse(200, items[0]);
   if (path === "/api/layout/templates") return jsonResponse(200, { templates: [{ template_id: "builtin-default", name: "系统默认 A4", is_default: true }] });
-  if (path === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
+  if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 0, papers: [] });
   if (String(path).endsWith("/intake")) return jsonResponse(200, { pages: [] });
   return jsonResponse(404, { code: "not_found", message: "not_found", request_id: "req-u1" });
 }
@@ -388,7 +388,7 @@ describe("grade photo column", () => {
     const host = await renderGrade(async (path) => {
       const url = String(path);
       calls.push(url);
-      if (url === "/api/practice/papers") {
+      if (url.split("?")[0] === "/api/practice/papers") {
         return {
           papers: [{ paper_id: "paper-u1", student_id: "student-u1-a", printed_external_id: "u1-01" }],
         };
@@ -439,12 +439,13 @@ describe("u3 stitch parity", () => {
       if (url === "/api/catalog") return jsonResponse(200, { items });
       if (url.startsWith("/api/catalog/")) return jsonResponse(200, items[0]);
       if (url.startsWith("/api/layout")) return jsonResponse(200, { templates: [] });
-      if (url === "/api/practice/papers") {
+      if (url.split("?")[0] === "/api/practice/papers") {
         return jsonResponse(200, {
           papers: [
-            { paper_id: "paper-photo", status: "已发放", issued_on: "2026-12-02", student_id: "student-u1-a", printed_external_id: "u1-01", page_count: 1 },
-            { paper_id: "paper-plain", status: "已发放", issued_on: "2026-12-01", student_id: "student-u1-a", printed_external_id: "u1-01", page_count: 1 },
+            { paper_id: "paper-photo", status: "已发放", issued_on: "2026-12-02", student_id: "student-u1-a", printed_external_id: "u1-01", page_count: 1, has_received: true, recheck_count: 0 },
+            { paper_id: "paper-plain", status: "已发放", issued_on: "2026-12-01", student_id: "student-u1-a", printed_external_id: "u1-01", page_count: 1, has_received: true, recheck_count: 0 },
           ],
+          nav_badges: { grading_ready_papers: 2, intake_missing_papers: 0, recheck_papers: 0 },
         });
       }
       if (url.endsWith("/papers/paper-photo/intake")) {

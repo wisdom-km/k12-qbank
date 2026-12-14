@@ -31,7 +31,8 @@ from backend.practice.application.confirm_attempt import confirm_attempt
 from backend.practice.application.delete_paper import delete_unused_paper
 from backend.practice.application.open_paper import read_attempt
 from backend.practice.application.render_paper import hand_out_paper, read_file
-from backend.practice.application.visible import visible_confirmation_count, visible_papers
+from backend.practice.application.paper_summary import list_paper_page
+from backend.practice.application.visible import visible_confirmation_count
 
 
 class IssueItem(BaseModel):
@@ -164,13 +165,51 @@ def register_practice(app: FastAPI) -> None:
     def student_history(student_id: str, request: Request) -> JSONResponse:
         return student_history_response(student_id, request)
 
-    @app.get("/api/practice/papers")
-    def papers(request: Request) -> dict[str, object]:
-        actor = _actor(request)
-        rows = visible_papers(actor, request.app.state.loop.auth, request.app.state.loop.practice)
+    @app.get("/api/practice/papers", response_model=None)
+    def papers(
+        request: Request,
+        limit: int | None = None,
+        offset: int = 0,
+        status: str = "",
+        intake_filter: str = "",
+    ) -> JSONResponse | dict[str, object]:
+        loop = request.app.state.loop
+        result = list_paper_page(
+            _actor(request),
+            loop.auth,
+            loop.practice,
+            loop.items,
+            loop.decisions,
+            loop.intake,
+            limit=limit,
+            offset=offset,
+            status=status,
+            intake_filter=intake_filter,
+        )
+        if isinstance(result, Err):
+            status_code = 400 if result.code == "validation_failed" else None
+            return error_response(request.state.request_id, result, status=status_code)
+        body = result.value
+        listed = []
+        for row in body["rows"]:  # type: ignore[index]
+            paper = row["paper"]  # type: ignore[index]
+            item = paper_body(paper, request=None, reveal_external_id=True)
+            item["page_count"] = row["page_count"]  # type: ignore[index]
+            item["received_pages"] = row["received_pages"]  # type: ignore[index]
+            item["missing_pages"] = row["missing_pages"]  # type: ignore[index]
+            item["has_received"] = row["has_received"]  # type: ignore[index]
+            item["confirmed_items"] = row["confirmed_items"]  # type: ignore[index]
+            item["total_items"] = row["total_items"]  # type: ignore[index]
+            item["recheck_count"] = row["recheck_count"]  # type: ignore[index]
+            listed.append(item)
         return {
-            "count": len(rows),
-            "papers": [_paper_body(row, request=request, reveal_external_id=True) for row in rows],
+            "count": len(listed),
+            "papers": listed,
+            "total": body["total"],
+            "limit": body["limit"],
+            "offset": body["offset"],
+            "has_more": body["has_more"],
+            "nav_badges": body["nav_badges"],
         }
 
     @app.get("/api/practice/confirmations/count")

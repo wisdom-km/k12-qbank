@@ -74,7 +74,7 @@ function installFetch(session) {
     if (url === "/api/session") return Promise.resolve(jsonResponse(200, session));
     if (url === "/api/branding") return Promise.resolve(jsonResponse(200, brand));
     if (url === "/api/institution/academic") return Promise.resolve(jsonResponse(200, session.student_roster_scope === "none" ? { ...academic, student_roster_scope: "none", role: "teacher" } : academic));
-    if (url === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
+    if (url.split("?")[0] === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
     if (url === "/api/students?status=active") return Promise.resolve(jsonResponse(200, { students: activeStudents }));
     if (url === "/api/students?status=archived") return Promise.resolve(jsonResponse(200, { students: archivedStudents }));
     if (url === "/api/practice/students/summary") return Promise.resolve(jsonResponse(200, { students: summaryStudents }));

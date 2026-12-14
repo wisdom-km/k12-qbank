@@ -30,7 +30,7 @@ const pageTabOff = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-
 const zoomIcon = "w-6 h-6 inline-flex items-center justify-center rounded text-light-on-surface-variant hover:bg-light-surface-container-low";
 const zoomText = "h-8 px-2.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface-variant";
 
-export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitch, confirmed = null, total = null, boxes = [], selectedOrder = 0, onSelectOrder, focusPage = 0, focusTick = 0, onPage }) {
+export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitch, onLoadMore = null, confirmed = null, total = null, boxes = [], selectedOrder = 0, onSelectOrder, focusPage = 0, focusTick = 0, onPage }) {
   const [pages, setPages] = useState([]);
   const [current, setCurrent] = useState("");
   const [url, setUrl] = useState("");
@@ -295,6 +295,9 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
                 ))}
               </select>
             </label>
+          ) : null}
+          {onLoadMore ? (
+            <button type="button" className="min-h-10 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md" onClick={onLoadMore}>加载更多</button>
           ) : null}
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-gutter-xs lg:w-auto lg:flex-nowrap lg:h-10" aria-label="页码与缩放">

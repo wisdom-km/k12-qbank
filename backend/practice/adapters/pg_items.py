@@ -28,6 +28,13 @@ class PgPracticeItems:
     def items_of(self, paper_id: str) -> tuple[PracticeItem, ...]:
         return _run(self._pool, lambda conn: _items(conn, paper_id))
 
+    def items_of_many(self, paper_ids: Sequence[str]) -> dict[str, tuple[PracticeItem, ...]]:
+        """One item query and one box query. Each tuple is ordered by order_no."""
+        ids = [str(item) for item in paper_ids if str(item).strip()]
+        if not ids:
+            return {}
+        return _run(self._pool, lambda conn: _items_many(conn, ids))
+
     def set_items(self, paper_id: str, items: Sequence[PracticeItem]) -> None:
         """Replace every item of this paper in one transaction. Empty deletes them."""
         stored = tuple(stored_item(paper_id, item) for item in items)
@@ -51,20 +58,36 @@ def _run(pool: object, work: Callable[[Any], T]) -> T:
             return work(conn)
 
 
+_ITEM_SQL = """
+SELECT paper_id, order_no, question_version_id, answer_version_id, score,
+       stem_text, answer_text, page_no, slot_no, slot_span, option_text, placed_lines,
+       stem_parts, option_parts, formula_draw
+FROM practice_item
+"""
+
+
 def _items(conn: Any, paper_id: str) -> tuple[PracticeItem, ...]:
     rows = conn.execute(
-        """
-        SELECT paper_id, order_no, question_version_id, answer_version_id, score,
-               stem_text, answer_text, page_no, slot_no, slot_span, option_text, placed_lines,
-               stem_parts, option_parts, formula_draw
-        FROM practice_item
-        WHERE paper_id = %s
-        ORDER BY order_no ASC
-        """,
+        _ITEM_SQL + "WHERE paper_id = %s ORDER BY order_no ASC",
         (paper_id,),
     ).fetchall()
     boxes = _boxes(conn, paper_id)
     return tuple(_item(row, boxes.get(int(row[1]), ())) for row in rows)
+
+
+def _items_many(conn: Any, paper_ids: list[str]) -> dict[str, tuple[PracticeItem, ...]]:
+    rows = conn.execute(
+        _ITEM_SQL + "WHERE paper_id = ANY(%s) ORDER BY paper_id, order_no ASC",
+        (paper_ids,),
+    ).fetchall()
+    boxes = _boxes_many(conn, paper_ids)
+    grouped: dict[str, list[PracticeItem]] = {paper_id: [] for paper_id in paper_ids}
+    for row in rows:
+        paper_id = str(row[0])
+        order = int(row[1])
+        paper_boxes = boxes.get(paper_id, {})
+        grouped.setdefault(paper_id, []).append(_item(row, paper_boxes.get(order, ())))
+    return {paper_id: tuple(items) for paper_id, items in grouped.items()}
 
 
 def _replace_items(conn: Any, paper_id: str, items: tuple[PracticeItem, ...]) -> None:
@@ -221,29 +244,39 @@ def _item(row: tuple[object, ...], boxes: tuple[ItemBox, ...]) -> PracticeItem:
 
 
 def _boxes(conn: Any, paper_id: str) -> dict[int, tuple[ItemBox, ...]]:
+    found = _boxes_many(conn, [paper_id])
+    return found.get(paper_id, {})
+
+
+def _boxes_many(conn: Any, paper_ids: list[str]) -> dict[str, dict[int, tuple[ItemBox, ...]]]:
     rows = conn.execute(
         """
-        SELECT order_no, box_no, page_no, x, y, w, h, kind
+        SELECT paper_id, order_no, box_no, page_no, x, y, w, h, kind
         FROM practice_item_box
-        WHERE paper_id = %s
-        ORDER BY order_no, box_no
+        WHERE paper_id = ANY(%s)
+        ORDER BY paper_id, order_no, box_no
         """,
-        (paper_id,),
+        (paper_ids,),
     ).fetchall()
-    grouped: dict[int, list[ItemBox]] = {}
+    grouped: dict[str, dict[int, list[ItemBox]]] = {}
     for row in rows:
-        grouped.setdefault(int(row[0]), []).append(
+        paper_id = str(row[0])
+        order = int(row[1])
+        grouped.setdefault(paper_id, {}).setdefault(order, []).append(
             ItemBox(
-                box_no=int(row[1]),
-                page_no=int(row[2]),
-                x=float(row[3]),
-                y=float(row[4]),
-                w=float(row[5]),
-                h=float(row[6]),
-                kind=str(row[7]),
+                box_no=int(row[2]),
+                page_no=int(row[3]),
+                x=float(row[4]),
+                y=float(row[5]),
+                w=float(row[6]),
+                h=float(row[7]),
+                kind=str(row[8]),
             )
         )
-    return {order: tuple(items) for order, items in grouped.items()}
+    return {
+        paper_id: {order: tuple(items) for order, items in orders.items()}
+        for paper_id, orders in grouped.items()
+    }
 
 
 def _shown_formula(item: PracticeItem, paper: Paper) -> str:

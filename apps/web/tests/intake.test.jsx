@@ -51,6 +51,7 @@ const papers = [
     printed_external_id: "synth-0001",
     issued_on: "2026-11-24",
     page_count: 2,
+    status: "已发放",
     student_id: "student-hidden-r5",
   },
 ];
@@ -250,6 +251,7 @@ describe("intake panel", () => {
         printed_external_id: "synth-0002",
         issued_on: "2026-11-24",
         page_count: 2,
+        received_pages: 1,
         status: "已发放",
         student_id: "student-hidden-open",
       },
@@ -258,6 +260,7 @@ describe("intake panel", () => {
         printed_external_id: "synth-0003",
         issued_on: "2026-11-20",
         page_count: 1,
+        received_pages: 0,
         status: "已发放",
         student_id: "student-hidden-empty",
       },
