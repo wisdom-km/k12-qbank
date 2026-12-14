@@ -68,6 +68,11 @@ _STATUS = {
     "share_locked": 429,
     "share_unavailable": 410,
     "passcode_rejected": 400,
+    "knowledge_cycle_detected": 409,
+    "pack_preview_required": 409,
+    "pack_preview_changed": 409,
+    "referenced": 409,
+    "invalid_role": 409,
 }
 _GENERIC = {"invalid_credentials", "unauthenticated"}
 

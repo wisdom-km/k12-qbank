@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, TypeVar
 
 from backend.knowledge.memory import MemoryKnowledgePoints, MemoryMethods, MemoryTagger
 from backend.knowledge.models import KnowledgeFault, KnowledgePoint, Method, QuestionKnowledge, QuestionMethod
 from backend.knowledge.ports import CatalogReader
+from backend.knowledge.rules import assert_point_graph
 
 T = TypeVar("T")
 
@@ -21,6 +23,7 @@ class PgKnowledgePoints:
         _refuse_blank(point.knowledge_point_id, point.subject_id, point.display_name)
         if self.by_id(point.knowledge_point_id) is not None:
             raise KnowledgeFault("duplicate")
+        assert_point_graph(self.list_points(), point)
         self._write(_INSERT_POINT, _point_params(point))
 
     def rename(self, knowledge_point_id: str, display_name: str, chapter_name: str) -> None:
@@ -45,7 +48,15 @@ class PgKnowledgePoints:
             "SELECT count(*) FROM question_knowledge_tags WHERE point_id = %s",
             (knowledge_point_id,),
         )
-        if cited:
+        linked = _scalar(
+            self._pool,
+            """
+            SELECT count(*) FROM knowledge_points
+            WHERE point_id <> %s AND (parent_id = %s OR %s = ANY(prerequisite_ids))
+            """,
+            (knowledge_point_id, knowledge_point_id, knowledge_point_id),
+        )
+        if cited or linked:
             raise KnowledgeFault("referenced")
         self._write("DELETE FROM knowledge_points WHERE point_id = %s", (knowledge_point_id,))
 
@@ -53,7 +64,8 @@ class PgKnowledgePoints:
         row = _one(
             self._pool,
             """
-            SELECT point_id, subject_id, name, chapter_name, grade_band, parent_id, prerequisite_ids
+            SELECT point_id, subject_id, name, chapter_name, grade_band, parent_id, prerequisite_ids,
+                   status, current_version, merged_into_id
             FROM knowledge_points
             WHERE point_id = %s
             """,
@@ -65,7 +77,8 @@ class PgKnowledgePoints:
         rows = _many(
             self._pool,
             """
-            SELECT point_id, subject_id, name, chapter_name, grade_band, parent_id, prerequisite_ids
+            SELECT point_id, subject_id, name, chapter_name, grade_band, parent_id, prerequisite_ids,
+                   status, current_version, merged_into_id
             FROM knowledge_points
             WHERE (%s = '' OR subject_id = %s)
               AND (%s = '' OR grade_band = %s)
@@ -76,25 +89,17 @@ class PgKnowledgePoints:
         return tuple(_point(row) for row in rows)
 
     def save(self, point: KnowledgePoint) -> None:
+        current = self.by_id(point.knowledge_point_id)
+        stored = _kept_point(current, point)
+        assert_point_graph(self.list_points(), stored)
+        self._write(_UPSERT_POINT, _point_params(stored))
+
+    def replace_point(self, point: KnowledgePoint) -> None:
         _refuse_blank(point.knowledge_point_id, point.subject_id, point.display_name)
         if point.grade_band not in {"primary", "junior", "senior"}:
             raise KnowledgeFault("invalid")
-        self._write(
-            """
-            INSERT INTO knowledge_points (
-                point_id, subject_id, grade_band, name, parent_id, prerequisite_ids, created_at, chapter_name
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (point_id) DO UPDATE SET
-                subject_id = EXCLUDED.subject_id,
-                grade_band = EXCLUDED.grade_band,
-                name = EXCLUDED.name,
-                parent_id = EXCLUDED.parent_id,
-                prerequisite_ids = EXCLUDED.prerequisite_ids,
-                chapter_name = EXCLUDED.chapter_name
-            """,
-            _point_params(point),
-        )
+        assert_point_graph(self.list_points(), point)
+        self._write(_REPLACE_POINT, _point_params(point))
 
     def _write(self, statement: str, params: tuple[object, ...]) -> None:
         _run(self._pool, lambda conn: conn.execute(statement, params))
@@ -110,10 +115,19 @@ class PgMethods:
             raise KnowledgeFault("duplicate")
         self._write(
             """
-            INSERT INTO knowledge_methods (method_id, subject_id, display_name, created_at)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO knowledge_methods (
+                method_id, subject_id, display_name, created_at, status, current_version
+            )
+            VALUES (%s, %s, %s, %s, %s, %s)
             """,
-            (method.method_id, method.subject_id, method.display_name, _now()),
+            (
+                method.method_id,
+                method.subject_id,
+                method.display_name,
+                _now(),
+                method.status,
+                method.current_version,
+            ),
         )
 
     def rename(self, method_id: str, display_name: str) -> None:
@@ -140,20 +154,71 @@ class PgMethods:
     def by_id(self, method_id: str) -> Method | None:
         row = _one(
             self._pool,
-            "SELECT method_id, subject_id, display_name FROM knowledge_methods WHERE method_id = %s",
+            """
+            SELECT method_id, subject_id, display_name, status, current_version
+            FROM knowledge_methods WHERE method_id = %s
+            """,
             (method_id,),
         )
-        if row is None:
-            return None
-        return Method(str(row[0]), str(row[1]), str(row[2]))
+        return None if row is None else _method(row)
 
-    def list_methods(self) -> tuple[Method, ...]:
+    def list_methods(self, subject_id: str = "") -> tuple[Method, ...]:
         rows = _many(
             self._pool,
-            "SELECT method_id, subject_id, display_name FROM knowledge_methods ORDER BY method_id",
-            (),
+            """
+            SELECT method_id, subject_id, display_name, status, current_version
+            FROM knowledge_methods
+            WHERE (%s = '' OR subject_id = %s)
+            ORDER BY method_id
+            """,
+            (subject_id, subject_id),
         )
-        return tuple(Method(str(row[0]), str(row[1]), str(row[2])) for row in rows)
+        return tuple(_method(row) for row in rows)
+
+    def save(self, method: Method) -> Method:
+        _refuse_blank(method.method_id, method.subject_id, method.display_name)
+        current = self.by_id(method.method_id)
+        if current is None:
+            self.insert(method)
+            return method
+        stored = replace(current, subject_id=method.subject_id, display_name=method.display_name)
+        self._write(
+            """
+            UPDATE knowledge_methods
+            SET subject_id = %s, display_name = %s, updated_at = %s
+            WHERE method_id = %s
+            """,
+            (stored.subject_id, stored.display_name, _now(), stored.method_id),
+        )
+        return stored
+
+    def replace_method(self, method: Method) -> None:
+        _refuse_blank(method.method_id, method.subject_id, method.display_name)
+        if method.status not in {"draft", "approved", "retired"}:
+            raise KnowledgeFault("invalid")
+        self._write(
+            """
+            INSERT INTO knowledge_methods (
+                method_id, subject_id, display_name, created_at, status, current_version, updated_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (method_id) DO UPDATE SET
+                subject_id = EXCLUDED.subject_id,
+                display_name = EXCLUDED.display_name,
+                status = EXCLUDED.status,
+                current_version = EXCLUDED.current_version,
+                updated_at = EXCLUDED.updated_at
+            """,
+            (
+                method.method_id,
+                method.subject_id,
+                method.display_name,
+                _now(),
+                method.status,
+                method.current_version,
+                _now(),
+            ),
+        )
 
     def _write(self, statement: str, params: tuple[object, ...]) -> None:
         _run(self._pool, lambda conn: conn.execute(statement, params))
@@ -265,6 +330,30 @@ class PgQuestionTagger:
 
         _run(self._pool, work)
 
+    def force_methods(self, question_version_id: str, method_ids: tuple[str, ...]) -> None:
+        cleaned: list[str] = []
+        for method_id in method_ids:
+            if self._methods.by_id(method_id) is None:
+                raise KnowledgeFault("not_found")
+            if method_id not in cleaned:
+                cleaned.append(method_id)
+
+        def work(conn: Any) -> None:
+            conn.execute(
+                "DELETE FROM question_method_tags WHERE question_version_id = %s",
+                (question_version_id,),
+            )
+            for method_id in cleaned:
+                conn.execute(
+                    """
+                    INSERT INTO question_method_tags (question_version_id, method_id, created_at)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (question_version_id, method_id, _now()),
+                )
+
+        _run(self._pool, work)
+
     def _rules(self) -> MemoryTagger:
         points = MemoryKnowledgePoints()
         for point in self._points.list_points():
@@ -304,9 +393,34 @@ class PgQuestionTagger:
 
 _INSERT_POINT = """
 INSERT INTO knowledge_points (
-    point_id, subject_id, grade_band, name, parent_id, prerequisite_ids, created_at, chapter_name
+    point_id, subject_id, grade_band, name, parent_id, prerequisite_ids, created_at, chapter_name,
+    status, current_version, merged_into_id
 )
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+"""
+
+_UPSERT_POINT = _INSERT_POINT + """
+ON CONFLICT (point_id) DO UPDATE SET
+    subject_id = EXCLUDED.subject_id,
+    grade_band = EXCLUDED.grade_band,
+    name = EXCLUDED.name,
+    parent_id = EXCLUDED.parent_id,
+    prerequisite_ids = EXCLUDED.prerequisite_ids,
+    chapter_name = EXCLUDED.chapter_name
+"""
+
+_REPLACE_POINT = _INSERT_POINT + """
+ON CONFLICT (point_id) DO UPDATE SET
+    subject_id = EXCLUDED.subject_id,
+    grade_band = EXCLUDED.grade_band,
+    name = EXCLUDED.name,
+    parent_id = EXCLUDED.parent_id,
+    prerequisite_ids = EXCLUDED.prerequisite_ids,
+    chapter_name = EXCLUDED.chapter_name,
+    status = EXCLUDED.status,
+    current_version = EXCLUDED.current_version,
+    merged_into_id = EXCLUDED.merged_into_id,
+    updated_at = now()
 """
 
 
@@ -320,6 +434,9 @@ def _point_params(point: KnowledgePoint) -> tuple[object, ...]:
         list(point.prerequisite_ids),
         _now(),
         point.chapter_name,
+        point.status,
+        point.current_version,
+        point.merged_into_id,
     )
 
 
@@ -339,6 +456,33 @@ def _point(row: tuple[object, ...]) -> KnowledgePoint:
         str(row[4] or "junior"),
         str(row[5] or ""),
         priors,
+        str(row[7] or "approved") if len(row) > 7 else "approved",
+        int(row[8]) if len(row) > 8 and row[8] is not None else 1,
+        str(row[9] or "") if len(row) > 9 else "",
+    )
+
+
+def _method(row: tuple[object, ...]) -> Method:
+    return Method(
+        str(row[0]),
+        str(row[1]),
+        str(row[2]),
+        str(row[3] or "approved") if len(row) > 3 else "approved",
+        int(row[4]) if len(row) > 4 and row[4] is not None else 1,
+    )
+
+
+def _kept_point(current: KnowledgePoint | None, point: KnowledgePoint) -> KnowledgePoint:
+    _refuse_blank(point.knowledge_point_id, point.subject_id, point.display_name)
+    if point.grade_band not in {"primary", "junior", "senior"}:
+        raise KnowledgeFault("invalid")
+    if current is None:
+        return point
+    return replace(
+        point,
+        status=current.status,
+        current_version=current.current_version,
+        merged_into_id=current.merged_into_id,
     )
 
 

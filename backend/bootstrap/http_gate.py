@@ -80,10 +80,21 @@ def _roster_import(request: Request) -> bool:
     return request.method == "POST" and request.url.path == "/api/students/import"
 
 
+def _pack_import(request: Request) -> bool:
+    return request.method == "POST" and request.url.path == "/api/admin/knowledge/pack/import"
+
+
 def _too_big(request: Request) -> bool:
     if _intake_put(request):
         return False
     raw = request.headers.get("content-length")
+    if _pack_import(request):
+        if raw is None:
+            return False
+        try:
+            return int(raw) > 10 * 1024 * 1024 + 65536
+        except ValueError:
+            return True
     if _roster_import(request):
         if raw is None:
             return False

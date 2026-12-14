@@ -37,7 +37,7 @@ def open_postgres() -> Loop:
     attempts = PgAttempts(pool)
     deps = make_deps(attempts, logger)
     approvals, practice, files, items, intake = _catalog_stores(pool)
-    points, tagger = _knowledge(pool, approvals)
+    points, tagger, bank = _knowledge(pool, approvals)
     from backend.ai.adapters.pg_runs import PgRuns
     from backend.practice.adapters.pg_decision import PgDecisions
     from backend.practice.adapters.pg_layout import PgLayoutOverrides
@@ -75,14 +75,16 @@ def open_postgres() -> Loop:
         ai_slots=_slots(pool),
         knowledge_points=points,
         knowledge_tagger=tagger,
+        knowledge_bank=bank,
         issue_batches=_issue_batches(pool),
     )
 
 
-def _knowledge(pool: object, approvals: object) -> tuple[object, object]:
+def _knowledge(pool: object, approvals: object) -> tuple[object, object, object]:
     from backend.catalog.application.approved_question import ApprovedQuestionReader
     from backend.knowledge.models import ApprovedQuestion
     from backend.knowledge.pg import PgKnowledgePoints, PgMethods, PgQuestionTagger
+    from backend.knowledge.pg_bank import PgKnowledgeBank
 
     class _View:
         def __init__(self, reader: ApprovedQuestionReader) -> None:
@@ -99,7 +101,8 @@ def _knowledge(pool: object, approvals: object) -> tuple[object, object]:
     points = PgKnowledgePoints(pool)
     methods = PgMethods(pool)
     tagger = PgQuestionTagger(pool, points, methods, _View(ApprovedQuestionReader(approvals)))  # type: ignore[arg-type]
-    return points, tagger
+    bank = PgKnowledgeBank(pool, points, methods, tagger)
+    return points, tagger, bank
 
 
 def _issue_batches(pool: object) -> object:

@@ -17,6 +17,21 @@ from backend.knowledge.models import (
     QuestionMethod,
 )
 from backend.knowledge.ports import CatalogReader, KnowledgePoints, Methods
+from backend.knowledge.rules import assert_point_graph, point_referenced
+
+
+def _kept_point(current: KnowledgePoint | None, point: KnowledgePoint) -> KnowledgePoint:
+    _refuse_blank(point.knowledge_point_id, point.subject_id, point.display_name)
+    if point.grade_band not in {"primary", "junior", "senior"}:
+        raise KnowledgeFault("invalid")
+    if current is None:
+        return point
+    return replace(
+        point,
+        status=current.status,
+        current_version=current.current_version,
+        merged_into_id=current.merged_into_id,
+    )
 
 
 def _blank(value: str) -> bool:
@@ -41,6 +56,7 @@ class MemoryKnowledgePoints:
         _refuse_blank(point.knowledge_point_id, point.subject_id, point.display_name)
         if point.knowledge_point_id in self._rows:
             raise KnowledgeFault("duplicate")
+        assert_point_graph(tuple(self._rows.values()), point)
         self._rows[point.knowledge_point_id] = point
 
     def rename(self, knowledge_point_id: str, display_name: str, chapter_name: str) -> None:
@@ -57,7 +73,7 @@ class MemoryKnowledgePoints:
     def remove(self, knowledge_point_id: str) -> None:
         if knowledge_point_id not in self._rows:
             raise KnowledgeFault("not_found")
-        if self._cited(knowledge_point_id):
+        if self._cited(knowledge_point_id) or point_referenced(knowledge_point_id, tuple(self._rows.values())):
             raise KnowledgeFault("referenced")
         del self._rows[knowledge_point_id]
 
@@ -74,9 +90,17 @@ class MemoryKnowledgePoints:
         return tuple(rows)
 
     def save(self, point: KnowledgePoint) -> None:
+        current = self._rows.get(point.knowledge_point_id)
+        stored = _kept_point(current, point)
+        assert_point_graph(tuple(self._rows.values()), stored)
+        self._rows[stored.knowledge_point_id] = stored
+
+    def replace_point(self, point: KnowledgePoint) -> None:
+        """Write status and merge fields as given. Used by retire, merge, and packs."""
         _refuse_blank(point.knowledge_point_id, point.subject_id, point.display_name)
         if point.grade_band not in {"primary", "junior", "senior"}:
             raise KnowledgeFault("invalid")
+        assert_point_graph(tuple(self._rows.values()), point)
         self._rows[point.knowledge_point_id] = point
 
 
@@ -111,6 +135,29 @@ class MemoryMethods:
 
     def by_id(self, method_id: str) -> Method | None:
         return self._rows.get(method_id)
+
+    def list_methods(self, subject_id: str = "") -> tuple[Method, ...]:
+        rows = list(self._rows.values())
+        if subject_id:
+            rows = [row for row in rows if row.subject_id == subject_id]
+        rows.sort(key=lambda row: row.method_id)
+        return tuple(rows)
+
+    def save(self, method: Method) -> Method:
+        _refuse_blank(method.method_id, method.subject_id, method.display_name)
+        current = self._rows.get(method.method_id)
+        if current is None:
+            self._rows[method.method_id] = method
+            return method
+        stored = replace(current, subject_id=method.subject_id, display_name=method.display_name)
+        self._rows[method.method_id] = stored
+        return stored
+
+    def replace_method(self, method: Method) -> None:
+        _refuse_blank(method.method_id, method.subject_id, method.display_name)
+        if method.status not in {"draft", "approved", "retired"}:
+            raise KnowledgeFault("invalid")
+        self._rows[method.method_id] = method
 
 
 class MemoryTagger:
@@ -205,6 +252,17 @@ class MemoryTagger:
         for index, point_id in enumerate(cleaned):
             role = PRIMARY if index == 0 else "support"
             self._point_links.append(QuestionKnowledge(question_version_id, point_id, role))
+
+    def force_methods(self, question_version_id: str, method_ids: tuple[str, ...]) -> None:
+        cleaned: list[str] = []
+        for method_id in method_ids:
+            if self._methods.by_id(method_id) is None:
+                raise KnowledgeFault("not_found")
+            if method_id not in cleaned:
+                cleaned.append(method_id)
+        self._method_links = [link for link in self._method_links if link.question_version_id != question_version_id]
+        for method_id in cleaned:
+            self._method_links.append(QuestionMethod(question_version_id, method_id))
 
 
 def _point_pair(links: list[QuestionKnowledge], link: QuestionKnowledge) -> bool:

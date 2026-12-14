@@ -78,6 +78,7 @@ class Loop:
     ai_slots: object = field(default_factory=MemoryAiSlotConfigs)
     knowledge_points: object | None = None
     knowledge_tagger: object | None = None
+    knowledge_bank: object | None = None
     issue_batches: object = field(default_factory=MemoryIssueBatches)
 
 
@@ -169,12 +170,17 @@ def _loop(**kwargs: object) -> Loop:
 
 
 def _ensure_knowledge(loop: Loop) -> Loop:
-    if loop.knowledge_points is not None and loop.knowledge_tagger is not None:
-        return loop
     from backend.catalog.application.approved_question import ApprovedQuestionReader
     from backend.knowledge.memory import MemoryKnowledgePoints, MemoryMethods, MemoryTagger
+    from backend.knowledge.memory_bank import MemoryKnowledgeBank
     from backend.knowledge.models import ApprovedQuestion
 
+    if loop.knowledge_points is not None and loop.knowledge_tagger is not None:
+        if loop.knowledge_bank is not None:
+            return loop
+        methods = getattr(loop.knowledge_tagger, "_methods", None) or MemoryMethods()
+        bank = MemoryKnowledgeBank(loop.knowledge_points, methods, loop.knowledge_tagger)
+        return replace(loop, knowledge_bank=bank)
     points = loop.knowledge_points or MemoryKnowledgePoints()
 
     class _View:
@@ -189,12 +195,14 @@ def _ensure_knowledge(loop: Loop) -> Loop:
             structure = "composite" if len(order) > 1 else "single"
             return ApprovedQuestion(snapshot.question_version_id, snapshot.subject_id, structure)
 
+    methods = MemoryMethods()
     tagger = loop.knowledge_tagger or MemoryTagger(
         points,
-        MemoryMethods(),
+        methods,
         _View(ApprovedQuestionReader(loop.approvals)),  # type: ignore[arg-type]
     )
-    return replace(loop, knowledge_points=points, knowledge_tagger=tagger)
+    bank = MemoryKnowledgeBank(points, methods, tagger)
+    return replace(loop, knowledge_points=points, knowledge_tagger=tagger, knowledge_bank=bank)
 
 
 def _runtime_sinks() -> list[Logger]:
