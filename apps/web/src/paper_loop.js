@@ -60,6 +60,10 @@ export function createPaperActions(io) {
     }
   }
 
+  function finishDraft(phase) {
+    if (typeof io.onIssueFinished === "function") io.onIssueFinished(phase);
+  }
+
   function noteHanded(paper) {
     if (paper && paper.paper_id && paper.status === "已发放") handed.add(paper.paper_id);
   }
@@ -108,6 +112,7 @@ export function createPaperActions(io) {
         const posted = acceptResponse(token, generation.current, opened);
         if (!posted.apply || !posted.body) return;
         rememberPaper(posted.body);
+        finishDraft("single");
         if (legacyOff(io.get())) {
           const applied = acceptLoad(token, generation.current, null);
           if (applied.apply) io.setAttempt(null);
@@ -201,6 +206,7 @@ export function createPaperActions(io) {
     if (status === "completed" && failed === 0) {
       io.setBatchPhase("done");
       io.setMessage("已批量出卷 " + String(body.count != null ? body.count : rows.length) + " 份");
+      finishDraft("done");
       return;
     }
     io.setBatchPhase("partial");

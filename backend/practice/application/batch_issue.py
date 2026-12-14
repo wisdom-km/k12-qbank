@@ -27,6 +27,7 @@ from backend.practice.application.ports import (
     PracticeStore,
 )
 from backend.practice.application.render_paper import page_faces
+from backend.practice.application.request_reuse import GrantReuse, PublicationReuse, SnapshotReuse
 from backend.practice.application.resolve_items import _resolve_items
 from backend.practice.domain.item import PaperEmpty
 from backend.practice.domain.page_face import PaperPage
@@ -152,6 +153,9 @@ def open_batch_papers(
 ) -> Ok[tuple[OpenedPaper, ...]] | Err:
     """Open one independent paper for each student. The first failure stops the rest."""
     started = time.perf_counter()
+    auth = GrantReuse(auth)
+    approvals = SnapshotReuse(approvals)
+    publications = PublicationReuse(publications)
     prepared = prepare_batch(
         teacher_id=teacher_id,
         student_ids=student_ids,
@@ -223,9 +227,11 @@ def render_print_bundle(
 ) -> Ok[bytes] | Err:
     """Draw the papers in order into one PDF. Store nothing."""
     started = time.perf_counter()
+    auth = GrantReuse(auth)
     ids = _distinct(paper_ids, "paper_id", "卷数量必须在 1 到 100 之间")
     if isinstance(ids, Err):
         return _refuse(logger, request_id, started, ids)
+    layout_started = time.perf_counter()
     faces: list[PaperPage] = []
     for paper_id in ids:
         loaded = store.get_paper(paper_id)
@@ -245,9 +251,28 @@ def render_print_bundle(
         except PaperEmpty:
             return _refuse(logger, request_id, started, Err("not_printable", "this paper is not printable yet"))
         faces.extend(page_faces(loaded, resolved))
+    emit(
+        logger,
+        level="INFO",
+        event="print_bundle_layout",
+        request_id=request_id,
+        module="practice.issue",
+        outcome=str(len(faces)),
+        started=layout_started,
+    )
+    draw_started = time.perf_counter()
     drawn = renderer.render_document(tuple(faces))
     if isinstance(drawn, Err):
         return _refuse(logger, request_id, started, drawn)
+    emit(
+        logger,
+        level="INFO",
+        event="print_bundle_draw",
+        request_id=request_id,
+        module="practice.issue",
+        outcome=str(len(faces)),
+        started=draw_started,
+    )
     return Ok(drawn)
 
 

@@ -1,5 +1,7 @@
 /** Session cookie calls. The page sends the CSRF header. It does not choose the teacher. */
 
+import { clearComposeDrafts } from "./compose_draft.js";
+
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 let session = null;
@@ -25,6 +27,7 @@ export function bindUnauthenticated(handler) {
 }
 
 export function dropSession() {
+  clearComposeDrafts(browserStorage());
   session = null;
   publish();
 }
@@ -110,8 +113,21 @@ function readJson(text, status) {
 }
 
 function remember(body) {
+  const previous = accountKey(session);
+  const next = accountKey(body);
+  if (previous && previous !== next) clearComposeDrafts(browserStorage());
   session = body;
   publish();
+}
+
+function accountKey(body) {
+  if (!body) return "";
+  return String(body.user_id || body.username || "");
+}
+
+function browserStorage() {
+  if (typeof sessionStorage === "undefined") return null;
+  return sessionStorage;
 }
 
 function publish() {

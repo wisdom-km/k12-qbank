@@ -49,6 +49,12 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
     setSeenUrl(url);
     setNatural(null);
   }
+  const [seenPaper, setSeenPaper] = useState(paperId);
+  if (paperId !== seenPaper) {
+    setSeenPaper(paperId);
+    setPages([]);
+    setCurrent("");
+  }
 
   useEffect(() => {
     let stop = false;
@@ -58,13 +64,13 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
         const rows = body && Array.isArray(body.pages) ? body.pages.filter((page) => page && page.received && page.intake_id) : [];
         setPages(rows);
         setCurrent(rows[0] ? rows[0].intake_id : "");
-        setNote(rows.length ? "" : "这张卷还没有收卷照片，可以先手评。");
+        setNote(rows.length ? "" : "这张卷还没有收卷照片，请先收卷拍照后再批改。");
       })
       .catch((reason) => {
         if (stop) return;
         setPages([]);
         setCurrent("");
-        setNote(reason && reason.status === 410 ? "收卷原图已归档，仍可手评。" : "这张卷还没有收卷照片，可以先手评。");
+        setNote(reason && reason.status === 410 ? "收卷原图已归档，仍可手评。" : "这张卷还没有收卷照片，请先收卷拍照后再批改。");
       });
     return () => {
       stop = true;
@@ -88,12 +94,19 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
   }
 
   useEffect(() => {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
     let stop = false;
     if (!current) {
       showUrl("");
-      return undefined;
+      return () => {
+        stop = true;
+        if (controller) controller.abort();
+      };
     }
-    fetch("/api/practice/intake/" + current + "/image", { credentials: "same-origin" })
+    fetch("/api/practice/intake/" + current + "/image", {
+      credentials: "same-origin",
+      signal: controller ? controller.signal : undefined,
+    })
       .then(async (response) => {
         if (stop) return;
         if (response.status === 410) {
@@ -115,11 +128,13 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
         showUrl(URL.createObjectURL(blob));
         setNote("");
       })
-      .catch(() => {
-        if (!stop) setNote("原图暂时打不开，仍可手评。");
+      .catch((reason) => {
+        if (stop || (reason && reason.name === "AbortError")) return;
+        setNote("原图暂时打不开，仍可手评。");
       });
     return () => {
       stop = true;
+      if (controller) controller.abort();
     };
   }, [current]);
 
@@ -274,7 +289,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
       )}
     </div>
   ) : (
-    <p className="font-body text-body-md text-light-on-surface-variant">{note || "这张卷还没有收卷照片，可以先手评。"}</p>
+    <p className="font-body text-body-md text-light-on-surface-variant">{note || "这张卷还没有收卷照片，请先收卷拍照后再批改。"}</p>
   );
 
   return (

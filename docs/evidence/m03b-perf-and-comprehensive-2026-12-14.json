@@ -1,0 +1,1470 @@
+{
+  "commit": "e466bd203e027428bcdada95126d0267f718dd0d",
+  "tree": "uncommitted M03-B working tree",
+  "samples": 30,
+  "python": "3.12.16 | packaged by Anaconda, Inc. | (main, Oct 26 2026, 20:13:05) [MSC v.1942 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "postgres": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "pdf": {
+    "five_open_seconds": [
+      0.061034,
+      0.049605,
+      0.053059,
+      0.046709,
+      0.049177
+    ],
+    "five_open_total_seconds": 0.259583,
+    "five_merge_seconds": 0.067075,
+    "five_layout_ms": 26,
+    "five_draw_ms": 40,
+    "five_tracemalloc_peak_bytes": 39486624,
+    "five_pdf": {
+      "pdf": true,
+      "pages": 5,
+      "qr_rectangles": true,
+      "page_label": false,
+      "missing_externals": [],
+      "missing_stems": [],
+      "name_absent": true,
+      "internal_id_absent": true,
+      "han_name_absent": true,
+      "bytes": 61517
+    },
+    "batch_open_seconds": 1.409086,
+    "batch_merge_seconds": 0.323672,
+    "batch_layout_ms": 153,
+    "batch_draw_ms": 169,
+    "batch_tracemalloc_peak_bytes": 40384192,
+    "batch_pdf": {
+      "pdf": true,
+      "pages": 30,
+      "qr_rectangles": true,
+      "page_label": false,
+      "missing_externals": [],
+      "missing_stems": [],
+      "name_absent": true,
+      "internal_id_absent": true,
+      "han_name_absent": true,
+      "bytes": 336638
+    },
+    "image": {
+      "intake_id": "in-m03b-p1",
+      "unseen_intake_id": "in-m03b-p2",
+      "bytes": 18,
+      "media": "image/jpeg",
+      "seconds": 0.005008,
+      "fetched_pages": 1,
+      "stored_pages": 2,
+      "bytes_match": true,
+      "page1_file": "file-1b7b73cd57b1005d",
+      "page2_file": "file-09d282d3c1b03255",
+      "unused": "file-1b7b73cd57b1005d"
+    },
+    "http": {
+      "five_seconds": 0.057272,
+      "five_bytes": 61517,
+      "batch_seconds": 0.206974,
+      "batch_bytes": 336638,
+      "image_seconds": 0.018328,
+      "image_bytes_match": true,
+      "image_requests": 1
+    },
+    "paper_ids_five": [
+      "422e799bad8d435183df324695f33e50",
+      "cb33aa9369e94dc38504978f780d6dbe",
+      "c778faa611424d1ca57d5acc5098e8fa",
+      "06a9a6c7ecbf40058014887fb260a927",
+      "f3541c317428431f9f469d8dbac0f0ef"
+    ]
+  },
+  "scenario": {
+    "diagnostic": {
+      "class_sql": {
+        "sql_execute": 44,
+        "sql_seconds": 0.030173,
+        "wall_seconds": 0.087159
+      },
+      "history_sql": {
+        "sql_execute": 13,
+        "sql_seconds": 0.007762,
+        "wall_seconds": 0.018186
+      },
+      "revoked_sql": {
+        "sql_execute": 2,
+        "sql_seconds": 0.00165,
+        "wall_seconds": 0.00272
+      },
+      "class_hash": "82d316ec355c6e3c6b37e61c0d2590260cd0f97ea63246cb8c4f386b51886cf2",
+      "history_hash": "216ee34f9b6b029d34c9bc39cf13040f7e5a5efd56dbff83d552fffe0bda491e"
+    },
+    "http": {
+      "class": {
+        "cold_seconds": 0.09764,
+        "cold_status": 200,
+        "cold_bytes": 3280,
+        "cold_hash": "82d316ec355c6e3c6b37e61c0d2590260cd0f97ea63246cb8c4f386b51886cf2",
+        "warmup_excluded": 1,
+        "samples": 30,
+        "successes": 30,
+        "failures": 0,
+        "failure_rows": [],
+        "p50_seconds": 0.082511,
+        "p95_seconds": 0.102853,
+        "min_seconds": 0.071969,
+        "max_seconds": 0.107571,
+        "bytes": 3280,
+        "bytes_distinct": [
+          3280
+        ],
+        "sample_seconds": [
+          0.102853,
+          0.083802,
+          0.081013,
+          0.075414,
+          0.071969,
+          0.072982,
+          0.077873,
+          0.081506,
+          0.086449,
+          0.082511,
+          0.082936,
+          0.076449,
+          0.091753,
+          0.107571,
+          0.092035,
+          0.084908,
+          0.085198,
+          0.08224,
+          0.085946,
+          0.081337,
+          0.075779,
+          0.084414,
+          0.080285,
+          0.091015,
+          0.083212,
+          0.083133,
+          0.099476,
+          0.078647,
+          0.073664,
+          0.073459
+        ],
+        "fingerprint": "82d316ec355c6e3c6b37e61c0d2590260cd0f97ea63246cb8c4f386b51886cf2",
+        "fingerprint_stable": true
+      },
+      "history_s01": {
+        "cold_seconds": 0.02263,
+        "cold_status": 200,
+        "cold_bytes": 7535,
+        "cold_hash": "216ee34f9b6b029d34c9bc39cf13040f7e5a5efd56dbff83d552fffe0bda491e",
+        "warmup_excluded": 1,
+        "samples": 30,
+        "successes": 30,
+        "failures": 0,
+        "failure_rows": [],
+        "p50_seconds": 0.025463,
+        "p95_seconds": 0.030709,
+        "min_seconds": 0.021699,
+        "max_seconds": 0.035975,
+        "bytes": 7535,
+        "bytes_distinct": [
+          7535
+        ],
+        "sample_seconds": [
+          0.024142,
+          0.024727,
+          0.021818,
+          0.021699,
+          0.028541,
+          0.025463,
+          0.024169,
+          0.02593,
+          0.02729,
+          0.025262,
+          0.02656,
+          0.035975,
+          0.030709,
+          0.024981,
+          0.025842,
+          0.028863,
+          0.027756,
+          0.029107,
+          0.027385,
+          0.026683,
+          0.027101,
+          0.024931,
+          0.02675,
+          0.025675,
+          0.025309,
+          0.022702,
+          0.025148,
+          0.0248,
+          0.024726,
+          0.023485
+        ],
+        "fingerprint": "216ee34f9b6b029d34c9bc39cf13040f7e5a5efd56dbff83d552fffe0bda491e",
+        "fingerprint_stable": true
+      },
+      "papers_limit20": {
+        "cold_seconds": 0.077353,
+        "cold_status": 200,
+        "cold_bytes": 15360,
+        "cold_hash": "6151f6545d6d22a78b3abf2f38010008bc1b6edfaae36c00b9d5a1a4ae861e04",
+        "warmup_excluded": 1,
+        "samples": 30,
+        "successes": 30,
+        "failures": 0,
+        "failure_rows": [],
+        "p50_seconds": 0.083258,
+        "p95_seconds": 0.108692,
+        "min_seconds": 0.075715,
+        "max_seconds": 0.1592,
+        "bytes": 15360,
+        "bytes_distinct": [
+          15360
+        ],
+        "sample_seconds": [
+          0.078832,
+          0.081875,
+          0.077443,
+          0.083258,
+          0.078232,
+          0.092295,
+          0.085864,
+          0.084927,
+          0.075715,
+          0.08671,
+          0.08186,
+          0.1592,
+          0.095566,
+          0.09227,
+          0.075828,
+          0.078604,
+          0.08012,
+          0.083387,
+          0.079737,
+          0.108692,
+          0.094444,
+          0.08005,
+          0.078565,
+          0.076385,
+          0.090104,
+          0.084598,
+          0.084258,
+          0.078842,
+          0.091952,
+          0.09256
+        ],
+        "fingerprint": "6151f6545d6d22a78b3abf2f38010008bc1b6edfaae36c00b9d5a1a4ae861e04",
+        "fingerprint_stable": true
+      },
+      "papers_missing": {
+        "cold_seconds": 0.096373,
+        "cold_status": 200,
+        "cold_bytes": 15360,
+        "cold_hash": "6151f6545d6d22a78b3abf2f38010008bc1b6edfaae36c00b9d5a1a4ae861e04",
+        "warmup_excluded": 1,
+        "samples": 30,
+        "successes": 30,
+        "failures": 0,
+        "failure_rows": [],
+        "p50_seconds": 0.082366,
+        "p95_seconds": 0.094424,
+        "min_seconds": 0.072398,
+        "max_seconds": 0.101602,
+        "bytes": 15360,
+        "bytes_distinct": [
+          15360
+        ],
+        "sample_seconds": [
+          0.086549,
+          0.101602,
+          0.082366,
+          0.080041,
+          0.085241,
+          0.080868,
+          0.07992,
+          0.084285,
+          0.085181,
+          0.078957,
+          0.081176,
+          0.081766,
+          0.094424,
+          0.094344,
+          0.08004,
+          0.082953,
+          0.08126,
+          0.088111,
+          0.08356,
+          0.081699,
+          0.092761,
+          0.082786,
+          0.078676,
+          0.07837,
+          0.083345,
+          0.072398,
+          0.074304,
+          0.084888,
+          0.080128,
+          0.08399
+        ],
+        "fingerprint": "6151f6545d6d22a78b3abf2f38010008bc1b6edfaae36c00b9d5a1a4ae861e04",
+        "fingerprint_stable": true
+      },
+      "papers_recheck": {
+        "cold_seconds": 0.081287,
+        "cold_status": 200,
+        "cold_bytes": 15360,
+        "cold_hash": "6151f6545d6d22a78b3abf2f38010008bc1b6edfaae36c00b9d5a1a4ae861e04",
+        "warmup_excluded": 1,
+        "samples": 30,
+        "successes": 30,
+        "failures": 0,
+        "failure_rows": [],
+        "p50_seconds": 0.088424,
+        "p95_seconds": 0.143132,
+        "min_seconds": 0.076569,
+        "max_seconds": 0.175914,
+        "bytes": 15360,
+        "bytes_distinct": [
+          15360
+        ],
+        "sample_seconds": [
+          0.092855,
+          0.088493,
+          0.090264,
+          0.088424,
+          0.092344,
+          0.093195,
+          0.079725,
+          0.107023,
+          0.082131,
+          0.080738,
+          0.076569,
+          0.087624,
+          0.091622,
+          0.084861,
+          0.081857,
+          0.080319,
+          0.084114,
+          0.096527,
+          0.084418,
+          0.097571,
+          0.092324,
+          0.143132,
+          0.129942,
+          0.175914,
+          0.083565,
+          0.106741,
+          0.077475,
+          0.077308,
+          0.090409,
+          0.080619
+        ],
+        "fingerprint": "6151f6545d6d22a78b3abf2f38010008bc1b6edfaae36c00b9d5a1a4ae861e04",
+        "fingerprint_stable": true
+      }
+    },
+    "revoked_http_status": 403,
+    "concurrent_writes": {
+      "threads": 4,
+      "inserts_each": 10,
+      "inserted": 40,
+      "deleted_after": true,
+      "wall_seconds": 0.032996,
+      "worker_seconds": [
+        0.016345,
+        0.020294,
+        0.020487,
+        0.020703
+      ],
+      "errors": [],
+      "note": "ran after the percentile samples and then deleted the extra rows"
+    },
+    "class_hash_equal": true,
+    "history_hash_equal": true
+  },
+  "hist": {
+    "counts": {
+      "papers_a": 1000,
+      "papers_b": 6,
+      "items": 3018,
+      "intake": 3358,
+      "intake_current": 2352,
+      "decisions": 4024,
+      "decisions_voided": 1006,
+      "recheck": 333,
+      "empty_class": 1,
+      "revoked_grants": 1,
+      "class_changed_papers": 125
+    },
+    "http": {
+      "http": {
+        "limit20": {
+          "cold_seconds": 0.197742,
+          "cold_status": 200,
+          "cold_bytes": 14546,
+          "cold_hash": "1a413f7f0b179543c5dc7eacee7a56f306d88114c82a146e1a71f7e78aa5a8f6",
+          "warmup_excluded": 1,
+          "samples": 30,
+          "successes": 30,
+          "failures": 0,
+          "failure_rows": [],
+          "p50_seconds": 0.145356,
+          "p95_seconds": 0.229321,
+          "min_seconds": 0.127233,
+          "max_seconds": 0.243057,
+          "bytes": 14546,
+          "bytes_distinct": [
+            14546
+          ],
+          "sample_seconds": [
+            0.145356,
+            0.149594,
+            0.163264,
+            0.149162,
+            0.134801,
+            0.163756,
+            0.148911,
+            0.149982,
+            0.148445,
+            0.161717,
+            0.135919,
+            0.135149,
+            0.128565,
+            0.150906,
+            0.139771,
+            0.136254,
+            0.155798,
+            0.127233,
+            0.130037,
+            0.135779,
+            0.16135,
+            0.140718,
+            0.144416,
+            0.13208,
+            0.146929,
+            0.128822,
+            0.140904,
+            0.151022,
+            0.229321,
+            0.243057
+          ],
+          "fingerprint": "1a413f7f0b179543c5dc7eacee7a56f306d88114c82a146e1a71f7e78aa5a8f6",
+          "fingerprint_stable": true
+        },
+        "missing": {
+          "cold_seconds": 0.140261,
+          "cold_status": 200,
+          "cold_bytes": 14545,
+          "cold_hash": "30aec7f114ef9411647e8375e7ccc1831e32e35a2d0ba65ea5554c113c1999e6",
+          "warmup_excluded": 1,
+          "samples": 30,
+          "successes": 30,
+          "failures": 0,
+          "failure_rows": [],
+          "p50_seconds": 0.141136,
+          "p95_seconds": 0.181599,
+          "min_seconds": 0.130212,
+          "max_seconds": 0.208977,
+          "bytes": 14545,
+          "bytes_distinct": [
+            14545
+          ],
+          "sample_seconds": [
+            0.136026,
+            0.14283,
+            0.131165,
+            0.159514,
+            0.143233,
+            0.132261,
+            0.148372,
+            0.138419,
+            0.134596,
+            0.139669,
+            0.181599,
+            0.133469,
+            0.130212,
+            0.132367,
+            0.149799,
+            0.131589,
+            0.142217,
+            0.132571,
+            0.158319,
+            0.130983,
+            0.136424,
+            0.208977,
+            0.142534,
+            0.140606,
+            0.144286,
+            0.153572,
+            0.143824,
+            0.141136,
+            0.150226,
+            0.179752
+          ],
+          "fingerprint": "30aec7f114ef9411647e8375e7ccc1831e32e35a2d0ba65ea5554c113c1999e6",
+          "fingerprint_stable": true
+        },
+        "recheck": {
+          "cold_seconds": 0.165657,
+          "cold_status": 200,
+          "cold_bytes": 14545,
+          "cold_hash": "d47b657497868b29978e311cdabfcbafa929fd43b7fe6d9375873d9e996b97f0",
+          "warmup_excluded": 1,
+          "samples": 30,
+          "successes": 30,
+          "failures": 0,
+          "failure_rows": [],
+          "p50_seconds": 0.138515,
+          "p95_seconds": 0.167641,
+          "min_seconds": 0.124473,
+          "max_seconds": 0.175828,
+          "bytes": 14545,
+          "bytes_distinct": [
+            14545
+          ],
+          "sample_seconds": [
+            0.175828,
+            0.145195,
+            0.132492,
+            0.129858,
+            0.14948,
+            0.137537,
+            0.141147,
+            0.124473,
+            0.154633,
+            0.150623,
+            0.14038,
+            0.134002,
+            0.167641,
+            0.145142,
+            0.147146,
+            0.167221,
+            0.129794,
+            0.138619,
+            0.127732,
+            0.154697,
+            0.138515,
+            0.135438,
+            0.135985,
+            0.15887,
+            0.130133,
+            0.132986,
+            0.152021,
+            0.131,
+            0.132003,
+            0.135595
+          ],
+          "fingerprint": "d47b657497868b29978e311cdabfcbafa929fd43b7fe6d9375873d9e996b97f0",
+          "fingerprint_stable": true
+        }
+      },
+      "totals": {
+        "limit20": 1000,
+        "missing": 333,
+        "recheck": 333
+      },
+      "visible_ids": 1000,
+      "foreign_hidden": true,
+      "other_teacher_history_status": 403
+    },
+    "concurrent_writes": {
+      "threads": 4,
+      "inserts_each": 10,
+      "inserted": 40,
+      "deleted_after": true,
+      "wall_seconds": 0.033312,
+      "worker_seconds": [
+        0.019501,
+        0.021481,
+        0.021685,
+        0.021844
+      ],
+      "errors": [],
+      "note": "ran after the percentile samples and then deleted the extra rows"
+    }
+  },
+  "explain": {
+    "authorized_students": 41,
+    "authorized_papers": 1000,
+    "baseline_index_sizes": [
+      {
+        "name": "ai_run_active",
+        "bytes": 8192
+      },
+      {
+        "name": "ai_run_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "ai_slot_configs_pkey",
+        "bytes": 16384
+      },
+      {
+        "name": "ai_suggestion_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "answer_asset_answer",
+        "bytes": 8192
+      },
+      {
+        "name": "answer_asset_answer_position_key",
+        "bytes": 8192
+      },
+      {
+        "name": "answer_asset_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "answer_part_answer",
+        "bytes": 8192
+      },
+      {
+        "name": "answer_part_answer_order_key",
+        "bytes": 8192
+      },
+      {
+        "name": "answer_part_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "answers_key_version_key",
+        "bytes": 8192
+      },
+      {
+        "name": "answers_one_applicable",
+        "bytes": 8192
+      },
+      {
+        "name": "answers_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "answers_question",
+        "bytes": 8192
+      },
+      {
+        "name": "approvals_answer_version_key",
+        "bytes": 8192
+      },
+      {
+        "name": "approvals_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "attempts_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "audit_events_action_time",
+        "bytes": 8192
+      },
+      {
+        "name": "audit_events_actor_time",
+        "bytes": 8192
+      },
+      {
+        "name": "audit_events_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "audit_events_time",
+        "bytes": 8192
+      },
+      {
+        "name": "book_lesson_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "book_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "confirmations_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "confirmations_scope_key",
+        "bytes": 8192
+      },
+      {
+        "name": "confirmations_slot_key",
+        "bytes": 8192
+      },
+      {
+        "name": "files_pkey",
+        "bytes": 122880
+      },
+      {
+        "name": "institution_settings_pkey",
+        "bytes": 16384
+      },
+      {
+        "name": "intake_page_current",
+        "bytes": 90112
+      },
+      {
+        "name": "intake_page_pkey",
+        "bytes": 122880
+      },
+      {
+        "name": "knowledge_methods_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "knowledge_points_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "login_attempts_ip_time",
+        "bytes": 8192
+      },
+      {
+        "name": "login_attempts_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "login_attempts_user_time",
+        "bytes": 8192
+      },
+      {
+        "name": "paper_issue_batch_item_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "paper_issue_batch_operation_key",
+        "bytes": 8192
+      },
+      {
+        "name": "paper_issue_batch_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "paper_layout_template_one_default",
+        "bytes": 8192
+      },
+      {
+        "name": "paper_layout_template_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "paper_pages_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "papers_pkey",
+        "bytes": 40960
+      },
+      {
+        "name": "parent_share_links_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "parent_share_links_student_subject_revoked",
+        "bytes": 8192
+      },
+      {
+        "name": "parent_share_links_token_hash_key",
+        "bytes": 8192
+      },
+      {
+        "name": "practice_item_box_pkey",
+        "bytes": 114688
+      },
+      {
+        "name": "practice_item_pkey",
+        "bytes": 114688
+      },
+      {
+        "name": "publication_asset_by_publication",
+        "bytes": 8192
+      },
+      {
+        "name": "publication_asset_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "publication_asset_publication_checksum",
+        "bytes": 8192
+      },
+      {
+        "name": "publication_one_active",
+        "bytes": 8192
+      },
+      {
+        "name": "publication_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "question_asset_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "question_asset_question",
+        "bytes": 8192
+      },
+      {
+        "name": "question_asset_question_position_key",
+        "bytes": 8192
+      },
+      {
+        "name": "question_knowledge_tags_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "question_layout_override_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "question_method_tags_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "question_option_on_question_key",
+        "bytes": 8192
+      },
+      {
+        "name": "question_option_on_question_position",
+        "bytes": 8192
+      },
+      {
+        "name": "question_option_on_sub_key",
+        "bytes": 8192
+      },
+      {
+        "name": "question_option_on_sub_position",
+        "bytes": 8192
+      },
+      {
+        "name": "question_option_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "question_option_question",
+        "bytes": 8192
+      },
+      {
+        "name": "questions_key",
+        "bytes": 8192
+      },
+      {
+        "name": "questions_key_version_key",
+        "bytes": 8192
+      },
+      {
+        "name": "questions_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "roster_import_apply_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "schema_migrations_pkey",
+        "bytes": 16384
+      },
+      {
+        "name": "sessions_expires",
+        "bytes": 8192
+      },
+      {
+        "name": "sessions_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "sessions_user_revoked",
+        "bytes": 8192
+      },
+      {
+        "name": "student_create_key_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "student_enrollment_events_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "student_exam_scores_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "student_report_reviews_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "student_subjects_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "students_external_id_key",
+        "bytes": 16384
+      },
+      {
+        "name": "students_pkey",
+        "bytes": 16384
+      },
+      {
+        "name": "students_subject_status",
+        "bytes": 16384
+      },
+      {
+        "name": "sub_question_id_question_key",
+        "bytes": 8192
+      },
+      {
+        "name": "sub_question_pkey",
+        "bytes": 8192
+      },
+      {
+        "name": "sub_question_question",
+        "bytes": 8192
+      },
+      {
+        "name": "sub_question_question_position_key",
+        "bytes": 8192
+      },
+      {
+        "name": "teacher_decision_current",
+        "bytes": 114688
+      },
+      {
+        "name": "teacher_decision_pkey",
+        "bytes": 221184
+      },
+      {
+        "name": "teacher_grants_one_active",
+        "bytes": 16384
+      },
+      {
+        "name": "teacher_grants_pkey",
+        "bytes": 16384
+      },
+      {
+        "name": "users_pkey",
+        "bytes": 16384
+      },
+      {
+        "name": "users_role_status",
+        "bytes": 16384
+      },
+      {
+        "name": "users_username_key",
+        "bytes": 16384
+      }
+    ],
+    "baseline": {
+      "papers_student_by_id": {
+        "cold": {
+          "exec_ms": 0.194,
+          "plan_ms": 0.199,
+          "shared_hit": 63,
+          "shared_read": 0,
+          "shared": 63
+        },
+        "warm": {
+          "exec_ms": 0.147,
+          "plan_ms": 0.044,
+          "shared_hit": 36,
+          "shared_read": 0,
+          "shared": 36
+        },
+        "plan": "Index Scan using papers_pkey on papers  (cost=0.38..80.79 rows=1000 width=6) (actual time=0.014..0.115 rows=1000 loops=1)\n  Filter: (student_id = ANY ('{s01,s02,s03,s04,s05,s06,s07,s08,s09,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41}'::text[]))\n  Rows Removed by Filter: 6\n  Buffers: shared hit=36\nPlanning Time: 0.044 ms\nExecution Time: 0.147 ms"
+      },
+      "papers_student_by_issued": {
+        "cold": {
+          "exec_ms": 0.519,
+          "plan_ms": 0.093,
+          "shared_hit": 87,
+          "shared_read": 0,
+          "shared": 87
+        },
+        "warm": {
+          "exec_ms": 0.484,
+          "plan_ms": 0.038,
+          "shared_hit": 62,
+          "shared_read": 0,
+          "shared": 62
+        },
+        "plan": "Sort  (cost=96.02..98.52 rows=1000 width=10) (actual time=0.418..0.441 rows=1000 loops=1)\n  Sort Key: issued_on DESC, paper_id DESC\n  Sort Method: quicksort  Memory: 64kB\n  Buffers: shared hit=31\n  ->  Seq Scan on papers  (cost=0.10..46.19 rows=1000 width=10) (actual time=0.007..0.136 rows=1000 loops=1)\n        Filter: (student_id = ANY ('{s01,s02,s03,s04,s05,s06,s07,s08,s09,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41}'::text[]))\n        Rows Removed by Filter: 6\n        Buffers: shared hit=31\nPlanning Time: 0.038 ms\nExecution Time: 0.484 ms"
+      },
+      "papers_teacher_issued": {
+        "cold": {
+          "exec_ms": 0.457,
+          "plan_ms": 0.036,
+          "shared_hit": 65,
+          "shared_read": 0,
+          "shared": 65
+        },
+        "warm": {
+          "exec_ms": 0.474,
+          "plan_ms": 0.018,
+          "shared_hit": 62,
+          "shared_read": 0,
+          "shared": 62
+        },
+        "plan": "Sort  (cost=93.40..95.90 rows=1000 width=10) (actual time=0.407..0.430 rows=1000 loops=1)\n  Sort Key: issued_on DESC, paper_id DESC\n  Sort Method: quicksort  Memory: 64kB\n  Buffers: shared hit=31\n  ->  Seq Scan on papers  (cost=0.00..43.58 rows=1000 width=10) (actual time=0.003..0.116 rows=1000 loops=1)\n        Filter: (teacher_id = 'teacher-m03a'::text)\n        Rows Removed by Filter: 6\n        Buffers: shared hit=31\nPlanning Time: 0.018 ms\nExecution Time: 0.474 ms"
+      },
+      "intake_current": {
+        "cold": {
+          "exec_ms": 0.457,
+          "plan_ms": 2.377,
+          "shared_hit": 58,
+          "shared_read": 0,
+          "shared": 58
+        },
+        "warm": {
+          "exec_ms": 0.383,
+          "plan_ms": 2.165,
+          "shared_hit": 43,
+          "shared_read": 0,
+          "shared": 43
+        },
+        "plan": "Seq Scan on intake_page  (cost=2.50..95.87 rows=2335 width=10) (actual time=0.032..0.322 rows=2334 loops=1)\n  Filter: ((superseded_at IS NULL) AND (paper_id = ANY ('{h0000,h0001,h0002,h0003,h0004,h0005,h0006,h0007,h0008,h0009,h0010,h0011,h0012,h0013,h0014,h0015,h0016,h0017,h0018,h0019,h0020,h0021,h0022,h0023,h0024,h0025,h0026,h0027,h0028,h0029,h0030,h0031,h0032,h0033,h0034,h0035,h0036,h0037,h0038,h0039,h0040,h0041,h0042,h0043,h0044,h0045,h0046,h0047,h0048,h0049,h0050,h0051,h0052,h0053,h0054,h0055,h0056,h0057,h0058,h0059,h0060,h0061,h0062,h0063,h0064,h0065,h0066,h0067,h0068,h0069,h0070,h0071,h0072,h0073,h0074,h0075,h0076,h0077,h0078,h0079,h0080,h0081,h0082,h0083,h0084,h0085,h0086,h0087,h0088,h0089,h0090,h0091,h0092,h0093,h0094,h0095,h0096,h0097,h0098,h0099,h0100,h0101,h0102,h0103,h0104,h0105,h0106,h0107,h0108,h0109,h0110,h0111,h0112,h0113,h0114,h0115,h0116,h0117,h0118,h0119,h0120,h0121,h0122,h0123,h0124,h0125,h0126,h0127,h0128,h0129,h0130,h0131,h0132,h0133,h0134,h0135,h0136,h0137,h0138,h0139,h0140,h0141,h0142,h0143,h0144,h0145,h0146,h0147,h0148,h0149,h0150,h0151,h0152,h0153,h0154,h0155,h0156,h0157,h0158,h0159,h0160,h0161,h0162,h0163,h0164,h0165,h0166,h0167,h0168,h0169,h0170,h0171,h0172,h0173,h0174,h0175,h0176,h0177,h0178,h0179,h0180,h0181,h0182,h0183,h0184,h0185,h0186,h0187,h0188,h0189,h0190,h0191,h0192,h0193,h0194,h0195,h0196,h0197,h0198,h0199,h0200,h0201,h0202,h0203,h0204,h0205,h0206,h0207,h0208,h0209,h0210,h0211,h0212,h0213,h0214,h0215,h0216,h0217,h0218,h0219,h0220,h0221,h0222,h0223,h0224,h0225,h0226,h0227,h0228,h0229,h0230,h0231,h0232,h0233,h0234,h0235,h0236,h0237,h0238,h0239,h0240,h0241,h0242,h0243,h0244,h0245,h0246,h0247,h0248,h0249,h0250,h0251,h0252,h0253,h0254,h0255,h0256,h0257,h0258,h0259,h0260,h0261,h0262,h0263,h0264,h0265,h0266,h0267,h0268,h0269,h0270,h0271,h0272,h0273,h0274,h0275,h0276,h0277,h0278,h0279,h0280,h0281,h0282,h0283,h0284,h0285,h0286,h0287,h0288,h0289,h0290,h0291,h0292,h0293,h0294,h0295,h0296,h0297,h0298,h0299,h0300,h0301,h0302,h0303,h0304,h0305,h0306,h0307,h0308,h0309,h0310,h0311,h0312,h0313,h0314,h0315,h0316,h0317,h0318,h0319,h0320,h0321,h0322,h0323,h0324,h0325,h0326,h0327,h0328,h0329,h0330,h0331,h0332,h0333,h0334,h0335,h0336,h0337,h0338,h0339,h0340,h0341,h0342,h0343,h0344,h0345,h0346,h0347,h0348,h0349,h0350,h0351,h0352,h0353,h0354,h0355,h0356,h0357,h0358,h0359,h0360,h0361,h0362,h0363,h0364,h0365,h0366,h0367,h0368,h0369,h0370,h0371,h0372,h0373,h0374,h0375,h0376,h0377,h0378,h0379,h0380,h0381,h0382,h0383,h0384,h0385,h0386,h0387,h0388,h0389,h0390,h0391,h0392,h0393,h0394,h0395,h0396,h0397,h0398,h0399,h0400,h0401,h0402,h0403,h0404,h0405,h0406,h0407,h0408,h0409,h0410,h0411,h0412,h0413,h0414,h0415,h0416,h0417,h0418,h0419,h0420,h0421,h0422,h0423,h0424,h0425,h0426,h0427,h0428,h0429,h0430,h0431,h0432,h0433,h0434,h0435,h0436,h0437,h0438,h0439,h0440,h0441,h0442,h0443,h0444,h0445,h0446,h0447,h0448,h0449,h0450,h0451,h0452,h0453,h0454,h0455,h0456,h0457,h0458,h0459,h0460,h0461,h0462,h0463,h0464,h0465,h0466,h0467,h0468,h0469,h0470,h0471,h0472,h0473,h0474,h0475,h0476,h0477,h0478,h0479,h0480,h0481,h0482,h0483,h0484,h0485,h0486,h0487,h0488,h0489,h0490,h0491,h0492,h0493,h0494,h0495,h0496,h0497,h0498,h0499,h0500,h0501,h0502,h0503,h0504,h0505,h0506,h0507,h0508,h0509,h0510,h0511,h0512,h0513,h0514,h0515,h0516,h0517,h0518,h0519,h0520,h0521,h0522,h0523,h0524,h0525,h0526,h0527,h0528,h0529,h0530,h0531,h0532,h0533,h0534,h0535,h0536,h0537,h0538,h0539,h0540,h0541,h0542,h0543,h0544,h0545,h0546,h0547,h0548,h0549,h0550,h0551,h0552,h0553,h0554,h0555,h0556,h0557,h0558,h0559,h0560,h0561,h0562,h0563,h0564,h0565,h0566,h0567,h0568,h0569,h0570,h0571,h0572,h0573,h0574,h0575,h0576,h0577,h0578,h0579,h0580,h0581,h0582,h0583,h0584,h0585,h0586,h0587,h0588,h0589,h0590,h0591,h0592,h0593,h0594,h0595,h0596,h0597,h0598,h0599,h0600,h0601,h0602,h0603,h0604,h0605,h0606,h0607,h0608,h0609,h0610,h0611,h0612,h0613,h0614,h0615,h0616,h0617,h0618,h0619,h0620,h0621,h0622,h0623,h0624,h0625,h0626,h0627,h0628,h0629,h0630,h0631,h0632,h0633,h0634,h0635,h0636,h0637,h0638,h0639,h0640,h0641,h0642,h0643,h0644,h0645,h0646,h0647,h0648,h0649,h0650,h0651,h0652,h0653,h0654,h0655,h0656,h0657,h0658,h0659,h0660,h0661,h0662,h0663,h0664,h0665,h0666,h0667,h0668,h0669,h0670,h0671,h0672,h0673,h0674,h0675,h0676,h0677,h0678,h0679,h0680,h0681,h0682,h0683,h0684,h0685,h0686,h0687,h0688,h0689,h0690,h0691,h0692,h0693,h0694,h0695,h0696,h0697,h0698,h0699,h0700,h0701,h0702,h0703,h0704,h0705,h0706,h0707,h0708,h0709,h0710,h0711,h0712,h0713,h0714,h0715,h0716,h0717,h0718,h0719,h0720,h0721,h0722,h0723,h0724,h0725,h0726,h0727,h0728,h0729,h0730,h0731,h0732,h0733,h0734,h0735,h0736,h0737,h0738,h0739,h0740,h0741,h0742,h0743,h0744,h0745,h0746,h0747,h0748,h0749,h0750,h0751,h0752,h0753,h0754,h0755,h0756,h0757,h0758,h0759,h0760,h0761,h0762,h0763,h0764,h0765,h0766,h0767,h0768,h0769,h0770,h0771,h0772,h0773,h0774,h0775,h0776,h0777,h0778,h0779,h0780,h0781,h0782,h0783,h0784,h0785,h0786,h0787,h0788,h0789,h0790,h0791,h0792,h0793,h0794,h0795,h0796,h0797,h0798,h0799,h0800,h0801,h0802,h0803,h0804,h0805,h0806,h0807,h0808,h0809,h0810,h0811,h0812,h0813,h0814,h0815,h0816,h0817,h0818,h0819,h0820,h0821,h0822,h0823,h0824,h0825,h0826,h0827,h0828,h0829,h0830,h0831,h0832,h0833,h0834,h0835,h0836,h0837,h0838,h0839,h0840,h0841,h0842,h0843,h0844,h0845,h0846,h0847,h0848,h0849,h0850,h0851,h0852,h0853,h0854,h0855,h0856,h0857,h0858,h0859,h0860,h0861,h0862,h0863,h0864,h0865,h0866,h0867,h0868,h0869,h0870,h0871,h0872,h0873,h0874,h0875,h0876,h0877,h0878,h0879,h0880,h0881,h0882,h0883,h0884,h0885,h0886,h0887,h0888,h0889,h0890,h0891,h0892,h0893,h0894,h0895,h0896,h0897,h0898,h0899,h0900,h0901,h0902,h0903,h0904,h0905,h0906,h0907,h0908,h0909,h0910,h0911,h0912,h0913,h0914,h0915,h0916,h0917,h0918,h0919,h0920,h0921,h0922,h0923,h0924,h0925,h0926,h0927,h0928,h0929,h0930,h0931,h0932,h0933,h0934,h0935,h0936,h0937,h0938,h0939,h0940,h0941,h0942,h0943,h0944,h0945,h0946,h0947,h0948,h0949,h0950,h0951,h0952,h0953,h0954,h0955,h0956,h0957,h0958,h0959,h0960,h0961,h0962,h0963,h0964,h0965,h0966,h0967,h0968,h0969,h0970,h0971,h0972,h0973,h0974,h0975,h0976,h0977,h0978,h0979,h0980,h0981,h0982,h0983,h0984,h0985,h0986,h0987,h0988,h0989,h0990,h0991,h0992,h0993,h0994,h0995,h0996,h0997,h0998,h0999}'::text[])))\n  Rows Removed by Filter: 1024\n  Buffers: shared hit=43\nPlanning Time: 2.165 ms\nExecution Time: 0.383 ms"
+      },
+      "intake_open": {
+        "cold": {
+          "exec_ms": 0.368,
+          "plan_ms": 2.157,
+          "shared_hit": 46,
+          "shared_read": 0,
+          "shared": 46
+        },
+        "warm": {
+          "exec_ms": 0.357,
+          "plan_ms": 2.121,
+          "shared_hit": 43,
+          "shared_read": 0,
+          "shared": 43
+        },
+        "plan": "Seq Scan on intake_page  (cost=2.50..95.87 rows=1636 width=10) (actual time=0.028..0.299 rows=2334 loops=1)\n  Filter: ((superseded_at IS NULL) AND (archived_at IS NULL) AND (paper_id = ANY ('{h0000,h0001,h0002,h0003,h0004,h0005,h0006,h0007,h0008,h0009,h0010,h0011,h0012,h0013,h0014,h0015,h0016,h0017,h0018,h0019,h0020,h0021,h0022,h0023,h0024,h0025,h0026,h0027,h0028,h0029,h0030,h0031,h0032,h0033,h0034,h0035,h0036,h0037,h0038,h0039,h0040,h0041,h0042,h0043,h0044,h0045,h0046,h0047,h0048,h0049,h0050,h0051,h0052,h0053,h0054,h0055,h0056,h0057,h0058,h0059,h0060,h0061,h0062,h0063,h0064,h0065,h0066,h0067,h0068,h0069,h0070,h0071,h0072,h0073,h0074,h0075,h0076,h0077,h0078,h0079,h0080,h0081,h0082,h0083,h0084,h0085,h0086,h0087,h0088,h0089,h0090,h0091,h0092,h0093,h0094,h0095,h0096,h0097,h0098,h0099,h0100,h0101,h0102,h0103,h0104,h0105,h0106,h0107,h0108,h0109,h0110,h0111,h0112,h0113,h0114,h0115,h0116,h0117,h0118,h0119,h0120,h0121,h0122,h0123,h0124,h0125,h0126,h0127,h0128,h0129,h0130,h0131,h0132,h0133,h0134,h0135,h0136,h0137,h0138,h0139,h0140,h0141,h0142,h0143,h0144,h0145,h0146,h0147,h0148,h0149,h0150,h0151,h0152,h0153,h0154,h0155,h0156,h0157,h0158,h0159,h0160,h0161,h0162,h0163,h0164,h0165,h0166,h0167,h0168,h0169,h0170,h0171,h0172,h0173,h0174,h0175,h0176,h0177,h0178,h0179,h0180,h0181,h0182,h0183,h0184,h0185,h0186,h0187,h0188,h0189,h0190,h0191,h0192,h0193,h0194,h0195,h0196,h0197,h0198,h0199,h0200,h0201,h0202,h0203,h0204,h0205,h0206,h0207,h0208,h0209,h0210,h0211,h0212,h0213,h0214,h0215,h0216,h0217,h0218,h0219,h0220,h0221,h0222,h0223,h0224,h0225,h0226,h0227,h0228,h0229,h0230,h0231,h0232,h0233,h0234,h0235,h0236,h0237,h0238,h0239,h0240,h0241,h0242,h0243,h0244,h0245,h0246,h0247,h0248,h0249,h0250,h0251,h0252,h0253,h0254,h0255,h0256,h0257,h0258,h0259,h0260,h0261,h0262,h0263,h0264,h0265,h0266,h0267,h0268,h0269,h0270,h0271,h0272,h0273,h0274,h0275,h0276,h0277,h0278,h0279,h0280,h0281,h0282,h0283,h0284,h0285,h0286,h0287,h0288,h0289,h0290,h0291,h0292,h0293,h0294,h0295,h0296,h0297,h0298,h0299,h0300,h0301,h0302,h0303,h0304,h0305,h0306,h0307,h0308,h0309,h0310,h0311,h0312,h0313,h0314,h0315,h0316,h0317,h0318,h0319,h0320,h0321,h0322,h0323,h0324,h0325,h0326,h0327,h0328,h0329,h0330,h0331,h0332,h0333,h0334,h0335,h0336,h0337,h0338,h0339,h0340,h0341,h0342,h0343,h0344,h0345,h0346,h0347,h0348,h0349,h0350,h0351,h0352,h0353,h0354,h0355,h0356,h0357,h0358,h0359,h0360,h0361,h0362,h0363,h0364,h0365,h0366,h0367,h0368,h0369,h0370,h0371,h0372,h0373,h0374,h0375,h0376,h0377,h0378,h0379,h0380,h0381,h0382,h0383,h0384,h0385,h0386,h0387,h0388,h0389,h0390,h0391,h0392,h0393,h0394,h0395,h0396,h0397,h0398,h0399,h0400,h0401,h0402,h0403,h0404,h0405,h0406,h0407,h0408,h0409,h0410,h0411,h0412,h0413,h0414,h0415,h0416,h0417,h0418,h0419,h0420,h0421,h0422,h0423,h0424,h0425,h0426,h0427,h0428,h0429,h0430,h0431,h0432,h0433,h0434,h0435,h0436,h0437,h0438,h0439,h0440,h0441,h0442,h0443,h0444,h0445,h0446,h0447,h0448,h0449,h0450,h0451,h0452,h0453,h0454,h0455,h0456,h0457,h0458,h0459,h0460,h0461,h0462,h0463,h0464,h0465,h0466,h0467,h0468,h0469,h0470,h0471,h0472,h0473,h0474,h0475,h0476,h0477,h0478,h0479,h0480,h0481,h0482,h0483,h0484,h0485,h0486,h0487,h0488,h0489,h0490,h0491,h0492,h0493,h0494,h0495,h0496,h0497,h0498,h0499,h0500,h0501,h0502,h0503,h0504,h0505,h0506,h0507,h0508,h0509,h0510,h0511,h0512,h0513,h0514,h0515,h0516,h0517,h0518,h0519,h0520,h0521,h0522,h0523,h0524,h0525,h0526,h0527,h0528,h0529,h0530,h0531,h0532,h0533,h0534,h0535,h0536,h0537,h0538,h0539,h0540,h0541,h0542,h0543,h0544,h0545,h0546,h0547,h0548,h0549,h0550,h0551,h0552,h0553,h0554,h0555,h0556,h0557,h0558,h0559,h0560,h0561,h0562,h0563,h0564,h0565,h0566,h0567,h0568,h0569,h0570,h0571,h0572,h0573,h0574,h0575,h0576,h0577,h0578,h0579,h0580,h0581,h0582,h0583,h0584,h0585,h0586,h0587,h0588,h0589,h0590,h0591,h0592,h0593,h0594,h0595,h0596,h0597,h0598,h0599,h0600,h0601,h0602,h0603,h0604,h0605,h0606,h0607,h0608,h0609,h0610,h0611,h0612,h0613,h0614,h0615,h0616,h0617,h0618,h0619,h0620,h0621,h0622,h0623,h0624,h0625,h0626,h0627,h0628,h0629,h0630,h0631,h0632,h0633,h0634,h0635,h0636,h0637,h0638,h0639,h0640,h0641,h0642,h0643,h0644,h0645,h0646,h0647,h0648,h0649,h0650,h0651,h0652,h0653,h0654,h0655,h0656,h0657,h0658,h0659,h0660,h0661,h0662,h0663,h0664,h0665,h0666,h0667,h0668,h0669,h0670,h0671,h0672,h0673,h0674,h0675,h0676,h0677,h0678,h0679,h0680,h0681,h0682,h0683,h0684,h0685,h0686,h0687,h0688,h0689,h0690,h0691,h0692,h0693,h0694,h0695,h0696,h0697,h0698,h0699,h0700,h0701,h0702,h0703,h0704,h0705,h0706,h0707,h0708,h0709,h0710,h0711,h0712,h0713,h0714,h0715,h0716,h0717,h0718,h0719,h0720,h0721,h0722,h0723,h0724,h0725,h0726,h0727,h0728,h0729,h0730,h0731,h0732,h0733,h0734,h0735,h0736,h0737,h0738,h0739,h0740,h0741,h0742,h0743,h0744,h0745,h0746,h0747,h0748,h0749,h0750,h0751,h0752,h0753,h0754,h0755,h0756,h0757,h0758,h0759,h0760,h0761,h0762,h0763,h0764,h0765,h0766,h0767,h0768,h0769,h0770,h0771,h0772,h0773,h0774,h0775,h0776,h0777,h0778,h0779,h0780,h0781,h0782,h0783,h0784,h0785,h0786,h0787,h0788,h0789,h0790,h0791,h0792,h0793,h0794,h0795,h0796,h0797,h0798,h0799,h0800,h0801,h0802,h0803,h0804,h0805,h0806,h0807,h0808,h0809,h0810,h0811,h0812,h0813,h0814,h0815,h0816,h0817,h0818,h0819,h0820,h0821,h0822,h0823,h0824,h0825,h0826,h0827,h0828,h0829,h0830,h0831,h0832,h0833,h0834,h0835,h0836,h0837,h0838,h0839,h0840,h0841,h0842,h0843,h0844,h0845,h0846,h0847,h0848,h0849,h0850,h0851,h0852,h0853,h0854,h0855,h0856,h0857,h0858,h0859,h0860,h0861,h0862,h0863,h0864,h0865,h0866,h0867,h0868,h0869,h0870,h0871,h0872,h0873,h0874,h0875,h0876,h0877,h0878,h0879,h0880,h0881,h0882,h0883,h0884,h0885,h0886,h0887,h0888,h0889,h0890,h0891,h0892,h0893,h0894,h0895,h0896,h0897,h0898,h0899,h0900,h0901,h0902,h0903,h0904,h0905,h0906,h0907,h0908,h0909,h0910,h0911,h0912,h0913,h0914,h0915,h0916,h0917,h0918,h0919,h0920,h0921,h0922,h0923,h0924,h0925,h0926,h0927,h0928,h0929,h0930,h0931,h0932,h0933,h0934,h0935,h0936,h0937,h0938,h0939,h0940,h0941,h0942,h0943,h0944,h0945,h0946,h0947,h0948,h0949,h0950,h0951,h0952,h0953,h0954,h0955,h0956,h0957,h0958,h0959,h0960,h0961,h0962,h0963,h0964,h0965,h0966,h0967,h0968,h0969,h0970,h0971,h0972,h0973,h0974,h0975,h0976,h0977,h0978,h0979,h0980,h0981,h0982,h0983,h0984,h0985,h0986,h0987,h0988,h0989,h0990,h0991,h0992,h0993,h0994,h0995,h0996,h0997,h0998,h0999}'::text[])))\n  Rows Removed by Filter: 1024\n  Buffers: shared hit=43\nPlanning Time: 2.121 ms\nExecution Time: 0.357 ms"
+      },
+      "decisions_current": {
+        "cold": {
+          "exec_ms": 0.955,
+          "plan_ms": 2.401,
+          "shared_hit": 133,
+          "shared_read": 0,
+          "shared": 133
+        },
+        "warm": {
+          "exec_ms": 0.825,
+          "plan_ms": 1.992,
+          "shared_hit": 106,
+          "shared_read": 0,
+          "shared": 106
+        },
+        "plan": "Sort  (cost=289.12..296.62 rows=3000 width=10) (actual time=0.661..0.727 rows=3000 loops=1)\n  Sort Key: paper_id, order_no\n  Sort Method: quicksort  Memory: 214kB\n  Buffers: shared hit=53\n  ->  Seq Scan on teacher_decision  (cost=2.50..115.86 rows=3000 width=10) (actual time=0.026..0.376 rows=3000 loops=1)\n        Filter: ((voided_at IS NULL) AND (paper_id = ANY ('{h0000,h0001,h0002,h0003,h0004,h0005,h0006,h0007,h0008,h0009,h0010,h0011,h0012,h0013,h0014,h0015,h0016,h0017,h0018,h0019,h0020,h0021,h0022,h0023,h0024,h0025,h0026,h0027,h0028,h0029,h0030,h0031,h0032,h0033,h0034,h0035,h0036,h0037,h0038,h0039,h0040,h0041,h0042,h0043,h0044,h0045,h0046,h0047,h0048,h0049,h0050,h0051,h0052,h0053,h0054,h0055,h0056,h0057,h0058,h0059,h0060,h0061,h0062,h0063,h0064,h0065,h0066,h0067,h0068,h0069,h0070,h0071,h0072,h0073,h0074,h0075,h0076,h0077,h0078,h0079,h0080,h0081,h0082,h0083,h0084,h0085,h0086,h0087,h0088,h0089,h0090,h0091,h0092,h0093,h0094,h0095,h0096,h0097,h0098,h0099,h0100,h0101,h0102,h0103,h0104,h0105,h0106,h0107,h0108,h0109,h0110,h0111,h0112,h0113,h0114,h0115,h0116,h0117,h0118,h0119,h0120,h0121,h0122,h0123,h0124,h0125,h0126,h0127,h0128,h0129,h0130,h0131,h0132,h0133,h0134,h0135,h0136,h0137,h0138,h0139,h0140,h0141,h0142,h0143,h0144,h0145,h0146,h0147,h0148,h0149,h0150,h0151,h0152,h0153,h0154,h0155,h0156,h0157,h0158,h0159,h0160,h0161,h0162,h0163,h0164,h0165,h0166,h0167,h0168,h0169,h0170,h0171,h0172,h0173,h0174,h0175,h0176,h0177,h0178,h0179,h0180,h0181,h0182,h0183,h0184,h0185,h0186,h0187,h0188,h0189,h0190,h0191,h0192,h0193,h0194,h0195,h0196,h0197,h0198,h0199,h0200,h0201,h0202,h0203,h0204,h0205,h0206,h0207,h0208,h0209,h0210,h0211,h0212,h0213,h0214,h0215,h0216,h0217,h0218,h0219,h0220,h0221,h0222,h0223,h0224,h0225,h0226,h0227,h0228,h0229,h0230,h0231,h0232,h0233,h0234,h0235,h0236,h0237,h0238,h0239,h0240,h0241,h0242,h0243,h0244,h0245,h0246,h0247,h0248,h0249,h0250,h0251,h0252,h0253,h0254,h0255,h0256,h0257,h0258,h0259,h0260,h0261,h0262,h0263,h0264,h0265,h0266,h0267,h0268,h0269,h0270,h0271,h0272,h0273,h0274,h0275,h0276,h0277,h0278,h0279,h0280,h0281,h0282,h0283,h0284,h0285,h0286,h0287,h0288,h0289,h0290,h0291,h0292,h0293,h0294,h0295,h0296,h0297,h0298,h0299,h0300,h0301,h0302,h0303,h0304,h0305,h0306,h0307,h0308,h0309,h0310,h0311,h0312,h0313,h0314,h0315,h0316,h0317,h0318,h0319,h0320,h0321,h0322,h0323,h0324,h0325,h0326,h0327,h0328,h0329,h0330,h0331,h0332,h0333,h0334,h0335,h0336,h0337,h0338,h0339,h0340,h0341,h0342,h0343,h0344,h0345,h0346,h0347,h0348,h0349,h0350,h0351,h0352,h0353,h0354,h0355,h0356,h0357,h0358,h0359,h0360,h0361,h0362,h0363,h0364,h0365,h0366,h0367,h0368,h0369,h0370,h0371,h0372,h0373,h0374,h0375,h0376,h0377,h0378,h0379,h0380,h0381,h0382,h0383,h0384,h0385,h0386,h0387,h0388,h0389,h0390,h0391,h0392,h0393,h0394,h0395,h0396,h0397,h0398,h0399,h0400,h0401,h0402,h0403,h0404,h0405,h0406,h0407,h0408,h0409,h0410,h0411,h0412,h0413,h0414,h0415,h0416,h0417,h0418,h0419,h0420,h0421,h0422,h0423,h0424,h0425,h0426,h0427,h0428,h0429,h0430,h0431,h0432,h0433,h0434,h0435,h0436,h0437,h0438,h0439,h0440,h0441,h0442,h0443,h0444,h0445,h0446,h0447,h0448,h0449,h0450,h0451,h0452,h0453,h0454,h0455,h0456,h0457,h0458,h0459,h0460,h0461,h0462,h0463,h0464,h0465,h0466,h0467,h0468,h0469,h0470,h0471,h0472,h0473,h0474,h0475,h0476,h0477,h0478,h0479,h0480,h0481,h0482,h0483,h0484,h0485,h0486,h0487,h0488,h0489,h0490,h0491,h0492,h0493,h0494,h0495,h0496,h0497,h0498,h0499,h0500,h0501,h0502,h0503,h0504,h0505,h0506,h0507,h0508,h0509,h0510,h0511,h0512,h0513,h0514,h0515,h0516,h0517,h0518,h0519,h0520,h0521,h0522,h0523,h0524,h0525,h0526,h0527,h0528,h0529,h0530,h0531,h0532,h0533,h0534,h0535,h0536,h0537,h0538,h0539,h0540,h0541,h0542,h0543,h0544,h0545,h0546,h0547,h0548,h0549,h0550,h0551,h0552,h0553,h0554,h0555,h0556,h0557,h0558,h0559,h0560,h0561,h0562,h0563,h0564,h0565,h0566,h0567,h0568,h0569,h0570,h0571,h0572,h0573,h0574,h0575,h0576,h0577,h0578,h0579,h0580,h0581,h0582,h0583,h0584,h0585,h0586,h0587,h0588,h0589,h0590,h0591,h0592,h0593,h0594,h0595,h0596,h0597,h0598,h0599,h0600,h0601,h0602,h0603,h0604,h0605,h0606,h0607,h0608,h0609,h0610,h0611,h0612,h0613,h0614,h0615,h0616,h0617,h0618,h0619,h0620,h0621,h0622,h0623,h0624,h0625,h0626,h0627,h0628,h0629,h0630,h0631,h0632,h0633,h0634,h0635,h0636,h0637,h0638,h0639,h0640,h0641,h0642,h0643,h0644,h0645,h0646,h0647,h0648,h0649,h0650,h0651,h0652,h0653,h0654,h0655,h0656,h0657,h0658,h0659,h0660,h0661,h0662,h0663,h0664,h0665,h0666,h0667,h0668,h0669,h0670,h0671,h0672,h0673,h0674,h0675,h0676,h0677,h0678,h0679,h0680,h0681,h0682,h0683,h0684,h0685,h0686,h0687,h0688,h0689,h0690,h0691,h0692,h0693,h0694,h0695,h0696,h0697,h0698,h0699,h0700,h0701,h0702,h0703,h0704,h0705,h0706,h0707,h0708,h0709,h0710,h0711,h0712,h0713,h0714,h0715,h0716,h0717,h0718,h0719,h0720,h0721,h0722,h0723,h0724,h0725,h0726,h0727,h0728,h0729,h0730,h0731,h0732,h0733,h0734,h0735,h0736,h0737,h0738,h0739,h0740,h0741,h0742,h0743,h0744,h0745,h0746,h0747,h0748,h0749,h0750,h0751,h0752,h0753,h0754,h0755,h0756,h0757,h0758,h0759,h0760,h0761,h0762,h0763,h0764,h0765,h0766,h0767,h0768,h0769,h0770,h0771,h0772,h0773,h0774,h0775,h0776,h0777,h0778,h0779,h0780,h0781,h0782,h0783,h0784,h0785,h0786,h0787,h0788,h0789,h0790,h0791,h0792,h0793,h0794,h0795,h0796,h0797,h0798,h0799,h0800,h0801,h0802,h0803,h0804,h0805,h0806,h0807,h0808,h0809,h0810,h0811,h0812,h0813,h0814,h0815,h0816,h0817,h0818,h0819,h0820,h0821,h0822,h0823,h0824,h0825,h0826,h0827,h0828,h0829,h0830,h0831,h0832,h0833,h0834,h0835,h0836,h0837,h0838,h0839,h0840,h0841,h0842,h0843,h0844,h0845,h0846,h0847,h0848,h0849,h0850,h0851,h0852,h0853,h0854,h0855,h0856,h0857,h0858,h0859,h0860,h0861,h0862,h0863,h0864,h0865,h0866,h0867,h0868,h0869,h0870,h0871,h0872,h0873,h0874,h0875,h0876,h0877,h0878,h0879,h0880,h0881,h0882,h0883,h0884,h0885,h0886,h0887,h0888,h0889,h0890,h0891,h0892,h0893,h0894,h0895,h0896,h0897,h0898,h0899,h0900,h0901,h0902,h0903,h0904,h0905,h0906,h0907,h0908,h0909,h0910,h0911,h0912,h0913,h0914,h0915,h0916,h0917,h0918,h0919,h0920,h0921,h0922,h0923,h0924,h0925,h0926,h0927,h0928,h0929,h0930,h0931,h0932,h0933,h0934,h0935,h0936,h0937,h0938,h0939,h0940,h0941,h0942,h0943,h0944,h0945,h0946,h0947,h0948,h0949,h0950,h0951,h0952,h0953,h0954,h0955,h0956,h0957,h0958,h0959,h0960,h0961,h0962,h0963,h0964,h0965,h0966,h0967,h0968,h0969,h0970,h0971,h0972,h0973,h0974,h0975,h0976,h0977,h0978,h0979,h0980,h0981,h0982,h0983,h0984,h0985,h0986,h0987,h0988,h0989,h0990,h0991,h0992,h0993,h0994,h0995,h0996,h0997,h0998,h0999}'::text[])))\n        Rows Removed by Filter: 1024\n        Buffers: shared hit=53\nPlanning Time: 1.992 ms\nExecution Time: 0.825 ms"
+      },
+      "grants_one": {
+        "cold": {
+          "exec_ms": 0.018,
+          "plan_ms": 0.168,
+          "shared_hit": 23,
+          "shared_read": 0,
+          "shared": 23
+        },
+        "warm": {
+          "exec_ms": 0.012,
+          "plan_ms": 0.029,
+          "shared_hit": 1,
+          "shared_read": 0,
+          "shared": 1
+        },
+        "plan": "Seq Scan on teacher_grants  (cost=0.00..1.96 rows=1 width=5) (actual time=0.005..0.008 rows=1 loops=1)\n  Filter: ((revoked_at IS NULL) AND (teacher_id = 'teacher-m03a'::text) AND (student_id = 's01'::text) AND (subject_id = 'math'::text))\n  Rows Removed by Filter: 54\n  Buffers: shared hit=1\nPlanning Time: 0.029 ms\nExecution Time: 0.012 ms"
+      },
+      "grants_active": {
+        "cold": {
+          "exec_ms": 0.014,
+          "plan_ms": 0.042,
+          "shared_hit": 1,
+          "shared_read": 0,
+          "shared": 1
+        },
+        "warm": {
+          "exec_ms": 0.013,
+          "plan_ms": 0.038,
+          "shared_hit": 1,
+          "shared_read": 0,
+          "shared": 1
+        },
+        "plan": "Seq Scan on teacher_grants  (cost=0.10..2.20 rows=38 width=5) (actual time=0.004..0.010 rows=41 loops=1)\n  Filter: ((revoked_at IS NULL) AND (teacher_id = 'teacher-m03a'::text) AND (subject_id = 'math'::text) AND (student_id = ANY ('{s01,s02,s03,s04,s05,s06,s07,s08,s09,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41}'::text[])))\n  Rows Removed by Filter: 14\n  Buffers: shared hit=1\nPlanning Time: 0.038 ms\nExecution Time: 0.013 ms"
+      },
+      "grants_by_student": {
+        "cold": {
+          "exec_ms": 0.012,
+          "plan_ms": 0.033,
+          "shared_hit": 1,
+          "shared_read": 0,
+          "shared": 1
+        },
+        "warm": {
+          "exec_ms": 0.011,
+          "plan_ms": 0.03,
+          "shared_hit": 1,
+          "shared_read": 0,
+          "shared": 1
+        },
+        "plan": "Seq Scan on teacher_grants  (cost=0.10..1.93 rows=50 width=5) (actual time=0.003..0.008 rows=51 loops=1)\n  Filter: ((revoked_at IS NULL) AND (student_id = ANY ('{s01,s02,s03,s04,s05,s06,s07,s08,s09,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41}'::text[])))\n  Rows Removed by Filter: 4\n  Buffers: shared hit=1\nPlanning Time: 0.030 ms\nExecution Time: 0.011 ms"
+      },
+      "items_many": {
+        "cold": {
+          "exec_ms": 1.07,
+          "plan_ms": 2.583,
+          "shared_hit": 75,
+          "shared_read": 0,
+          "shared": 75
+        },
+        "warm": {
+          "exec_ms": 0.745,
+          "plan_ms": 2.104,
+          "shared_hit": 64,
+          "shared_read": 0,
+          "shared": 64
+        },
+        "plan": "Sort  (cost=253.03..260.53 rows=3000 width=10) (actual time=0.573..0.648 rows=3000 loops=1)\n  Sort Key: paper_id, order_no\n  Sort Method: quicksort  Memory: 214kB\n  Buffers: shared hit=32\n  ->  Seq Scan on practice_item  (cost=2.50..79.77 rows=3000 width=10) (actual time=0.035..0.281 rows=3000 loops=1)\n        Filter: (paper_id = ANY ('{h0000,h0001,h0002,h0003,h0004,h0005,h0006,h0007,h0008,h0009,h0010,h0011,h0012,h0013,h0014,h0015,h0016,h0017,h0018,h0019,h0020,h0021,h0022,h0023,h0024,h0025,h0026,h0027,h0028,h0029,h0030,h0031,h0032,h0033,h0034,h0035,h0036,h0037,h0038,h0039,h0040,h0041,h0042,h0043,h0044,h0045,h0046,h0047,h0048,h0049,h0050,h0051,h0052,h0053,h0054,h0055,h0056,h0057,h0058,h0059,h0060,h0061,h0062,h0063,h0064,h0065,h0066,h0067,h0068,h0069,h0070,h0071,h0072,h0073,h0074,h0075,h0076,h0077,h0078,h0079,h0080,h0081,h0082,h0083,h0084,h0085,h0086,h0087,h0088,h0089,h0090,h0091,h0092,h0093,h0094,h0095,h0096,h0097,h0098,h0099,h0100,h0101,h0102,h0103,h0104,h0105,h0106,h0107,h0108,h0109,h0110,h0111,h0112,h0113,h0114,h0115,h0116,h0117,h0118,h0119,h0120,h0121,h0122,h0123,h0124,h0125,h0126,h0127,h0128,h0129,h0130,h0131,h0132,h0133,h0134,h0135,h0136,h0137,h0138,h0139,h0140,h0141,h0142,h0143,h0144,h0145,h0146,h0147,h0148,h0149,h0150,h0151,h0152,h0153,h0154,h0155,h0156,h0157,h0158,h0159,h0160,h0161,h0162,h0163,h0164,h0165,h0166,h0167,h0168,h0169,h0170,h0171,h0172,h0173,h0174,h0175,h0176,h0177,h0178,h0179,h0180,h0181,h0182,h0183,h0184,h0185,h0186,h0187,h0188,h0189,h0190,h0191,h0192,h0193,h0194,h0195,h0196,h0197,h0198,h0199,h0200,h0201,h0202,h0203,h0204,h0205,h0206,h0207,h0208,h0209,h0210,h0211,h0212,h0213,h0214,h0215,h0216,h0217,h0218,h0219,h0220,h0221,h0222,h0223,h0224,h0225,h0226,h0227,h0228,h0229,h0230,h0231,h0232,h0233,h0234,h0235,h0236,h0237,h0238,h0239,h0240,h0241,h0242,h0243,h0244,h0245,h0246,h0247,h0248,h0249,h0250,h0251,h0252,h0253,h0254,h0255,h0256,h0257,h0258,h0259,h0260,h0261,h0262,h0263,h0264,h0265,h0266,h0267,h0268,h0269,h0270,h0271,h0272,h0273,h0274,h0275,h0276,h0277,h0278,h0279,h0280,h0281,h0282,h0283,h0284,h0285,h0286,h0287,h0288,h0289,h0290,h0291,h0292,h0293,h0294,h0295,h0296,h0297,h0298,h0299,h0300,h0301,h0302,h0303,h0304,h0305,h0306,h0307,h0308,h0309,h0310,h0311,h0312,h0313,h0314,h0315,h0316,h0317,h0318,h0319,h0320,h0321,h0322,h0323,h0324,h0325,h0326,h0327,h0328,h0329,h0330,h0331,h0332,h0333,h0334,h0335,h0336,h0337,h0338,h0339,h0340,h0341,h0342,h0343,h0344,h0345,h0346,h0347,h0348,h0349,h0350,h0351,h0352,h0353,h0354,h0355,h0356,h0357,h0358,h0359,h0360,h0361,h0362,h0363,h0364,h0365,h0366,h0367,h0368,h0369,h0370,h0371,h0372,h0373,h0374,h0375,h0376,h0377,h0378,h0379,h0380,h0381,h0382,h0383,h0384,h0385,h0386,h0387,h0388,h0389,h0390,h0391,h0392,h0393,h0394,h0395,h0396,h0397,h0398,h0399,h0400,h0401,h0402,h0403,h0404,h0405,h0406,h0407,h0408,h0409,h0410,h0411,h0412,h0413,h0414,h0415,h0416,h0417,h0418,h0419,h0420,h0421,h0422,h0423,h0424,h0425,h0426,h0427,h0428,h0429,h0430,h0431,h0432,h0433,h0434,h0435,h0436,h0437,h0438,h0439,h0440,h0441,h0442,h0443,h0444,h0445,h0446,h0447,h0448,h0449,h0450,h0451,h0452,h0453,h0454,h0455,h0456,h0457,h0458,h0459,h0460,h0461,h0462,h0463,h0464,h0465,h0466,h0467,h0468,h0469,h0470,h0471,h0472,h0473,h0474,h0475,h0476,h0477,h0478,h0479,h0480,h0481,h0482,h0483,h0484,h0485,h0486,h0487,h0488,h0489,h0490,h0491,h0492,h0493,h0494,h0495,h0496,h0497,h0498,h0499,h0500,h0501,h0502,h0503,h0504,h0505,h0506,h0507,h0508,h0509,h0510,h0511,h0512,h0513,h0514,h0515,h0516,h0517,h0518,h0519,h0520,h0521,h0522,h0523,h0524,h0525,h0526,h0527,h0528,h0529,h0530,h0531,h0532,h0533,h0534,h0535,h0536,h0537,h0538,h0539,h0540,h0541,h0542,h0543,h0544,h0545,h0546,h0547,h0548,h0549,h0550,h0551,h0552,h0553,h0554,h0555,h0556,h0557,h0558,h0559,h0560,h0561,h0562,h0563,h0564,h0565,h0566,h0567,h0568,h0569,h0570,h0571,h0572,h0573,h0574,h0575,h0576,h0577,h0578,h0579,h0580,h0581,h0582,h0583,h0584,h0585,h0586,h0587,h0588,h0589,h0590,h0591,h0592,h0593,h0594,h0595,h0596,h0597,h0598,h0599,h0600,h0601,h0602,h0603,h0604,h0605,h0606,h0607,h0608,h0609,h0610,h0611,h0612,h0613,h0614,h0615,h0616,h0617,h0618,h0619,h0620,h0621,h0622,h0623,h0624,h0625,h0626,h0627,h0628,h0629,h0630,h0631,h0632,h0633,h0634,h0635,h0636,h0637,h0638,h0639,h0640,h0641,h0642,h0643,h0644,h0645,h0646,h0647,h0648,h0649,h0650,h0651,h0652,h0653,h0654,h0655,h0656,h0657,h0658,h0659,h0660,h0661,h0662,h0663,h0664,h0665,h0666,h0667,h0668,h0669,h0670,h0671,h0672,h0673,h0674,h0675,h0676,h0677,h0678,h0679,h0680,h0681,h0682,h0683,h0684,h0685,h0686,h0687,h0688,h0689,h0690,h0691,h0692,h0693,h0694,h0695,h0696,h0697,h0698,h0699,h0700,h0701,h0702,h0703,h0704,h0705,h0706,h0707,h0708,h0709,h0710,h0711,h0712,h0713,h0714,h0715,h0716,h0717,h0718,h0719,h0720,h0721,h0722,h0723,h0724,h0725,h0726,h0727,h0728,h0729,h0730,h0731,h0732,h0733,h0734,h0735,h0736,h0737,h0738,h0739,h0740,h0741,h0742,h0743,h0744,h0745,h0746,h0747,h0748,h0749,h0750,h0751,h0752,h0753,h0754,h0755,h0756,h0757,h0758,h0759,h0760,h0761,h0762,h0763,h0764,h0765,h0766,h0767,h0768,h0769,h0770,h0771,h0772,h0773,h0774,h0775,h0776,h0777,h0778,h0779,h0780,h0781,h0782,h0783,h0784,h0785,h0786,h0787,h0788,h0789,h0790,h0791,h0792,h0793,h0794,h0795,h0796,h0797,h0798,h0799,h0800,h0801,h0802,h0803,h0804,h0805,h0806,h0807,h0808,h0809,h0810,h0811,h0812,h0813,h0814,h0815,h0816,h0817,h0818,h0819,h0820,h0821,h0822,h0823,h0824,h0825,h0826,h0827,h0828,h0829,h0830,h0831,h0832,h0833,h0834,h0835,h0836,h0837,h0838,h0839,h0840,h0841,h0842,h0843,h0844,h0845,h0846,h0847,h0848,h0849,h0850,h0851,h0852,h0853,h0854,h0855,h0856,h0857,h0858,h0859,h0860,h0861,h0862,h0863,h0864,h0865,h0866,h0867,h0868,h0869,h0870,h0871,h0872,h0873,h0874,h0875,h0876,h0877,h0878,h0879,h0880,h0881,h0882,h0883,h0884,h0885,h0886,h0887,h0888,h0889,h0890,h0891,h0892,h0893,h0894,h0895,h0896,h0897,h0898,h0899,h0900,h0901,h0902,h0903,h0904,h0905,h0906,h0907,h0908,h0909,h0910,h0911,h0912,h0913,h0914,h0915,h0916,h0917,h0918,h0919,h0920,h0921,h0922,h0923,h0924,h0925,h0926,h0927,h0928,h0929,h0930,h0931,h0932,h0933,h0934,h0935,h0936,h0937,h0938,h0939,h0940,h0941,h0942,h0943,h0944,h0945,h0946,h0947,h0948,h0949,h0950,h0951,h0952,h0953,h0954,h0955,h0956,h0957,h0958,h0959,h0960,h0961,h0962,h0963,h0964,h0965,h0966,h0967,h0968,h0969,h0970,h0971,h0972,h0973,h0974,h0975,h0976,h0977,h0978,h0979,h0980,h0981,h0982,h0983,h0984,h0985,h0986,h0987,h0988,h0989,h0990,h0991,h0992,h0993,h0994,h0995,h0996,h0997,h0998,h0999}'::text[]))\n        Rows Removed by Filter: 18\n        Buffers: shared hit=32\nPlanning Time: 2.104 ms\nExecution Time: 0.745 ms"
+      }
+    },
+    "kinds": {
+      "papers_student_by_id": "app",
+      "papers_student_by_issued": "sort_not_in_sql",
+      "papers_teacher_issued": "sort_not_in_sql",
+      "intake_current": "app",
+      "intake_open": "observed",
+      "decisions_current": "app",
+      "grants_one": "app",
+      "grants_active": "observed",
+      "grants_by_student": "observed",
+      "items_many": "app"
+    },
+    "experiments": [
+      {
+        "name": "m03b_papers_student_issued",
+        "bytes": 49152,
+        "after": {
+          "papers_student_by_id": {
+            "cold": {
+              "exec_ms": 0.151,
+              "plan_ms": 0.124,
+              "shared_hit": 46,
+              "shared_read": 0,
+              "shared": 46
+            },
+            "warm": {
+              "exec_ms": 0.15,
+              "plan_ms": 0.047,
+              "shared_hit": 36,
+              "shared_read": 0,
+              "shared": 36
+            },
+            "plan": "Index Scan using papers_pkey on papers  (cost=0.38..80.79 rows=1000 width=6) (actual time=0.015..0.119 rows=1000 loops=1)\n  Filter: (student_id = ANY ('{s01,s02,s03,s04,s05,s06,s07,s08,s09,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41}'::text[]))\n  Rows Removed by Filter: 6\n  Buffers: shared hit=36\nPlanning Time: 0.047 ms\nExecution Time: 0.150 ms"
+          },
+          "papers_student_by_issued": {
+            "cold": {
+              "exec_ms": 0.687,
+              "plan_ms": 0.066,
+              "shared_hit": 66,
+              "shared_read": 0,
+              "shared": 66
+            },
+            "warm": {
+              "exec_ms": 0.496,
+              "plan_ms": 0.044,
+              "shared_hit": 62,
+              "shared_read": 0,
+              "shared": 62
+            },
+            "plan": "Sort  (cost=96.02..98.52 rows=1000 width=10) (actual time=0.428..0.451 rows=1000 loops=1)\n  Sort Key: issued_on DESC, paper_id DESC\n  Sort Method: quicksort  Memory: 64kB\n  Buffers: shared hit=31\n  ->  Seq Scan on papers  (cost=0.10..46.19 rows=1000 width=10) (actual time=0.005..0.139 rows=1000 loops=1)\n        Filter: (student_id = ANY ('{s01,s02,s03,s04,s05,s06,s07,s08,s09,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41}'::text[]))\n        Rows Removed by Filter: 6\n        Buffers: shared hit=31\nPlanning Time: 0.044 ms\nExecution Time: 0.496 ms"
+          }
+        },
+        "related": [
+          "papers_student_by_id",
+          "papers_student_by_issued"
+        ]
+      },
+      {
+        "name": "m03b_papers_teacher_issued",
+        "bytes": 73728,
+        "after": {
+          "papers_teacher_issued": {
+            "cold": {
+              "exec_ms": 0.486,
+              "plan_ms": 0.112,
+              "shared_hit": 77,
+              "shared_read": 0,
+              "shared": 77
+            },
+            "warm": {
+              "exec_ms": 0.475,
+              "plan_ms": 0.251,
+              "shared_hit": 62,
+              "shared_read": 0,
+              "shared": 62
+            },
+            "plan": "Sort  (cost=93.40..95.90 rows=1000 width=10) (actual time=0.400..0.423 rows=1000 loops=1)\n  Sort Key: issued_on DESC, paper_id DESC\n  Sort Method: quicksort  Memory: 64kB\n  Buffers: shared hit=31\n  ->  Seq Scan on papers  (cost=0.00..43.58 rows=1000 width=10) (actual time=0.004..0.129 rows=1000 loops=1)\n        Filter: (teacher_id = 'teacher-m03a'::text)\n        Rows Removed by Filter: 6\n        Buffers: shared hit=31\nPlanning Time: 0.251 ms\nExecution Time: 0.475 ms"
+          }
+        },
+        "related": [
+          "papers_teacher_issued"
+        ]
+      },
+      {
+        "name": "m03b_intake_open",
+        "bytes": 98304,
+        "after": {
+          "intake_current": {
+            "cold": {
+              "exec_ms": 0.374,
+              "plan_ms": 2.659,
+              "shared_hit": 57,
+              "shared_read": 0,
+              "shared": 57
+            },
+            "warm": {
+              "exec_ms": 0.364,
+              "plan_ms": 2.075,
+              "shared_hit": 43,
+              "shared_read": 0,
+              "shared": 43
+            },
+            "plan": "Seq Scan on intake_page  (cost=2.50..95.87 rows=2335 width=10) (actual time=0.028..0.304 rows=2334 loops=1)\n  Filter: ((superseded_at IS NULL) AND (paper_id = ANY ('{h0000,h0001,h0002,h0003,h0004,h0005,h0006,h0007,h0008,h0009,h0010,h0011,h0012,h0013,h0014,h0015,h0016,h0017,h0018,h0019,h0020,h0021,h0022,h0023,h0024,h0025,h0026,h0027,h0028,h0029,h0030,h0031,h0032,h0033,h0034,h0035,h0036,h0037,h0038,h0039,h0040,h0041,h0042,h0043,h0044,h0045,h0046,h0047,h0048,h0049,h0050,h0051,h0052,h0053,h0054,h0055,h0056,h0057,h0058,h0059,h0060,h0061,h0062,h0063,h0064,h0065,h0066,h0067,h0068,h0069,h0070,h0071,h0072,h0073,h0074,h0075,h0076,h0077,h0078,h0079,h0080,h0081,h0082,h0083,h0084,h0085,h0086,h0087,h0088,h0089,h0090,h0091,h0092,h0093,h0094,h0095,h0096,h0097,h0098,h0099,h0100,h0101,h0102,h0103,h0104,h0105,h0106,h0107,h0108,h0109,h0110,h0111,h0112,h0113,h0114,h0115,h0116,h0117,h0118,h0119,h0120,h0121,h0122,h0123,h0124,h0125,h0126,h0127,h0128,h0129,h0130,h0131,h0132,h0133,h0134,h0135,h0136,h0137,h0138,h0139,h0140,h0141,h0142,h0143,h0144,h0145,h0146,h0147,h0148,h0149,h0150,h0151,h0152,h0153,h0154,h0155,h0156,h0157,h0158,h0159,h0160,h0161,h0162,h0163,h0164,h0165,h0166,h0167,h0168,h0169,h0170,h0171,h0172,h0173,h0174,h0175,h0176,h0177,h0178,h0179,h0180,h0181,h0182,h0183,h0184,h0185,h0186,h0187,h0188,h0189,h0190,h0191,h0192,h0193,h0194,h0195,h0196,h0197,h0198,h0199,h0200,h0201,h0202,h0203,h0204,h0205,h0206,h0207,h0208,h0209,h0210,h0211,h0212,h0213,h0214,h0215,h0216,h0217,h0218,h0219,h0220,h0221,h0222,h0223,h0224,h0225,h0226,h0227,h0228,h0229,h0230,h0231,h0232,h0233,h0234,h0235,h0236,h0237,h0238,h0239,h0240,h0241,h0242,h0243,h0244,h0245,h0246,h0247,h0248,h0249,h0250,h0251,h0252,h0253,h0254,h0255,h0256,h0257,h0258,h0259,h0260,h0261,h0262,h0263,h0264,h0265,h0266,h0267,h0268,h0269,h0270,h0271,h0272,h0273,h0274,h0275,h0276,h0277,h0278,h0279,h0280,h0281,h0282,h0283,h0284,h0285,h0286,h0287,h0288,h0289,h0290,h0291,h0292,h0293,h0294,h0295,h0296,h0297,h0298,h0299,h0300,h0301,h0302,h0303,h0304,h0305,h0306,h0307,h0308,h0309,h0310,h0311,h0312,h0313,h0314,h0315,h0316,h0317,h0318,h0319,h0320,h0321,h0322,h0323,h0324,h0325,h0326,h0327,h0328,h0329,h0330,h0331,h0332,h0333,h0334,h0335,h0336,h0337,h0338,h0339,h0340,h0341,h0342,h0343,h0344,h0345,h0346,h0347,h0348,h0349,h0350,h0351,h0352,h0353,h0354,h0355,h0356,h0357,h0358,h0359,h0360,h0361,h0362,h0363,h0364,h0365,h0366,h0367,h0368,h0369,h0370,h0371,h0372,h0373,h0374,h0375,h0376,h0377,h0378,h0379,h0380,h0381,h0382,h0383,h0384,h0385,h0386,h0387,h0388,h0389,h0390,h0391,h0392,h0393,h0394,h0395,h0396,h0397,h0398,h0399,h0400,h0401,h0402,h0403,h0404,h0405,h0406,h0407,h0408,h0409,h0410,h0411,h0412,h0413,h0414,h0415,h0416,h0417,h0418,h0419,h0420,h0421,h0422,h0423,h0424,h0425,h0426,h0427,h0428,h0429,h0430,h0431,h0432,h0433,h0434,h0435,h0436,h0437,h0438,h0439,h0440,h0441,h0442,h0443,h0444,h0445,h0446,h0447,h0448,h0449,h0450,h0451,h0452,h0453,h0454,h0455,h0456,h0457,h0458,h0459,h0460,h0461,h0462,h0463,h0464,h0465,h0466,h0467,h0468,h0469,h0470,h0471,h0472,h0473,h0474,h0475,h0476,h0477,h0478,h0479,h0480,h0481,h0482,h0483,h0484,h0485,h0486,h0487,h0488,h0489,h0490,h0491,h0492,h0493,h0494,h0495,h0496,h0497,h0498,h0499,h0500,h0501,h0502,h0503,h0504,h0505,h0506,h0507,h0508,h0509,h0510,h0511,h0512,h0513,h0514,h0515,h0516,h0517,h0518,h0519,h0520,h0521,h0522,h0523,h0524,h0525,h0526,h0527,h0528,h0529,h0530,h0531,h0532,h0533,h0534,h0535,h0536,h0537,h0538,h0539,h0540,h0541,h0542,h0543,h0544,h0545,h0546,h0547,h0548,h0549,h0550,h0551,h0552,h0553,h0554,h0555,h0556,h0557,h0558,h0559,h0560,h0561,h0562,h0563,h0564,h0565,h0566,h0567,h0568,h0569,h0570,h0571,h0572,h0573,h0574,h0575,h0576,h0577,h0578,h0579,h0580,h0581,h0582,h0583,h0584,h0585,h0586,h0587,h0588,h0589,h0590,h0591,h0592,h0593,h0594,h0595,h0596,h0597,h0598,h0599,h0600,h0601,h0602,h0603,h0604,h0605,h0606,h0607,h0608,h0609,h0610,h0611,h0612,h0613,h0614,h0615,h0616,h0617,h0618,h0619,h0620,h0621,h0622,h0623,h0624,h0625,h0626,h0627,h0628,h0629,h0630,h0631,h0632,h0633,h0634,h0635,h0636,h0637,h0638,h0639,h0640,h0641,h0642,h0643,h0644,h0645,h0646,h0647,h0648,h0649,h0650,h0651,h0652,h0653,h0654,h0655,h0656,h0657,h0658,h0659,h0660,h0661,h0662,h0663,h0664,h0665,h0666,h0667,h0668,h0669,h0670,h0671,h0672,h0673,h0674,h0675,h0676,h0677,h0678,h0679,h0680,h0681,h0682,h0683,h0684,h0685,h0686,h0687,h0688,h0689,h0690,h0691,h0692,h0693,h0694,h0695,h0696,h0697,h0698,h0699,h0700,h0701,h0702,h0703,h0704,h0705,h0706,h0707,h0708,h0709,h0710,h0711,h0712,h0713,h0714,h0715,h0716,h0717,h0718,h0719,h0720,h0721,h0722,h0723,h0724,h0725,h0726,h0727,h0728,h0729,h0730,h0731,h0732,h0733,h0734,h0735,h0736,h0737,h0738,h0739,h0740,h0741,h0742,h0743,h0744,h0745,h0746,h0747,h0748,h0749,h0750,h0751,h0752,h0753,h0754,h0755,h0756,h0757,h0758,h0759,h0760,h0761,h0762,h0763,h0764,h0765,h0766,h0767,h0768,h0769,h0770,h0771,h0772,h0773,h0774,h0775,h0776,h0777,h0778,h0779,h0780,h0781,h0782,h0783,h0784,h0785,h0786,h0787,h0788,h0789,h0790,h0791,h0792,h0793,h0794,h0795,h0796,h0797,h0798,h0799,h0800,h0801,h0802,h0803,h0804,h0805,h0806,h0807,h0808,h0809,h0810,h0811,h0812,h0813,h0814,h0815,h0816,h0817,h0818,h0819,h0820,h0821,h0822,h0823,h0824,h0825,h0826,h0827,h0828,h0829,h0830,h0831,h0832,h0833,h0834,h0835,h0836,h0837,h0838,h0839,h0840,h0841,h0842,h0843,h0844,h0845,h0846,h0847,h0848,h0849,h0850,h0851,h0852,h0853,h0854,h0855,h0856,h0857,h0858,h0859,h0860,h0861,h0862,h0863,h0864,h0865,h0866,h0867,h0868,h0869,h0870,h0871,h0872,h0873,h0874,h0875,h0876,h0877,h0878,h0879,h0880,h0881,h0882,h0883,h0884,h0885,h0886,h0887,h0888,h0889,h0890,h0891,h0892,h0893,h0894,h0895,h0896,h0897,h0898,h0899,h0900,h0901,h0902,h0903,h0904,h0905,h0906,h0907,h0908,h0909,h0910,h0911,h0912,h0913,h0914,h0915,h0916,h0917,h0918,h0919,h0920,h0921,h0922,h0923,h0924,h0925,h0926,h0927,h0928,h0929,h0930,h0931,h0932,h0933,h0934,h0935,h0936,h0937,h0938,h0939,h0940,h0941,h0942,h0943,h0944,h0945,h0946,h0947,h0948,h0949,h0950,h0951,h0952,h0953,h0954,h0955,h0956,h0957,h0958,h0959,h0960,h0961,h0962,h0963,h0964,h0965,h0966,h0967,h0968,h0969,h0970,h0971,h0972,h0973,h0974,h0975,h0976,h0977,h0978,h0979,h0980,h0981,h0982,h0983,h0984,h0985,h0986,h0987,h0988,h0989,h0990,h0991,h0992,h0993,h0994,h0995,h0996,h0997,h0998,h0999}'::text[])))\n  Rows Removed by Filter: 1024\n  Buffers: shared hit=43\nPlanning Time: 2.075 ms\nExecution Time: 0.364 ms"
+          },
+          "intake_open": {
+            "cold": {
+              "exec_ms": 0.376,
+              "plan_ms": 2.126,
+              "shared_hit": 47,
+              "shared_read": 0,
+              "shared": 47
+            },
+            "warm": {
+              "exec_ms": 0.385,
+              "plan_ms": 2.068,
+              "shared_hit": 43,
+              "shared_read": 0,
+              "shared": 43
+            },
+            "plan": "Seq Scan on intake_page  (cost=2.50..95.87 rows=1636 width=10) (actual time=0.027..0.320 rows=2334 loops=1)\n  Filter: ((superseded_at IS NULL) AND (archived_at IS NULL) AND (paper_id = ANY ('{h0000,h0001,h0002,h0003,h0004,h0005,h0006,h0007,h0008,h0009,h0010,h0011,h0012,h0013,h0014,h0015,h0016,h0017,h0018,h0019,h0020,h0021,h0022,h0023,h0024,h0025,h0026,h0027,h0028,h0029,h0030,h0031,h0032,h0033,h0034,h0035,h0036,h0037,h0038,h0039,h0040,h0041,h0042,h0043,h0044,h0045,h0046,h0047,h0048,h0049,h0050,h0051,h0052,h0053,h0054,h0055,h0056,h0057,h0058,h0059,h0060,h0061,h0062,h0063,h0064,h0065,h0066,h0067,h0068,h0069,h0070,h0071,h0072,h0073,h0074,h0075,h0076,h0077,h0078,h0079,h0080,h0081,h0082,h0083,h0084,h0085,h0086,h0087,h0088,h0089,h0090,h0091,h0092,h0093,h0094,h0095,h0096,h0097,h0098,h0099,h0100,h0101,h0102,h0103,h0104,h0105,h0106,h0107,h0108,h0109,h0110,h0111,h0112,h0113,h0114,h0115,h0116,h0117,h0118,h0119,h0120,h0121,h0122,h0123,h0124,h0125,h0126,h0127,h0128,h0129,h0130,h0131,h0132,h0133,h0134,h0135,h0136,h0137,h0138,h0139,h0140,h0141,h0142,h0143,h0144,h0145,h0146,h0147,h0148,h0149,h0150,h0151,h0152,h0153,h0154,h0155,h0156,h0157,h0158,h0159,h0160,h0161,h0162,h0163,h0164,h0165,h0166,h0167,h0168,h0169,h0170,h0171,h0172,h0173,h0174,h0175,h0176,h0177,h0178,h0179,h0180,h0181,h0182,h0183,h0184,h0185,h0186,h0187,h0188,h0189,h0190,h0191,h0192,h0193,h0194,h0195,h0196,h0197,h0198,h0199,h0200,h0201,h0202,h0203,h0204,h0205,h0206,h0207,h0208,h0209,h0210,h0211,h0212,h0213,h0214,h0215,h0216,h0217,h0218,h0219,h0220,h0221,h0222,h0223,h0224,h0225,h0226,h0227,h0228,h0229,h0230,h0231,h0232,h0233,h0234,h0235,h0236,h0237,h0238,h0239,h0240,h0241,h0242,h0243,h0244,h0245,h0246,h0247,h0248,h0249,h0250,h0251,h0252,h0253,h0254,h0255,h0256,h0257,h0258,h0259,h0260,h0261,h0262,h0263,h0264,h0265,h0266,h0267,h0268,h0269,h0270,h0271,h0272,h0273,h0274,h0275,h0276,h0277,h0278,h0279,h0280,h0281,h0282,h0283,h0284,h0285,h0286,h0287,h0288,h0289,h0290,h0291,h0292,h0293,h0294,h0295,h0296,h0297,h0298,h0299,h0300,h0301,h0302,h0303,h0304,h0305,h0306,h0307,h0308,h0309,h0310,h0311,h0312,h0313,h0314,h0315,h0316,h0317,h0318,h0319,h0320,h0321,h0322,h0323,h0324,h0325,h0326,h0327,h0328,h0329,h0330,h0331,h0332,h0333,h0334,h0335,h0336,h0337,h0338,h0339,h0340,h0341,h0342,h0343,h0344,h0345,h0346,h0347,h0348,h0349,h0350,h0351,h0352,h0353,h0354,h0355,h0356,h0357,h0358,h0359,h0360,h0361,h0362,h0363,h0364,h0365,h0366,h0367,h0368,h0369,h0370,h0371,h0372,h0373,h0374,h0375,h0376,h0377,h0378,h0379,h0380,h0381,h0382,h0383,h0384,h0385,h0386,h0387,h0388,h0389,h0390,h0391,h0392,h0393,h0394,h0395,h0396,h0397,h0398,h0399,h0400,h0401,h0402,h0403,h0404,h0405,h0406,h0407,h0408,h0409,h0410,h0411,h0412,h0413,h0414,h0415,h0416,h0417,h0418,h0419,h0420,h0421,h0422,h0423,h0424,h0425,h0426,h0427,h0428,h0429,h0430,h0431,h0432,h0433,h0434,h0435,h0436,h0437,h0438,h0439,h0440,h0441,h0442,h0443,h0444,h0445,h0446,h0447,h0448,h0449,h0450,h0451,h0452,h0453,h0454,h0455,h0456,h0457,h0458,h0459,h0460,h0461,h0462,h0463,h0464,h0465,h0466,h0467,h0468,h0469,h0470,h0471,h0472,h0473,h0474,h0475,h0476,h0477,h0478,h0479,h0480,h0481,h0482,h0483,h0484,h0485,h0486,h0487,h0488,h0489,h0490,h0491,h0492,h0493,h0494,h0495,h0496,h0497,h0498,h0499,h0500,h0501,h0502,h0503,h0504,h0505,h0506,h0507,h0508,h0509,h0510,h0511,h0512,h0513,h0514,h0515,h0516,h0517,h0518,h0519,h0520,h0521,h0522,h0523,h0524,h0525,h0526,h0527,h0528,h0529,h0530,h0531,h0532,h0533,h0534,h0535,h0536,h0537,h0538,h0539,h0540,h0541,h0542,h0543,h0544,h0545,h0546,h0547,h0548,h0549,h0550,h0551,h0552,h0553,h0554,h0555,h0556,h0557,h0558,h0559,h0560,h0561,h0562,h0563,h0564,h0565,h0566,h0567,h0568,h0569,h0570,h0571,h0572,h0573,h0574,h0575,h0576,h0577,h0578,h0579,h0580,h0581,h0582,h0583,h0584,h0585,h0586,h0587,h0588,h0589,h0590,h0591,h0592,h0593,h0594,h0595,h0596,h0597,h0598,h0599,h0600,h0601,h0602,h0603,h0604,h0605,h0606,h0607,h0608,h0609,h0610,h0611,h0612,h0613,h0614,h0615,h0616,h0617,h0618,h0619,h0620,h0621,h0622,h0623,h0624,h0625,h0626,h0627,h0628,h0629,h0630,h0631,h0632,h0633,h0634,h0635,h0636,h0637,h0638,h0639,h0640,h0641,h0642,h0643,h0644,h0645,h0646,h0647,h0648,h0649,h0650,h0651,h0652,h0653,h0654,h0655,h0656,h0657,h0658,h0659,h0660,h0661,h0662,h0663,h0664,h0665,h0666,h0667,h0668,h0669,h0670,h0671,h0672,h0673,h0674,h0675,h0676,h0677,h0678,h0679,h0680,h0681,h0682,h0683,h0684,h0685,h0686,h0687,h0688,h0689,h0690,h0691,h0692,h0693,h0694,h0695,h0696,h0697,h0698,h0699,h0700,h0701,h0702,h0703,h0704,h0705,h0706,h0707,h0708,h0709,h0710,h0711,h0712,h0713,h0714,h0715,h0716,h0717,h0718,h0719,h0720,h0721,h0722,h0723,h0724,h0725,h0726,h0727,h0728,h0729,h0730,h0731,h0732,h0733,h0734,h0735,h0736,h0737,h0738,h0739,h0740,h0741,h0742,h0743,h0744,h0745,h0746,h0747,h0748,h0749,h0750,h0751,h0752,h0753,h0754,h0755,h0756,h0757,h0758,h0759,h0760,h0761,h0762,h0763,h0764,h0765,h0766,h0767,h0768,h0769,h0770,h0771,h0772,h0773,h0774,h0775,h0776,h0777,h0778,h0779,h0780,h0781,h0782,h0783,h0784,h0785,h0786,h0787,h0788,h0789,h0790,h0791,h0792,h0793,h0794,h0795,h0796,h0797,h0798,h0799,h0800,h0801,h0802,h0803,h0804,h0805,h0806,h0807,h0808,h0809,h0810,h0811,h0812,h0813,h0814,h0815,h0816,h0817,h0818,h0819,h0820,h0821,h0822,h0823,h0824,h0825,h0826,h0827,h0828,h0829,h0830,h0831,h0832,h0833,h0834,h0835,h0836,h0837,h0838,h0839,h0840,h0841,h0842,h0843,h0844,h0845,h0846,h0847,h0848,h0849,h0850,h0851,h0852,h0853,h0854,h0855,h0856,h0857,h0858,h0859,h0860,h0861,h0862,h0863,h0864,h0865,h0866,h0867,h0868,h0869,h0870,h0871,h0872,h0873,h0874,h0875,h0876,h0877,h0878,h0879,h0880,h0881,h0882,h0883,h0884,h0885,h0886,h0887,h0888,h0889,h0890,h0891,h0892,h0893,h0894,h0895,h0896,h0897,h0898,h0899,h0900,h0901,h0902,h0903,h0904,h0905,h0906,h0907,h0908,h0909,h0910,h0911,h0912,h0913,h0914,h0915,h0916,h0917,h0918,h0919,h0920,h0921,h0922,h0923,h0924,h0925,h0926,h0927,h0928,h0929,h0930,h0931,h0932,h0933,h0934,h0935,h0936,h0937,h0938,h0939,h0940,h0941,h0942,h0943,h0944,h0945,h0946,h0947,h0948,h0949,h0950,h0951,h0952,h0953,h0954,h0955,h0956,h0957,h0958,h0959,h0960,h0961,h0962,h0963,h0964,h0965,h0966,h0967,h0968,h0969,h0970,h0971,h0972,h0973,h0974,h0975,h0976,h0977,h0978,h0979,h0980,h0981,h0982,h0983,h0984,h0985,h0986,h0987,h0988,h0989,h0990,h0991,h0992,h0993,h0994,h0995,h0996,h0997,h0998,h0999}'::text[])))\n  Rows Removed by Filter: 1024\n  Buffers: shared hit=43\nPlanning Time: 2.068 ms\nExecution Time: 0.385 ms"
+          }
+        },
+        "related": [
+          "intake_current",
+          "intake_open"
+        ]
+      },
+      {
+        "name": "m03b_grants_student",
+        "bytes": 16384,
+        "after": {
+          "grants_one": {
+            "cold": {
+              "exec_ms": 0.014,
+              "plan_ms": 0.148,
+              "shared_hit": 22,
+              "shared_read": 0,
+              "shared": 22
+            },
+            "warm": {
+              "exec_ms": 0.011,
+              "plan_ms": 0.03,
+              "shared_hit": 1,
+              "shared_read": 0,
+              "shared": 1
+            },
+            "plan": "Seq Scan on teacher_grants  (cost=0.00..1.96 rows=1 width=5) (actual time=0.004..0.007 rows=1 loops=1)\n  Filter: ((revoked_at IS NULL) AND (teacher_id = 'teacher-m03a'::text) AND (student_id = 's01'::text) AND (subject_id = 'math'::text))\n  Rows Removed by Filter: 54\n  Buffers: shared hit=1\nPlanning Time: 0.030 ms\nExecution Time: 0.011 ms"
+          },
+          "grants_active": {
+            "cold": {
+              "exec_ms": 0.014,
+              "plan_ms": 0.044,
+              "shared_hit": 1,
+              "shared_read": 0,
+              "shared": 1
+            },
+            "warm": {
+              "exec_ms": 0.012,
+              "plan_ms": 0.04,
+              "shared_hit": 1,
+              "shared_read": 0,
+              "shared": 1
+            },
+            "plan": "Seq Scan on teacher_grants  (cost=0.10..2.20 rows=38 width=5) (actual time=0.003..0.009 rows=41 loops=1)\n  Filter: ((revoked_at IS NULL) AND (teacher_id = 'teacher-m03a'::text) AND (subject_id = 'math'::text) AND (student_id = ANY ('{s01,s02,s03,s04,s05,s06,s07,s08,s09,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41}'::text[])))\n  Rows Removed by Filter: 14\n  Buffers: shared hit=1\nPlanning Time: 0.040 ms\nExecution Time: 0.012 ms"
+          },
+          "grants_by_student": {
+            "cold": {
+              "exec_ms": 0.011,
+              "plan_ms": 0.033,
+              "shared_hit": 1,
+              "shared_read": 0,
+              "shared": 1
+            },
+            "warm": {
+              "exec_ms": 0.01,
+              "plan_ms": 0.031,
+              "shared_hit": 1,
+              "shared_read": 0,
+              "shared": 1
+            },
+            "plan": "Seq Scan on teacher_grants  (cost=0.10..1.93 rows=50 width=5) (actual time=0.002..0.007 rows=51 loops=1)\n  Filter: ((revoked_at IS NULL) AND (student_id = ANY ('{s01,s02,s03,s04,s05,s06,s07,s08,s09,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26,s27,s28,s29,s30,s31,s32,s33,s34,s35,s36,s37,s38,s39,s40,s41}'::text[])))\n  Rows Removed by Filter: 4\n  Buffers: shared hit=1\nPlanning Time: 0.031 ms\nExecution Time: 0.010 ms"
+          }
+        },
+        "related": [
+          "grants_one",
+          "grants_active",
+          "grants_by_student"
+        ]
+      }
+    ],
+    "write_amplification": {
+      "rows": 80,
+      "items": 240,
+      "without_seconds": [
+        0.014659,
+        0.014837
+      ],
+      "with_candidate_indexes_seconds": [
+        0.0147,
+        0.017406
+      ],
+      "warm_ratio": 1.1731,
+      "note": "both timings insert then roll back; the second run is the warm sample"
+    },
+    "lock_wait": {
+      "lock": "SHARE UPDATE EXCLUSIVE",
+      "statement": "CREATE INDEX on papers",
+      "lock_timeout_ms": 500,
+      "waited_seconds": 0.501275,
+      "blocked": true,
+      "error": "LockNotAvailable",
+      "index_left": false
+    },
+    "decision": {
+      "adopt": [],
+      "migration": "V032",
+      "reason": "现有索引或顺序扫描已经覆盖这些查询。新增索引的暖执行节省不足 2 ms，或没有同时把时间和共享缓冲读取降到一半以下。按无证据不加索引，保持 V001–V032。",
+      "candidates": [
+        {
+          "name": "m03b_papers_student_issued",
+          "bytes": 49152,
+          "queries": [
+            {
+              "query": "papers_student_by_id",
+              "kind": "app",
+              "before_ms": 0.147,
+              "after_ms": 0.15,
+              "save_ms": -0.003,
+              "time_drop": -0.0204,
+              "before_shared": 36,
+              "after_shared": 36,
+              "buffer_drop": 0.0,
+              "significant": false
+            },
+            {
+              "query": "papers_student_by_issued",
+              "kind": "sort_not_in_sql",
+              "before_ms": 0.484,
+              "after_ms": 0.496,
+              "save_ms": -0.012,
+              "time_drop": -0.0248,
+              "before_shared": 62,
+              "after_shared": 62,
+              "buffer_drop": 0.0,
+              "significant": false
+            }
+          ]
+        },
+        {
+          "name": "m03b_papers_teacher_issued",
+          "bytes": 73728,
+          "queries": [
+            {
+              "query": "papers_teacher_issued",
+              "kind": "sort_not_in_sql",
+              "before_ms": 0.474,
+              "after_ms": 0.475,
+              "save_ms": -0.001,
+              "time_drop": -0.0021,
+              "before_shared": 62,
+              "after_shared": 62,
+              "buffer_drop": 0.0,
+              "significant": false
+            }
+          ]
+        },
+        {
+          "name": "m03b_intake_open",
+          "bytes": 98304,
+          "queries": [
+            {
+              "query": "intake_current",
+              "kind": "app",
+              "before_ms": 0.383,
+              "after_ms": 0.364,
+              "save_ms": 0.019,
+              "time_drop": 0.0496,
+              "before_shared": 43,
+              "after_shared": 43,
+              "buffer_drop": 0.0,
+              "significant": false
+            },
+            {
+              "query": "intake_open",
+              "kind": "observed",
+              "before_ms": 0.357,
+              "after_ms": 0.385,
+              "save_ms": -0.028,
+              "time_drop": -0.0784,
+              "before_shared": 43,
+              "after_shared": 43,
+              "buffer_drop": 0.0,
+              "significant": false
+            }
+          ]
+        },
+        {
+          "name": "m03b_grants_student",
+          "bytes": 16384,
+          "queries": [
+            {
+              "query": "grants_one",
+              "kind": "app",
+              "before_ms": 0.012,
+              "after_ms": 0.011,
+              "save_ms": 0.001,
+              "time_drop": 0.0833,
+              "before_shared": 1,
+              "after_shared": 1,
+              "buffer_drop": 0.0,
+              "significant": false
+            },
+            {
+              "query": "grants_active",
+              "kind": "observed",
+              "before_ms": 0.013,
+              "after_ms": 0.012,
+              "save_ms": 0.001,
+              "time_drop": 0.0769,
+              "before_shared": 1,
+              "after_shared": 1,
+              "buffer_drop": 0.0,
+              "significant": false
+            },
+            {
+              "query": "grants_by_student",
+              "kind": "observed",
+              "before_ms": 0.011,
+              "after_ms": 0.01,
+              "save_ms": 0.001,
+              "time_drop": 0.0909,
+              "before_shared": 1,
+              "after_shared": 1,
+              "buffer_drop": 0.0,
+              "significant": false
+            }
+          ]
+        }
+      ],
+      "write_rejected": false
+    }
+  }
+}

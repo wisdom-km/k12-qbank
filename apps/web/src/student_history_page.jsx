@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
 import { call, getSession } from "./auth.js";
@@ -6,6 +6,7 @@ import { formatMathText } from "./math_text.js";
 import { formatBeijingTime } from "./time_format.js";
 import { focusTeacherView } from "./nav_state.js";
 import { studentLabel } from "./student_label.js";
+import { isAbortError, trackRequest } from "./stale_request.js";
 import { btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
 
 const REVIEW_VERSION_ID = "rev-1";
@@ -42,21 +43,25 @@ export function StudentHistoryPage() {
   const [busy, setBusy] = useState(false);
   const [pane, setPane] = useState("overview");
   const [includeArchived, setIncludeArchived] = useState(false);
+  const rosterReads = useRef({});
+  const historyReads = useRef({});
 
   useEffect(() => {
-    let live = true;
-    call("/api/practice/students/summary")
+    const tracked = trackRequest(rosterReads.current);
+    const options = tracked.signal ? { signal: tracked.signal } : undefined;
+    call("/api/practice/students/summary", options)
       .then((body) => {
-        if (!live) return;
+        if (!tracked.current()) return;
         const rows = Array.isArray(body.students) ? body.students : [];
         setStudents(rows);
         if (!studentId && rows[0]) navigate("/students/" + rows[0].student_id, { replace: true });
       })
       .catch((reason) => {
-        if (live) setError(reason && reason.message ? reason.message : "学生列表暂时不可用");
+        if (!tracked.current() || isAbortError(reason)) return;
+        setError(reason && reason.message ? reason.message : "学生列表暂时不可用");
       });
     return () => {
-      live = false;
+      if (rosterReads.current.controller) rosterReads.current.controller.abort();
     };
   }, [navigate, studentId]);
 
@@ -65,20 +70,22 @@ export function StudentHistoryPage() {
       setHistory(null);
       return undefined;
     }
-    let live = true;
+    const tracked = trackRequest(historyReads.current);
+    const options = tracked.signal ? { signal: tracked.signal } : undefined;
     setHistory(null);
     setPicked([]);
     setIssued(null);
     setNotice("");
-    call("/api/practice/students/" + studentId + "/history")
+    call("/api/practice/students/" + studentId + "/history", options)
       .then((body) => {
-        if (live) setHistory(body);
+        if (tracked.current()) setHistory(body);
       })
       .catch((reason) => {
-        if (live) setError(reason && reason.message ? reason.message : "学情暂时不可用");
+        if (!tracked.current() || isAbortError(reason)) return;
+        setError(reason && reason.message ? reason.message : "学情暂时不可用");
       });
     return () => {
-      live = false;
+      if (historyReads.current.controller) historyReads.current.controller.abort();
     };
   }, [studentId]);
 

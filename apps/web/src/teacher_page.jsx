@@ -1,5 +1,14 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { call, getSession } from "./auth.js";
+import {
+  adoptDraftOwner,
+  clearComposeDraft,
+  filterComposeDraft,
+  hasComposeDraft,
+  readComposeDraft,
+  saveComposeDraft,
+  visibleDraftStudents,
+} from "./compose_draft.js";
 import { attemptBlock, canHandOut, confirmReady, showConflictReload } from "./confirm_gate.js";
 import { BasketQueue } from "./basket_queue.jsx";
 import { CatalogFilterBar, QuestionMarks } from "./catalog_filter_bar.jsx";
@@ -19,6 +28,7 @@ export function TeacherPage() {
   const [state, dispatch] = useReducer(paperReducer, initialPaperState);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const draftFinish = useRef(() => {});
   const actions = useRef(null);
   if (actions.current === null) {
     const set = (key) => (value) => dispatch({ type: "set", key, value });
@@ -46,6 +56,7 @@ export function TeacherPage() {
       setError: set("error"),
       setErrorCode: set("errorCode"),
       setIssuing: set("issuing"),
+      onIssueFinished: (phase) => draftFinish.current(phase),
     });
   }
   const loop = actions.current;
@@ -96,10 +107,12 @@ export function TeacherPage() {
         if (!live) return;
         const rows = body && Array.isArray(body.students) ? body.students : [];
         setStudentRows(rows);
+        setStudentsReady(true);
       })
       .catch((reason) => {
         if (!live) return;
         setStudentRows([]);
+        setStudentsReady(true);
         void reason;
       });
     return () => {
@@ -135,7 +148,9 @@ export function TeacherPage() {
         const rows = Array.isArray(body.templates) ? body.templates : [];
         setTemplates(rows);
         const current = rows.find((row) => row.is_default);
-        if (current) dispatch({ type: "set", key: "templateId", value: current.template_id });
+        if (current && !hasComposeDraft(window.sessionStorage)) {
+          dispatch({ type: "set", key: "templateId", value: current.template_id });
+        }
         setTemplateNote("");
       })
       .catch((reason) => {
@@ -223,6 +238,7 @@ export function TeacherPage() {
   const [templates, setTemplates] = useState([]);
   const [templateNote, setTemplateNote] = useState("");
   const [studentRows, setStudentRows] = useState([]);
+  const [studentsReady, setStudentsReady] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("");
@@ -236,7 +252,47 @@ export function TeacherPage() {
   const bundleUrlRef = useRef("");
   const batchKeyRef = useRef("");
   const filterReady = useRef(false);
-  const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey, templateId, paperTitle } = state;
+  const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey, templateId, paperTitle, selectedStudentIds } = state;
+  const [draftNote, setDraftNote] = useState("");
+  const draftReady = useRef(false);
+  const draftUser = session ? session.user_id || session.username || "" : "";
+  draftFinish.current = (phase) => {
+    if (phase !== "single" && phase !== "done") return;
+    const account = stateRef.current.session;
+    const accountId = account ? account.user_id || account.username || "" : "";
+    if (accountId) clearComposeDraft(window.sessionStorage, accountId);
+    dispatch({ type: "set", key: "chosen", value: [] });
+    dispatch({ type: "set", key: "selectedStudentIds", value: [] });
+    dispatch({ type: "set", key: "paperTitle", value: "" });
+    setDraftNote("");
+  };
+  useEffect(() => {
+    if (loadPhase !== "ready" || !studentsReady || !draftUser || draftReady.current) return undefined;
+    adoptDraftOwner(window.sessionStorage, draftUser);
+    const focus = new URLSearchParams(window.location.search).get("focus") || "";
+    if (!focus.trim()) {
+      const stored = readComposeDraft(window.sessionStorage, draftUser);
+      if (stored) {
+        const restored = filterComposeDraft(stored, items, visibleDraftStudents(session, studentRows));
+        if (restored.chosen.length) dispatch({ type: "set", key: "chosen", value: restored.chosen });
+        if (restored.selectedStudentIds.length) {
+          dispatch({ type: "set", key: "selectedStudentIds", value: restored.selectedStudentIds });
+        }
+        if (restored.paperTitle) dispatch({ type: "set", key: "paperTitle", value: restored.paperTitle });
+        if (restored.templateId) dispatch({ type: "set", key: "templateId", value: restored.templateId });
+        if (restored.note) setDraftNote(restored.note);
+      }
+    }
+    draftReady.current = true;
+    return undefined;
+  }, [loadPhase, studentsReady, draftUser, items, studentRows, session]);
+  useEffect(() => {
+    if (!draftReady.current || !draftUser) return undefined;
+    const empty = !chosen.length && !selectedStudentIds.length && !(paperTitle || "").trim();
+    if (empty) clearComposeDraft(window.sessionStorage, draftUser);
+    else saveComposeDraft(window.sessionStorage, draftUser, { chosen, selectedStudentIds, paperTitle, templateId });
+    return undefined;
+  }, [draftUser, chosen, selectedStudentIds, paperTitle, templateId]);
   useEffect(() => {
     if (!filtersActive({ pointId, chapter: chapterFilter, questionType: typeFilter, difficulty: difficultyFilter })) {
       setBank(items);
@@ -265,7 +321,7 @@ export function TeacherPage() {
       live = false;
     };
   }, [pointId, chapterFilter, typeFilter, difficultyFilter]);
-  const { selectedStudentIds, batchPapers, batchPhase } = state;
+  const { batchPapers, batchPhase } = state;
   const batchKey = (batchPapers || []).map((row) => row.paper_id).join("\n");
   useEffect(() => {
     if (batchKeyRef.current === batchKey) return;
@@ -436,6 +492,7 @@ export function TeacherPage() {
       <div className="flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
           <p className="font-label text-label-md">已选 {chosen.length} 题</p>
+          {draftNote ? <p className="font-body text-body-md text-light-on-surface-variant" role="status">{draftNote}</p> : null}
           <button type="button" className={btnOutline} onClick={() => set("chosen")([])} disabled={!chosen.length}>清空选题</button>
         </div>
         {chosen.length > 0 && (

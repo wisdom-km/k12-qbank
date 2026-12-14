@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { call } from "./auth.js";
+import { isAbortError, trackRequest } from "./stale_request.js";
 import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
 import { focusTeacherView } from "./nav_state.js";
 import { studentLabel } from "./student_label.js";
@@ -28,6 +29,7 @@ export function ClassAnalyticsPage() {
   const [view, setView] = useState("current");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const classReads = useRef({});
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -36,16 +38,20 @@ export function ClassAnalyticsPage() {
     if (batchId) params.set("batch_id", batchId);
     if (view) params.set("view", view);
     const query = params.toString();
-    let live = true;
-    call("/api/practice/analytics/class" + (query ? "?" + query : ""))
+    const tracked = trackRequest(classReads.current);
+    const options = tracked.signal ? { signal: tracked.signal } : undefined;
+    call("/api/practice/analytics/class" + (query ? "?" + query : ""), options)
       .then((body) => {
-        if (live) setData(body);
+        if (!tracked.current()) return;
+        setData(body);
+        setError("");
       })
       .catch((reason) => {
-        if (live) setError(reason && reason.message ? reason.message : "读取失败");
+        if (!tracked.current() || isAbortError(reason)) return;
+        setError(reason && reason.message ? reason.message : "读取失败");
       });
     return () => {
-      live = false;
+      if (classReads.current.controller) classReads.current.controller.abort();
     };
   }, [group, issuedOn, batchId, view]);
 
