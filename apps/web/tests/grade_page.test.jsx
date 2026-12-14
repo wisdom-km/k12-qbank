@@ -146,7 +146,12 @@ describe("grade page", () => {
     await act(async () => {
       button.click();
     });
-    expect(calls.some((call) => call.method === "PUT" && call.body === JSON.stringify({ action: "adopt" }))).toBe(true);
+    const adopted = calls.find((call) => call.method === "PUT");
+    const adoptBody = JSON.parse(adopted.body);
+    expect(adoptBody.action).toBe("adopt");
+    expect(adoptBody.expected_decision_id).toBe("");
+    expect(adoptBody.expected_intake_id).toBe("");
+    expect(adoptBody.operation_key).toMatch(/^op-/);
     expect(host.textContent).toContain("老师已确认 · 对");
     expect(host.textContent).not.toContain(HIDDEN);
   });
@@ -174,12 +179,14 @@ describe("grade page", () => {
       save.click();
     });
     const sent = calls.map((call) => call.body).find((body) => body && body.includes("revise"));
-    expect(JSON.parse(sent)).toEqual({
-      action: "revise",
-      verdict: "incorrect",
-      corrected_transcription: "5",
-      comment: "符号看错",
-    });
+    const parsed = JSON.parse(sent);
+    expect(parsed.action).toBe("revise");
+    expect(parsed.verdict).toBe("incorrect");
+    expect(parsed.corrected_transcription).toBe("5");
+    expect(parsed.comment).toBe("符号看错");
+    expect(parsed.expected_decision_id).toBe("");
+    expect(parsed.expected_intake_id).toBe("");
+    expect(parsed.operation_key).toMatch(/^op-/);
   });
 
   it("grades by hand when there is no suggestion", async () => {
@@ -230,9 +237,12 @@ describe("grade page", () => {
     await act(async () => {
       confirm.click();
     });
-    expect(calls.some((call) => call.method === "POST" && String(call.url).endsWith("/decisions/adopt-confident"))).toBe(
-      true,
-    );
+    const posted = calls.find((call) => call.method === "POST" && String(call.url).endsWith("/decisions/adopt-confident"));
+    expect(posted).toBeTruthy();
+    const bulk = JSON.parse(posted.body);
+    expect(bulk.expected_threshold).toBe(0.6);
+    expect(bulk.operation_key).toMatch(/^op-/);
+    expect(bulk.items.map((item) => item.order_no)).toEqual([1, 3]);
   });
 
   it("shows 已批完 when every item is confirmed", async () => {

@@ -41,6 +41,19 @@ const REFUSAL = {
   suggestion_required: "当前没有建议，请手评",
   intake_ownership_conflict: "这张照片已归属其他试卷或页面，请核对后再上传",
   intake_photo_required: "该题所在页面尚未收到作答照片，请先收卷拍照后再批改",
+  decision_conflict: "这份结论已经更新，请刷新后再改",
+  evidence_changed: "原图已更换，请刷新后再复核",
+  batch_preview_required: "请先核对批量确认预览，再提交这一组题目",
+  batch_preview_changed: "预览之后卷面有变化，这一组没有写入",
+  decision_needs_recheck: "这道题正在待复核，不能计入再练",
+};
+
+const DIFF_REASON = {
+  photo_missing: "缺作答照片",
+  photo_changed: "原图已更换",
+  suggestion_changed: "AI 建议已更新",
+  decision_changed: "教师结论已更新",
+  set_changed: "可批采题目集合已变化",
 };
 
 const RETRY = ["incorrect", "partial", "blank"];
@@ -48,6 +61,7 @@ const RETRY = ["incorrect", "partial", "blank"];
 const FOLLOW = {
   no_retry_items: "暂无可再练的已确认错题",
   decision_required: "有题还没有老师结论，不能再出练习",
+  decision_needs_recheck: "这道题正在待复核，不能计入再练",
   invalid_order_no: "题号无效",
   retired: "有题已经停用，不能再出练习",
   question_retired: "有题已经停用，不能再出练习",
@@ -130,6 +144,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
   const [followCount, setFollowCount] = useState(0);
   const [followNote, setFollowNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [roster, setRoster] = useState({ paper: null, rows: [], papers: [] });
   const [selectedOrder, setSelectedOrder] = useState(0);
   const [focusPage, setFocusPage] = useState(0);
@@ -151,6 +166,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     setFollowCount(0);
     setFollowNote("");
     setBusy(false);
+    setBulkBusy(false);
     setLive(emptyLive());
     setSelectedOrder(0);
     setFocusPage(0);
@@ -187,13 +203,30 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     return activePaperRef.current === paperId;
   }
 
-  function applyReview(body) {
+  function applyReview(body, options) {
     setReview(body);
     setPicked(defaultRetry(body));
-    setNote("");
+    if (!(options && options.preserveNote)) setNote("");
     setEditing(null);
     setLoadStatus("ready");
     setPageNo((current) => pageForMismatch(current, normalizeMismatch(body)));
+  }
+
+  function settleConflict(targetPaperId, reqGen, reason) {
+    const message = reason && reason.code === "batch_preview_changed" ? differenceNote(reason) : label(reason);
+    setEditing(null);
+    setPreview(null);
+    call("/api/practice/papers/" + targetPaperId + "/review")
+      .then((body) => {
+        if (!body || !sameGen(targetPaperId, reqGen)) return;
+        if (body.paper_id && body.paper_id !== targetPaperId) return;
+        applyReview(body, { preserveNote: true });
+        setNote(message);
+      })
+      .catch(() => {
+        if (!sameGen(targetPaperId, reqGen)) return;
+        setNote(message);
+      });
   }
 
   useEffect(() => {
@@ -250,43 +283,9 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     if (!canWrite()) return;
     const targetPaperId = paperId;
     const reqGen = genRef.current;
-    call(decisionUrl(targetPaperId, orderNo), { method: "PUT", body: JSON.stringify({ action: "adopt" }) })
-      .then(() => {
-        if (!sameGen(targetPaperId, reqGen)) return null;
-        return call("/api/practice/papers/" + targetPaperId + "/review");
-      })
-      .then((body) => {
-        if (!body || !sameGen(targetPaperId, reqGen)) return;
-        if (body.paper_id && body.paper_id !== targetPaperId) return;
-        applyReview(body);
-      })
-      .catch((reason) => {
-        if (!sameGen(targetPaperId, reqGen)) return;
-        fail(reason);
-      });
-  }
-
-  function openEditor(orderNo, action) {
-    setEditing({ orderNo, action });
-    setDraft({ verdict: "correct", transcript: "", comment: "" });
-    setNote("");
-  }
-
-  function saveEditor(event) {
-    event.preventDefault();
-    if (!canWrite() || !shownEditing) return;
-    const targetPaperId = paperId;
-    const reqGen = genRef.current;
-    const editingNow = shownEditing;
-    const draftNow = shownDraft;
-    call(decisionUrl(targetPaperId, editingNow.orderNo), {
+    call(decisionUrl(targetPaperId, orderNo), {
       method: "PUT",
-      body: JSON.stringify({
-        action: editingNow.action,
-        verdict: draftNow.verdict,
-        corrected_transcription: draftNow.transcript,
-        comment: draftNow.comment,
-      }),
+      body: JSON.stringify(decisionPayload(reviewRef.current, orderNo, { action: "adopt" })),
     })
       .then(() => {
         if (!sameGen(targetPaperId, reqGen)) return null;
@@ -299,23 +298,91 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
       })
       .catch((reason) => {
         if (!sameGen(targetPaperId, reqGen)) return;
+        if (reason && (reason.code === "decision_conflict" || reason.code === "evidence_changed")) {
+          settleConflict(targetPaperId, reqGen, reason);
+          return;
+        }
+        fail(reason);
+      });
+  }
+
+  function openEditor(item, action) {
+    const decision = item && item.decision;
+    setEditing({ orderNo: item.order_no, action });
+    setDraft({
+      verdict: (decision && decision.verdict) || "correct",
+      transcript: (decision && decision.corrected_transcription) || "",
+      comment: (decision && decision.comment) || "",
+    });
+    setNote("");
+  }
+
+  function saveEditor(event) {
+    event.preventDefault();
+    if (!canWrite() || !shownEditing) return;
+    const targetPaperId = paperId;
+    const reqGen = genRef.current;
+    const editingNow = shownEditing;
+    const draftNow = shownDraft;
+    call(decisionUrl(targetPaperId, editingNow.orderNo), {
+      method: "PUT",
+      body: JSON.stringify(
+        decisionPayload(reviewRef.current, editingNow.orderNo, {
+          action: editingNow.action,
+          verdict: draftNow.verdict,
+          corrected_transcription: draftNow.transcript,
+          comment: draftNow.comment,
+        }),
+      ),
+    })
+      .then(() => {
+        if (!sameGen(targetPaperId, reqGen)) return null;
+        return call("/api/practice/papers/" + targetPaperId + "/review");
+      })
+      .then((body) => {
+        if (!body || !sameGen(targetPaperId, reqGen)) return;
+        if (body.paper_id && body.paper_id !== targetPaperId) return;
+        applyReview(body);
+      })
+      .catch((reason) => {
+        if (!sameGen(targetPaperId, reqGen)) return;
+        if (reason && (reason.code === "decision_conflict" || reason.code === "evidence_changed")) {
+          settleConflict(targetPaperId, reqGen, reason);
+          return;
+        }
         fail(reason);
       });
   }
 
   function askBulk() {
-    if (!canWrite()) return;
-    setPreview(confidentOrders(shownReview));
+    if (!canWrite() || bulkBusy) return;
+    const prepared = previewItems(shownReview);
+    setPreview({
+      expected_threshold: prepared.expected_threshold,
+      operation_key: operationKey(),
+      items: prepared.items.map((item) => ({ ...item })),
+    });
     setNote("");
   }
 
   function confirmBulk() {
-    if (!canWrite()) return;
+    if (!canWrite() || bulkBusy) return;
+    const frozen = shownPreview;
+    if (!frozen || !Array.isArray(frozen.items) || frozen.items.length === 0) {
+      setNote("请先核对批量确认预览，再提交这一组题目");
+      return;
+    }
+    const snapshot = {
+      expected_threshold: frozen.expected_threshold,
+      operation_key: frozen.operation_key,
+      items: frozen.items.map((item) => ({ ...item })),
+    };
     const targetPaperId = paperId;
     const reqGen = genRef.current;
+    setBulkBusy(true);
     call("/api/practice/papers/" + targetPaperId + "/decisions/adopt-confident", {
       method: "POST",
-      body: "{}",
+      body: JSON.stringify(snapshot),
     })
       .then(() => {
         if (!sameGen(targetPaperId, reqGen)) return null;
@@ -329,7 +396,15 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
       })
       .catch((reason) => {
         if (!sameGen(targetPaperId, reqGen)) return;
+        if (reason && reason.code === "batch_preview_changed") {
+          settleConflict(targetPaperId, reqGen, reason);
+          return;
+        }
         fail(reason);
+      })
+      .finally(() => {
+        if (!sameGen(targetPaperId, reqGen)) return;
+        setBulkBusy(false);
       });
   }
 
@@ -423,14 +498,16 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
   }
 
   const items = shownReview ? ranked(shownReview.items || []) : [];
-  const confirmed = items.filter((item) => item.decision);
+  const confirmed = items.filter((item) => item.decision && !item.needs_recheck);
+  const awaitingRecheck = items.some((item) => item.needs_recheck);
   const pending = items.filter((item) => !item.decision);
   const firstPending = pending.length ? pending[0].order_no : 0;
   const studentId = (shownRoster.paper && shownRoster.paper.student_id) || (shownReview && shownReview.student_id) || "";
   const printed = (shownRoster.paper && shownRoster.paper.printed_external_id) || "";
   const identity = visibleIdentity(studentId, shownRoster.rows, printed);
   const switchPapers = papers || shownRoster.papers || [];
-  const confident = confidentOrders(shownReview);
+  const liveBulk = previewItems(shownReview);
+  const bulkCount = shownPreview && Array.isArray(shownPreview.items) ? shownPreview.items.length : liveBulk.items.length;
 
   function switchPaper(next) {
     if (!next || next === paperId) return;
@@ -485,10 +562,13 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
       {shownStatus === "loading" ? <p className="font-body text-body-md text-light-on-surface-variant">正在载入纸卷批改内容</p> : null}
       {shownStatus === "error" ? <button type="button" className={btnOutline} onClick={retryLoad}>重试</button> : null}
       {shownNote ? <p className="text-light-error font-body text-body-md">{shownNote}</p> : null}
+      {ready && shownReview && shownReview.recheck_count > 0 ? (
+        <p className="font-body text-body-md text-light-error">待复核 {shownReview.recheck_count} 题</p>
+      ) : null}
       {ready && shownReview && shownReview.done ? <p className="font-label text-label-md text-success">已批完</p> : null}
       {ready ? (
-      <button type="button" className="w-full min-h-11 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={askBulk}>
-        采用全部高把握本机判结果 ({confident.length} 题)
+      <button type="button" className="w-full min-h-11 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={askBulk} disabled={bulkBusy}>
+        采用全部高把握本机判结果 ({bulkCount} 题)
       </button>
       ) : null}
       {ready && mismatch.length ? (
@@ -512,12 +592,17 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
           </label>
         </div>
       ) : null}
-      {ready && shownPreview ? (
+      {ready && shownPreview && Array.isArray(shownPreview.items) ? (
         <div role="dialog" aria-label="确认采用" className="border border-light-primary rounded-md p-gutter-md bg-light-on-primary-container flex flex-col gap-gutter-sm">
-          <p>{shownPreview.length ? "将采用第 " + shownPreview.join("、") + " 题" : "没有可一次采用的题"}</p>
+          <p>{shownPreview.items.length ? "将采用第 " + shownPreview.items.map((item) => item.order_no).join("、") + " 题" : "没有可一次采用的题"}</p>
+          <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
+            {shownPreview.items.map((item) => (
+              <li key={item.order_no}>第 {item.order_no} 题 · {VERDICT[item.verdict] || item.verdict || "建议"}</li>
+            ))}
+          </ul>
           <div className="flex flex-wrap items-center gap-gutter-sm">
-            <button type="button" className={btnPrimary} onClick={confirmBulk} disabled={!shownPreview.length}>确认采用</button>
-            <button type="button" className={btnOutline} onClick={() => setPreview(null)}>取消</button>
+            <button type="button" className={btnPrimary} onClick={confirmBulk} disabled={bulkBusy || !shownPreview.items.length}>{bulkBusy ? "提交中" : "确认采用"}</button>
+            <button type="button" className={btnOutline} onClick={() => setPreview(null)} disabled={bulkBusy}>取消</button>
           </div>
         </div>
       ) : null}
@@ -534,8 +619,8 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
             draft={shownDraft}
             setDraft={setDraft}
             onAdopt={() => adopt(item.order_no)}
-            onRevise={() => openEditor(item.order_no, "revise")}
-            onManual={() => openEditor(item.order_no, "manual")}
+            onRevise={() => openEditor(item, "revise")}
+            onManual={() => openEditor(item, "manual")}
             onSave={saveEditor}
             onCancel={() => setEditing(null)}
             selected={shownSelected === item.order_no}
@@ -558,6 +643,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
               </li>
             ))}
           </ul>
+          {awaitingRecheck ? <p className="font-body text-body-md text-light-error">待复核题目暂不计入再练</p> : null}
           {shownPicked.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无可再练的已确认错题</p> : null}
           <button type="button" className={btnPrimary} onClick={followUp} disabled={shownPicked.length === 0 || busy}>
             按错题生成再练纸卷 ({shownPicked.length} 题)
@@ -585,14 +671,21 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
   const photoMissing = item.intake_status !== "received";
   const usable = Boolean(suggestion && !item.stale && suggestion.verdict !== "unsure");
   const canRevise = Boolean(suggestion && !item.stale);
-  const actions = item.decision ? [] : actionButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled: photoMissing });
+  const recheckActions = item.needs_recheck
+    ? recheckButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled: photoMissing })
+    : [];
+  const actions = item.decision || item.needs_recheck ? [] : actionButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled: photoMissing });
   const shell = cardShell(item, loud, selected, editing);
   return (
     <li className={suggestion && suggestion.needs_review ? "needs-review" : ""}>
       <article id={"grade-card-" + item.order_no} data-order-no={item.order_no} data-tone={boxTone(item, selected ? item.order_no : 0)} tabIndex={0} className={shell} onClick={() => onLocate()} onFocus={() => onLocate()}>
         <div className="flex items-start justify-between gap-gutter-sm min-w-0">
           <p className="font-title text-title-md min-w-0 break-words">第 {item.order_no} 题 · {TYPE[item.question_type] || item.question_type}</p>
-          {item.decision ? (
+          {item.needs_recheck ? (
+            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-normal break-words max-w-full text-right">
+              依据已换 · 待复核（原判：{VERDICT[item.decision && item.decision.verdict] || "未判"}）
+            </span>
+          ) : item.decision ? (
             <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-normal break-words max-w-full text-right">
               老师已确认 · {VERDICT[item.decision.verdict] || item.decision.verdict}
             </span>
@@ -603,6 +696,7 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
             </span>
           )}
         </div>
+        {item.needs_recheck ? <p className="font-body text-body-md text-light-error">待复核，请对照新的作答照片后再确认</p> : null}
         {item.decision ? (
           <p className="font-body text-body-md text-light-on-surface-variant">
             {snippet(item.stem)} · 标准答案 {formatMathText(item.standard_answer)}
@@ -622,7 +716,9 @@ function GradeCard({ item, loud, editing, draft, setDraft, onAdopt, onRevise, on
           <button type="button" className="min-h-11 self-start px-gutter-sm font-label text-label-md text-light-primary" onClick={(event) => { event.stopPropagation(); onLocate(); }}>定位到原图</button>
         ) : null}
         <HandwritingCrop src={cropSrc} boxes={item.boxes || []} pageNo={pageOfItem(item)} active={wantsCloseup(item, Boolean(editing))} />
-        {item.decision ? (
+        {item.needs_recheck ? (
+          <div className={(recheckActions.length >= 2 ? "grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm" : "flex justify-end") + " min-w-0"}>{recheckActions}</div>
+        ) : item.decision ? (
           <div className="flex justify-end">
             {photoMissing ? null : (
               <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={canRevise ? onRevise : onManual}>修改</button>
@@ -669,6 +765,19 @@ function cardShell(item, loud, selected, editing) {
   return "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
 }
 
+function recheckButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled }) {
+  if (disabled) return [];
+  if (usable) {
+    return [
+      <button key="readopt" type="button" className={actionPrimary} onClick={onAdopt}>重新采纳</button>,
+      <button key="recheck" type="button" className={actionOutline} onClick={canRevise ? onRevise : onManual}>复核/改判</button>,
+    ];
+  }
+  return [
+    <button key="recheck" type="button" className={actionPrimary} onClick={canRevise ? onRevise : onManual}>复核确认/修改</button>,
+  ];
+}
+
 function actionButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled }) {
   const buttons = [];
   if (usable) {
@@ -699,26 +808,49 @@ function ranked(items) {
   });
 }
 
-function confidentOrders(review) {
-  if (!review) return [];
-  return (review.items || [])
-    .filter((item) => {
-      const suggestion = item.suggestion;
-      if (!suggestion || item.decision) return false;
-      return (
-        suggestion.judged_by === "local" &&
-        suggestion.confidence >= review.threshold &&
-        suggestion.verdict !== "unsure"
-      );
-    })
-    .map((item) => item.order_no);
-}
-
 function defaultRetry(review) {
   return (review && review.items ? review.items : [])
-    .filter((item) => item.decision && RETRY.includes(item.decision.verdict))
+    .filter((item) => item.decision && !item.needs_recheck && RETRY.includes(item.decision.verdict))
     .map((item) => item.order_no)
     .sort((left, right) => left - right);
+}
+
+function operationKey() {
+  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function decisionPayload(review, orderNo, fields) {
+  const item = ((review && review.items) || []).find((row) => row.order_no === orderNo) || null;
+  return {
+    ...fields,
+    expected_decision_id: (item && item.decision && item.decision.decision_id) || "",
+    expected_intake_id: (item && item.current_intake_id) || "",
+    operation_key: operationKey(),
+  };
+}
+
+function previewItems(review) {
+  const server = review && review.adopt_preview;
+  if (server && Array.isArray(server.items)) {
+    const threshold = server.expected_threshold != null ? server.expected_threshold : review.threshold;
+    return { expected_threshold: threshold, items: server.items };
+  }
+  const threshold = review && review.threshold != null ? review.threshold : 0.6;
+  const items = (review && review.items ? review.items : [])
+    .filter((item) => {
+      const suggestion = item.suggestion;
+      if (!suggestion || item.decision || item.needs_recheck) return false;
+      if (item.intake_status && item.intake_status !== "received") return false;
+      return suggestion.judged_by === "local" && suggestion.confidence >= threshold && suggestion.verdict !== "unsure";
+    })
+    .map((item) => ({
+      order_no: item.order_no,
+      intake_id: item.current_intake_id || "",
+      ai_run_id: (item.suggestion && item.suggestion.run_id) || "",
+      verdict: item.suggestion.verdict,
+      expected_decision_id: (item.decision && item.decision.decision_id) || "",
+    }));
+  return { expected_threshold: threshold, items };
 }
 
 function followLabel(reason) {
@@ -739,4 +871,15 @@ function snippet(stem) {
 function label(reason) {
   const code = reason && reason.code;
   return REFUSAL[code] || (reason && reason.message) || "失败";
+}
+
+function differenceNote(reason) {
+  const rows = reason && reason.body && Array.isArray(reason.body.differences) ? reason.body.differences : [];
+  const lines = rows.map((row) => {
+    const order = row && row.order_no != null ? row.order_no : "?";
+    const why = DIFF_REASON[row && row.reason] || "有变化";
+    return "第 " + order + " 题：" + why;
+  });
+  const head = label(reason);
+  return lines.length ? head + "。" + lines.join("；") : head;
 }

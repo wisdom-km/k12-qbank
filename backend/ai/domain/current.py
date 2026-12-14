@@ -59,6 +59,10 @@ def select_recognition(pages: tuple[PageStamp, ...], runs: tuple[Run, ...]) -> d
         "stale_orders": sorted(stale),
         "mismatch_pages": sorted(set(mismatch)),
         "received_pages": sorted({page.page_no for page in live.values()}),
+        "page_intakes": [
+            {"page_no": page.page_no, "intake_id": page.intake_id}
+            for page in sorted(live.values(), key=lambda row: row.page_no)
+        ],
     }
 
 

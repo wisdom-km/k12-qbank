@@ -11,7 +11,8 @@ T = TypeVar("T")
 
 _COLUMNS = """
     decision_id, paper_id, order_no, verdict, source, decided_by, decided_at,
-    voided_at, ai_run_id, ai_verdict, ai_confidence, corrected_transcription, comment
+    voided_at, ai_run_id, ai_verdict, ai_confidence, corrected_transcription, comment,
+    operation_key, evidence_intake_id, needs_recheck, recheck_reason, recheck_marked_at
 """
 
 
@@ -60,37 +61,111 @@ class PgDecisions:
         )
 
     def replace(self, row: TeacherDecision) -> None:
-        def work(conn: Any) -> None:
-            conn.execute(
-                """
-                UPDATE teacher_decision
-                SET voided_at = %s
-                WHERE paper_id = %s AND order_no = %s AND voided_at IS NULL
-                """,
-                (row.decided_at, row.paper_id, row.order_no),
-            )
-            conn.execute(
-                f"""
-                INSERT INTO teacher_decision ({_COLUMNS})
-                VALUES (%s, %s, %s, %s, %s, %s, %s, NULL, %s, %s, %s, %s, %s)
-                """,
-                (
-                    row.decision_id,
-                    row.paper_id,
-                    row.order_no,
-                    row.verdict,
-                    row.source,
-                    row.decided_by,
-                    row.decided_at,
-                    _empty(row.ai_run_id),
-                    _empty(row.ai_verdict),
-                    row.ai_confidence,
-                    _empty(row.corrected_transcription),
-                    _empty(row.comment),
-                ),
-            )
+        _run(self._pool, lambda conn: _void_and_insert(conn, row))
 
-        _run(self._pool, work)
+    def locked_paper(self, paper_id: str, work: Callable[[_PgView], T]) -> T:
+        """Serialize every conclusion write for one paper. The key space is not the migration lock."""
+
+        def run(conn: Any) -> T:
+            conn.execute(
+                "SELECT pg_advisory_xact_lock(hashtext('k12.decision.paper'), hashtext(%s))",
+                (paper_id,),
+            )
+            return work(_PgView(conn))
+
+        return _run(self._pool, run)
+
+
+class _PgView:
+    def __init__(self, conn: Any) -> None:
+        self._conn = conn
+
+    def current(self, paper_id: str, order_no: int) -> TeacherDecision | None:
+        return _one(
+            self._conn,
+            "WHERE paper_id = %s AND order_no = %s AND voided_at IS NULL",
+            (paper_id, order_no),
+        )
+
+    def currents(self, paper_id: str) -> tuple[TeacherDecision, ...]:
+        return _many(
+            self._conn,
+            "WHERE paper_id = %s AND voided_at IS NULL ORDER BY order_no",
+            (paper_id,),
+        )
+
+    def item_rows(self, paper_id: str, order_no: int) -> tuple[TeacherDecision, ...]:
+        return _many(
+            self._conn,
+            "WHERE paper_id = %s AND order_no = %s ORDER BY decided_at, decision_id",
+            (paper_id, order_no),
+        )
+
+    def insert(self, row: TeacherDecision) -> None:
+        _void_and_insert(self._conn, row)
+
+    def mark(self, paper_id: str, order_nos: tuple[int, ...], reason: str, marked_at: str) -> tuple[int, ...]:
+        if not order_nos:
+            return ()
+        rows = self._conn.execute(
+            """
+            UPDATE teacher_decision
+            SET needs_recheck = TRUE, recheck_reason = %s, recheck_marked_at = %s
+            WHERE paper_id = %s AND order_no = ANY(%s) AND voided_at IS NULL
+            RETURNING order_no
+            """,
+            (reason, marked_at, paper_id, list(order_nos)),
+        ).fetchall()
+        return tuple(sorted(int(row[0]) for row in rows))
+
+    def live_intake_id(self, paper_id: str, page_no: int) -> str:
+        row = self._conn.execute(
+            """
+            SELECT intake_id FROM intake_page
+            WHERE paper_id = %s AND page_no = %s
+              AND superseded_at IS NULL AND archived_at IS NULL
+            """,
+            (paper_id, page_no),
+        ).fetchone()
+        if row is None:
+            return ""
+        return str(row[0])
+
+
+def _void_and_insert(conn: Any, row: TeacherDecision) -> None:
+    conn.execute(
+        """
+        UPDATE teacher_decision
+        SET voided_at = %s
+        WHERE paper_id = %s AND order_no = %s AND voided_at IS NULL
+        """,
+        (row.decided_at, row.paper_id, row.order_no),
+    )
+    conn.execute(
+        f"""
+        INSERT INTO teacher_decision ({_COLUMNS})
+        VALUES (%s, %s, %s, %s, %s, %s, %s, NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            row.decision_id,
+            row.paper_id,
+            row.order_no,
+            row.verdict,
+            row.source,
+            row.decided_by,
+            row.decided_at,
+            _empty(row.ai_run_id),
+            _empty(row.ai_verdict),
+            row.ai_confidence,
+            _empty(row.corrected_transcription),
+            _empty(row.comment),
+            row.operation_key,
+            row.evidence_intake_id,
+            row.needs_recheck,
+            row.recheck_reason,
+            _empty(row.recheck_marked_at),
+        ),
+    )
 
 
 def _one(conn: Any, where: str, params: tuple[object, ...]) -> TeacherDecision | None:
@@ -120,6 +195,11 @@ def _row(row: tuple[object, ...]) -> TeacherDecision:
         ai_confidence=None if row[10] is None else float(row[10]),  # type: ignore[arg-type]
         corrected_transcription="" if row[11] is None else str(row[11]),
         comment="" if row[12] is None else str(row[12]),
+        operation_key="" if row[13] is None else str(row[13]),
+        evidence_intake_id="" if row[14] is None else str(row[14]),
+        needs_recheck=bool(row[15]),
+        recheck_reason="" if row[16] is None else str(row[16]),
+        recheck_marked_at="" if row[17] is None else _stamp(row[17]),
     )
 
 

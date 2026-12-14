@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from dataclasses import replace
+from typing import TypeVar
 
 from backend.practice.domain.decision import TeacherDecision
+
+T = TypeVar("T")
 
 
 class MemoryDecisions:
@@ -43,13 +47,60 @@ class MemoryDecisions:
     def replace(self, row: TeacherDecision) -> None:
         """Void the current row, then insert. The new row is the only current one."""
         with self._lock:
-            current = self._current(row.paper_id, row.order_no)
-            if current is not None:
-                self._rows[current.decision_id] = replace(current, voided_at=row.decided_at)
-            self._rows[row.decision_id] = row
+            _MemoryView(self).insert(row)
+
+    def locked_paper(self, paper_id: str, work: Callable[[_MemoryView], T]) -> T:
+        """One paper at a time. The view methods do not take this lock again."""
+        del paper_id
+        with self._lock:
+            return work(_MemoryView(self))
 
     def _current(self, paper_id: str, order_no: int) -> TeacherDecision | None:
         for row in self._rows.values():
             if row.paper_id == paper_id and row.order_no == order_no and not row.voided_at:
                 return row
         return None
+
+
+class _MemoryView:
+    def __init__(self, store: MemoryDecisions) -> None:
+        self._store = store
+
+    def current(self, paper_id: str, order_no: int) -> TeacherDecision | None:
+        return self._store._current(paper_id, order_no)
+
+    def currents(self, paper_id: str) -> tuple[TeacherDecision, ...]:
+        rows = [
+            row
+            for row in self._store._rows.values()
+            if row.paper_id == paper_id and not row.voided_at
+        ]
+        return tuple(sorted(rows, key=lambda row: row.order_no))
+
+    def item_rows(self, paper_id: str, order_no: int) -> tuple[TeacherDecision, ...]:
+        return tuple(
+            row
+            for row in self._store._rows.values()
+            if row.paper_id == paper_id and row.order_no == order_no
+        )
+
+    def insert(self, row: TeacherDecision) -> None:
+        current = self._store._current(row.paper_id, row.order_no)
+        if current is not None:
+            self._store._rows[current.decision_id] = replace(current, voided_at=row.decided_at)
+        self._store._rows[row.decision_id] = row
+
+    def mark(self, paper_id: str, order_nos: tuple[int, ...], reason: str, marked_at: str) -> tuple[int, ...]:
+        found: list[int] = []
+        for order_no in order_nos:
+            row = self._store._current(paper_id, order_no)
+            if row is None:
+                continue
+            self._store._rows[row.decision_id] = replace(
+                row,
+                needs_recheck=True,
+                recheck_reason=reason,
+                recheck_marked_at=marked_at,
+            )
+            found.append(order_no)
+        return tuple(sorted(found))

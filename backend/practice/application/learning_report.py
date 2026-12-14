@@ -400,6 +400,8 @@ def _confirmed(
         page_points = 0.0
         for item in rows:
             decision = current.get(item.order_no)
+            if decision is not None and getattr(decision, "needs_recheck", False):
+                continue
             verdict = "" if decision is None else str(decision.verdict)
             if verdict not in _MODULE_VERDICTS:
                 continue

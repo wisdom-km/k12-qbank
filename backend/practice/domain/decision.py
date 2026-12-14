@@ -42,6 +42,11 @@ class TeacherDecision:
     corrected_transcription: str = ""
     comment: str = ""
     voided_at: str = ""
+    operation_key: str = ""
+    evidence_intake_id: str = ""
+    needs_recheck: bool = False
+    recheck_reason: str = ""
+    recheck_marked_at: str = ""
 
 
 @dataclass(frozen=True)
@@ -142,6 +147,75 @@ def plan_decision(
         note,
         verdict == fact.verdict,
     )
+
+
+def judge_commit(
+    *,
+    current: TeacherDecision | None,
+    previous: tuple[TeacherDecision, ...],
+    incoming: TeacherDecision,
+    expected_decision_id: str | None,
+    expected_intake_id: str,
+    live_intake_id: str,
+) -> TeacherDecision | Err:
+    """Keep, refuse, or accept one new conclusion. The caller inserts only a new id."""
+    key = incoming.operation_key.strip()
+    if (
+        key
+        and current is not None
+        and current.operation_key == key
+        and current.decided_by == incoming.decided_by
+    ):
+        return current
+    if key and any(row.voided_at and row.operation_key == key for row in previous):
+        return _conflict(current, live_intake_id)
+    if expected_intake_id.strip() and expected_intake_id != live_intake_id:
+        return Err(
+            "evidence_changed",
+            "原图已更换，请刷新后再复核",
+            _conflict_extra(current, live_intake_id),
+        )
+    current_id = "" if current is None else current.decision_id
+    if expected_decision_id is not None and expected_decision_id != current_id:
+        return _conflict(current, live_intake_id)
+    if (
+        current is not None
+        and not current.needs_recheck
+        and same_decision(
+            source=current.source,
+            verdict=current.verdict,
+            ai_run_id=current.ai_run_id,
+            ai_verdict=current.ai_verdict,
+            ai_confidence=current.ai_confidence,
+            corrected_transcription=current.corrected_transcription,
+            comment=current.comment,
+            planned=PlannedDecision(
+                incoming.source,
+                incoming.verdict,
+                incoming.ai_run_id,
+                incoming.ai_verdict,
+                incoming.ai_confidence,
+                incoming.corrected_transcription,
+                incoming.comment,
+                False,
+            ),
+        )
+    ):
+        return current
+    return incoming
+
+
+def _conflict(current: TeacherDecision | None, live_intake_id: str) -> Err:
+    return Err("decision_conflict", "这份结论已经更新，请刷新后再改", _conflict_extra(current, live_intake_id))
+
+
+def _conflict_extra(current: TeacherDecision | None, live_intake_id: str) -> dict[str, object]:
+    return {
+        "current_decision_id": "" if current is None else current.decision_id,
+        "current_verdict": "" if current is None else current.verdict,
+        "current_intake_id": live_intake_id,
+        "needs_recheck": False if current is None else current.needs_recheck,
+    }
 
 
 def same_decision(

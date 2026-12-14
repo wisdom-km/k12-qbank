@@ -182,7 +182,7 @@ def _select(
         chosen = sorted(
             order
             for order, row in decided.items()
-            if order in by_order and row.verdict in _RETRY
+            if order in by_order and row.verdict in _RETRY and not getattr(row, "needs_recheck", False)
         )
     else:
         if any(_bad_order(order) for order in requested) or len(requested) != len(set(requested)):
@@ -191,6 +191,8 @@ def _select(
             return Err("invalid_order_no", "the order number is missing, repeated, or not on this paper")
         if any(order not in decided for order in requested):
             return Err("decision_required", "that item has no current teacher decision")
+        if any(getattr(decided[order], "needs_recheck", False) for order in requested):
+            return Err("decision_needs_recheck", "这道题正在待复核，不能计入再练")
         chosen = sorted(requested)
     if not chosen:
         return Err("no_retry_items", "there is no confirmed item to practice again")

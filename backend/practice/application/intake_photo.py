@@ -15,7 +15,7 @@ from backend.kernel.result import Err, Ok, StoreFault
 from backend.kernel.use_log import emit
 from backend.practice.domain.intake_image import content_type_of, image_kind, strip_jpeg_capture
 from backend.practice.domain.intake_page import IntakePage, paper_page_count
-from backend.practice.domain.item import PracticeItem
+from backend.practice.domain.item import PracticeItem, recheck_targets
 from backend.practice.domain.paper import Paper
 from backend.practice.domain.qr_code import parse_qr_payload
 
@@ -63,6 +63,7 @@ def upload_intake(
     intake: object,
     logger: Logger,
     request_id: str,
+    decisions: object | None = None,
 ) -> Ok[dict[str, object]] | Err:
     started = time.perf_counter()
     if located_by not in _LOCATED:
@@ -146,6 +147,10 @@ def upload_intake(
         return Err("store_failed", "the store failed")
     if held.intake_id != row.intake_id:
         return Ok(_duplicate_body(held))
+    replaced = replace and current is not None
+    flags = _empty_recheck()
+    if replaced and decisions is not None:
+        flags = _flag_recheck(decisions, tuple(items.items_of(paper_id)), paper_id, page_no)  # type: ignore[attr-defined]
     _audit(
         logger,
         request_id,
@@ -165,7 +170,10 @@ def upload_intake(
             "page_no": page_no,
             "file_id": file_id,
             "located_by": located_by,
-            "replaced": replace and current is not None,
+            "replaced": replaced,
+            "affected_orders": flags["affected_orders"],
+            "recheck_orders": flags["recheck_orders"],
+            "recheck_required": flags["recheck_required"],
         }
     )
 
@@ -250,7 +258,7 @@ def read_intake_image(
 
 
 def _duplicate_body(row: IntakePage) -> dict[str, object]:
-    return {
+    body = {
         "intake_id": row.intake_id,
         "paper_id": row.paper_id,
         "page_no": row.page_no,
@@ -259,6 +267,35 @@ def _duplicate_body(row: IntakePage) -> dict[str, object]:
         "located_by": row.located_by,
         "duplicate": True,
     }
+    body.update(_empty_recheck())
+    return body
+
+
+def _empty_recheck() -> dict[str, object]:
+    return {"affected_orders": [], "recheck_orders": [], "recheck_required": False}
+
+
+def _flag_recheck(decisions: object, rows: tuple[PracticeItem, ...], paper_id: str, page_no: int) -> dict[str, object]:
+    reason, affected = recheck_targets(rows, page_no)
+    marked_at = _now()
+
+    def work(view: object) -> dict[str, object]:
+        if reason:
+            current_orders = tuple(row.order_no for row in view.currents(paper_id))  # type: ignore[attr-defined]
+            marked = view.mark(paper_id, current_orders, reason, marked_at)  # type: ignore[attr-defined]
+            return {
+                "affected_orders": list(current_orders),
+                "recheck_orders": list(marked),
+                "recheck_required": bool(marked),
+            }
+        marked = view.mark(paper_id, affected, "photo_replaced", marked_at)  # type: ignore[attr-defined]
+        return {
+            "affected_orders": list(affected),
+            "recheck_orders": list(marked),
+            "recheck_required": bool(marked),
+        }
+
+    return decisions.locked_paper(paper_id, work)  # type: ignore[attr-defined, no-any-return]
 
 
 def _elsewhere(matches: tuple[IntakePage, ...], paper_id: str, page_no: int) -> bool:
