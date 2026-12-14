@@ -242,7 +242,7 @@ export function TeacherPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("");
-  const [pointId, setPointId] = useState("");
+  const [pointId, setPointId] = useState(() => new URLSearchParams(window.location.search).get("point_id") || "");
   const [chapterFilter, setChapterFilter] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("");
   const [points, setPoints] = useState([]);
@@ -252,6 +252,7 @@ export function TeacherPage() {
   const bundleUrlRef = useRef("");
   const batchKeyRef = useRef("");
   const filterReady = useRef(false);
+  const urlPointApplied = useRef(false);
   const { session, items, chosen, item, studentId, paper, papers, attempt, decision, operationKey, templateId, paperTitle, selectedStudentIds } = state;
   const [draftNote, setDraftNote] = useState("");
   const draftReady = useRef(false);
@@ -321,6 +322,27 @@ export function TeacherPage() {
       live = false;
     };
   }, [pointId, chapterFilter, typeFilter, difficultyFilter]);
+  useEffect(() => {
+    if (loadPhase !== "ready" || urlPointApplied.current) return undefined;
+    urlPointApplied.current = true;
+    if (!pointId) return undefined;
+    let live = true;
+    call(catalogQuery({
+      pointId,
+      chapter: chapterFilter,
+      questionType: typeFilter,
+      difficulty: difficultyFilter,
+    }))
+      .then((body) => {
+        if (live) set("items")((body && body.items) || []);
+      })
+      .catch((reason) => {
+        if (live) setError((reason && reason.message) || "题库筛选失败");
+      });
+    return () => {
+      live = false;
+    };
+  }, [loadPhase, pointId, chapterFilter, typeFilter, difficultyFilter]);
   const { batchPapers, batchPhase } = state;
   const batchKey = (batchPapers || []).map((row) => row.paper_id).join("\n");
   useEffect(() => {

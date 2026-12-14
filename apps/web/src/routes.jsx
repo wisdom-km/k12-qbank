@@ -8,6 +8,7 @@ import { LoginPage } from "./login_page.jsx";
 import { GradePage } from "./grade_page.jsx";
 import { GradingHub } from "./grading_hub.jsx";
 import { IntakePage } from "./intake_page.jsx";
+import { KnowledgePage } from "./knowledge_page.jsx";
 import { SettingsPage } from "./settings_page.jsx";
 import { ClassAnalyticsPage } from "./class_analytics_page.jsx";
 import { LearningReportPage } from "./learning_report_page.jsx";
@@ -34,6 +35,7 @@ export function AppRoutes() {
       <Route path="/share/:token" element={<ParentSharePage />} />
       <Route element={<GuardLayout />}>
         <Route path="/" element={<TeacherPage />} />
+        <Route path="/knowledge" element={<KnowledgePage />} />
         <Route path="/intake" element={<IntakePage />} />
         <Route path="/grading" element={<GradingHubRoute />} />
         <Route path="/papers/:paperId/grade" element={<GradeRoute />} />

@@ -1,0 +1,10 @@
+point_id,subject_id,grade_band,name,parent_id,prerequisite_ids,chapter_name,status
+g7a-rational,math,junior,有理数总纲,,,第一章 有理数,approved
+g7a-pos-neg,math,junior,正数和负数,g7a-rational,g7a-rational,第一章 有理数,approved
+g7a-concept,math,junior,有理数的概念与分类,g7a-rational,g7a-pos-neg,第一章 有理数,approved
+g7a-number-line,math,junior,数轴,g7a-rational,g7a-concept,第一章 有理数,approved
+g7a-opposite,math,junior,相反数,g7a-rational,g7a-number-line,第一章 有理数,approved
+g7a-absolute,math,junior,绝对值,g7a-rational,g7a-opposite,第一章 有理数,approved
+g7a-compare,math,junior,有理数的大小比较,g7a-rational,g7a-absolute;g7a-number-line,第一章 有理数,approved
+g7a-add,math,junior,有理数的加法,g7a-rational,g7a-absolute,第一章 有理数,approved
+g7a-sub,math,junior,有理数的减法,g7a-rational,g7a-add,第一章 有理数,approved

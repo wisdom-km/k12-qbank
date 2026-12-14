@@ -526,7 +526,7 @@ def _card_detail(card: KnowledgeCard, versions: tuple[object, ...]) -> dict[str,
         "card": _card_body(card),
         "active_version": None if active is None else _version_full(active),
         "latest_version": None if latest is None else _version_full(latest),
-        "versions": [_version_summary(item) for item in versions],
+        "versions": [_version_full(item) for item in versions],
     }
 
 
