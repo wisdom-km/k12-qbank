@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Sequence
 from dataclasses import replace
 
 from backend.kernel.result import Err, StoreFault
@@ -62,6 +63,12 @@ class MemoryPractice:
     def list_papers(self) -> tuple[Paper, ...]:
         with self._commit_lock:
             return tuple(self._papers.values())
+
+    def list_papers_for_students(self, student_ids: Sequence[str]) -> tuple[Paper, ...]:
+        """Same insertion order as list_papers, limited to these students."""
+        wanted = {str(item) for item in student_ids if str(item).strip()}
+        with self._commit_lock:
+            return tuple(paper for paper in self._papers.values() if paper.student_id in wanted)
 
     def drop_student(self, student_id: str) -> tuple[str, ...]:
         with self._commit_lock:

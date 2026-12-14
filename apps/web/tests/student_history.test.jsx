@@ -95,7 +95,7 @@ function installFetch(studentsBody) {
       const id = url.split("/")[4];
       return Promise.resolve(jsonResponse(200, historyFor(id)));
     }
-    if (method === "POST" && url === "/api/practice/papers") {
+    if (method === "POST" && url.split("?")[0] === "/api/practice/papers") {
       posts.push(JSON.parse(options.body));
       return Promise.resolve(jsonResponse(200, { paper_id: "paper-new-b2", status: "可打印", file_id: "file-new", source_paper_id: "" }));
     }

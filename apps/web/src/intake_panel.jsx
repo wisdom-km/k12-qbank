@@ -8,11 +8,12 @@ import { setIntakeBadge } from "./nav_state.js";
 import { formatBeijingTime } from "./time_format.js";
 import { btnDangerOutline, btnDangerSolid, btnOutline, btnPrimary, field, segOff, segOn } from "./ui_tone.js";
 
-export function IntakePanel({ papers, call, initialShots, onPapersChanged, students }) {
+export function IntakePanel({ papers, call, initialShots, onPapersChanged, students, serverFilter = false, filter: filterProp = "missing", onFilter = null, hasMore = false, onMore = null, badgeCount = null }) {
   const [shots, setShots] = useState(initialShots || []);
   const [progress, setProgress] = useState({});
   const [tick, setTick] = useState(0);
-  const [filter, setFilter] = useState("missing");
+  const [localFilter, setLocalFilter] = useState("missing");
+  const filter = onFilter ? filterProp : localFilter;
   const [selectedId, setSelectedId] = useState("");
   const [armedId, setArmedId] = useState("");
   const [deleteNote, setDeleteNote] = useState("");
@@ -21,24 +22,19 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
   const album = useRef(null);
 
   useEffect(() => {
+    if (!selectedId) return undefined;
     let stop = false;
-    if (!papers.length) {
-      setProgress({});
-      return undefined;
-    }
-    Promise.all(
-      papers.map((paper) =>
-        call("/api/practice/papers/" + paper.paper_id + "/intake")
-          .then((body) => [paper.paper_id, body])
-          .catch(() => [paper.paper_id, null]),
-      ),
-    ).then((rows) => {
-      if (!stop) setProgress(Object.fromEntries(rows));
-    });
+    call("/api/practice/papers/" + selectedId + "/intake")
+      .then((body) => {
+        if (!stop) setProgress((prev) => ({ ...prev, [selectedId]: body }));
+      })
+      .catch(() => {
+        if (!stop) setProgress((prev) => ({ ...prev, [selectedId]: null }));
+      });
     return () => {
       stop = true;
     };
-  }, [papers, call, tick]);
+  }, [selectedId, call, tick]);
 
   useEffect(() => {
     for (const shot of shots) {
@@ -142,16 +138,21 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
     send({ ...shot, blob: shot.blob, payload: "" }, shot.manualPaperId, page, "manual", false);
   }
 
+  function chooseFilter(next) {
+    if (onFilter) onFilter(next);
+    else setLocalFilter(next);
+  }
+
   const totals = intakeStats(papers, progress);
-  const visible = papers.filter((paper) => matchesFilter(paper, progress[paper.paper_id], filter));
+  const visible = serverFilter ? papers : papers.filter((paper) => matchesFilter(paper, progress[paper.paper_id], filter));
   useEffect(() => {
     if (!visible.length) return;
     if (!visible.some((paper) => paper.paper_id === selectedId)) setSelectedId(visible[0].paper_id);
   }, [papers, progress, filter, selectedId]);
   useEffect(() => {
-    setIntakeBadge(totals.missing);
+    setIntakeBadge(typeof badgeCount === "number" ? badgeCount : totals.missing);
     return () => setIntakeBadge(0);
-  }, [totals.missing]);
+  }, [badgeCount, totals.missing]);
   const selected = papers.find((paper) => paper.paper_id === selectedId) || null;
   const selectedPages = slotsOf(selected, selected ? progress[selected.paper_id] : null);
   const selectedReceived = receivedCards(selected ? [selected] : [], progress);
@@ -164,9 +165,9 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
           <p className="font-body text-body-md text-light-on-surface-variant">点一张纸卷，在右侧补传缺页或查看识别建议。</p>
         </div>
         <div className="bg-light-surface-container p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs" role="group" aria-label="收卷状态">
-          <button type="button" className={filter === "all" ? segOn : segOff} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>全部</button>
-          <button type="button" className={filter === "missing" ? segOn : segOff} aria-pressed={filter === "missing"} onClick={() => setFilter("missing")}>缺页待补传</button>
-          <button type="button" className={filter === "ready" ? segOn : segOff} aria-pressed={filter === "ready"} onClick={() => setFilter("ready")}>已收齐待批改</button>
+          <button type="button" className={filter === "all" ? segOn : segOff} aria-pressed={filter === "all"} onClick={() => chooseFilter("all")}>全部</button>
+          <button type="button" className={filter === "missing" ? segOn : segOff} aria-pressed={filter === "missing"} onClick={() => chooseFilter("missing")}>缺页待补传</button>
+          <button type="button" className={filter === "ready" ? segOn : segOff} aria-pressed={filter === "ready"} onClick={() => chooseFilter("ready")}>已收齐待批改</button>
         </div>
       </header>
       <ul className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm list-none p-0 m-0">
@@ -180,8 +181,10 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
         {visible.map((paper) => {
           const body = progress[paper.paper_id];
           const counts = pageCounts(paper, body);
-          const missing = body ? body.pages.filter((page) => !page.received).map((page) => page.page_no) : [];
+          const missing = body && Array.isArray(body.pages) ? body.pages.filter((page) => page && !page.received).map((page) => page.page_no) : [];
+          const missingLabel = missing.length ? "缺第 " + missing.join("、") + " 页" : counts.total > counts.received ? "缺 " + (counts.total - counts.received) + " 页" : "";
           const uploaded = latestUploaded(body);
+          const canDelete = (body || paper.received_pages != null) && counts.received === 0;
           const active = paper.paper_id === selectedId;
           return (
             <li key={paper.paper_id}>
@@ -196,12 +199,12 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
                   <p className="flex flex-col items-start gap-gutter-xs lg:flex-row lg:flex-wrap lg:items-center lg:gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
                     <span>{uploaded || formatBeijingTime(paper.issued_on) || "未记下日期"}</span>
                     <span>{paper.status || "未记下"}</span>
-                    {missing.length ? <span>缺第 {missing.join("、")} 页</span> : null}
+                    {missingLabel ? <span>{missingLabel}</span> : null}
                   </p>
                 </div>
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end gap-gutter-sm w-full lg:w-auto">
                   <a className={btnPrimary + " max-lg:min-h-12 max-lg:w-full"} href={"/papers/" + paper.paper_id + "/grade"}>去批改</a>
-                  {body && counts.received === 0 && (
+                  {canDelete && (
                     <button type="button" className={(armedId === paper.paper_id ? btnDangerSolid : btnDangerOutline) + " max-lg:min-h-12 max-lg:w-full"} onClick={(event) => { event.stopPropagation(); removeEmpty(paper.paper_id); }}>
                       {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
                     </button>
@@ -212,6 +215,9 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
           );
         })}
       </ul>
+      {hasMore && onMore ? (
+        <button type="button" className={btnOutline} onClick={onMore}>加载更多</button>
+      ) : null}
       </div>
       <aside className="order-1 lg:order-2 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto bg-light-surface-container-low lg:border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
         <p className="font-title text-title-md">拍照收卷</p>
@@ -323,7 +329,8 @@ function intakeStats(papers, progress) {
     if (counts.total > 0 && counts.received >= counts.total) complete += 1;
     const open = counts.total > 0 && counts.received < counts.total && (paper.status === "已发放" || counts.received > 0);
     if (open) missing += 1;
-    if (body && Array.isArray(body.pages)) photos += body.pages.filter((page) => page.received).length;
+    if (body && Array.isArray(body.pages)) photos += body.pages.filter((page) => page && page.received).length;
+    else photos += counts.received;
   }
   return { issued, complete, missing, photos };
 }
@@ -350,9 +357,15 @@ function shortCode(paper) {
 }
 
 function pageCounts(paper, body) {
-  const received = body ? body.pages.filter((page) => page.received).length : 0;
-  const total = body ? body.page_count : paper.page_count;
-  return { received, total };
+  if (body && Array.isArray(body.pages)) {
+    const received = body.pages.filter((page) => page && page.received).length;
+    const total = body.page_count != null ? Number(body.page_count) : Number(paper && paper.page_count) || 0;
+    return { received, total };
+  }
+  return {
+    received: Number(paper && paper.received_pages) || 0,
+    total: Number(paper && paper.page_count) || 0,
+  };
 }
 
 function listed(paper, body, showRest) {

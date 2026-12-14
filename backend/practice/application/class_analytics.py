@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from backend.kernel.result import Err, Ok
 from backend.practice.application.analytics_dict import SCORE_NOTE, grading_percent, intake_percent, percent
+from backend.practice.application.read_batch import load_views
 from backend.practice.application.student_history import (
     _MODULE_VERDICTS,
     _item_rows,
@@ -38,6 +39,24 @@ def read_class_analytics(
     visible = _visible_students(actor, students, grants)
     if isinstance(visible, Err):
         return visible
+    views = load_views(
+        actor,
+        auth,
+        practice,
+        catalog,
+        [str(getattr(student, "student_id", "") or "") for student in visible],
+        items,
+        decisions,
+        books,
+        intake,
+    )
+    auth = views.auth
+    practice = views.practice
+    items = views.items
+    decisions = views.decisions
+    catalog = views.catalog
+    books = views.books
+    intake = views.intake
     chosen = group.strip() or _ALL
     when = issued_on.strip()
     chosen_batch = batch_id.strip()

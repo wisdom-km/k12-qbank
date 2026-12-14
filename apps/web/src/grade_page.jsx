@@ -125,7 +125,7 @@ function loadLabel(reason) {
   return message;
 }
 
-export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }) {
+export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, onLoadMore = null }) {
   const navigate = useNavigate();
   const activePaperRef = useRef(paperId);
   activePaperRef.current = paperId;
@@ -253,7 +253,8 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     const reqPaperId = paperId;
     const reqGen = genRef.current;
     let stop = false;
-    Promise.all([quietCall(call, "/api/practice/papers"), quietCall(call, "/api/students")]).then(([papersBody, studentsBody]) => {
+    const papersPromise = papers ? Promise.resolve({ papers }) : quietCall(call, "/api/practice/papers");
+    Promise.all([papersPromise, quietCall(call, "/api/students")]).then(([papersBody, studentsBody]) => {
       if (stop || !sameGen(reqPaperId, reqGen)) return;
       const list = papersBody && Array.isArray(papersBody.papers) ? papersBody.papers : [];
       const paper = list.find((row) => row && row.paper_id === reqPaperId) || null;
@@ -263,7 +264,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
     return () => {
       stop = true;
     };
-  }, [paperId, call, reloadKey]);
+  }, [paperId, call, reloadKey, papers]);
 
   function retryLoad() {
     genRef.current += 1;
@@ -550,7 +551,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null }
 
   return (
     <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] min-h-screen bg-light-surface min-w-0">
-      <GradePhotos key={paperId} paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} confirmed={shownReview ? shownReview.confirmed : null} total={shownReview ? shownReview.total : null} boxes={overlayBoxes(items, shownSelected)} selectedOrder={shownSelected} onSelectOrder={selectFromPhoto} focusPage={shownFocus} focusTick={focusTick} onPage={rememberPage} />
+      <GradePhotos key={paperId} paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} onLoadMore={onLoadMore} confirmed={shownReview ? shownReview.confirmed : null} total={shownReview ? shownReview.total : null} boxes={overlayBoxes(items, shownSelected)} selectedOrder={shownSelected} onSelectOrder={selectFromPhoto} focusPage={shownFocus} focusTick={focusTick} onPage={rememberPage} />
       <aside className="min-w-0 overflow-x-hidden break-words bg-light-surface border-l border-light-outline-variant p-gutter-lg max-lg:pb-24 flex flex-col justify-between gap-gutter-md">
       <div className="flex flex-col gap-gutter-md">
       <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">

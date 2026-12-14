@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Sequence
 from dataclasses import replace as replace_row
 
 from backend.kernel.result import StoreFault
@@ -30,6 +31,18 @@ class MemoryIntake:
         with self._lock:
             rows = [row for row in self._rows.values() if row.paper_id == paper_id and row.superseded_at is None]
         return tuple(sorted(rows, key=lambda row: row.page_no))
+
+    def currents_of_many(self, paper_ids: Sequence[str]) -> dict[str, tuple[IntakePage, ...]]:
+        wanted = [str(item) for item in paper_ids if str(item).strip()]
+        with self._lock:
+            grouped: dict[str, list[IntakePage]] = {paper_id: [] for paper_id in wanted}
+            for row in self._rows.values():
+                if row.paper_id in grouped and row.superseded_at is None:
+                    grouped[row.paper_id].append(row)
+        return {
+            paper_id: tuple(sorted(rows, key=lambda row: row.page_no))
+            for paper_id, rows in grouped.items()
+        }
 
     def all_pages(self) -> tuple[IntakePage, ...]:
         with self._lock:

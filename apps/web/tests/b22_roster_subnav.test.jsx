@@ -51,7 +51,7 @@ function installFetch(scope, role) {
         enabled_subjects: ["math"],
       }));
     }
-    if (url === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
+    if (url.split("?")[0] === "/api/practice/papers") return Promise.resolve(jsonResponse(200, { count: 0, papers: [] }));
     if (url === "/api/students?status=active") return Promise.resolve(jsonResponse(200, { students: activeRows }));
     if (url === "/api/students?status=archived") return Promise.resolve(jsonResponse(200, { students: [] }));
     if (url === "/api/students" && method === "POST") {

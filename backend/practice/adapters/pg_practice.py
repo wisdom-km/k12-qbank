@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, TypeVar
 
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
@@ -64,7 +64,16 @@ class PgPractice:
         return _count(self._pool, "SELECT count(*) FROM papers")
 
     def list_papers(self) -> tuple[Paper, ...]:
-        return _run(self._pool, lambda conn: tuple(_paper(conn, row[0]) for row in _ids(conn, "papers", "paper_id")))  # type: ignore[misc]
+        statement = f"SELECT {_PAPER} FROM papers ORDER BY paper_id"
+        return _run(self._pool, lambda conn: _paper_rows(conn, statement, ()))
+
+    def list_papers_for_students(self, student_ids: Sequence[str]) -> tuple[Paper, ...]:
+        """Papers for these students only, in the same paper_id order as list_papers."""
+        ids = [str(item) for item in student_ids if str(item).strip()]
+        if not ids:
+            return ()
+        statement = f"SELECT {_PAPER} FROM papers WHERE student_id = ANY(%s) ORDER BY paper_id"
+        return _run(self._pool, lambda conn: _paper_rows(conn, statement, (ids,)))
 
     def find_paper_by_file(self, file_id: str) -> Paper | None:
         statement = f"SELECT {_PAPER} FROM papers WHERE file_id = %s LIMIT 1"
@@ -334,6 +343,10 @@ def _paper(conn: Any, paper_id: str) -> Paper | None:
     return _one_paper(conn, f"SELECT {_PAPER} FROM papers WHERE paper_id = %s", (paper_id,))
 
 
+def _paper_rows(conn: Any, statement: str, params: tuple[object, ...]) -> tuple[Paper, ...]:
+    return tuple(_paper_row(row) for row in conn.execute(statement, params).fetchall())
+
+
 def _one_paper(conn: Any, statement: str, params: tuple[object, ...]) -> Paper | None:
     row = conn.execute(statement, params).fetchone()
     if row is None:
@@ -375,12 +388,6 @@ def _one_confirmation(conn: Any, statement: str, params: tuple[object, ...]) -> 
     if row is None:
         return None
     return _confirmation(row)
-
-
-def _ids(conn: Any, table: str, column: str) -> list[tuple[object, ...]]:
-    if table not in {"papers"} or column not in {"paper_id"}:
-        raise StoreFault("store_failed")
-    return list(conn.execute(f"SELECT {column} FROM {table} ORDER BY {column}").fetchall())
 
 
 def _paper_params(paper: Paper) -> tuple[object, ...]:

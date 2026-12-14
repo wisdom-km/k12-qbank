@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -36,6 +37,9 @@ class MemoryBooks:
         if current is None:
             return ()
         return current.lessons
+
+    def lessons_of_many(self, book_ids: Sequence[str]) -> dict[str, tuple[BookLesson, ...]]:
+        return {str(book_id): self.lessons_of(str(book_id)) for book_id in book_ids if str(book_id).strip()}
 
     def has_book(self, book_id: str) -> bool:
         return book_id in self._books

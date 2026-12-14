@@ -433,7 +433,7 @@ function teacherBody(path, session) {
   if (path === "/api/session") return { ...teacher, ...session };
   if (path === "/api/catalog") return { items: [catalogRow] };
   if (path.startsWith("/api/catalog/")) return catalogRow;
-  if (path === "/api/practice/papers") return { count: 0, papers: [] };
+  if (path.split("?")[0] === "/api/practice/papers") return { count: 0, papers: [] };
   if (path === "/api/students") return { students: [] };
   if (path === "/api/knowledge/points") return { points: [] };
   if (path === "/api/layout/templates") return { templates: [] };

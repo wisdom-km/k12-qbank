@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import TypeVar
 
@@ -29,6 +29,18 @@ class MemoryDecisions:
                 if row.paper_id == paper_id and not row.voided_at
             ]
         return tuple(sorted(rows, key=lambda row: row.order_no))
+
+    def currents_of_many(self, paper_ids: Sequence[str]) -> dict[str, tuple[TeacherDecision, ...]]:
+        wanted = [str(item) for item in paper_ids if str(item).strip()]
+        with self._lock:
+            grouped: dict[str, list[TeacherDecision]] = {paper_id: [] for paper_id in wanted}
+            for row in self._rows.values():
+                if row.paper_id in grouped and not row.voided_at:
+                    grouped[row.paper_id].append(row)
+        return {
+            paper_id: tuple(sorted(rows, key=lambda row: row.order_no))
+            for paper_id, rows in grouped.items()
+        }
 
     def history(self, paper_id: str) -> tuple[TeacherDecision, ...]:
         with self._lock:

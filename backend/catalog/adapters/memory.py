@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Sequence
 from dataclasses import replace
 
 from backend.catalog.domain.snapshot import ApprovalSnapshot
@@ -21,6 +22,11 @@ class MemoryApprovals:
     def read_snapshot(self, question_version_id: str) -> ApprovalSnapshot | None:
         with self._lock:
             return self._items.get(question_version_id)
+
+    def read_snapshots_many(self, question_version_ids: Sequence[str]) -> dict[str, ApprovalSnapshot]:
+        ids = [str(item) for item in question_version_ids if str(item).strip()]
+        with self._lock:
+            return {item: self._items[item] for item in ids if item in self._items}
 
     def list_snapshots(self) -> tuple[ApprovalSnapshot, ...]:
         with self._lock:

@@ -21,6 +21,18 @@ class MemoryPracticeItems:
         found.sort(key=lambda item: item.order_no)
         return tuple(found)
 
+    def items_of_many(self, paper_ids: Sequence[str]) -> dict[str, tuple[PracticeItem, ...]]:
+        wanted = [str(item) for item in paper_ids if str(item).strip()]
+        with self._lock:
+            grouped: dict[str, list[PracticeItem]] = {paper_id: [] for paper_id in wanted}
+            for (stored_id, _), item in self._rows.items():
+                if stored_id in grouped:
+                    grouped[stored_id].append(item)
+        return {
+            paper_id: tuple(sorted(items, key=lambda item: item.order_no))
+            for paper_id, items in grouped.items()
+        }
+
     def drop_paper(self, paper_id: str) -> None:
         with self._lock:
             self._rows = {key: item for key, item in self._rows.items() if key[0] != paper_id}

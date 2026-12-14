@@ -5,26 +5,25 @@ import { Link } from "react-router-dom";
 import { GradePage } from "./grade_page.jsx";
 import { btnOutline, btnPrimary } from "./ui_tone.js";
 
+const PAGE = 30;
+
 export function GradingHub({ call }) {
   const [papers, setPapers] = useState(null);
   const [active, setActive] = useState("");
   const [note, setNote] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [offset, setOffset] = useState(0);
 
   useEffect(() => {
     let stop = false;
-    call("/api/practice/papers")
-      .then(async (body) => {
-        const list = body && Array.isArray(body.papers) ? body.papers : [];
-        const scored = await Promise.all(list.map((paper) => scorePaper(call, paper)));
+    call("/api/practice/papers?limit=" + PAGE + "&offset=0")
+      .then((body) => {
         if (stop) return;
-        scored.sort((left, right) => {
-          if (left.received !== right.received) return left.received ? -1 : 1;
-          if (left.issued !== right.issued) return left.issued ? -1 : 1;
-          return String(right.paper.issued_on || "").localeCompare(String(left.paper.issued_on || ""));
-        });
-        const next = scored.map((row) => row.paper);
-        setPapers(next);
-        setActive(next[0] ? next[0].paper_id : "");
+        const list = sortPapers(body && Array.isArray(body.papers) ? body.papers : []);
+        setPapers(list);
+        setActive(list[0] ? list[0].paper_id : "");
+        setHasMore(Boolean(body && body.has_more));
+        setOffset(list.length);
       })
       .catch((reason) => {
         if (!stop) setNote(reason && reason.message ? String(reason.message) : "纸卷列表没有载入");
@@ -33,6 +32,19 @@ export function GradingHub({ call }) {
       stop = true;
     };
   }, [call]);
+
+  function more() {
+    call("/api/practice/papers?limit=" + PAGE + "&offset=" + offset)
+      .then((body) => {
+        const extra = body && Array.isArray(body.papers) ? body.papers : [];
+        setPapers((prev) => sortPapers([...(prev || []), ...extra]));
+        setHasMore(Boolean(body && body.has_more));
+        setOffset((value) => value + extra.length);
+      })
+      .catch((reason) => {
+        setNote(reason && reason.message ? String(reason.message) : "纸卷列表没有载入");
+      });
+  }
 
   if (note) return <p className="p-gutter-lg font-body text-body-md text-light-error">{note}</p>;
   if (!papers) return <p className="p-gutter-lg note">正在载入待批改纸卷</p>;
@@ -48,16 +60,30 @@ export function GradingHub({ call }) {
       </main>
     );
   }
-  return <GradePage key={active} paperId={active} call={call} papers={papers} onSwitchPaper={setActive} />;
+  return (
+    <GradePage
+      key={active}
+      paperId={active}
+      call={call}
+      papers={papers}
+      onSwitchPaper={setActive}
+      onLoadMore={hasMore ? more : null}
+    />
+  );
 }
 
-async function scorePaper(call, paper) {
-  const issued = Boolean(paper && paper.status === "已发放");
-  try {
-    const intake = await call("/api/practice/papers/" + paper.paper_id + "/intake");
-    const pages = intake && Array.isArray(intake.pages) ? intake.pages : [];
-    return { paper, issued, received: pages.some((page) => page && page.received) };
-  } catch {
-    return { paper, issued, received: false };
-  }
+function sortPapers(list) {
+  const scored = list.map((paper) => ({
+    paper,
+    issued: Boolean(paper && paper.status === "已发放"),
+    received: Boolean(paper && paper.has_received),
+    recheck: Number(paper && paper.recheck_count) || 0,
+  }));
+  scored.sort((left, right) => {
+    if (left.received !== right.received) return left.received ? -1 : 1;
+    if ((left.recheck > 0) !== (right.recheck > 0)) return left.recheck > 0 ? -1 : 1;
+    if (left.issued !== right.issued) return left.issued ? -1 : 1;
+    return String(right.paper.issued_on || "").localeCompare(String(left.paper.issued_on || ""));
+  });
+  return scored.map((row) => row.paper);
 }

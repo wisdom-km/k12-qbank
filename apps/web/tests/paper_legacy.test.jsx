@@ -94,7 +94,7 @@ function handler(session) {
         retired: false,
       });
     }
-    if (path === "/api/practice/papers") return jsonResponse(200, { count: 1, papers: [paper] });
+    if (path.split("?")[0] === "/api/practice/papers") return jsonResponse(200, { count: 1, papers: [paper] });
     if (path === "/api/students") return jsonResponse(200, { students: [] });
     if (path === "/api/layout/templates") return jsonResponse(200, { templates: [] });
     if (path === "/api/practice/papers/" + paper.paper_id + "/intake") return jsonResponse(200, { pages: [] });

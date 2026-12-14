@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, TypeVar
 
 from psycopg.errors import UniqueViolation
@@ -32,6 +32,24 @@ class PgIntake:
 
     def currents(self, paper_id: str) -> tuple[IntakePage, ...]:
         return _run(self._pool, lambda conn: _many(conn, paper_id, current_only=True))
+
+    def currents_of_many(self, paper_ids: Sequence[str]) -> dict[str, tuple[IntakePage, ...]]:
+        """Current pages for these papers. Same order as currents() within one paper."""
+        ids = [str(item) for item in paper_ids if str(item).strip()]
+        if not ids:
+            return {}
+        rows = _run(
+            self._pool,
+            lambda conn: _many_where(
+                conn,
+                "WHERE intake.paper_id = ANY(%s) AND intake.superseded_at IS NULL",
+                (ids,),
+            ),
+        )
+        grouped: dict[str, list[IntakePage]] = {paper_id: [] for paper_id in ids}
+        for row in rows:
+            grouped.setdefault(row.paper_id, []).append(row)
+        return {paper_id: tuple(items) for paper_id, items in grouped.items()}
 
     def history(self, paper_id: str) -> tuple[IntakePage, ...]:
         """Every photo for this paper, including replaced ones."""

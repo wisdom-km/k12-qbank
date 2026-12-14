@@ -85,8 +85,8 @@ function teacherHandler(path, options) {
   }
   if (path === "/api/knowledge/points" && method === "GET") return jsonResponse(200, points);
   if (path === "/api/layout/templates") return jsonResponse(200, { templates: [{ template_id: "builtin-default", name: "系统默认 A4", is_default: true }] });
-  if (path === "/api/practice/papers" && method === "GET") return jsonResponse(200, { count: 0, papers: [] });
-  if (path === "/api/practice/papers" && method === "POST") {
+  if (path.split("?")[0] === "/api/practice/papers" && method === "GET") return jsonResponse(200, { count: 0, papers: [] });
+  if (path.split("?")[0] === "/api/practice/papers" && method === "POST") {
     return jsonResponse(200, { paper_id: "paper-b15", status: "可打印", file_id: "file-b15", student_id: "student-b15", page_count: 1 });
   }
   if (path.startsWith("/api/catalog?")) {
@@ -249,8 +249,8 @@ describe("batch b15 catalog filter and basket order", () => {
     await act(async () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent === "出卷").click();
     });
-    await settle(() => calls.some((row) => row.path === "/api/practice/papers" && String((row.options && row.options.method) || "").toUpperCase() === "POST"));
-    const posted = calls.find((row) => row.path === "/api/practice/papers" && String((row.options && row.options.method) || "").toUpperCase() === "POST");
+    await settle(() => calls.some((row) => row.path.split("?")[0] === "/api/practice/papers" && String((row.options && row.options.method) || "").toUpperCase() === "POST"));
+    const posted = calls.find((row) => row.path.split("?")[0] === "/api/practice/papers" && String((row.options && row.options.method) || "").toUpperCase() === "POST");
     const body = JSON.parse(posted.options.body);
     expect(body.items).toEqual(orderedIssueItems(["q-plain", "q-tagged"]));
   });

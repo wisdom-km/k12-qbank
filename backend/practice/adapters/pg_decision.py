@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, TypeVar
 
 from backend.practice.domain.decision import TeacherDecision
@@ -39,6 +39,24 @@ class PgDecisions:
                 (paper_id,),
             ),
         )
+
+    def currents_of_many(self, paper_ids: Sequence[str]) -> dict[str, tuple[TeacherDecision, ...]]:
+        """Current decisions for these papers. Each tuple is ordered by order_no."""
+        ids = [str(item) for item in paper_ids if str(item).strip()]
+        if not ids:
+            return {}
+        rows = _run(
+            self._pool,
+            lambda conn: _many(
+                conn,
+                "WHERE paper_id = ANY(%s) AND voided_at IS NULL ORDER BY paper_id, order_no",
+                (ids,),
+            ),
+        )
+        grouped: dict[str, list[TeacherDecision]] = {paper_id: [] for paper_id in ids}
+        for row in rows:
+            grouped.setdefault(row.paper_id, []).append(row)
+        return {paper_id: tuple(items) for paper_id, items in grouped.items()}
 
     def history(self, paper_id: str) -> tuple[TeacherDecision, ...]:
         return _run(

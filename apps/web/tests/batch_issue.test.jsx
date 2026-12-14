@@ -169,7 +169,7 @@ function route(path, options) {
     const paperId = String(path).split("/")[4];
     return jsonResponse(200, { paper_id: paperId, status: "已发放" });
   }
-  if (path === "/api/practice/papers") {
+  if (path.split("?")[0] === "/api/practice/papers") {
     return jsonResponse(200, {
       count: 2,
       papers: batchPapers.map((row) => ({ ...row, status: "已发放" })),

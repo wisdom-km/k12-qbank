@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, TypeVar
 
 from psycopg.errors import UniqueViolation
@@ -34,6 +34,13 @@ class PgApprovals:
 
     def read_snapshot(self, question_version_id: str) -> ApprovalSnapshot | None:
         return _run(self._pool, lambda conn: _read(conn, question_version_id))
+
+    def read_snapshots_many(self, question_version_ids: Sequence[str]) -> dict[str, ApprovalSnapshot]:
+        """Snapshots for these version ids. Missing ids are omitted."""
+        ids = [str(item) for item in question_version_ids if str(item).strip()]
+        if not ids:
+            return {}
+        return _run(self._pool, lambda conn: _read_many(conn, ids))
 
     def list_snapshots(self) -> tuple[ApprovalSnapshot, ...]:
         return _run(self._pool, _list)
@@ -181,6 +188,14 @@ def _read(conn: Any, question_version_id: str) -> ApprovalSnapshot | None:
     if row is None:
         return None
     return _snapshot(row)
+
+
+def _read_many(conn: Any, question_version_ids: list[str]) -> dict[str, ApprovalSnapshot]:
+    rows = conn.execute(
+        f"SELECT {_COLUMNS} FROM approvals WHERE question_version_id = ANY(%s)",
+        (question_version_ids,),
+    ).fetchall()
+    return {str(row[0]): _snapshot(row) for row in rows}
 
 
 def _read_locked(conn: Any, question_version_id: str) -> ApprovalSnapshot | None:
