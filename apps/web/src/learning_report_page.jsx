@@ -411,7 +411,7 @@ export function LearningReportPage() {
             <div className="flex flex-col gap-gutter-xs">
               <h2 className="font-title text-title-lg">{subjectLabel} · 阶段测试成绩趋势折线图</h2>
               <span className="font-body text-body-md text-light-on-surface-variant">{deltaText(summary.delta)}</span>
-              {summary.score_note ? <span className="font-label text-label-md text-light-on-surface-variant">部分对按 50% 折算</span> : null}
+              {summary.score_note ? <span className="font-label text-label-md text-light-on-surface-variant">{summary.score_note}</span> : null}
             </div>
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-on-primary-container text-light-primary font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true" />机构测试 / 纸卷</span>
@@ -421,6 +421,12 @@ export function LearningReportPage() {
           <div className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-md p-gutter-sm">
             <ScoreTrend points={trajectory} />
           </div>
+          {trajectory.some((row) => row.source === "paper") ? null : <p className="font-body text-body-md text-light-on-surface-variant">暂无已批完纸卷成绩</p>}
+          {(report.incomplete_papers || []).map((row) => (
+            <p key={row.paper_id} className="font-body text-body-md text-light-on-surface-variant">
+              {row.title || "纸卷"} 已批 {row.confirmed_items}/{row.total_items}{row.recheck_items > 0 ? "，待复核" : ""}
+            </p>
+          ))}
         </section>
         <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm xl:flex-row xl:items-center xl:justify-between xl:flex-nowrap">
           <div className="flex items-center gap-gutter-sm max-lg:flex-wrap max-lg:min-w-0 lg:shrink-0">

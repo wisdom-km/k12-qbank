@@ -146,7 +146,7 @@ describe("class analytics", () => {
   it("shows the four scores, six bars, donut, lessons, and a personal link", async () => {
     installFetch("full");
     await renderAt("/analytics");
-    await settle(() => document.body.textContent.includes("班级平均正确率"));
+    await settle(() => document.body.textContent.includes("班级平均完全正确率"));
     const text = document.body.textContent;
     expect(text).toContain("66.7%");
     expect(text).toContain("最高正确率");
@@ -189,7 +189,7 @@ describe("class analytics", () => {
     installFetch("empty");
     await renderAt("/analytics");
     await settle(() => document.body.textContent.includes("去题库与组卷"));
-    expect(document.body.textContent).toContain("—");
+    expect(document.body.textContent).toContain("暂无有效数据");
     expect(document.body.textContent).not.toContain("NaN");
     expect(document.body.textContent).toContain("这个范围还没有已确认的作答");
   });

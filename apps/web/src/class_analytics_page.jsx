@@ -25,6 +25,7 @@ export function ClassAnalyticsPage() {
   const [group, setGroup] = useState("全部");
   const [issuedOn, setIssuedOn] = useState("");
   const [batchId, setBatchId] = useState("");
+  const [view, setView] = useState("current");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
@@ -33,6 +34,7 @@ export function ClassAnalyticsPage() {
     if (group && group !== "全部") params.set("group", group);
     if (issuedOn) params.set("issued_on", issuedOn);
     if (batchId) params.set("batch_id", batchId);
+    if (view) params.set("view", view);
     const query = params.toString();
     let live = true;
     call("/api/practice/analytics/class" + (query ? "?" + query : ""))
@@ -45,7 +47,7 @@ export function ClassAnalyticsPage() {
     return () => {
       live = false;
     };
-  }, [group, issuedOn, batchId]);
+  }, [group, issuedOn, batchId, view]);
 
   useEffect(() => {
     if (!knowledgeFocus) return undefined;
@@ -75,7 +77,7 @@ export function ClassAnalyticsPage() {
     <main className="w-full min-h-screen p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg bg-light-surface min-w-0">
       <header className="hidden lg:flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-sm">
         <AnalyticsTabs current={knowledgeFocus ? "knowledge" : "class"} />
-        <Filters group={group} groups={groups} issuedOn={issuedOn} dates={dateOptions} batchId={batchId} batches={batches} onGroup={setGroup} onDate={setIssuedOn} onBatch={setBatchId} />
+        <Filters group={group} groups={groups} issuedOn={issuedOn} dates={dateOptions} batchId={batchId} batches={batches} view={view} onGroup={setGroup} onDate={setIssuedOn} onBatch={setBatchId} onView={setView} />
       </header>
       <header className="lg:hidden sticky top-0 z-10 bg-light-surface border-b border-light-outline-variant px-gutter-md pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
@@ -95,6 +97,7 @@ export function ClassAnalyticsPage() {
           <option value="">全部测验</option>
           {batches.map((row) => <option key={row.batch_id} value={row.batch_id}>{batchLabel(row)}</option>)}
         </select>
+        <ViewSelect view={view} onView={setView} className={selectMobile} />
       </header>
       {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
       {!data && !error ? <p className="font-body text-body-md">正在读取班级学情</p> : null}
@@ -104,14 +107,22 @@ export function ClassAnalyticsPage() {
           <>
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md" aria-label="班级指标">
             <div className="rounded-xl bg-light-primary text-light-on-primary p-gutter-md flex flex-col gap-gutter-xs min-w-0">
-              <span className="font-label text-label-md opacity-90">班级平均正确率</span>
-              <span className="font-headline text-headline-lg lg:text-display-lg tabular-nums">{scoreText(summary.avg_score)}</span>
-              {summary.score_note ? <span className="font-label text-label-sm opacity-90">部分对按 50% 折算</span> : null}
+              <span className="font-label text-label-md opacity-90">班级平均完全正确率</span>
+              <span className="font-headline text-headline-lg lg:text-display-lg tabular-nums">{scoreText(classAverage(summary))}</span>
+              {summary.score_note ? <span className="font-label text-label-sm opacity-90">{summary.score_note}</span> : null}
               <span className="font-label text-label-sm opacity-90 tabular-nums">已确认 {summary.confirmed_items || 0} 题 · {summary.active_students || 0} 名学生</span>
             </div>
+            <WhiteKpi label="总体作答完全正确率" value={scoreText(namedRate(summary, "overall_correct_rate"))} />
             <WhiteKpi label="最高正确率" value={scoreText(summary.max_score)} />
             <WhiteKpi label="最低正确率" value={scoreText(summary.min_score)} />
             <WhiteKpi label="达标率 (≥60%)" value={scoreText(summary.pass_rate)} />
+            <WhiteKpi label="批改完成率" value={scoreText(namedRate(summary, "grading_completion_rate"))} />
+            <WhiteKpi label="收卷进度" value={scoreText(namedRate(summary, "received_rate"))} />
+            <WhiteKpi label="未参加人数" value={countText(summary.unparticipated_students)} />
+            <WhiteKpi label="需改进率" value={scoreText(namedRate(summary, "needs_improvement_rate"))} />
+            <WhiteKpi label="部分对率" value={scoreText(namedRate(summary, "partial_rate"))} />
+            <WhiteKpi label="错题率" value={scoreText(namedRate(summary, "incorrect_rate"))} />
+            <WhiteKpi label="空白率" value={scoreText(namedRate(summary, "blank_rate"))} />
           </section>
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
             <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md min-w-0">
@@ -182,7 +193,7 @@ export function ClassAnalyticsPage() {
   );
 }
 
-function Filters({ group, groups, issuedOn, dates, batchId, batches, onGroup, onDate, onBatch }) {
+function Filters({ group, groups, issuedOn, dates, batchId, batches, view, onGroup, onDate, onBatch, onView }) {
   return (
     <div className="flex flex-wrap items-center gap-gutter-sm min-w-0">
       <label className="flex items-center gap-gutter-xs">
@@ -207,7 +218,20 @@ function Filters({ group, groups, issuedOn, dates, batchId, batches, onGroup, on
           {batches.map((row) => <option key={row.batch_id} value={row.batch_id}>{batchLabel(row)}</option>)}
         </select>
       </label>
+      <ViewSelect view={view} onView={onView} className={selectClass} />
     </div>
+  );
+}
+
+function ViewSelect({ view, onView, className }) {
+  return (
+    <label className="flex items-center gap-gutter-xs min-w-0">
+      <span className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap">统计视角</span>
+      <select aria-label="统计视角" className={className} value={view} onChange={(event) => onView(event.target.value)}>
+        <option value="snapshot">历史当时班级</option>
+        <option value="current">当前班级</option>
+      </select>
+    </label>
   );
 }
 
@@ -269,13 +293,14 @@ function Legend({ swatch, label, value, hot }) {
 }
 
 function LessonBar({ row }) {
-  const weak = Number(row.mastery_rate) < 70;
+  const rate = Number(row.mastery_rate);
+  const weak = row.mastery_rate !== null && row.mastery_rate !== undefined && row.mastery_rate !== "" && !Number.isNaN(rate) && rate < 70;
   const nameClass = weak ? "font-body text-body-md text-light-tertiary truncate" : "font-body text-body-md text-light-on-surface truncate";
   const fillClass = weak ? "h-full rounded-full bg-warning" : "h-full rounded-full bg-light-primary";
   const rateClass = weak ? "font-mono text-mono-sm text-right text-light-tertiary tabular-nums" : "font-mono text-mono-sm text-right tabular-nums";
   return (
     <div className="grid grid-cols-[100px_1fr_36px] lg:grid-cols-[120px_1fr_44px] items-center gap-gutter-xs lg:gap-gutter-sm">
-      <span className={nameClass}>{row.lesson_title}</span>
+      <span className={nameClass}>{row.lesson_title}{row.source_label ? " " + row.source_label : ""}</span>
       <div className="h-2.5 rounded-full bg-light-surface-container overflow-hidden">
         <div className={fillClass} style={{ width: Math.max(0, Math.min(100, Number(row.mastery_rate) || 0)) + "%" }} />
       </div>
@@ -312,10 +337,25 @@ function ring(pct, offsetPct) {
   return { strokeDasharray: length + " " + RING, strokeDashoffset: String(offset) };
 }
 
+function classAverage(summary) {
+  if (Object.prototype.hasOwnProperty.call(summary, "class_avg_correct_rate")) return summary.class_avg_correct_rate;
+  return summary.avg_score;
+}
+
+function namedRate(summary, key) {
+  if (!Object.prototype.hasOwnProperty.call(summary, key)) return null;
+  return summary[key];
+}
+
+function countText(value) {
+  if (value === null || value === undefined || value === "") return "暂无有效数据";
+  return String(value);
+}
+
 function scoreText(value) {
-  if (value === null || value === undefined || value === "") return "—";
+  if (value === null || value === undefined || value === "") return "暂无有效数据";
   const number = Number(value);
-  if (Number.isNaN(number)) return "—";
+  if (Number.isNaN(number)) return "暂无有效数据";
   return number.toFixed(1) + "%";
 }
 

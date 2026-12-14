@@ -103,8 +103,14 @@ class ConfirmBody(BaseModel):
 
 def register_practice(app: FastAPI) -> None:
     @app.get("/api/practice/analytics/class")
-    def class_analytics(request: Request, group: str = "", issued_on: str = "", batch_id: str = "") -> JSONResponse:
-        return class_analytics_response(request, group, issued_on, batch_id)
+    def class_analytics(
+        request: Request,
+        group: str = "",
+        issued_on: str = "",
+        batch_id: str = "",
+        view: str = "current",
+    ) -> JSONResponse:
+        return class_analytics_response(request, group, issued_on, batch_id, view)
 
     @app.get("/api/practice/reports/students")
     def report_students(request: Request, subject_id: str = "math") -> JSONResponse:

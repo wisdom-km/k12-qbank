@@ -211,7 +211,7 @@ describe("batch b11 polish", () => {
   it("focuses class knowledge mastery without leaving analytics", async () => {
     installFetch("class");
     await renderAt("/analytics");
-    await settle(() => document.body.textContent.includes("班级平均正确率"));
+    await settle(() => document.body.textContent.includes("班级平均完全正确率"));
     const tab = [...document.querySelectorAll("a")].find((item) => item.textContent.trim() === "知识点掌握");
     expect(tab.getAttribute("href")).toBe("/analytics#knowledge-mastery");
     await act(async () => {
@@ -223,7 +223,7 @@ describe("batch b11 polish", () => {
     await act(async () => {
       clickNamed("班级学情");
     });
-    await settle(() => document.body.textContent.includes("班级平均正确率"));
+    await settle(() => document.body.textContent.includes("班级平均完全正确率"));
   });
 
   it("shows an empty subject card instead of permission_denied", async () => {

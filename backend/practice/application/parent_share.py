@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 
 from backend.kernel.result import Err, Ok
 from backend.practice.application.growth_archive import term_label
+from backend.practice.application.analytics_dict import RECHECK_NOTICE
 from backend.practice.application.learning_report import SUBJECTS
 from backend.practice.application.student_history import _can_write_subject
 from backend.practice.domain.parent_share import (
@@ -224,6 +225,12 @@ def parent_document(flags: dict[str, object], report: dict[str, object], brand: 
         "weak_points": _weak(report.get("weak_points")),
         "prerequisites": _prior(report.get("prerequisites")),
     }
+    recheck = 0
+    raw_recheck = summary.get("recheck_paper_count") if isinstance(summary, dict) else 0
+    if isinstance(raw_recheck, int) and not isinstance(raw_recheck, bool):
+        recheck = raw_recheck
+    if recheck > 0:
+        document["recheck_notice"] = RECHECK_NOTICE
     if include:
         document["name"] = str(student.get("name") or "")
     return document
@@ -276,7 +283,15 @@ def _abilities(value: object) -> list[dict[str, object]]:
     for item in dimensions:
         if not isinstance(item, dict):
             continue
-        rows.append({"key": item.get("key"), "label": item.get("label"), "score": item.get("score")})
+        rows.append(
+            {
+                "key": item.get("key"),
+                "label": item.get("label"),
+                "score": item.get("score"),
+                "sample_count": item.get("sample_count"),
+                "evidence_status": item.get("evidence_status"),
+            }
+        )
     return rows
 
 

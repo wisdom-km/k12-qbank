@@ -70,6 +70,21 @@ export function ScoreTrend({ points }) {
 export function AbilityRadar({ dimensions }) {
   const rows = dimensions || [];
   const ready = rows.length === 6 && rows.every((row) => row.score !== null && row.score !== undefined);
+  if (!ready && rows.length > 0) {
+    return (
+      <div className="w-full max-w-xs mx-auto flex flex-col gap-1" role="img" aria-label="学生综合能力证据">
+        {rows.map((row) => {
+          const missing = row.score === null || row.score === undefined;
+          const samples = Number(row.sample_count) > 0 ? " 样本 " + row.sample_count : "";
+          return (
+            <p key={row.key || row.label} className="font-body text-body-md text-light-on-surface">
+              {row.label} {missing ? "证据不足" : String(row.score)}{samples}
+            </p>
+          );
+        })}
+      </div>
+    );
+  }
   const rings = [78, 52, 26].map((radius) => [0, 1, 2, 3, 4, 5].map((index) => pair(index, radius)).join(" "));
   const polygon = ready ? rows.map((row, index) => pair(index, (Number(row.score) / 100) * 78)).join(" ") : "";
   return (

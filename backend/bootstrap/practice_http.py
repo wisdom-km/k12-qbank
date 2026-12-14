@@ -34,7 +34,13 @@ from backend.practice.adapters.report_pdf import render_report_pdf, report_filen
 from backend.practice.application.student_history import list_student_summaries, read_student_history
 
 
-def class_analytics_response(request: Request, group: str, issued_on: str, batch_id: str) -> JSONResponse:
+def class_analytics_response(
+    request: Request,
+    group: str,
+    issued_on: str,
+    batch_id: str,
+    view: str = "current",
+) -> JSONResponse:
     loop = request.app.state.loop
 
     def work(db: object) -> Ok[object] | Err:
@@ -51,6 +57,8 @@ def class_analytics_response(request: Request, group: str, issued_on: str, batch
             group=group,
             issued_on=issued_on,
             batch_id=batch_id,
+            view=view,
+            intake=loop.intake,
         )
 
     return _json(request, run_use(request, work))

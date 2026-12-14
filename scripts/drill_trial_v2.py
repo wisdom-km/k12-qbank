@@ -417,7 +417,7 @@ def _analytics(teacher: Any, batch_id: str) -> None:
         or not isinstance(selected, dict)
         or selected.get("batch_id") != batch_id
         or not isinstance(summary, dict)
-        or summary.get("score_note") != "部分对按 50% 折算"
+        or summary.get("score_note") != "完全正确率按全对题除以有效已判题，部分对不折半"
         or int(summary.get("confirmed_items") or 0) < 1
     ):
         _fail("3", "class_analytics")

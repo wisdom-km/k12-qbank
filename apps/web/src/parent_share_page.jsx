@@ -152,11 +152,13 @@ function ReportCard({ report }) {
       </header>
       <section className="grid grid-cols-3 gap-gutter-sm text-center">
         <Metric icon="check" label="已确认" value={summary.confirmed_items === null || summary.confirmed_items === undefined ? "—" : String(summary.confirmed_items)} />
-        <Metric icon="heartbeat" label="正确率" value={summary.avg_paper_rate === null || summary.avg_paper_rate === undefined ? "—" : Number(summary.avg_paper_rate).toFixed(1) + "%"} />
+        <Metric icon="heartbeat" label="正确率" value={summary.avg_paper_rate === null || summary.avg_paper_rate === undefined ? "暂无有效数据" : Number(summary.avg_paper_rate).toFixed(1) + "%"} />
         <Metric icon="timeline" label="较首次变化" value={deltaText} />
       </section>
+      {report.recheck_notice ? <p className="font-body text-body-md text-light-on-surface" role="status">{report.recheck_notice}</p> : null}
       <section className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-lg p-gutter-md">
         <ScoreTrend points={report.trajectory || []} />
+        {(report.trajectory || []).some((row) => row.source === "paper") ? null : <p className="font-body text-body-md text-light-on-surface-variant">暂无已批完纸卷成绩</p>}
       </section>
       <section className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-lg p-gutter-md flex items-center justify-center">
         <AbilityRadar dimensions={report.abilities || []} />

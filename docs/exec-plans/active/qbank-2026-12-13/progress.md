@@ -17,12 +17,12 @@
 | M01-A | P0-01 切卷上下文隔离 + P0-02 异常页受控唯一页码 + 前端失败态不渲染假零 | 已合入（PR #163，329e413252f6203e633f8d53fd72145163bf8200） | 已开工（老师可见的批改台与首页） | 未完成 | 已合入 | 未通过 |
 | M01-B | P0-03 同图幂等与跨学生归属待核 + D01 禁止正式纸卷无图手评 | 已合入（PR #164，f7f7b11a67a108e32a518391d09e09721686178f） | 已开工（收卷归属与正式结论门禁） | 未完成 | 已合入 | 未通过 |
 | M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 已合入（PR #165，3bde591ecf15dc65b92ce6d9675c8627ba23b9d1） | 已开工（批改结论并发、批量预览与换图待复核） | 未完成 | 已合入 | 未通过 |
-| M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 当前批次，已开发待合入 | 已开工（批量出卷、新增学生、名册导入） | 未完成 | 未合入 | 未通过 |
-| M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 已合入（PR #166，460e155b3d6d80a37607f816950ccd7a724f9c38） | 已开工（批量出卷、新增学生、名册导入） | 未完成 | 已合入 | 未通过 |
+| M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 当前批次，已开发待合入 | 已开工（学习报告、旧分享、PDF 与班级统计口径） | 未完成 | 未合入 | 未通过 |
 | M03 | PERF-01～08 完整 90 卷×9 题真实权限冷暖基线采样、班级统计与千卷列表优化及前后对照 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M04～M08 | 待后续评审授权（不在 M00～M03 范围内） | 待后续授权，不在当前编码范围内 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。当前批次是 M02-A。修复前复现保留在下方。生产代码已按 P0-07、P1-08、P0-09 改完，待合入。133 项运行台账见 [progress.csv](progress.csv)。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。当前批次是 M02-B。修复前复现保留在下方。生产代码已按 P0-10、P1-11 改完，待合入。133 项运行台账见 [progress.csv](progress.csv)。
 
 ## 交接日志
 
@@ -163,3 +163,41 @@
 - 对应 US/AC：P0-07、P1-08、P0-09。规格见 `08-defects-performance.md` 与 `09-validation.md` 的 V03。本批没有新的 US/AC 编号。
 - 命令和退出码：隔离 PostgreSQL 16 全量 `python -m unittest discover -s tests -v` 退出码 0，Ran 1041 tests in 160.572s，OK，0 失败，0 跳过。缩短测试字面量后的越权 1 项与隔离 PG 1 项均为 OK。`apps/web` 的 `npm test` 退出码 0，39 个文件、189 项。`npm run build` 退出码 0。`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。
 - 没验证什么：G1 未完成。G2 未合入。G3 未通过。P0-10、P1-11、V04、D04～D11、D09 未做。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。四项 CI 在开 PR 后另记。
+
+### M02-B 修复前复现
+
+- 基线是 main `460e155b3d6d80a37607f816950ccd7a724f9c38`（PR #166 合入）。分支 `fix/m02b-report-truthfulness-and-analytics-dictionary`。本节写入时生产代码尚未修改。解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。进程内由测试把 `K12_PG_DSN` 置空，走内存。父进程 PATH 把该解释器所在目录放在最前。
+- 命令 `python -m unittest tests.test_m02b_report_and_analytics -v`，2026-12-14T04:43Z 后的第二次运行（夹具已改成每卷照片字节含 paper_id、隐藏学生先授权再撤销、待复核前三题都判对），退出码 1。Ran 11 tests in 2.469s。FAILED（failures=4，errors=6）。`test_revoked_and_expired_shares_stay_closed` 在基线上已经是 410 `share_unavailable`，这一项通过。其余失败是目标口径尚未存在。
+- P0-10 只批 1/3：`test_one_of_three_is_not_a_perfect_paper` 失败。纸卷仍进入 trajectory。第一次同命令（2026-12-14T04:43:20Z，退出码 1，Ran 11，failures=7，errors=3）把该行记成 `pct_score` 100.0、`score` 100.0、`max_score` 100.0、`source` paper。学习报告把未批完卷报成整卷满分。
+- P0-10 待复核：`test_recheck_pauses_the_formal_trend_and_the_share` 失败。三题都判对后把第 2 题标成 `needs_recheck`，纸卷仍留在 trajectory。
+- P0-10 全错与空白、零样本、单选与单维：`test_complete_wrong_and_blank_stay_zero` 与 `test_empty_student_rates_are_none` 为 KeyError `full_correct_rate`。`test_one_choice_and_one_teacher_score_do_not_fill_six_axes` 为 KeyError `evidence_status`。能力维没有证据状态，响应也没有完全正确率字段。
+- P1-11：`test_partial_credit_is_not_full_credit` 与 `test_zero_denominator_and_hidden_student_add_nothing` 为 KeyError `overall_correct_rate`。`test_equal_weight_differs_from_the_pooled_rate` 为 KeyError `class_avg_correct_rate`。班级统计没有学生等权与总体汇总这两个字段。
+- P1-11 同名课：`test_same_title_lessons_stay_separate` 失败，`titles.count("正数和负数")` 为 2，不是 3。同一本书里两节同名课被并成一行，另一本书的同名课单独留下。
+- P1-11 换班：`test_moved_student_uses_the_requested_class_view` 失败。学生换到新班后，`view=snapshot` 查旧班的 `confirmed_items` 为 0，不是 1。查询参数 `view` 被忽略，历史当时班级看不见已发出的卷。
+- 前端 `npm test -- tests/m02b_report_and_analytics.test.jsx`，目录 `apps/web`，vitest 5.1.1，2026-12-14 12:43:54 开始，退出码 1。1 个文件、3 项失败，耗时 3.44 秒。AbilityRadar 的 textContent 只有「暂无完整能力分」，没有「概念基础」「80」「证据不足」。学习报告页仍写「部分对按 50% 折算」「暂未录入该学科成绩，点击上方『录入阶段/学校成绩』即可生成趋势图」「暂无完整能力分」，没有「暂无已批完纸卷成绩」「已批 1/3」。班级学情页仍写「班级平均正确率」、破折号「—」和「部分对按 50% 折算」，没有「总体作答完全正确率」「班级平均完全正确率」「暂无有效数据」「未参加」，也没有 `aria-label` 为「统计视角」的切换。
+
+### M02-B
+
+- 阶段与需求编号：M02-B。P0-10 学习报告、家长旧分享与 PDF 导出禁止未批完或待复核卷报整卷满分，禁止无证据画伪六维。P1-11 班级统计与学生学情对齐 `03-analytics.md`。不新增迁移。不新增依赖。
+- 实际基线与分支：父提交 `460e155b3d6d80a37607f816950ccd7a724f9c38`（PR #166 合入 main）。分支 `fix/m02b-report-truthfulness-and-analytics-dictionary`。本段写回时提交尚未产生，因此不写本批 SHA。
+- 复现、预期和证据路径：修复前的失败记在上一节。预期是只有整卷已批完且没有待复核的纸卷进入正式趋势、latest_score、first_score、delta 与完整卷均分。只批 1/3 或含待复核的卷进入 incomplete_papers，不报 100 分。全错完整卷为 0.0%，空白与错误分开。零样本时这些成绩为 None。完全正确率是全对题除以有效已判题，部分对不折半。六维保留概念基础、运算准确、逻辑思维、解答规范、读题审题、综合应用。没有教师评分且没有对应题型样本的维度 score 为 None，ready_for_radar 仅在六维都有分数时为 true。公开分享在范围内有待复核卷时提示「部分试卷正在复核，暂不计入正式成绩」。已撤销或已过期分享返回 410 share_unavailable。PDF 与网页同一口径，include_name 为 false 时不印姓名。班级统计同时给出收卷进度、批改完成率、学生等权平均、总体汇总、部分对率、错误率、空白率、需改进率和未参加人数。同名课按书目与课次分开。view=snapshot 按发卷时班级，view=current 按当前班级。零分母为 None。无权学生不入分母。证据是 `tests/test_m02b_report_and_analytics.py`、`apps/web/tests/m02b_report_and_analytics.test.jsx` 和本文件。
+- 已改文件及原因：`analytics_dict.py` 放六维键、题型对应和同一句口径说明。`report_truth.py` 判定完整卷并生成能力证据。学习报告、成长档案读取、家长分享和 PDF 共用这套结果。班级统计接收收卷端口和 view。学生学情补上完全正确率、需改进率和课次键。前端报告页、分享页、雷达图、班级学情页和学情页按新字段展示，零分母写「暂无有效数据」。OpenAPI 与 `api.types.ts` 由导出脚本生成。`scripts/drill_trial_v2.py` 只改了口径说明句子，本批没有执行该演练。规格与台账见 `docs/spec-changelog.md`、`docs/implementation-matrix.md`、本目录 `progress.csv` 与本文件。
+- 状态、数据迁移及兼容：开发状态为当前批次，待合入。没有新迁移。迁移仍是 V001–V032。旧分享令牌仍可解锁，报告数字改为同一口径。省略 view 的班级统计请求按 current。G0 已开工，范围是学习报告、旧分享、PDF 与班级统计口径。G1 未完成。G2 未合入。G3 未通过。DEC-01、02、04、05、06 未签字。DEC-03 仍是已记录的同意。M-14 与 issue #47 仍打开。本批没有调用 GitHub Issues API。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m02b-pg`（postgres:16-alpine，只绑定 127.0.0.1:55433，库 `k12_m02b_scratch`，trust 认证）上先 `migrate.py up` 到 V032，再 `python -m unittest discover -s tests -v` 退出码 0，Ran 1052 tests in 162.631s，OK（1052 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m02b-pg`，容器已不在，55433 无监听。`apps/web` 的 `npm test` 退出码 0，40 个文件、192 项通过，vitest 5.1.1，开始 2026-12-14 13:03:59，耗时 12.14 秒。其中 `m02b_report_and_analytics.test.jsx` 3 项。`npm run build` 退出码 0，vite 6.4.6，built in 1.92s。产物 `dist/assets/index-y6398CIA.js`。dist 不提交。`python scripts/export_openapi.py` 与 `python scripts/check_api_types.py --write` 后再无参复检，退出码 0，输出 `api types match`。`python scripts/smoke_docs.py`、`python scripts/check_boundaries.py`、`python scripts/check_logging.py` 与 `git diff --check` 退出码都是 0。`K12_CHECK_PORT=8776`、无 K12_PG_DSN 时 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。M-03 为 built-in patterns 与 gitleaks 均干净。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。这次检查跑在写回文档之前的工作区上，父提交仍是 `460e155b3d6d80a37607f816950ccd7a724f9c38`。无 DSN 的 discover 仍会跳过需要数据库的用例；隔离库全量的 0 跳过记在上面。无头 Edge：临时内存服务 `127.0.0.1:8788`，Edge 无头，视口 1920×1080 与 1280×800。学习报告页显示「已批 1/3」「暂无已批完纸卷成绩」「证据不足」和概念基础 80，没有填充六边形，页面没有「100.0」和「100 分」。公开分享解锁后同样不报整卷满分、不画伪六边形，include_name 为 false 时不出现学生姓名 M02bJia。班级学情页并列「班级平均完全正确率」与「总体作答完全正确率」，统计视角可在历史当时班级与当前班级之间切换。空班「七年级上 n2班」显示「暂无有效数据」，没有「0.0%」或「100.0%」。两档 scrollWidth 等于 clientWidth，0 横向溢出。CSP error 为 0，pageerror 为 0，非预期 requestfailed 为 0。测完停服，临时脚本与配置目录已删除。8765、8776、8788 无监听。这不是真机 8443。
+- 未验证及阻塞：G2 未合入，G3 未通过。S07～S19 整行未做。得分率、步骤分、考试名次、知识点分组未做。D04～D11 与 D09 边收边批未做。真机 8443、试用容器、试用库 k12_trial、本地库 k12、`.env.trial`、端口 8765 与三个 git tag 本批不改。机构未对 DEC-01、02、04、05、06 签字。CI 四项在开 PR 后另记。
+- 指标对比：无。M03 冷暖基线未采样。
+- 人工复核与批准位置：敏感改动需人工看过。已撤销或已过期分享返回 410，响应不带学生或成绩。公开分享不返回教师内部摘要和未批完卷明细。无权班级学生不进入分子或分母。`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。
+- 回滚或关闭办法：不合并本分支。没有新迁移，不需要 down。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：开 PR 后等四项 CI 全绿，保持 OPEN，不合入 main。M03 仍未开始。
+
+### 完成说明
+
+- 改了什么：学习报告、家长旧分享和 PDF 只把整卷已批完且没有待复核的纸卷算进正式成绩。只批一部分或待复核的卷单独显示进度。没有完整卷时不写 0% 或 100%。六维缺证据时不画雷达多边形。班级统计按统计字典给出收卷进度、批改完成率、完全正确率、需改进率，并把学生等权平均和总体作答汇总分开。同名课按书目和课次分开。换班可以按当时班级或当前班级查看。零分母显示「暂无有效数据」。
+- 对应 US/AC：P0-10、P1-11。规格见 `03-analytics.md`、`07-contracts.md`、`08-defects-performance.md` 与 `09-validation.md` 的 V04。本批没有新的 US/AC 编号。S07～S19 整行仍未开始。
+- 命令和退出码：隔离 PostgreSQL 16 全量 `python -m unittest discover -s tests -v` 退出码 0，Ran 1052 tests in 162.631s，OK，0 失败，0 跳过。`apps/web` 的 `npm test` 退出码 0，40 个文件、192 项。`npm run build` 退出码 0。`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。无头 Edge 1920×1080 与 1280×800 均为 0 横向溢出、0 业务 console error、0 CSP error、0 非预期 requestfailed。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。S07～S19、得分率、步骤分、考试名次、知识点分组、D04～D11、D09 未做。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。四项 CI 在开 PR 后另记。
+
+G0 已开工（学习报告、旧分享、PDF 与班级统计口径）。
+G1 未完成。
+G2 未合入。
+G3 未通过。
