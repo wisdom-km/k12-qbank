@@ -68,3 +68,14 @@ class KnowledgePgTest(unittest.TestCase):
                     conn.execute("DELETE FROM schema_migrations WHERE version = %s", ("V028",))
             applied = migrate(self.dsn, root, "up")
             self.assertEqual(applied, ["V028"])
+        later = next((row for row in discover(root) if row.version == "V033"), None)
+        if later is None:
+            return
+        with psycopg.connect(self.dsn) as conn:
+            with conn.transaction():
+                conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
+                for statement in sql_statements(later.down.read_text(encoding="utf-8")):
+                    conn.execute(statement)
+                conn.execute("DELETE FROM schema_migrations WHERE version = %s", ("V033",))
+        restored = migrate(self.dsn, root, "up")
+        self.assertEqual(restored, ["V033"])

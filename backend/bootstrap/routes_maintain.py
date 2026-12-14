@@ -166,8 +166,9 @@ def _save_point(body: PointBody, request: Request) -> JSONResponse:
     try:
         store.save(point)
     except KnowledgeFault as exc:
-        return error_response(request.state.request_id, Err(exc.code, exc.code))
-    return JSONResponse(_point_body(point))
+        return error_response(request.state.request_id, Err(exc.code, exc.code, exc.extra or None))
+    saved = store.by_id(point.knowledge_point_id) or point
+    return JSONResponse(_point_body(saved))
 
 
 def _detail(loop: object, snapshot: object) -> dict[str, object]:
@@ -211,6 +212,9 @@ def _point_body(point: KnowledgePoint) -> dict[str, object]:
         "grade_band": point.grade_band,
         "parent_id": point.parent_id,
         "prerequisite_ids": list(point.prerequisite_ids),
+        "status": point.status,
+        "current_version": point.current_version,
+        "merged_into_id": point.merged_into_id,
     }
 
 
