@@ -460,4 +460,46 @@ describe("knowledge review workbench", () => {
     expect(body.uncertainty_reason).toBe("笔画粘连");
     expect(body.status).toBe("pending_review");
   });
+
+  it("saves an edited body as v2 before approving that version", async () => {
+    await openReview();
+    await settle(() => document.querySelector("[name=review-body-0]"));
+    setValue(document.querySelector("[name=review-body-0]"), FORMULA + "\n\n核验修订");
+    await act(async () => {
+      buttonNamed("核准并发布").click();
+    });
+    await settle(() => calls.some((row) => /\/ocr-abs\/versions\/2\/approve$/.test(new URL(row.path, "http://127.0.0.1").pathname)));
+    const versionCall = calls.findIndex((row) => row.path === "/api/knowledge/cards/ocr-abs/versions" && row.options.method === "POST");
+    const approveCall = calls.findIndex((row) => /\/ocr-abs\/versions\/2\/approve$/.test(new URL(row.path, "http://127.0.0.1").pathname) && String((row.options && row.options.method) || "GET").toUpperCase() === "POST");
+    expect(versionCall).toBeGreaterThanOrEqual(0);
+    expect(approveCall).toBeGreaterThan(versionCall);
+    expect(JSON.parse(calls[versionCall].options.body).sections[0].body).toContain("核验修订");
+    await settle(() => document.body.textContent.includes("待核验草稿箱 (1)"));
+    expect(document.querySelector("[data-review-card='ocr-abs']")).toBeNull();
+    expect(document.querySelector("[data-review-card='sug-live']")).not.toBeNull();
+  });
+
+  it("creates and links a point when no similar point is listed", async () => {
+    await openReview();
+    await act(async () => {
+      document.querySelector("[data-review-card='sug-live']").click();
+    });
+    await settle(() => document.querySelector("[data-similar-empty='1']"));
+    expect(document.querySelector("[data-similar-empty='1']").textContent).toBe("当前标题未匹配到已有知识点，可直接新建并关联");
+    await act(async () => {
+      buttonNamed("新建知识点并关联").click();
+    });
+    setValue(document.querySelector("[name=review-point-id]"), "g7a-fresh");
+    setValue(document.querySelector("[name=review-point-name]"), "新知识点");
+    await act(async () => {
+      buttonNamed("创建并关联").click();
+    });
+    await settle(() => calls.some((row) => row.path.includes("/sug-live/binding") && row.options.method === "PUT"));
+    const pointCall = calls.findIndex((row) => row.path === "/api/knowledge/points" && row.options.method === "POST");
+    const bindCall = calls.findIndex((row) => row.path.includes("/sug-live/binding") && row.options.method === "PUT");
+    expect(pointCall).toBeGreaterThanOrEqual(0);
+    expect(bindCall).toBeGreaterThan(pointCall);
+    expect(JSON.parse(calls[pointCall].options.body).point_id).toBe("g7a-fresh");
+    expect(JSON.parse(calls[bindCall].options.body).point_ids).toContain("g7a-fresh");
+  });
 });

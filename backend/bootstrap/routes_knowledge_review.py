@@ -52,13 +52,10 @@ def attach_knowledge_review(app: FastAPI) -> None:
         store = getattr(files, "store_bytes", None)
         if store is None:
             return error_response(request.state.request_id, Err("not_found", "not_found"))
-        file_id = "file-" + hashlib.sha256(payload).hexdigest()[:16]
+        file_id = "kcrop-" + hashlib.sha256(payload).hexdigest()[:16]
         store(file_id, payload)
         if files.read(file_id) is None:
-            added = getattr(files, "add", None)
-            if added is None:
-                return error_response(request.state.request_id, Err("not_found", "not_found"))
-            file_id, _digest = added(payload)
+            return error_response(request.state.request_id, Err("file_missing", "file_missing"))
         _audit(request, "knowledge_crop", file_id, {})
         return JSONResponse({"file_id": file_id})
 
@@ -77,7 +74,7 @@ def attach_knowledge_review(app: FastAPI) -> None:
             return error_response(request.state.request_id, Err(exc.code, exc.code, exc.extra or None))
         version = next((item for item in versions if item.version_no == version_no), None)
         file_id = "" if version is None else str(version.ocr_crop_file_id or "").strip()
-        if not file_id:
+        if not file_id.startswith("kcrop-"):
             return error_response(request.state.request_id, Err("not_found", "not_found"))
         read = getattr(getattr(request.app.state.loop, "files", None), "read", None)
         data = None if read is None else read(file_id)

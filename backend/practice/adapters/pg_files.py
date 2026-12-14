@@ -15,6 +15,7 @@ from backend.kernel.result import StoreFault
 
 T = TypeVar("T")
 _FILE_ID = re.compile(r"file-[0-9a-f]{16}\Z")
+_CROP_ID = re.compile(r"kcrop-[a-z0-9_-]{8,64}\Z")
 _PURPOSE = "page"
 
 
@@ -74,6 +75,11 @@ class PgFiles:
         return True
 
     def read(self, file_id: str) -> bytes | None:
+        if _CROP_ID.fullmatch(file_id):
+            path = self._dir / file_id
+            if not path.is_file():
+                return None
+            return path.read_bytes()
         if _meta(self._pool, file_id) is None:
             return None
         path = self._path(file_id)

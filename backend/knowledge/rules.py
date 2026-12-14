@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 from backend.knowledge.models import (
@@ -164,6 +165,21 @@ def filter_cards(
     return tuple(found)
 
 
+_CROP_FILE_ID = re.compile(r"^kcrop-[a-z0-9_-]{8,64}$")
+
+
+def checked_crop_file_id(role: str, value: str) -> str:
+    """Empty stays empty. A crop id is an admin-only kcrop- token."""
+    cleaned = str(value or "").strip()
+    if not cleaned:
+        return ""
+    if role != "admin":
+        raise KnowledgeFault("permission_denied")
+    if _CROP_FILE_ID.fullmatch(cleaned) is None:
+        raise KnowledgeFault("validation_failed")
+    return cleaned
+
+
 def checked_confidence(value: float | None) -> float | None:
     """None stays empty. A supplied score must sit on the closed unit interval."""
     if value is None:
@@ -208,13 +224,18 @@ def review_items(
 
 
 def pending_for_queue(card: KnowledgeCard, versions: tuple[object, ...]) -> object | None:
-    """Org cards waiting on the card, or on a later pending suggestion."""
+    """Org cards waiting on a version newer than the published one."""
     if card.scope != "org_standard":
         return None
-    pending = [item for item in versions if getattr(item, "review_status", "") == "pending_review"]
+    current = int(card.active_version_no)
+    pending = [
+        item
+        for item in versions
+        if int(getattr(item, "version_no", 0)) > current and getattr(item, "review_status", "") == "pending_review"
+    ]
     if pending:
         return max(pending, key=lambda item: int(item.version_no))
-    if card.status == "pending_review" and versions:
+    if card.status == "pending_review" and current == 0 and versions:
         return versions[-1]
     return None
 

@@ -386,3 +386,29 @@ G0 已开工（草稿箱与左图右文核验工作台）。
 G1 未完成。
 G2 未合入。
 G3 未通过。
+
+### M04-C 审查修复
+
+- 阶段与需求编号：M04-C 审查修复。仍在 M04-C 范围内，追加在 PR #174 原分支。不新增迁移，迁移保持 V001–V033。不新增 Python 或前端依赖。不含 M05～M08。不改 `docs/approvals.md`、`docs/WAIVERS.md`、`scripts/check.conf`。
+- 实际基线与分支：父提交 `e52bca11483191871ba4b0a3ad5c7de61acbff93`。分支 `feat/m04c-knowledge-ocr-review-workbench`。本段写回时提交尚未产生，因此不写本批 SHA。
+- 复现、预期和证据路径：三处都在本次范围内。原图切片标识必须落在独立的 `kcrop-` 命名空间，普通教师不能在私有卡或建议卡上挂上任意 `file_id`，管理员也不能写入非 `kcrop-` 标识；读取切片的接口在打开文件前拒绝一切不以 `kcrop-` 开头的标识，因此历史行里的学生收卷图不会被读出。核验时先改字再核准，旧版 `pending_review` 不得把已核准的更高版本留在待核验队列；管理员退回只作用于 `org_standard`。相似知识点为空时，右侧仍能新建知识点并关联。证据是 `tests/knowledge/test_m04c_review_workbench.py`、`apps/web/tests/m04c_knowledge_review.test.jsx` 和本文件。
+- 已改文件及原因：`backend/bootstrap/routes_knowledge_review.py` 的上传只用 `store_bytes` 写入 `kcrop-` 加内容摘要前 16 位，读回失败则返回 `file_missing`，不再调用会生成 `file-` 的 `files.add`；按版本读图前要求标识以 `kcrop-` 开头，否则 404。`backend/knowledge/rules.py` 新增 `checked_crop_file_id`：空字符串保持为空，非空且角色不是管理员则 `permission_denied`，非空且不匹配 `^kcrop-[a-z0-9_-]{8,64}$` 则 `validation_failed`。`pending_for_queue` 只把版本号高于 `active_version_no` 且状态为 `pending_review` 的版本视为待核验；仅当卡片状态为 `pending_review`、当前版本号为 0 且版本列表非空时，才回退取最后一版。`memory_bank.py` 与 `pg_bank.py` 在创建和追加版本时调用该校验，并拒绝退回 `teacher_private`。`backend/practice/adapters/pg_files.py` 的 `read` 对匹配 `kcrop-` 的标识直接读磁盘，不要求 `files` 表有行，这样设置了 `K12_FILE_DIR` 时 `store_bytes` 之后能读回；`file-` 收卷图仍必须先有表行。`knowledge_review_workbench.jsx` 把「新建知识点并关联」移出相似列表条件：有匹配时照常列出并提供「关联此知识点」，没有匹配时显示「当前标题未匹配到已有知识点，可直接新建并关联」。未改 V028 与 V033 的 SQL。OpenAPI 契约无变化。
+- 状态、数据迁移及兼容：开发状态为当前批次的审查修复，待原 PR 合入。无新迁移。空的切片标识仍然允许。已核准的更高版本使更低的待核验草稿不再滞留队列。G0 已开工，范围是草稿箱与左图右文核验工作台。G1 未完成。G2 未合入。G3 未通过。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m04c-pg2` 使用本机已有的 `postgres:16-alpine`，只绑定 `127.0.0.1:55433`，库名 `k12_m04c_scratch`，认证为 trust。先 `migrate up` 到 V033，共 33 条。`python -m unittest discover -s tests -v` 退出码 0，Ran 1071 tests in 187.323s，OK（1071 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m04c-pg2`，55433 的 LISTENING 数为 0。`apps/web` 的 `npm test` 退出码 0，44 个文件、216 项通过。`npm run build` 退出码 0，vite 6.4.6，built in 2.33s。dist 不提交。`python scripts/export_openapi.py` 退出码 0。无参 `python scripts/check_api_types.py` 退出码 0，输出 `api types match`，`api.openapi.json` 与 `api.types.ts` 无改动。`python scripts/check_boundaries.py` 退出码 0，`LINT PASS`。`python scripts/check_logging.py` 退出码 0，`M-04 PASS`。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。`check.ps1` 自身的发现不带数据库，其中的 PostgreSQL 用例会跳过；0 跳过只记隔离库那一次全量发现。数字写入后再跑 `python scripts/check_boundaries.py` 退出码 0，`LINT PASS`。`python scripts/check_logging.py` 退出码 0，`M-04 PASS`。`python scripts/smoke_docs.py` 退出码 0，`SMOKE PASS`。无参 `python scripts/check_api_types.py` 退出码 0，输出 `api types match`。`git diff --check` 退出码 0。
+- 未验证及阻塞：G1 未完成。G2 未合入。G3 未通过。M05～M08 未授权。S07～S19 仍未开始。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在推送到原 PR 后另记。
+- 指标对比：无。本批不重跑 M03 采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-14 行仍授权 M04，不含 M05～M08，不替代 DEC-01、02、04、05、06，不构成 G3。该文件与 `docs/WAIVERS.md` 本批没有修改。
+- 回滚或关闭办法：不合并本分支，只在原 PR #174 上追加提交。没有新迁移。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：把本修复推到原分支，等四项 CI 全绿，保持 PR #174 OPEN，不合入 main。不启动 M05。
+
+### 完成说明
+
+- 改了什么：切片标识改为独立的 `kcrop-`，普通教师不能挂任意文件，读图接口不读学生收卷图。改字后再核准时，旧的待核验版本不再把卡片留在队列里。没有相似知识点时仍可新建并关联。
+- 对应 US/AC：对应 M04 的知识与方法标注、权限、版本和迁移合同。M05～M08 与 S07～S19 仍未开始。
+- 命令和退出码：隔离库 `python -m unittest discover -s tests -v` 退出码 0，1071 通过、0 失败、0 跳过。`apps/web` 的 `npm test` 退出码 0，44 个文件、216 项通过。`npm run build` 退出码 0。`check_boundaries.py` 与 `check_logging.py` 退出码 0。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。M05～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在推送后另记。
+
+G0 已开工（草稿箱与左图右文核验工作台）。
+G1 未完成。
+G2 未合入。
+G3 未通过。

@@ -40,6 +40,7 @@ from backend.knowledge.rules import (
     can_see_card,
     checked_card_type,
     checked_confidence,
+    checked_crop_file_id,
     review_items,
     filter_cards,
     initial_card_status,
@@ -222,6 +223,7 @@ class PgKnowledgeBank:
         points = _same_points(self._points, card.subject_id, card.point_ids)
         _same_method(self._methods, card.subject_id, card.method_id)
         score = checked_confidence(confidence)
+        crop = checked_crop_file_id(role, ocr_crop_file_id)
         status = initial_card_status(role, card.scope, card.origin, card.status)
         stamp = _stamp()
         stored = KnowledgeCard(
@@ -248,7 +250,7 @@ class PgKnowledgeBank:
             sections,
             source_book,
             source_page,
-            ocr_crop_file_id.strip(),
+            crop,
             score,
             uncertainty_reason.strip(),
             review_status=status,
@@ -280,7 +282,7 @@ class PgKnowledgeBank:
         uncertainty_reason: str = "",
     ) -> tuple[KnowledgeCard, CardVersion]:
         score = checked_confidence(confidence)
-        crop = ocr_crop_file_id.strip()
+        crop = checked_crop_file_id(role, ocr_crop_file_id)
         reason = uncertainty_reason.strip()
 
         def work(conn: Any) -> tuple[KnowledgeCard, CardVersion]:
@@ -443,6 +445,8 @@ class PgKnowledgeBank:
             card = _card_by_id(conn, card_id)
             if card is None:
                 raise KnowledgeFault("not_found")
+            if card.scope != "org_standard":
+                raise KnowledgeFault("permission_denied")
             version = _version(conn, card_id, version_no)
             if version.review_status == "approved":
                 raise KnowledgeFault("invalid")

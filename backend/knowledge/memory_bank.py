@@ -41,6 +41,7 @@ from backend.knowledge.rules import (
     can_see_card,
     checked_card_type,
     checked_confidence,
+    checked_crop_file_id,
     filter_cards,
     initial_card_status,
     merged_point,
@@ -189,6 +190,7 @@ class MemoryKnowledgeBank:
         points = _same_points(self._points, card.subject_id, card.point_ids)
         _same_method(self._methods, card.subject_id, card.method_id)
         score = checked_confidence(confidence)
+        crop = checked_crop_file_id(role, ocr_crop_file_id)
         status = initial_card_status(role, card.scope, card.origin, card.status)
         stamp = _stamp()
         stored = KnowledgeCard(
@@ -215,7 +217,7 @@ class MemoryKnowledgeBank:
             sections,
             source_book,
             source_page,
-            ocr_crop_file_id.strip(),
+            crop,
             score,
             uncertainty_reason.strip(),
             review_status=status,
@@ -246,6 +248,7 @@ class MemoryKnowledgeBank:
         if not title.strip():
             raise KnowledgeFault("invalid")
         score = checked_confidence(confidence)
+        crop = checked_crop_file_id(role, ocr_crop_file_id)
         review = "pending_review" if card.origin in {"ocr", "ai_draft"} or role != "admin" else "draft"
         version_no = card.latest_version_no + 1
         if any(item.version_no == version_no for item in self._versions.get(card_id, ())):
@@ -261,7 +264,7 @@ class MemoryKnowledgeBank:
             sections,
             source_book,
             source_page,
-            ocr_crop_file_id.strip(),
+            crop,
             score,
             uncertainty_reason.strip(),
             is_major_revision=major,
@@ -361,6 +364,8 @@ class MemoryKnowledgeBank:
         if not user_id:
             raise KnowledgeFault("permission_denied")
         card = self._need_card(card_id)
+        if card.scope != "org_standard":
+            raise KnowledgeFault("permission_denied")
         version = self._version(card_id, version_no)
         if version.review_status == "approved":
             raise KnowledgeFault("invalid")

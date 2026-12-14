@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import os
+import tempfile
 import unittest
 import zipfile
+from pathlib import Path
 from unittest import mock
 from urllib.parse import urlsplit
 
@@ -62,14 +65,14 @@ def exercise(test: unittest.TestCase, points: object, methods: object, bank: obj
         (("识别正文", "$$|a|$$"),),
         "七上",
         "12",
-        "file-crop1",
+        "kcrop-crop0001",
         0.42,
         "符号不清",
     )
     test.assertEqual(stored.status, "pending_review")
     test.assertEqual(stored.active_version_no, 0)
     test.assertEqual(version.review_status, "pending_review")
-    test.assertEqual(version.ocr_crop_file_id, "file-crop1")
+    test.assertEqual(version.ocr_crop_file_id, "kcrop-crop0001")
     test.assertEqual(version.confidence, 0.42)
     test.assertEqual(version.uncertainty_reason, "符号不清")
     test.assertEqual(_fault(lambda: bank.review_queue("teacher", subject)), "permission_denied")
@@ -94,7 +97,7 @@ def exercise(test: unittest.TestCase, points: object, methods: object, bank: obj
         "七上",
         "13",
         False,
-        "file-crop1",
+        "kcrop-crop0001",
         0.2,
         "仍不确定",
     )
@@ -102,7 +105,7 @@ def exercise(test: unittest.TestCase, points: object, methods: object, bank: obj
     test.assertEqual(again.active_version_no, 0)
     test.assertEqual(second.review_status, "pending_review")
     test.assertEqual(second.confidence, 0.2)
-    test.assertEqual(bank.get_card("admin", "admin-1", stored.card_id)[1][0].ocr_crop_file_id, "file-crop1")
+    test.assertEqual(bank.get_card("admin", "admin-1", stored.card_id)[1][0].ocr_crop_file_id, "kcrop-crop0001")
 
     revised = bank.review_queue("admin", subject)
     revised_row = next(item for item in revised if item["card"].card_id == stored.card_id)
@@ -189,6 +192,77 @@ def exercise(test: unittest.TestCase, points: object, methods: object, bank: obj
     test.assertEqual(live.sections[0][1], "待绑定")
     test.assertFalse(any(item["card"].card_id == draft.card_id for item in bank.review_queue("admin", subject)))
 
+    stolen = "file-studentphoto0001"
+    private = KnowledgeCard(prefix + "-own", "concept", subject, "私有卡", scope="teacher_private")
+    test.assertEqual(
+        _fault(lambda: bank.create_card("teacher", "teacher-1", private, (("正文", "a"),), ocr_crop_file_id=stolen)),
+        "permission_denied",
+    )
+    test.assertEqual(_fault(lambda: bank.get_card("teacher", "teacher-1", private.card_id)), "not_found")
+    owned, _owned_version = bank.create_card("teacher", "teacher-1", private, (("正文", "私有正文"),))
+    test.assertEqual(
+        _fault(
+            lambda: bank.add_version(
+                "teacher",
+                "teacher-1",
+                owned.card_id,
+                "仍是私有",
+                (("正文", "未改"),),
+                "",
+                "",
+                False,
+                stolen,
+            )
+        ),
+        "permission_denied",
+    )
+    test.assertEqual(len(bank.get_card("teacher", "teacher-1", owned.card_id)[1]), 1)
+    test.assertEqual(
+        _fault(lambda: bank.create_card("admin", "admin-1", _card(prefix + "-forge", subject, "伪造切片", "ocr"), (("识别正文", "x"),), ocr_crop_file_id=stolen)),
+        "validation_failed",
+    )
+    test.assertEqual(_fault(lambda: bank.get_card("admin", "admin-1", prefix + "-forge")), "not_found")
+    test.assertEqual(_fault(lambda: bank.reject_version("admin", "admin-1", owned.card_id, 1)), "permission_denied")
+    kept_private, private_versions = bank.get_card("teacher", "teacher-1", owned.card_id)
+    test.assertEqual(kept_private.scope, "teacher_private")
+    test.assertNotEqual(private_versions[0].review_status, "rejected")
+
+    held, _held_v1 = bank.create_card(
+        "admin",
+        "admin-1",
+        _card(prefix + "-hold", subject, "绝对值", "ocr"),
+        (("识别正文", "v1 待核"),),
+        ocr_crop_file_id="kcrop-hold0001",
+        confidence=0.4,
+        uncertainty_reason="初稿",
+    )
+    _revised, held_v2 = bank.add_version(
+        "admin",
+        "admin-1",
+        held.card_id,
+        "绝对值核验稿",
+        (("识别正文", "v2 正文"),),
+        "七上",
+        "14",
+        False,
+        "kcrop-hold0001",
+        0.4,
+        "初稿",
+    )
+    test.assertEqual(held_v2.version_no, 2)
+    test.assertEqual(held_v2.review_status, "pending_review")
+    test.assertTrue(any(item["card"].card_id == held.card_id for item in bank.review_queue("admin", subject)))
+    published_hold, live_hold = bank.approve_version("admin", "admin-1", held.card_id, 2)
+    test.assertEqual(published_hold.status, "approved")
+    test.assertEqual(published_hold.active_version_no, 2)
+    test.assertEqual(live_hold.review_status, "approved")
+    reread_hold, hold_versions = bank.get_card("admin", "admin-1", held.card_id)
+    test.assertEqual(reread_hold.active_version_no, 2)
+    test.assertEqual(hold_versions[0].version_no, 1)
+    test.assertEqual(hold_versions[0].review_status, "pending_review")
+    test.assertEqual(hold_versions[1].review_status, "approved")
+    test.assertFalse(any(item["card"].card_id == held.card_id for item in bank.review_queue("admin", subject)))
+
 
 class MemoryReviewTest(unittest.TestCase):
     def test_memory_review_desk(self) -> None:
@@ -254,10 +328,42 @@ class HttpReviewTest(unittest.TestCase):
             png = admin.post("/api/knowledge/crop-images", files={"file": ("a.png", _PNG, "image/png")}, headers=headers)
             self.assertEqual(png.status_code, 200, png.text)
             file_id = png.json()["file_id"]
-            self.assertTrue(file_id.startswith("file-"))
+            self.assertRegex(file_id, r"^kcrop-[0-9a-f]{16}$")
             jpeg = admin.post("/api/knowledge/crop-images", content=_JPEG, headers={**headers, "content-type": "image/jpeg"})
             self.assertEqual(jpeg.status_code, 200, jpeg.text)
-            self.assertTrue(jpeg.json()["file_id"].startswith("file-"))
+            self.assertRegex(jpeg.json()["file_id"], r"^kcrop-[0-9a-f]{16}$")
+            stolen = "file-studentphoto0001"
+            teacher_card = teacher.post(
+                "/api/knowledge/cards",
+                json={
+                    "card_id": "http-own",
+                    "card_type": "concept",
+                    "subject_id": "m04c-http",
+                    "title": "私有卡",
+                    "scope": "teacher_private",
+                    "origin": "manual",
+                    "sections": [{"heading": "正文", "body": "a"}],
+                    "ocr_crop_file_id": stolen,
+                },
+                headers=teacher_headers,
+            )
+            self.assertEqual(teacher_card.status_code, 403)
+            self.assertEqual(teacher_card.json()["code"], "permission_denied")
+            forged = admin.post(
+                "/api/knowledge/cards",
+                json={
+                    "card_id": "http-forge",
+                    "card_type": "concept",
+                    "subject_id": "m04c-http",
+                    "title": "伪造切片",
+                    "origin": "ocr",
+                    "sections": [{"heading": "识别正文", "body": "x"}],
+                    "ocr_crop_file_id": stolen,
+                },
+                headers=headers,
+            )
+            self.assertEqual(forged.status_code, 400)
+            self.assertEqual(forged.json()["code"], "validation_failed")
             bare = admin.get("/api/knowledge/files/" + file_id)
             self.assertEqual(bare.status_code, 404)
 
@@ -312,6 +418,17 @@ class HttpReviewTest(unittest.TestCase):
             self.assertEqual(image.headers["content-type"].split(";")[0], "image/png")
             self.assertEqual(image.headers["x-content-type-options"], "nosniff")
             self.assertTrue(image.content.startswith(b"\x89PNG"))
+            from dataclasses import replace as replace_version
+
+            bank = app.state.loop.knowledge_bank
+            planted = replace_version(bank._versions["http-ocr"][0], ocr_crop_file_id="file-studentphoto0001")
+            bank._versions["http-ocr"] = (planted,)
+            secret = b"\xff\xd8\xffSTUDENT-PHOTO"
+            app.state.loop.files.store_bytes("file-studentphoto0001", secret)
+            leaked = admin.get("/api/knowledge/cards/http-ocr/versions/1/crop-image")
+            self.assertEqual(leaked.status_code, 404)
+            self.assertEqual(leaked.json()["code"], "not_found")
+            self.assertNotIn(b"STUDENT-PHOTO", leaked.content)
             hidden = teacher.get("/api/knowledge/cards/http-ocr/versions/1/crop-image")
             self.assertEqual(hidden.status_code, 403)
             self.assertEqual(hidden.json()["code"], "permission_denied")
@@ -398,6 +515,111 @@ class HttpReviewTest(unittest.TestCase):
             self.assertEqual(returned.json()["card"]["active_version_no"], 0)
             empty = admin.get("/api/knowledge/review-queue?subject_id=m04c-http")
             self.assertFalse(any(row["card"]["card_id"] == "http-fresh" for row in empty.json()["items"]))
+
+            owned = teacher.post(
+                "/api/knowledge/cards",
+                json={
+                    "card_id": "http-private",
+                    "card_type": "concept",
+                    "subject_id": "m04c-http",
+                    "title": "教师私有",
+                    "scope": "teacher_private",
+                    "origin": "manual",
+                    "sections": [{"heading": "正文", "body": "私有正文"}],
+                },
+                headers=teacher_headers,
+            )
+            self.assertEqual(owned.status_code, 200, owned.text)
+            teacher_version = teacher.post(
+                "/api/knowledge/cards/http-private/versions",
+                json={"title": "仍是私有", "sections": [{"heading": "正文", "body": "未改"}], "ocr_crop_file_id": "file-studentphoto0001"},
+                headers=teacher_headers,
+            )
+            self.assertEqual(teacher_version.status_code, 403)
+            self.assertEqual(teacher_version.json()["code"], "permission_denied")
+            private_reject = admin.post("/api/knowledge/cards/http-private/versions/1/reject", headers=headers)
+            self.assertEqual(private_reject.status_code, 403)
+            self.assertEqual(private_reject.json()["code"], "permission_denied")
+            private_detail = teacher.get("/api/knowledge/cards/http-private")
+            self.assertEqual(private_detail.status_code, 200, private_detail.text)
+            self.assertNotEqual(private_detail.json()["versions"][0]["review_status"], "rejected")
+
+            hold = admin.post(
+                "/api/knowledge/cards",
+                json={
+                    "card_id": "http-hold",
+                    "card_type": "concept",
+                    "subject_id": "m04c-http",
+                    "title": "绝对值",
+                    "origin": "ocr",
+                    "sections": [{"heading": "识别正文", "body": "v1 待核"}],
+                    "ocr_crop_file_id": file_id,
+                    "confidence": 0.4,
+                    "uncertainty_reason": "初稿",
+                },
+                headers=headers,
+            )
+            self.assertEqual(hold.status_code, 200, hold.text)
+            revised = admin.post(
+                "/api/knowledge/cards/http-hold/versions",
+                json={
+                    "title": "绝对值核验稿",
+                    "sections": [{"heading": "识别正文", "body": "v2 正文"}],
+                    "ocr_crop_file_id": file_id,
+                    "confidence": 0.4,
+                    "uncertainty_reason": "初稿",
+                },
+                headers=headers,
+            )
+            self.assertEqual(revised.status_code, 200, revised.text)
+            self.assertEqual(revised.json()["latest_version"]["version_no"], 2)
+            self.assertEqual(revised.json()["latest_version"]["review_status"], "pending_review")
+            waiting_hold = admin.get("/api/knowledge/review-queue?subject_id=m04c-http")
+            self.assertTrue(any(row["card"]["card_id"] == "http-hold" for row in waiting_hold.json()["items"]))
+            approved_hold = admin.post("/api/knowledge/cards/http-hold/versions/2/approve", headers=headers)
+            self.assertEqual(approved_hold.status_code, 200, approved_hold.text)
+            self.assertEqual(approved_hold.json()["card"]["active_version_no"], 2)
+            detail = admin.get("/api/knowledge/cards/http-hold")
+            self.assertEqual(detail.json()["card"]["active_version_no"], 2)
+            self.assertEqual(detail.json()["versions"][0]["review_status"], "pending_review")
+            self.assertEqual(detail.json()["versions"][1]["review_status"], "approved")
+            left_hold = admin.get("/api/knowledge/review-queue?subject_id=m04c-http")
+            self.assertFalse(any(row["card"]["card_id"] == "http-hold" for row in left_hold.json()["items"]))
+
+
+class _NoRow:
+    """Pool stand-in: a files lookup returns no row and never opens PostgreSQL."""
+
+    def connection(self):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def transaction(self):
+        return self
+
+    def execute(self, *_args, **_kwargs):
+        return self
+
+    def fetchone(self):
+        return None
+
+
+class CropBytesTest(unittest.TestCase):
+    def test_pg_files_reads_kcrop_without_a_files_row(self) -> None:
+        from backend.practice.adapters.pg_files import PgFiles
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        files = PgFiles(_NoRow(), Path(directory.name))
+        file_id = "kcrop-" + hashlib.sha256(_PNG).hexdigest()[:16]
+        files.store_bytes(file_id, _PNG)
+        self.assertEqual(files.read(file_id), _PNG)
+        self.assertIsNone(files.read("file-" + "ab" * 8))
 
 
 class _Quiet:

@@ -231,26 +231,26 @@ function ReviewPane({ item, subjectId, points, methods, onChanged, onError }) {
           ) : null}
           {active ? <p className="font-label text-label-sm text-light-on-surface-variant m-0">已发布标题 {active.title}</p> : null}
         </div>
-        {matches.length ? (
-          <div className={card} data-similar-points="1">
-            <h3 className="font-title text-title-md m-0">同名或相似知识点</h3>
-            {matches.map((point) => (
-              <div key={point.point_id} className="flex flex-wrap items-center gap-gutter-sm min-w-0" data-similar-point={point.point_id}>
-                <span className="font-body text-body-md min-w-0">{point.name} · {point.match_kind === "exact" ? "同名" : "相似"}{point.chapter_name ? " · " + point.chapter_name : ""}</span>
-                <button type="button" className={btnOutline} onClick={() => linkPoint(point.point_id)}>关联此知识点</button>
-              </div>
-            ))}
-            <button type="button" className={btnOutline} onClick={() => setCreating((open) => !open)}>新建知识点并关联</button>
-            {creating ? (
-              <form className="flex flex-col gap-gutter-xs" onSubmit={createAndLink}>
-                <input className={field} name="review-point-id" value={pointDraft.id} placeholder="知识点编号" onChange={(event) => setPointDraft({ ...pointDraft, id: event.target.value })} />
-                <input className={field} name="review-point-name" value={pointDraft.name} placeholder="知识点名称" onChange={(event) => setPointDraft({ ...pointDraft, name: event.target.value })} />
-                <input className={field} name="review-point-parent" value={pointDraft.parent} placeholder="父级编号，可空" onChange={(event) => setPointDraft({ ...pointDraft, parent: event.target.value })} />
-                <button type="submit" className={btnPrimary}>创建并关联</button>
-              </form>
-            ) : null}
-          </div>
-        ) : null}
+        <div className={card} data-similar-points="1">
+          <h3 className="font-title text-title-md m-0">同名或相似知识点</h3>
+          {matches.length ? matches.map((point) => (
+            <div key={point.point_id} className="flex flex-wrap items-center gap-gutter-sm min-w-0" data-similar-point={point.point_id}>
+              <span className="font-body text-body-md min-w-0">{point.name} · {point.match_kind === "exact" ? "同名" : "相似"}{point.chapter_name ? " · " + point.chapter_name : ""}</span>
+              <button type="button" className={btnOutline} onClick={() => linkPoint(point.point_id)}>关联此知识点</button>
+            </div>
+          )) : (
+            <p className="font-body text-body-md text-light-on-surface-variant m-0" data-similar-empty="1">当前标题未匹配到已有知识点，可直接新建并关联</p>
+          )}
+          <button type="button" className={btnOutline} onClick={() => setCreating((open) => !open)}>新建知识点并关联</button>
+          {creating ? (
+            <form className="flex flex-col gap-gutter-xs" onSubmit={createAndLink}>
+              <input className={field} name="review-point-id" value={pointDraft.id} placeholder="知识点编号" onChange={(event) => setPointDraft({ ...pointDraft, id: event.target.value })} />
+              <input className={field} name="review-point-name" value={pointDraft.name} placeholder="知识点名称" onChange={(event) => setPointDraft({ ...pointDraft, name: event.target.value })} />
+              <input className={field} name="review-point-parent" value={pointDraft.parent} placeholder="父级编号，可空" onChange={(event) => setPointDraft({ ...pointDraft, parent: event.target.value })} />
+              <button type="submit" className={btnPrimary}>创建并关联</button>
+            </form>
+          ) : null}
+        </div>
         <label className="font-label text-label-md">标题
           <input className={field} name="review-title" value={title} onChange={(event) => markContent(() => setTitle(event.target.value))} />
         </label>
