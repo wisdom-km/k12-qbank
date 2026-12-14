@@ -1,8 +1,9 @@
 /** Standalone intake desk. The teacher page no longer stacks this panel underneath compose. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call } from "./auth.js";
 import { IntakePanel } from "./intake_panel.jsx";
+import { isAbortError, trackRequest } from "./stale_request.js";
 
 const PAGE = 30;
 
@@ -15,6 +16,7 @@ export function IntakePage() {
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [badgeCount, setBadgeCount] = useState(null);
+  const listReads = useRef({});
 
   useEffect(() => {
     let live = true;
@@ -30,12 +32,13 @@ export function IntakePage() {
   }, []);
 
   useEffect(() => {
-    let live = true;
+    const tracked = trackRequest(listReads.current);
+    const options = tracked.signal ? { signal: tracked.signal } : undefined;
     const intake = filter === "ready" ? "received" : filter === "all" ? "all" : "missing";
     const status = filter === "ready" ? "&status=" + encodeURIComponent("已发放") : "";
-    call("/api/practice/papers?limit=" + PAGE + "&offset=" + offset + "&intake_filter=" + intake + status)
+    call("/api/practice/papers?limit=" + PAGE + "&offset=" + offset + "&intake_filter=" + intake + status, options)
       .then((body) => {
-        if (!live) return;
+        if (!tracked.current()) return;
         const rows = body && Array.isArray(body.papers) ? body.papers : [];
         setPapers((prev) => (offset === 0 ? rows : prev.concat(rows)));
         setHasMore(Boolean(body && body.has_more));
@@ -44,12 +47,12 @@ export function IntakePage() {
         setError("");
       })
       .catch((reason) => {
-        if (!live) return;
+        if (!tracked.current() || isAbortError(reason)) return;
         setError(reason && reason.message ? String(reason.message) : "纸卷没有载入");
         if (offset === 0) setPapers([]);
       });
     return () => {
-      live = false;
+      if (listReads.current.controller) listReads.current.controller.abort();
     };
   }, [tick, filter, offset]);
 

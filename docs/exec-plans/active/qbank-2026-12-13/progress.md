@@ -19,10 +19,10 @@
 | M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 已合入（PR #165，3bde591ecf15dc65b92ce6d9675c8627ba23b9d1） | 已开工（批改结论并发、批量预览与换图待复核） | 未完成 | 已合入 | 未通过 |
 | M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 已合入（PR #166，460e155b3d6d80a37607f816950ccd7a724f9c38） | 已开工（批量出卷、新增学生、名册导入） | 未完成 | 已合入 | 未通过 |
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 已合入（PR #167，fd201ec31f91ae79468734cc832210eada492967） | 已开工（学习报告、旧分享、PDF 与班级统计口径） | 未完成 | 已合入 | 未通过 |
-| M03 | PERF-01～08。M03-A 做 PERF-01、PERF-02、PERF-03；PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 留到 M03-B | 当前批次，已开发待合入 | 已开工（班级统计、学情与纸卷列表） | 未完成 | 未合入 | 未通过 |
+| M03 | PERF-01～08。M03-A 做 PERF-01、PERF-02、PERF-03；PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 留到 M03-B。M03-B 做这五项收官实测 | 当前批次，已开发待合入。M03-A 已合入。M03-B 已开发待合入。整行 M03 未完成。 | 已开工（班级统计、学情与纸卷列表）。M03-B 已开工（索引决策、组卷草稿、分段计时与综合回归） | 未完成 | 未合入。M03-A 已合入。M03-B 未合入。 | 未通过 |
 | M04～M08 | 待后续评审授权（不在 M00～M03 范围内） | 待后续授权，不在当前编码范围内 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。
 
 ## 交接日志
 
@@ -224,6 +224,32 @@ G3 未通过。
 - 没验证什么：G1 未完成。G2 未合入。G3 未通过。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 未做。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。四项 CI 在开 PR 后另记。
 
 G0 已开工（班级统计、学情与纸卷列表）。
+G1 未完成。
+G2 未合入。
+G3 未通过。
+
+### M03-B
+
+- 阶段与需求编号：M03-B。PERF-04 在隔离 PostgreSQL 16 上用 1,000 卷和完整授权名单做 EXPLAIN (ANALYZE, BUFFERS)，并按写放大、锁等待和索引体积决定是否新增索引。PERF-05 给批量出卷和合并 PDF 做同请求复用与分段计时。PERF-06 取消过期读取，组卷草稿在同一账号的标签页里保留，换账号或退出即清空。PERF-07 核对批量 PDF 与按需原图。PERF-08 做 5 人异卷、30 人场景和千卷列表的冷暖回归。不新增迁移。
+- 实际基线与分支：父提交 `e466bd203e027428bcdada95126d0267f718dd0d`（PR #168 普通合并入 main）。分支 `perf/m03b-pg-index-audit-frontend-draft-and-pdf-bench`。本段写回时提交尚未产生，因此不写本批 SHA。证据 JSON 里的 commit 仍是这个父提交，因为样本跑在尚未提交的工作区上。
+- 复现、预期和证据路径：预期是只有实测同时降低暖执行时间和共享缓冲读取、并且写放大可接受的索引才落地。这次四条候选都没有过线，所以保持 V001–V032。组卷草稿在离开题库再回来时恢复，退出或换账号后旧账号草稿不在。缺图卷显示「这张卷还没有收卷照片，请先收卷拍照后再批改。」PDF 页数、学号、公式和二维码完整，不印姓名。证据是 `docs/evidence/m03b-perf-and-comprehensive-2026-12-14.md` 与同名 JSON。锁定测试是 `tests/test_m03b_perf_and_pdf.py` 与 `apps/web/tests/m03b_draft_and_abort.test.jsx`。
+- 已改文件及原因：`scripts/bench_m03b.py` 只连 `k12_m03b_` 隔离库。`request_reuse.py` 在一次出卷或合并请求里复用快照、授权和发布。`batch_issue.py` 接上这套复用，并在合并成功后记排版和绘制耗时，日志只记页脸数量。`compose_draft.js` 把题篮、学生、标题和模板存进 sessionStorage，键是当前 user_id 或 username。`teacher_page.jsx` 在回到题库时按最新目录和可见学生过滤后再恢复，整批成功后清草稿，部分失败时保留。`auth.js` 在退出或发现账号变化时清掉全部组卷草稿。`stale_request.js` 给班级学情、学情和收卷列表提供单调代次与 AbortController。`grade_photos.jsx` 在切页、切卷和卸载时中止过期的原图请求，并改缺图文案。`class_analytics_page.jsx`、`student_history_page.jsx`、`intake_page.jsx` 丢掉迟到响应。`paper_loop.js` 在单人出卷成功或批量全部成功时清草稿。`ui_apple_hig_shell.test.jsx` 同步缺图文案。没有改 OpenAPI。`python scripts/export_openapi.py` 退出码 0，`python scripts/check_api_types.py` 退出码 0，输出 `api types match`。导出把 `api.openapi.json` 写成 LF 后 `git diff` 为空，已还原该文件。
+- 状态、数据迁移及兼容：开发状态为 M03-B 已开发，待合入。没有新迁移。迁移仍是 V001–V032。没有新索引。旧列表、旧出卷和旧批改调用仍可用。G0 已开工，范围是索引决策、组卷草稿、分段计时与综合回归。G1 未完成。G2 未合入。G3 未通过。DEC-01、02、04、05、06 未签字。DEC-03 仍是已记录的同意。M-14 与 issue #47 仍打开。本批没有调用 GitHub Issues API。S07～S19 仍未开始。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`（3.12.16）。隔离容器 `k12-m03b-pg`（postgres:16-alpine，只绑定 127.0.0.1:55433，库 `k12_m03b_scratch`，trust 认证）上 `python -m unittest discover -s tests -v` 退出码 0，Ran 1060 tests in 176.018s，OK（1060 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m03b-pg`，容器已不在，55433 无监听。`apps/web` 的 `npm test` 退出码 0，42 个文件、203 项通过，vitest 5.1.1，开始 2026-12-14 19:28:31，耗时 12.32 秒。其中 `m03b_draft_and_abort.test.jsx` 7 项。`npm run build` 退出码 0，vite 6.4.6，built in 1.76s。产物 `dist/assets/index-Pmy4g3wT.js` 797.91 kB。dist 不提交。`K12_CHECK_PORT=8776`、无 K12_PG_DSN 时 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。同一次输出里 check_logging、check_boundaries、smoke_docs 与 unittest discover 均为退出码 0。M-03 为 built-in patterns 与 gitleaks 均干净。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。这次检查跑在写回文档之前的工作区上，父提交仍是 `e466bd203e027428bcdada95126d0267f718dd0d`。无 DSN 的 discover 会跳过需要数据库的用例；隔离库全量的 0 跳过记在上面。无头 Edge：临时内存服务 `127.0.0.1:8788`。视口 1920×1080 与 1280×800。组卷页选 2 题和 1 名学生，切到学情再回题库，题篮恢复为 2 题、已选 1 名学生。退出后草稿键清空。换 `teacher-b` 登录后题篮为 0，原账号草稿不在。批改台缺图卷出现「请先收卷拍照后再批改」。有图卷可在第 1 页和第 2 页之间切换，并与缺图卷来回切换，没有出现「原图暂时打不开」。1920 的 scrollWidth/clientWidth 为题库 1905/1905、学情 1920/1920、批改 1920/1920。1280 三处都是 1265/1265。两档业务 console error、CSP error、非预期 requestfailed 都是 0。测完停服，8788、9333、9334 无监听，临时脚本和配置目录已删除。8765、8776、8788、55433 无监听。这不是真机 8443。
+- 未验证及阻塞：G1 未完成。G2 未合入。G3 未通过。S07～S19 仍未开始。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。人工复核时长和费用未测。四项 CI 在开 PR 后另记。
+- 指标对比：机器 Windows 11，Python 3.12.16，PostgreSQL 16，各 30 个成功样本，失败数 0。百分位按成功样本升序、向上取整。5 人异卷生成 0.259583 秒，合并 0.067075 秒，排版日志 26 毫秒，绘制日志 40 毫秒，tracemalloc 峰值 39486624 字节，5 页，HTTP POST 0.057272 秒。30 人批量生成 1.409086 秒，合并 0.323672 秒，排版 153 毫秒，绘制 169 毫秒，峰值 40384192 字节，30 页，HTTP POST 0.206974 秒。原图当前页 0.005008 秒，HTTP 单张 0.018328 秒，字节与落盘一致。30 人班级统计冷启动 0.097640 秒，暖 p50 0.082511 秒，暖 p95 0.102853 秒。学情 s01 冷启动 0.022630 秒，暖 p50 0.025463 秒，暖 p95 0.030709 秒。纸卷列表 limit=20 冷启动 0.077353 秒，暖 p50 0.083258 秒，暖 p95 0.108692 秒。missing 暖 p95 0.094424 秒。recheck 暖 p95 0.143132 秒。千卷 limit=20 冷启动 0.197742 秒，暖 p50 0.145356 秒，暖 p95 0.229321 秒，总数 1000。missing 与 recheck 各 333。EXPLAIN 暖执行最长的应用查询是当前判定 0.825 毫秒。写放大暖比值 1.1731。没有加索引前后的 HTTP 对照，因为没有新增索引。
+- 人工复核与批准位置：敏感改动需人工看过。草稿键绑定当前账号，退出和换账号都会清掉旧草稿。列表和 PDF 只包含当前操作者有权看见的卷，PDF 不印姓名。撤权学情返回 403。`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。这两个文件本批没有修改。
+- 回滚或关闭办法：不合并本分支。没有新迁移，不需要 down。没有新索引，不需要删索引。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：开 PR 后等四项 CI 全绿，保持 OPEN，不合入 main。不在本批启动 M04。
+
+### 完成说明
+
+- 改了什么：组卷草稿留在当前老师的这个标签页里。离开题库再回来会恢复，恢复前去掉已经不能出的题和看不见的学生。退出或换账号会清掉上一份草稿。收卷大图和学情筛选会取消过期请求。批量出卷在同一次请求里复用只读结果。1,000 卷的实测没有证明需要新索引，所以迁移停在 V032。
+- 对应 US/AC：PERF-04、PERF-05、PERF-06、PERF-07、PERF-08。规格见 `02-paper.md` 与 `08-defects-performance.md`。本批没有新的 US/AC 编号。S07～S19 整行仍未开始。
+- 命令和退出码：隔离 PostgreSQL 16 全量 `python -m unittest discover -s tests -v` 退出码 0，Ran 1060 tests in 176.018s，OK，0 失败，0 跳过。`apps/web` 的 `npm test` 退出码 0，42 个文件、203 项。`npm run build` 退出码 0。`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。无头 Edge 1920×1080 与 1280×800 均为 0 横向溢出、0 业务 console error、0 CSP error、0 非预期 requestfailed。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。S07～S19 未做。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。人工复核时长和费用未测。四项 CI 在开 PR 后另记。
+
+G0 已开工（索引决策、组卷草稿、分段计时与综合回归）。
 G1 未完成。
 G2 未合入。
 G3 未通过。

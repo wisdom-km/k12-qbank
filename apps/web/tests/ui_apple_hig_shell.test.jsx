@@ -366,7 +366,7 @@ describe("grade photo column", () => {
       if (String(path) === "/api/students") return { students: [] };
       return reviewBody();
     });
-    await settle(() => empty.textContent.includes("这张卷还没有收卷照片，可以先手评。"));
+    await settle(() => empty.textContent.includes("这张卷还没有收卷照片，请先收卷拍照后再批改。"));
     expect([...empty.querySelectorAll("button")].some((item) => item.textContent === "确认采纳")).toBe(true);
     cleanup();
     const archived = await renderGrade(async (path) => {
