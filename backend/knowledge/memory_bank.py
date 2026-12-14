@@ -30,6 +30,7 @@ from backend.knowledge.pack_plan import (
     node_row,
     plan_writes,
     point_row,
+    publish_matches,
     require_binding,
     tag_rows,
 )
@@ -85,23 +86,27 @@ class MemoryKnowledgeBank:
             "dependent_point_count": sum(1 for row in points if point_id in row.prerequisite_ids),
         }
 
-    def delete_point(self, point_id: str) -> None:
+    def delete_point(self, point_id: str, role: str) -> None:
+        _admin(role)
         self._need_point(point_id)
         if self._point_held(point_id):
             raise KnowledgeFault("referenced")
         self._points.remove(point_id)  # type: ignore[attr-defined]
 
-    def create_method(self, method: Method) -> Method:
+    def create_method(self, method: Method, role: str) -> Method:
+        _admin(role)
         self._methods.insert(method)  # type: ignore[attr-defined]
         return method
 
-    def update_method(self, method_id: str, subject_id: str, display_name: str) -> Method:
+    def update_method(self, method_id: str, subject_id: str, display_name: str, role: str) -> Method:
+        _admin(role)
         current = self._methods.by_id(method_id)  # type: ignore[attr-defined]
         if current is None:
             raise KnowledgeFault("not_found")
         return self._methods.save(replace(current, subject_id=subject_id, display_name=display_name))  # type: ignore[attr-defined]
 
-    def delete_method(self, method_id: str) -> None:
+    def delete_method(self, method_id: str, role: str) -> None:
+        _admin(role)
         if self._methods.by_id(method_id) is None:  # type: ignore[attr-defined]
             raise KnowledgeFault("not_found")
         if any(card.method_id == method_id for card in self._cards.values()):
@@ -233,11 +238,13 @@ class MemoryKnowledgeBank:
         if any(item.version_no == version_no for item in self._versions.get(card_id, ())):
             raise KnowledgeFault("duplicate")
         stamp = _stamp()
-        stored = replace(card, title=title.strip(), latest_version_no=version_no)
+        proposed = title.strip()
+        kept_title = card.title if card.active_version_no > 0 else proposed
+        stored = replace(card, title=kept_title, latest_version_no=version_no)
         version = CardVersion(
             card_id,
             version_no,
-            stored.title,
+            proposed,
             sections,
             source_book,
             source_page,
@@ -257,7 +264,7 @@ class MemoryKnowledgeBank:
         version = self._version(card_id, version_no)
         stamp = _stamp()
         approved = replace(version, review_status="approved", approved_by=user_id, approved_at=stamp)
-        stored = replace(card, status="approved", active_version_no=version_no)
+        stored = replace(card, title=version.title, status="approved", active_version_no=version_no)
         self._cards[card_id] = stored
         self._versions[card_id] = tuple(
             approved if item.version_no == version_no else item for item in self._versions[card_id]
@@ -299,7 +306,12 @@ class MemoryKnowledgeBank:
         card = self._need_card(card_id)
         if not can_see_card(role, user_id, card):
             raise KnowledgeFault("permission_denied")
-        return card, self._versions.get(card_id, ())
+        versions = self._versions.get(card_id, ())
+        if card.scope == "org_standard" and role != "admin":
+            versions = tuple(
+                item for item in versions if item.review_status == "approved" or item.created_by == user_id
+            )
+        return card, versions
 
     def card_impact(self, role: str, user_id: str, card_id: str) -> dict[str, object]:
         card, versions = self.get_card(role, user_id, card_id)
@@ -322,9 +334,9 @@ class MemoryKnowledgeBank:
         if operation_key:
             prior = self._applied.get((user_id, operation_key))
             if prior is not None:
-                if prior[0] == binding["preview_token"]:
-                    return json.loads(prior[1])
-                raise KnowledgeFault("pack_preview_changed")
+                if prior[0] != binding["preview_token"] or not publish_matches(prior[1], publish):
+                    raise KnowledgeFault("pack_preview_changed")
+                return json.loads(prior[1])
         report = inspect_pack(self.snapshot(), raw)
         if not report.valid:
             raise KnowledgeFault("validation_failed", extra={"errors": list(report.errors)})
@@ -365,8 +377,9 @@ class MemoryKnowledgeBank:
         methods = tuple(method_row(row) for row in self._methods.list_methods())  # type: ignore[attr-defined]
         nodes = tuple(node_row(row) for row in self._ordered_nodes())
         cards = tuple(
-            card_row(card, self._latest(card.card_id))
+            card_row(card, self._pack_version(card))
             for card in sorted(self._cards.values(), key=lambda item: item.card_id)
+            if card.scope == "org_standard"
         )
         links = getattr(self._tagger, "_point_links", ())
         method_links = getattr(self._tagger, "_method_links", ())
@@ -404,9 +417,12 @@ class MemoryKnowledgeBank:
                 return item
         raise KnowledgeFault("not_found")
 
-    def _latest(self, card_id: str) -> CardVersion | None:
-        versions = self._versions.get(card_id, ())
-        return versions[-1] if versions else None
+    def _pack_version(self, card: KnowledgeCard) -> CardVersion | None:
+        number = card.active_version_no if card.status == "approved" and card.active_version_no > 0 else card.latest_version_no
+        for item in self._versions.get(card.card_id, ()):
+            if item.version_no == number:
+                return item
+        return None
 
     def _point_held(self, point_id: str) -> bool:
         if any(point_id in ids for ids in self._lessons.values()):

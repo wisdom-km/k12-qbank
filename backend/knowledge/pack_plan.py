@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, replace
 
 from backend.knowledge.models import (
@@ -209,6 +210,12 @@ def applied_body(report: object, publish: bool) -> dict[str, object]:
     body["applied"] = True
     body["publish"] = 1 if publish else 0
     return body
+
+
+def publish_matches(summary: str, publish: bool) -> bool:
+    body = json.loads(summary)
+    recorded = 0 if not isinstance(body, dict) else body.get("publish", 0)
+    return int(recorded) == (1 if publish else 0)
 
 
 def _point_from(current: KnowledgePoint | None, row: dict[str, object], publish: bool) -> KnowledgePoint:

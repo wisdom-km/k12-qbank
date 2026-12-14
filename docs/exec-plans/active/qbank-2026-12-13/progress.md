@@ -306,3 +306,29 @@ G0 已开工（知识库维护 API）。
 G1 未完成。
 G2 未合入。
 G3 未通过。
+
+### M04-A 审查修复
+
+- 阶段与需求编号：M04-A 审查修复。仍在 M04-A 范围内，追加在 PR #172 原分支。不新增迁移，迁移保持 V001–V033。不新增第三方依赖。不含 M04-B 左树右编，不含 M04-C OCR/AI 工作台，不含 M05～M08。
+- 实际基线与分支：父提交 `e137b3df0168678ed83fe7c0adb33fc33ba76474`。分支 `feat/m04a-knowledge-maintainable-core-and-pack-api`。本段写回时提交尚未产生，因此不写本批 SHA。
+- 复现、预期和证据路径：五项都在本次范围内。普通教师调用四个新增写接口、教材节点写接口和知识包导入导出，预期 403 `permission_denied` 且零写入；存量 `GET` / `POST` / `PUT /api/knowledge/points`、`GET /api/knowledge/methods` 与 `GET /api/knowledge/points/{point_id}/impact` 仍为 signed_in。知识包快照只收 `org_standard`，导出不含 `teacher_private`，教师改自己的私有卡不改变管理员包的 `knowledge_revision`，标准包里出现 `teacher_private` 时预演 `valid=false`。已发布标准卡追加版本时 `card.title` 保持已发布标题，核准时才换成该版标题；导出读 `active_version_no`；非管理员详情只含已核准版本或本人版本。压缩包按真实解压字节中止，条目超过 2000 拒绝；PostgreSQL 导入事务持有 `pg_advisory_xact_lock(hashtext('k12.knowledge.pack'))`；同一 `operation_key` 与 `preview_token` 改 `publish` 返回 409 `pack_preview_changed`；上传 `Content-Length` 容差为 `_LIMIT + 65536`，解出的 zip 仍须 `<= 10 MiB`。证据是 `tests/knowledge/test_m04a_knowledge_core.py` 与本文件。
+- 已改文件及原因：`backend/bootstrap/routes_knowledge.py` 把删除知识点、新建、更新、删除解题方法改为 `admin_only`，并把上传头容差对齐 `http_gate.py`。`backend/knowledge/memory_bank.py` 与 `backend/knowledge/pg_bank.py` 在对应方法入口校验管理员，已发布卡追加版本不改标题，核准时同步标题，非管理员看不到他人未审核标准版本，同一预演令牌的 `publish` 不一致时拒绝。`backend/knowledge/pg_rows.py` 的快照只导出标准卡，并读取已核准版本。`backend/knowledge/pack_io.py` 流式累计真实解压字节，限制条目数，并拒绝非 `org_standard` 卡片。`backend/knowledge/pack_plan.py` 增加 `publish_matches`。`tests/knowledge/test_m04a_knowledge_core.py` 锁定权限、私有卡隔离、已发布标题、真实导入、原子回滚和超限拦截。未改 `docs/approvals.md`、`docs/WAIVERS.md`、`scripts/check.conf`。OpenAPI 契约无变化。
+- 状态、数据迁移及兼容：开发状态为当前批次的审查修复，待原 PR 合入。无新迁移。存量知识点读写保持 signed_in，响应仍含 `status`、`current_version`、`merged_into_id`。G0 已开工，范围是知识库维护 API。G1 未完成。G2 未合入。G3 未通过。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m04a-pg2` 使用本机已有的 `postgres:16-alpine`，只绑定 `127.0.0.1:55433`，库名 `k12_m04a_scratch`，认证为 trust。先 `migrate up` 到 V033。`python -m unittest discover -s tests -v` 退出码 0，Ran 1065 tests in 181.965s，OK（1065 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m04a-pg2`，55433 的 LISTENING 数为 0。`apps/web` 的 `npm test` 退出码 0，42 个文件、204 项通过。`npm run build` 退出码 0，vite 6.4.6，built in 2.49s。dist 不提交。`python scripts/export_openapi.py` 退出码 0。`python scripts/check_api_types.py --write` 后再无参运行，输出 `api types match`。`python scripts/check_boundaries.py` 退出码 0，`LINT PASS`。`python scripts/check_logging.py` 退出码 0，`M-04 PASS`。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。`check.ps1` 自身的发现不带数据库，其中的 PostgreSQL 用例会跳过；0 跳过只记隔离库那一次全量发现。
+- 未验证及阻塞：G1 未完成。G2 未合入。G3 未通过。M04-B 与 M04-C 未做。M05～M08 未授权。S07～S19 仍未开始。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在推送到原 PR 后另记。
+- 指标对比：无。本批不重跑 M03 采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-14 行仍授权 M04，不含 M05～M08，不替代 DEC-01、02、04、05、06，不构成 G3。该文件与 `docs/WAIVERS.md` 本批没有修改。
+- 回滚或关闭办法：不合并本分支，只在原 PR #172 上追加提交。没有新迁移。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：把本修复推到原分支，等四项 CI 全绿，保持 PR #172 OPEN，不合入 main。不启动 M04-B。
+
+### 完成说明
+
+- 改了什么：四个新增写接口改为管理员。知识包只收标准卡，已发布标题和导出内容停在已核准版本。解压按真实字节限流，导入事务串行，同一预演改发布标志会拒绝。
+- 对应 US/AC：对应 M04 的知识与方法标注、权限、版本和迁移合同。有理数样本的左树右编留给 M04-B。S07～S19 整行仍未开始。
+- 命令和退出码：隔离库 `python -m unittest discover -s tests -v` 退出码 0，1065 通过、0 失败、0 跳过。`apps/web` 的 `npm test` 退出码 0，42 个文件、204 项通过。`npm run build` 退出码 0。`check_boundaries.py` 与 `check_logging.py` 退出码 0。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。M04-B、M04-C 与 M05～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在推送后另记。
+
+G0 已开工（知识库维护 API）。
+G1 未完成。
+G2 未合入。
+G3 未通过。

@@ -7,12 +7,15 @@ import hashlib
 import io
 import json
 import zipfile
+import zlib
 from dataclasses import dataclass
 
 from backend.knowledge.models import CARD_TYPES, GRADE_BANDS, NODE_TYPES, ORIGINS, SCOPES
 
 _LIMIT = 10 * 1024 * 1024
 _UNPACK = 20 * 1024 * 1024
+_MAX_MEMBERS = 2000
+_CHUNK = 64 * 1024
 _FILES = ("manifest.json", "points.csv", "methods.csv", "textbook_lessons.csv", "question_tags.csv")
 _POINT_COLUMNS = (
     "point_id",
@@ -149,17 +152,26 @@ def _parse(raw: bytes) -> tuple[dict[str, object] | None, list[str]]:
         return None, ["zip: not a zip"]
     names: dict[str, bytes] = {}
     total = 0
-    for info in archive.infolist():
-        name = info.filename.replace("\\", "/")
-        if name.endswith("/"):
-            continue
-        if not _safe_name(name):
-            errors.append("zip: blocked path " + name)
-            continue
-        total += info.file_size
-        if info.file_size > _UNPACK or total > _UNPACK:
-            return None, ["zip: unpacked payload is too large"]
-        names[name] = archive.read(info)
+    members = 0
+    with archive:
+        for info in archive.infolist():
+            name = info.filename.replace("\\", "/")
+            if name.endswith("/"):
+                continue
+            members += 1
+            if members > _MAX_MEMBERS:
+                return None, ["zip: too many entries"]
+            try:
+                payload = _member(archive, info, _UNPACK - total)
+            except (RuntimeError, zipfile.BadZipFile, ValueError, OSError, EOFError, zlib.error):
+                return None, ["zip: unreadable"]
+            if payload is None:
+                return None, ["zip: unpacked payload is too large"]
+            total += len(payload)
+            if not _safe_name(name):
+                errors.append("zip: blocked path " + name)
+                continue
+            names[name] = payload
     if errors:
         return None, errors
     if "manifest.json" not in names:
@@ -481,6 +493,8 @@ def _card(name: str, text: str, subject: str) -> dict[str, object]:
     status = str(fields.get("status") or "draft")
     if scope not in SCOPES or origin not in ORIGINS or status not in {"draft", "pending_review", "approved", "retired"}:
         raise ValueError("enum")
+    if scope != "org_standard":
+        raise ValueError("scope must be org_standard")
     card_subject = str(fields.get("subject_id") or subject)
     if card_subject != subject:
         raise ValueError("subject mismatch")
@@ -549,6 +563,20 @@ def _table(names: dict[str, bytes], filename: str, columns: tuple[str, ...], err
         errors.append(filename + ": missing column")
         return []
     return [{column: (row.get(column) or "").strip() for column in columns} for row in reader]
+
+
+def _member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, room: int) -> bytes | None:
+    taken = 0
+    chunks: list[bytes] = []
+    with archive.open(info) as handle:
+        while True:
+            block = handle.read(_CHUNK)
+            if not block:
+                return b"".join(chunks)
+            taken += len(block)
+            if taken > _UNPACK or taken > room:
+                return None
+            chunks.append(block)
 
 
 def _safe_name(name: str) -> bool:

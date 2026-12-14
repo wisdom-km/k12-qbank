@@ -80,10 +80,11 @@ def register_knowledge(app: FastAPI) -> None:
 
     @app.delete("/api/knowledge/points/{point_id}")
     def point_delete(point_id: str, request: Request) -> JSONResponse:
-        refused = signed_in(request.state.actor)
+        refused = admin_only(request.state.actor)
         if refused is not None:
             return error_response(request.state.request_id, refused)
-        return _call(request, "knowledge_point", point_id, lambda bank: bank.delete_point(point_id) or {"point_id": point_id, "deleted": True})
+        role, _user = _who(request)
+        return _call(request, "knowledge_point", point_id, lambda bank: bank.delete_point(point_id, role) or {"point_id": point_id, "deleted": True})
 
     @app.post("/api/knowledge/points/{point_id}/retire")
     def point_retire(point_id: str, request: Request) -> JSONResponse:
@@ -116,30 +117,33 @@ def register_knowledge(app: FastAPI) -> None:
 
     @app.post("/api/knowledge/methods")
     def methods_create(body: MethodBody, request: Request) -> JSONResponse:
-        refused = signed_in(request.state.actor)
+        refused = admin_only(request.state.actor)
         if refused is not None:
             return error_response(request.state.request_id, refused)
+        role, _user = _who(request)
         method = _method_of(body)
-        return _call(request, "knowledge_method", method.method_id, lambda bank: _method_body(bank.create_method(method)))
+        return _call(request, "knowledge_method", method.method_id, lambda bank: _method_body(bank.create_method(method, role)))
 
     @app.put("/api/knowledge/methods/{method_id}")
     def methods_update(method_id: str, body: MethodBody, request: Request) -> JSONResponse:
-        refused = signed_in(request.state.actor)
+        refused = admin_only(request.state.actor)
         if refused is not None:
             return error_response(request.state.request_id, refused)
+        role, _user = _who(request)
         return _call(
             request,
             "knowledge_method",
             method_id,
-            lambda bank: _method_body(bank.update_method(method_id, body.subject_id.strip(), body.display_name.strip())),
+            lambda bank: _method_body(bank.update_method(method_id, body.subject_id.strip(), body.display_name.strip(), role)),
         )
 
     @app.delete("/api/knowledge/methods/{method_id}")
     def methods_delete(method_id: str, request: Request) -> JSONResponse:
-        refused = signed_in(request.state.actor)
+        refused = admin_only(request.state.actor)
         if refused is not None:
             return error_response(request.state.request_id, refused)
-        return _call(request, "knowledge_method", method_id, lambda bank: bank.delete_method(method_id) or {"method_id": method_id, "deleted": True})
+        role, _user = _who(request)
+        return _call(request, "knowledge_method", method_id, lambda bank: bank.delete_method(method_id, role) or {"method_id": method_id, "deleted": True})
 
     @app.post("/api/knowledge/methods/{method_id}/retire")
     def methods_retire(method_id: str, request: Request) -> JSONResponse:
@@ -540,7 +544,7 @@ async def _zip(request: Request) -> tuple[bytes, dict[str, str], Err | None]:
     raw_length = request.headers.get("content-length")
     if raw_length is not None:
         try:
-            if int(raw_length) > _LIMIT + 4096:
+            if int(raw_length) > _LIMIT + 65536:
                 return b"", {}, Err("payload_too_large", "payload_too_large")
         except ValueError:
             return b"", {}, Err("validation_failed", "validation_failed")

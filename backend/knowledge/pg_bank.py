@@ -8,7 +8,7 @@ from typing import Any
 
 from backend.knowledge.models import CardVersion, KnowledgeCard, KnowledgeFault, KnowledgePoint, Method, TextbookNode
 from backend.knowledge.pack_io import build_zip, inspect_pack
-from backend.knowledge.pack_plan import applied_body, binding_matches, plan_writes, require_binding
+from backend.knowledge.pack_plan import applied_body, binding_matches, plan_writes, publish_matches, require_binding
 from backend.knowledge.pg import _now, _run
 from backend.knowledge.pg_rows import (
     _admin,
@@ -83,7 +83,8 @@ class PgKnowledgeBank:
 
         return _run(self._pool, work)
 
-    def delete_point(self, point_id: str) -> None:
+    def delete_point(self, point_id: str, role: str) -> None:
+        _admin(role)
         self._need_point(point_id)
         held = _run(
             self._pool,
@@ -94,17 +95,20 @@ class PgKnowledgeBank:
             raise KnowledgeFault("referenced")
         self._points.remove(point_id)  # type: ignore[attr-defined]
 
-    def create_method(self, method: Method) -> Method:
+    def create_method(self, method: Method, role: str) -> Method:
+        _admin(role)
         self._methods.insert(method)  # type: ignore[attr-defined]
         return method
 
-    def update_method(self, method_id: str, subject_id: str, display_name: str) -> Method:
+    def update_method(self, method_id: str, subject_id: str, display_name: str, role: str) -> Method:
+        _admin(role)
         current = self._methods.by_id(method_id)  # type: ignore[attr-defined]
         if current is None:
             raise KnowledgeFault("not_found")
         return self._methods.save(replace(current, subject_id=subject_id, display_name=display_name))  # type: ignore[attr-defined]
 
-    def delete_method(self, method_id: str) -> None:
+    def delete_method(self, method_id: str, role: str) -> None:
+        _admin(role)
         if self._methods.by_id(method_id) is None:  # type: ignore[attr-defined]
             raise KnowledgeFault("not_found")
         held = _run(self._pool, lambda conn: _count(conn, "SELECT count(*) FROM knowledge_cards WHERE method_id = %s", (method_id,)))
@@ -275,11 +279,13 @@ class PgKnowledgeBank:
             if _version_exists(conn, card_id, version_no):
                 raise KnowledgeFault("duplicate")
             stamp = _stamp()
-            stored = replace(card, title=title.strip(), latest_version_no=version_no)
+            proposed = title.strip()
+            kept_title = card.title if card.active_version_no > 0 else proposed
+            stored = replace(card, title=kept_title, latest_version_no=version_no)
             version = CardVersion(
                 card_id,
                 version_no,
-                stored.title,
+                proposed,
                 sections,
                 source_book,
                 source_page,
@@ -304,7 +310,7 @@ class PgKnowledgeBank:
             version = _version(conn, card_id, version_no)
             stamp = _stamp()
             approved = replace(version, review_status="approved", approved_by=user_id, approved_at=stamp)
-            stored = replace(card, status="approved", active_version_no=version_no)
+            stored = replace(card, title=version.title, status="approved", active_version_no=version_no)
             conn.execute(
                 """
                 UPDATE knowledge_card_versions
@@ -362,7 +368,12 @@ class PgKnowledgeBank:
                 raise KnowledgeFault("not_found")
             if not can_see_card(role, user_id, card):
                 raise KnowledgeFault("permission_denied")
-            return card, _versions(conn, card_id)
+            versions = _versions(conn, card_id)
+            if card.scope == "org_standard" and role != "admin":
+                versions = tuple(
+                    item for item in versions if item.review_status == "approved" or item.created_by == user_id
+                )
+            return card, versions
 
         return _run(self._pool, work)
 
@@ -387,6 +398,7 @@ class PgKnowledgeBank:
         operation_key = str(binding.get("operation_key") or "").strip()
 
         def work(conn: Any) -> dict[str, object]:
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('k12.knowledge.pack'))")
             if operation_key:
                 prior = conn.execute(
                     """
@@ -397,9 +409,9 @@ class PgKnowledgeBank:
                     (user_id, operation_key),
                 ).fetchone()
                 if prior is not None:
-                    if str(prior[0]) == binding["preview_token"]:
-                        return json.loads(str(prior[1]))
-                    raise KnowledgeFault("pack_preview_changed")
+                    if str(prior[0]) != binding["preview_token"] or not publish_matches(str(prior[1]), publish):
+                        raise KnowledgeFault("pack_preview_changed")
+                    return json.loads(str(prior[1]))
             snap, points, methods, nodes, cards = _context(conn)
             report = inspect_pack(snap, raw)
             if not report.valid:

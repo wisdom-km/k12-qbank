@@ -416,10 +416,8 @@ def _context(
     nodes = _nodes(conn)
     lessons = _lesson_map(conn)
     cards = _cards(conn)
-    latest = {
-        card.card_id: _latest_version(conn, card.card_id, card.latest_version_no)
-        for card in cards
-    }
+    exported = tuple(card for card in cards if card.scope == "org_standard")
+    chosen = {card.card_id: _pack_version(conn, card) for card in exported}
     tag_point_rows = _all(
         conn,
         """
@@ -443,7 +441,7 @@ def _context(
         tuple(method_row(row) for row in methods),
         tuple(node_row(row) for row in nodes),
         lesson_rows(lessons),
-        tuple(card_row(card, latest.get(card.card_id)) for card in cards),
+        tuple(card_row(card, chosen.get(card.card_id)) for card in exported),
         tag_rows(point_links, method_links),
     )
     return (
@@ -455,12 +453,12 @@ def _context(
     )
 
 
-def _latest_version(conn: Any, card_id: str, version_no: int) -> CardVersion | None:
-    if version_no <= 0:
-        versions = _versions(conn, card_id)
-        return versions[-1] if versions else None
+def _pack_version(conn: Any, card: KnowledgeCard) -> CardVersion | None:
+    number = card.active_version_no if card.status == "approved" and card.active_version_no > 0 else card.latest_version_no
+    if number <= 0:
+        return None
     try:
-        return _version(conn, card_id, version_no)
+        return _version(conn, card.card_id, number)
     except KnowledgeFault:
         return None
 
