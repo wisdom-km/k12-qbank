@@ -305,9 +305,14 @@ class PartialScoreTest(unittest.TestCase):
         )
         self.assertIsInstance(found, Ok)
         body = found.value
-        self.assertEqual(body["focus_students"][0]["score"], 50.0)
-        self.assertEqual(body["summary"]["avg_score"], 50.0)
-        self.assertIn("部分对按 50% 折算", str(body["summary"]["score_note"]))
+        self.assertEqual(body["focus_students"][0]["score"], 0.0)
+        self.assertEqual(body["summary"]["avg_score"], 0.0)
+        self.assertEqual(body["summary"]["overall_correct_rate"], 0.0)
+        self.assertEqual(body["summary"]["class_avg_correct_rate"], 0.0)
+        self.assertEqual(body["summary"]["needs_improvement_rate"], 100.0)
+        self.assertEqual(body["summary"]["partial_rate"], 100.0)
+        self.assertNotIn("50%", str(body["summary"]["score_note"]))
+        self.assertIn("部分对不折半", str(body["summary"]["score_note"]))
 
 
 def _login_admin(client: TestClient) -> str:

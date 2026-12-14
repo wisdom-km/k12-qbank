@@ -181,7 +181,7 @@ describe("student history", () => {
     });
     await settle(() => document.body.textContent.includes("暂无已确认错题"));
     expect(document.body.textContent).toContain("202602");
-    expect(document.body.textContent).toContain("—");
+    expect(document.body.textContent).toContain("暂无有效数据");
   });
 
   it("issues the checked wrong item and hands the new paper out", async () => {

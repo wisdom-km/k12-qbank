@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from backend.kernel.result import Err, Ok
+from backend.practice.application.analytics_dict import SCORE_NOTE, percent
 
 _MODULE_VERDICTS = frozenset({"correct", "incorrect", "partial", "blank"})
 _WRONG = frozenset({"incorrect", "partial", "blank"})
@@ -101,8 +102,12 @@ def read_student_history(
                 "wrong_items": walked["wrong_items"],
                 "error_rate": walked["error_rate"],
                 "accuracy_rate": walked["accuracy_rate"],
+                "full_correct_rate": walked["full_correct_rate"],
+                "needs_improvement_rate": walked["needs_improvement_rate"],
                 "partial_items": walked["partial_items"],
-                "score_note": "部分对按 50% 折算",
+                "incorrect_items": walked["incorrect_items"],
+                "blank_items": walked["blank_items"],
+                "score_note": SCORE_NOTE,
                 "confirmed_papers": walked["confirmed_papers"],
                 "total_papers": walked["total_papers"],
                 "top_weak_lesson": top,
@@ -127,7 +132,7 @@ def _walk(
     detail: bool,
 ) -> dict[str, object]:
     papers = _sort_papers(_papers_for(actor, student_id, auth, practice))
-    confirmed = correct = wrong = partial = confirmed_papers = 0
+    confirmed = correct = wrong = partial = incorrect = blank = confirmed_papers = 0
     paper_rows: list[dict[str, object]] = []
     wrong_rows: list[dict[str, object]] = []
     buckets: dict[tuple[str, str], dict[str, object]] = {}
@@ -135,17 +140,18 @@ def _walk(
         rows = _item_rows(items, paper, catalog)
         current = {row.order_no: row for row in decisions.currents(paper.paper_id)}  # type: ignore[attr-defined]
         item_count = len(rows)
-        confirmed_count = correct_count = wrong_count = 0
+        confirmed_count = correct_count = wrong_count = recheck_count = 0
         for item in rows:
             decision = current.get(item.order_no)
             if decision is not None and getattr(decision, "needs_recheck", False):
+                recheck_count += 1
                 continue
             verdict = "" if decision is None else str(decision.verdict)
             if verdict not in _MODULE_VERDICTS:
                 continue
             snapshot = catalog.read_snapshot(item.question_version_id)  # type: ignore[attr-defined]
-            book_id, title = _place(snapshot, books)
-            bucket = buckets.setdefault((book_id, title), _bucket(book_id, title))
+            book_id, stable, title, source = _lesson_ref(snapshot, books)
+            bucket = buckets.setdefault((book_id, stable, title), _bucket(book_id, stable, title, source))
             confirmed += 1
             confirmed_count += 1
             bucket["total_confirmed"] = int(bucket["total_confirmed"]) + 1
@@ -157,13 +163,17 @@ def _walk(
                 wrong_count += 1
                 if verdict == "partial":
                     partial += 1
+                elif verdict == "blank":
+                    blank += 1
+                else:
+                    incorrect += 1
                 bucket["wrong_count"] = int(bucket["wrong_count"]) + 1
                 versions = bucket["wrong_ids"]
                 if isinstance(versions, list) and item.question_version_id not in versions:
                     versions.append(item.question_version_id)
                 if detail:
                     wrong_rows.append(_wrong_body(paper, item, decision, snapshot, book_id, title))
-        done = item_count > 0 and confirmed_count == item_count
+        done = item_count > 0 and confirmed_count == item_count and recheck_count == 0
         if done:
             confirmed_papers += 1
         if detail:
@@ -193,9 +203,10 @@ def _walk(
             exclude = set(versions) if isinstance(versions, list) else set()
             weak.append(
                 {
-                    "group_key": str(bucket["book_id"]) + "|" + str(bucket["lesson_title"]),
+                    "group_key": str(bucket["book_id"]) + "|" + str(bucket["stable_key"]) + "|" + str(bucket["lesson_title"]),
                     "book_id": bucket["book_id"],
                     "lesson_title": bucket["lesson_title"],
+                    "source_label": bucket["source_label"],
                     "total_confirmed": total,
                     "wrong_count": wrong_count,
                     "error_rate": _rate(wrong_count, total),
@@ -219,8 +230,12 @@ def _walk(
         "correct_items": correct,
         "wrong_items": wrong,
         "error_rate": _rate(wrong, confirmed),
-        "accuracy_rate": None if confirmed <= 0 else round((correct + 0.5 * partial) / confirmed, 4),
+        "accuracy_rate": None if confirmed <= 0 else round(correct / confirmed, 4),
+        "full_correct_rate": percent(correct, confirmed),
+        "needs_improvement_rate": percent(wrong, confirmed),
         "partial_items": partial,
+        "incorrect_items": incorrect,
+        "blank_items": blank,
         "confirmed_papers": confirmed_papers,
         "total_papers": len(papers),
         "weak_groups": weak,
@@ -269,11 +284,41 @@ def _item_rows(items: object, paper: object, catalog: object) -> list[object]:
 
 
 def _place(snapshot: object | None, books: object) -> tuple[str, str]:
-    if snapshot is None:
-        return "", _UNSORTED
-    book_id = str(getattr(snapshot, "book_id", "") or "")
-    title = _lesson_title(books, book_id, getattr(snapshot, "pdf_page", None))
+    book_id, _stable, title, _source = _lesson_ref(snapshot, books)
     return book_id, title
+
+
+def _lesson_ref(snapshot: object | None, books: object) -> tuple[str, str, str, str]:
+    """Book, stable lesson key, title, and a short source label. Same titles stay apart."""
+    if snapshot is None:
+        return "", "", _UNSORTED, ""
+    book_id = str(getattr(snapshot, "book_id", "") or "")
+    page = getattr(snapshot, "pdf_page", None)
+    lesson = _lesson_row(books, book_id, page)
+    title = _lesson_title(books, book_id, page)
+    if lesson is None:
+        return book_id, "", title, ""
+    chapter = int(getattr(lesson, "chapter_order", 0) or 0)
+    order = int(getattr(lesson, "lesson_order", 0) or 0)
+    start = int(getattr(lesson, "start_page", 0) or 0)
+    stable = str(chapter) + ":" + str(order) + ":" + str(start)
+    source = book_id + " 第" + str(order) + "课 p" + str(start)
+    return book_id, stable, title, source
+
+
+def _lesson_row(books: object, book_id: str, page: object) -> object | None:
+    if not book_id or page is None:
+        return None
+    try:
+        page_no = int(page)
+    except (TypeError, ValueError):
+        return None
+    for lesson in books.lessons_of(book_id):  # type: ignore[attr-defined]
+        start = int(getattr(lesson, "start_page", 0))
+        end = int(getattr(lesson, "end_page", 0))
+        if start <= page_no <= end:
+            return lesson
+    return None
 
 
 def _lesson_title(books: object, book_id: str, page: object) -> str:
@@ -359,10 +404,12 @@ def _wrong_body(
     }
 
 
-def _bucket(book_id: str, title: str) -> dict[str, object]:
+def _bucket(book_id: str, stable: str, title: str, source: str) -> dict[str, object]:
     return {
         "book_id": book_id,
+        "stable_key": stable,
         "lesson_title": title,
+        "source_label": source,
         "total_confirmed": 0,
         "wrong_count": 0,
         "wrong_ids": [],

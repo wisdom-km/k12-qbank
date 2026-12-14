@@ -2752,6 +2752,16 @@
               "default": "",
               "title": "Batch Id"
             }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "current",
+              "title": "View"
+            }
           }
         ],
         "responses": {

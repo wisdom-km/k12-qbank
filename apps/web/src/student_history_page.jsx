@@ -224,7 +224,8 @@ export function StudentHistoryPage() {
               <Kpi label="全部批完纸卷" value={history.summary.confirmed_papers + " / " + history.summary.total_papers + " 份"} note={gradingNote(history)} />
               <Kpi label="薄弱课时定位" value={history.summary.top_weak_lesson || "暂无薄弱课时"} />
             </section>
-            {history.summary && history.summary.score_note ? <p className="font-label text-label-md text-light-on-surface-variant">部分对按 50% 折算</p> : null}
+            {history.summary && history.summary.score_note ? <p className="font-label text-label-md text-light-on-surface-variant">{history.summary.score_note}</p> : null}
+            {history.summary && Object.prototype.hasOwnProperty.call(history.summary, "full_correct_rate") ? <p className="font-label text-label-md text-light-on-surface-variant">完全正确率 {pointsPercent(history.summary.full_correct_rate)} · 需改进率 {pointsPercent(history.summary.needs_improvement_rate)}</p> : null}
             <section className={section}>
               <h2 className="font-title text-title-lg">薄弱课时分析与同类题抽选</h2>
               {history.weak_groups.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无已确认错题，还不能定位薄弱课时。</p> : (
@@ -454,8 +455,13 @@ function subline(row) {
 }
 
 function percent(rate) {
-  if (rate === null || rate === undefined || rate === "") return "—";
+  if (rate === null || rate === undefined || rate === "") return "暂无有效数据";
   return (Number(rate) * 100).toFixed(1) + "%";
+}
+
+function pointsPercent(rate) {
+  if (rate === null || rate === undefined || rate === "") return "暂无有效数据";
+  return Number(rate).toFixed(1) + "%";
 }
 
 function wrongKey(row) {

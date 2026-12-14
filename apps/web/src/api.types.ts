@@ -4956,6 +4956,7 @@ export interface operations {
                 group?: string;
                 issued_on?: string;
                 batch_id?: string;
+                view?: string;
             };
             header?: never;
             path?: never;

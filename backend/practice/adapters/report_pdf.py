@@ -67,8 +67,11 @@ def _lines(report: dict[str, object], org_name: str, *, include_name: bool = Fal
         "轨迹",
     ]
     trajectory = report.get("trajectory") if isinstance(report.get("trajectory"), list) else []
+    paper_points = [point for point in trajectory if isinstance(point, dict) and point.get("source") == "paper"]
     if not trajectory:
         lines.append("暂无成绩")
+    if not paper_points:
+        lines.append("暂无有效完整卷成绩")
     for point in trajectory:
         if not isinstance(point, dict):
             continue
@@ -90,7 +93,12 @@ def _lines(report: dict[str, object], org_name: str, *, include_name: bool = Fal
         for item in dimensions:
             if not isinstance(item, dict):
                 continue
-            lines.append(str(item.get("label") or item.get("key") or "") + " " + _num(item.get("score")))
+            label = str(item.get("label") or item.get("key") or "")
+            score = item.get("score")
+            if score is None:
+                lines.append(label + " 证据不足")
+            else:
+                lines.append(label + " " + _num(score))
     rating = review.get("teacher_rating") if isinstance(review, dict) else None
     lines.append("老师综合评分 " + ("未评分" if rating is None else str(rating)))
     lines.extend(_block("优势", review, auto, "strengths"))

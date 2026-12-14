@@ -11,16 +11,14 @@ from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
 from backend.kernel.use_log import emit
 from backend.practice.application.student_history import (
-    _MODULE_VERDICTS,
     _actor_id,
     _can_read_subject,
     _can_write_subject,
-    _item_rows,
-    _place,
-    _report_papers,
     _report_students,
     _role,
 )
+from backend.practice.application.analytics_dict import ABILITIES, SCORE_NOTE, percent
+from backend.practice.application.report_truth import build_abilities, collect_papers
 from backend.practice.domain.report import ExamScore, ReportReview
 
 SUBJECTS = (
@@ -32,21 +30,6 @@ SUBJECTS = (
     ("biology", "生物"),
     ("geography", "地理"),
 )
-ABILITIES = (
-    ("concept", "概念基础"),
-    ("calculation", "运算准确"),
-    ("reasoning", "逻辑思维"),
-    ("presentation", "解答规范"),
-    ("reading", "读题审题"),
-    ("application", "综合应用"),
-)
-_TYPE_DIM = {
-    "single_choice": "concept",
-    "multiple_choice": "concept",
-    "fill_blank": "calculation",
-    "solution": "reasoning",
-    "composite": "application",
-}
 _SOURCE_ORDER = {"paper": 0, "institution": 1, "school": 2}
 _MODULE = "practice"
 
@@ -318,7 +301,7 @@ def _assemble(
     term_of_date: object | None = None,
 ) -> dict[str, object]:
     student_id = str(student.student_id)
-    paper_points, confirmed, correct, partial, blank, by_type, lessons = _confirmed(
+    counted = collect_papers(
         actor,
         student_id,
         subject,
@@ -331,171 +314,65 @@ def _assemble(
         term_key,
         term_of_date,
     )
+    paper_points = counted["trajectory"]
+    confirmed = int(counted["confirmed"])
+    correct = int(counted["correct"])
+    partial = int(counted["partial"])
+    incorrect = int(counted["incorrect"])
+    blank = int(counted["blank"])
+    by_type = counted["by_type"]
+    lessons = counted["lessons"]
+    assert isinstance(paper_points, list)
+    assert isinstance(by_type, dict)
+    assert isinstance(lessons, dict)
     scored = reports.scores_of(student_id, subject)  # type: ignore[attr-defined]
     if term_key is not None:
         scored = tuple(row for row in scored if effective_term_key(row.term_key, row.taken_on, term_of_date) == term_key)
     manual = [_manual_point(row) for row in scored]
     for row, point in zip(scored, manual, strict=True):
         point["term_key"] = effective_term_key(row.term_key, row.taken_on, term_of_date)
-    trajectory = paper_points + manual
+    trajectory = list(paper_points) + manual
     trajectory.sort(key=lambda row: (str(row["date"]), _SOURCE_ORDER.get(str(row["source"]), 9), str(row["id"])))
     latest = None if not trajectory else float(trajectory[-1]["pct_score"])
     first = None if not trajectory else float(trajectory[0]["pct_score"])
     delta = None if latest is None or first is None or len(trajectory) < 2 else round(latest - first, 1)
-    earned = correct + 0.5 * partial
-    avg_paper = None if confirmed <= 0 else round(earned / confirmed * 100, 1)
+    paper_scores = [float(row["pct_score"]) for row in paper_points if isinstance(row, dict)]
+    avg_paper = None if not paper_scores else round(sum(paper_scores) / len(paper_scores), 1)
+    full_rate = percent(correct, confirmed)
     stored = reports.review_of(student_id, subject, "" if term_key is None else term_key)  # type: ignore[attr-defined]
-    abilities = _abilities(stored, confirmed, correct, partial, blank, by_type)
+    abilities = build_abilities(stored, by_type)
     review = _review_body(stored)
     weak = _weak_lesson(lessons)
+    needs = partial + incorrect + blank
     return {
         "student": _student_body(student, subject),
         "subject_id": subject,
         "subjects": [{"id": code, "label": label} for code, label in SUBJECTS],
         "trajectory": trajectory,
+        "incomplete_papers": counted["incomplete_papers"],
         "summary": {
             "latest_score": latest,
             "first_score": first,
             "delta": delta,
             "confirmed_items": confirmed,
+            "correct_items": correct,
+            "partial_items": partial,
+            "incorrect_items": incorrect,
+            "blank_items": blank,
+            "needs_improvement_items": needs,
+            "full_correct_rate": full_rate,
             "avg_paper_rate": avg_paper,
+            "complete_paper_count": counted["complete_paper_count"],
+            "incomplete_paper_count": counted["incomplete_paper_count"],
+            "recheck_paper_count": counted["recheck_paper_count"],
             "record_count": len(trajectory),
-            "score_note": "部分对按 50% 折算",
+            "score_note": SCORE_NOTE,
         },
         "abilities": abilities,
         "review": review,
-        "auto_summary": _auto_summary(confirmed, avg_paper, delta, weak),
+        "auto_summary": _auto_summary(confirmed, full_rate, delta, weak),
         "scores": manual,
     }
-
-
-def _confirmed(
-    actor: object,
-    student_id: str,
-    subject: str,
-    auth: object,
-    practice: object,
-    items: object,
-    decisions: object,
-    catalog: object,
-    books: object,
-    term_key: str | None = None,
-    term_of_date: object | None = None,
-) -> tuple[list[dict[str, object]], int, int, int, int, dict[str, list[int]], dict[str, list[int]]]:
-    papers = _report_papers(actor, student_id, subject, auth, practice)
-    if term_key is not None:
-        papers = tuple(
-            paper
-            for paper in papers
-            if effective_term_key(getattr(paper, "term_key", ""), getattr(paper, "issued_on", ""), term_of_date) == term_key
-        )
-    points: list[dict[str, object]] = []
-    confirmed = correct = partial = blank = 0
-    by_type: dict[str, list[int]] = {}
-    lessons: dict[str, list[int]] = {}
-    for paper in papers:
-        rows = _item_rows(items, paper, catalog)
-        current = {row.order_no: row for row in decisions.currents(paper.paper_id)}  # type: ignore[attr-defined]
-        page_confirmed = 0
-        page_points = 0.0
-        for item in rows:
-            decision = current.get(item.order_no)
-            if decision is not None and getattr(decision, "needs_recheck", False):
-                continue
-            verdict = "" if decision is None else str(decision.verdict)
-            if verdict not in _MODULE_VERDICTS:
-                continue
-            snapshot = catalog.read_snapshot(item.question_version_id)  # type: ignore[attr-defined]
-            kind = "" if snapshot is None else str(getattr(snapshot, "type", "") or "")
-            _title_book, title = _place(snapshot, books)
-            confirmed += 1
-            page_confirmed += 1
-            typed = by_type.setdefault(kind, [0, 0])
-            typed[0] += 1
-            lesson = lessons.setdefault(title, [0, 0])
-            lesson[0] += 1
-            if verdict == "correct":
-                correct += 1
-                page_points += 1
-                typed[1] += 1
-                lesson[1] += 1
-            elif verdict == "partial":
-                partial += 1
-                page_points += 0.5
-                typed[1] += 0.5
-                lesson[1] += 0.5
-            elif verdict == "blank":
-                blank += 1
-        if page_confirmed > 0:
-            pct = round(page_points / page_confirmed * 100, 1)
-            issued = str(getattr(paper, "issued_on", "") or "")
-            points.append(
-                {
-                    "id": str(paper.paper_id),
-                    "title": "纸卷 " + (issued or str(paper.paper_id)[:8]),
-                    "date": issued,
-                    "score": pct,
-                    "max_score": 100.0,
-                    "pct_score": pct,
-                    "source": "paper",
-                    "grade_snapshot": str(getattr(paper, "grade_snapshot", "") or ""),
-                    "term_key": effective_term_key(getattr(paper, "term_key", ""), issued, term_of_date),
-                }
-            )
-    return points, confirmed, correct, partial, blank, by_type, lessons
-
-
-def _abilities(
-    stored: ReportReview | None,
-    confirmed: int,
-    correct: int,
-    partial: int,
-    blank: int,
-    by_type: dict[str, list[int]],
-) -> dict[str, object]:
-    saved = {} if stored is None else dict(stored.ability_scores)
-    derived = _derived(confirmed, correct, partial, blank, by_type)
-    if saved:
-        source = "teacher"
-    elif confirmed > 0:
-        source = "derived"
-    else:
-        source = "empty"
-    dimensions = []
-    for key, label in ABILITIES:
-        if key in saved:
-            score: int | None = int(saved[key])
-        elif source == "derived":
-            score = derived[key]
-        else:
-            score = None
-        dimensions.append({"key": key, "label": label, "score": score})
-    return {"source": source, "dimensions": dimensions}
-
-
-def _derived(
-    confirmed: int,
-    correct: int,
-    partial: int,
-    blank: int,
-    by_type: dict[str, list[int]],
-) -> dict[str, int]:
-    overall = 0 if confirmed <= 0 else int(round((correct + 0.5 * partial) / confirmed * 100))
-    typed: dict[str, list[int]] = {key: [0, 0] for key, _label in ABILITIES}
-    for kind, counts in by_type.items():
-        dim = _TYPE_DIM.get(kind)
-        if dim is None:
-            continue
-        typed[dim][0] += counts[0]
-        typed[dim][1] += counts[1]
-    scores = {}
-    for key, _label in ABILITIES:
-        seen, hits = typed[key]
-        scores[key] = overall if seen <= 0 else int(round(hits / seen * 100))
-    if confirmed > 0:
-        scores["presentation"] = int(round((confirmed - partial) / confirmed * 100))
-        scores["reading"] = int(round((confirmed - blank) / confirmed * 100))
-    return scores
 
 
 def _auto_summary(
@@ -506,7 +383,7 @@ def _auto_summary(
 ) -> dict[str, str]:
     strengths = ""
     if confirmed > 0 and avg_paper is not None:
-        strengths = f"已确认 {confirmed} 题，正确率 {avg_paper:.1f}%。"
+        strengths = f"已确认 {confirmed} 题，完全正确率 {avg_paper:.1f}%。"
     if delta is not None:
         strengths += f"成绩较首次变化 {delta:+.1f}。"
     weaknesses = ""
