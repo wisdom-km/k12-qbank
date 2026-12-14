@@ -32,6 +32,98 @@ from backend.practice.domain.item import PaperEmpty
 from backend.practice.domain.page_face import PaperPage
 
 
+def prepare_batch(
+    *,
+    teacher_id: str,
+    student_ids: Sequence[str],
+    subject_id: str,
+    question_version_ids: Sequence[str],
+    template_id: str | None,
+    approvals: ApprovalPort,
+    auth: Authorizer,
+    publications: Publications,
+    logger: Logger,
+    request_id: str,
+    templates: object | None = None,
+) -> Ok[tuple[tuple[str, ...], tuple[str, ...]]] | Err:
+    """Check the whole batch. A refusal writes no paper."""
+    started = time.perf_counter()
+    students = _distinct(student_ids, "student_id", "学生数量必须在 1 到 100 之间")
+    if isinstance(students, Err):
+        return _refuse(logger, request_id, started, students)
+    versions = _versions(question_version_ids)
+    if isinstance(versions, Err):
+        return _refuse(logger, request_id, started, versions)
+    for student_id in students:
+        if not auth.allow(teacher_id, student_id, subject_id):
+            return _refuse(
+                logger,
+                request_id,
+                started,
+                Err("unauthorized", "this teacher cannot issue for that student and subject"),
+            )
+    resolved = effective_layout(template_id, templates)
+    if isinstance(resolved, Err):
+        return _refuse(logger, request_id, started, resolved)
+    blocked = _questions_ready(versions, subject_id, approvals, publications, logger, request_id)
+    if blocked is not None:
+        return blocked
+    return Ok((students, versions))
+
+
+def open_prepared_student(
+    *,
+    teacher_id: str,
+    student_id: str,
+    subject_id: str,
+    review_version_id: str,
+    question_version_ids: tuple[str, ...],
+    qr_printed: bool,
+    printed_external_id: str,
+    template_id: str | None,
+    approvals: ApprovalPort,
+    auth: Authorizer,
+    store: PracticeStore,
+    items: PracticeItems,
+    writer: ComposedPaperStore,
+    files: FileStore,
+    renderer: PageRenderer,
+    logger: Logger,
+    request_id: str,
+    attempt_text: str,
+    publications: Publications,
+    bind_attempt: bool = True,
+    layouts: object | None = None,
+    templates: object | None = None,
+    face: dict[str, str] | None = None,
+) -> Ok[OpenedPaper] | Err:
+    return _open_one(
+        teacher_id=teacher_id,
+        student_id=student_id,
+        subject_id=subject_id,
+        review_version_id=review_version_id,
+        question_version_ids=question_version_ids,
+        qr_printed=qr_printed,
+        printed_external_id=printed_external_id,
+        template_id=template_id,
+        approvals=approvals,
+        auth=auth,
+        store=store,
+        items=items,
+        writer=writer,
+        files=files,
+        renderer=renderer,
+        logger=logger,
+        request_id=request_id,
+        attempt_text=attempt_text,
+        publications=publications,
+        bind_attempt=bind_attempt,
+        layouts=layouts,
+        templates=templates,
+        face=face,
+    )
+
+
 def open_batch_papers(
     *,
     teacher_id: str,
@@ -58,31 +150,27 @@ def open_batch_papers(
     templates: object | None = None,
     face_of: Callable[[str], dict[str, str]] | None = None,
 ) -> Ok[tuple[OpenedPaper, ...]] | Err:
-    """Open one independent paper for each student, in the given order."""
+    """Open one independent paper for each student. The first failure stops the rest."""
     started = time.perf_counter()
-    students = _distinct(student_ids, "student_id", "学生数量必须在 1 到 100 之间")
-    if isinstance(students, Err):
-        return _refuse(logger, request_id, started, students)
-    versions = _versions(question_version_ids)
-    if isinstance(versions, Err):
-        return _refuse(logger, request_id, started, versions)
-    for student_id in students:
-        if not auth.allow(teacher_id, student_id, subject_id):
-            return _refuse(
-                logger,
-                request_id,
-                started,
-                Err("unauthorized", "this teacher cannot issue for that student and subject"),
-            )
-    resolved = effective_layout(template_id, templates)
-    if isinstance(resolved, Err):
-        return _refuse(logger, request_id, started, resolved)
-    blocked = _questions_ready(versions, subject_id, approvals, publications, logger, request_id)
-    if blocked is not None:
-        return blocked
+    prepared = prepare_batch(
+        teacher_id=teacher_id,
+        student_ids=student_ids,
+        subject_id=subject_id,
+        question_version_ids=question_version_ids,
+        template_id=template_id,
+        approvals=approvals,
+        auth=auth,
+        publications=publications,
+        logger=logger,
+        request_id=request_id,
+        templates=templates,
+    )
+    if isinstance(prepared, Err):
+        return prepared
+    students, versions = prepared.value
     opened: list[OpenedPaper] = []
     for student_id in students:
-        result = _open_one(
+        result = open_prepared_student(
             teacher_id=teacher_id,
             student_id=student_id,
             subject_id=subject_id,

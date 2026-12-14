@@ -58,6 +58,7 @@ class BatchIssueBody(BaseModel):
     template_id: str | None = None
     teacher_id: str = ""
     paper_title: str = ""
+    operation_key: str = ""
 
 
 class PrintBundleBody(BaseModel):
@@ -183,6 +184,12 @@ def register_practice(app: FastAPI) -> None:
     @app.post("/api/practice/papers/batch")
     def issue_batch(body: BatchIssueBody, request: Request) -> JSONResponse:
         return issue_batch_response(body, request)
+
+    @app.get("/api/practice/papers/batch/{operation_key}")
+    def issue_batch_status(operation_key: str, request: Request) -> JSONResponse:
+        from backend.bootstrap.batch_http import respond_batch_lookup
+
+        return respond_batch_lookup(operation_key, request)
 
     @app.post("/api/practice/papers/print-bundle")
     def print_bundle(body: PrintBundleBody, request: Request) -> Response:

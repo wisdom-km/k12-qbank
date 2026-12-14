@@ -43,6 +43,7 @@ class CreateStudentBody(BaseModel):
     grade_code: int
     enrolled_on: str | None = None
     auto_promote: bool = True
+    operation_key: str = ""
 
 
 class UpdateStudentBody(BaseModel):

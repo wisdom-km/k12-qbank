@@ -16,13 +16,13 @@
 | M00-B | 5 项独立 PG 测试身份隔离修复 + 联合恢复/演练脚本目标实例唯一校验 + 基线证据 | 已合入（PR #162，9c02f43625f49db49ddb59bedb605d874237ea14） | 不声称业务路径已开工 | 未完成 | 已合入 | 未通过 |
 | M01-A | P0-01 切卷上下文隔离 + P0-02 异常页受控唯一页码 + 前端失败态不渲染假零 | 已合入（PR #163，329e413252f6203e633f8d53fd72145163bf8200） | 已开工（老师可见的批改台与首页） | 未完成 | 已合入 | 未通过 |
 | M01-B | P0-03 同图幂等与跨学生归属待核 + D01 禁止正式纸卷无图手评 | 已合入（PR #164，f7f7b11a67a108e32a518391d09e09721686178f） | 已开工（收卷归属与正式结论门禁） | 未完成 | 已合入 | 未通过 |
-| M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 当前批次，待合入 | 已开工（批改结论并发、批量预览与换图待复核） | 未完成 | 未合入 | 未通过 |
-| M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M01-C | P0-04 批量确认精确预览整组原子校验 + P0-05 期望修订与操作标识防旧重放 + P0-06 换图独立持久待复核 | 已合入（PR #165，3bde591ecf15dc65b92ce6d9675c8627ba23b9d1） | 已开工（批改结论并发、批量预览与换图待复核） | 未完成 | 已合入 | 未通过 |
+| M02-A | P0-07 批量出卷按人保成功/查未知/补失败 + P1-08 新增学生成功与刷新拆分 + P0-09 名册预演文件不可变绑定 | 当前批次，已开发待合入 | 已开工（批量出卷、新增学生、名册导入） | 未完成 | 未合入 | 未通过 |
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M03 | PERF-01～08 完整 90 卷×9 题真实权限冷暖基线采样、班级统计与千卷列表优化及前后对照 | 未开始 | 未记录 | 未完成 | 未合入 | 未通过 |
 | M04～M08 | 待后续评审授权（不在 M00～M03 范围内） | 待后续授权，不在当前编码范围内 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。当前批次是 M01-C，待合入。133 项运行台账见 [progress.csv](progress.csv)。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。当前批次是 M02-A。修复前复现保留在下方。生产代码已按 P0-07、P1-08、P0-09 改完，待合入。133 项运行台账见 [progress.csv](progress.csv)。
 
 ## 交接日志
 
@@ -131,3 +131,35 @@
 - 无头 Edge：临时内存服务 `127.0.0.1:8788`，Edge 无头，视口 1920×1080 与 1280×800。两档都是 scrollWidth 等于 clientWidth（1905 与 1265），0 横向溢出。换第 2 页后刷新仍见「依据已换 · 待复核（原判：错）」和「待复核题目暂不计入再练」，不显示「已批完」，再练区不含第 2、3 题。冻结预览在换图后提交，弹窗关闭，页面出现「第 1 题：原图已更换」，历史 0 行。单题冲突显示「这份结论已经更新，请刷新后再改」和「老师已确认 · 错」，历史仍为 1 行。两档业务 console error、CSP error、非预期 requestfailed 都是 0。浏览器对这两次预期 409 各记了一条资源加载日志，不计入业务错误。测完 8788 与 9333 无监听，临时脚本和临时配置目录已删除。这不是真机 8443。
 - 状态与未验证：开发状态仍是当前批次，待合入。G0 已开工。G1 未完成。G2 未合入。G3 未通过。D04～D11、撤销、黑板跨页、模型失败、原报告更正版发布仍未覆盖。D09 边收边批仍未开始；本段只补了跨页依赖页缺图时拒绝写入正式结论。识别与判定都没变时的批量再次确认仍没有单独入口。机构未对 DEC-01、02、04、05、06 签字。试用容器、试用库 k12_trial、本地库 k12、`.env.trial`、端口 8765 与三个 git tag 本段不改。CI 四项在推送后另记。
 - 回滚或关闭办法：不合并本分支。不移动 git tag，不重建试用容器。
+
+### M02-A 修复前复现
+
+- 基线是 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。分支 `fix/m02a-batch-issue-roster-create-and-import-binding`。生产代码尚未修改。解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。进程内由测试把 `K12_PG_DSN` 置空，走内存。
+- 命令 `python -m unittest tests.test_m02a_batch_roster_import -v`，2026-12-14T03:05:08Z 起，退出码 1。Ran 11 tests in 2.767s。FAILED（failures=9，errors=1）。`test_unauthorized_student_writes_nothing_and_hides_the_id` 在基线上已经是 403 且不写出卷，这一项通过。其余失败是目标行为尚未存在。
+- P0-07 两人：第 2 人 `place_issued` 抛错。首次 `POST /api/practice/papers/batch` 为 409 `{"code":"store_failed","message":"the store failed"}`，不返回已成功卷。故障后库里已多 1 份卷。同一 `operation_key` 再提交为 200，又造 2 份。累计新增 3 份。`GET /api/practice/papers/batch/op-m02a-two` 为 404 `{"detail":"Not Found"}`。实测元组 `(409, 1, 200, 3, 404)`。
+- P0-07 三十人：同样在第一处存储失败时整单 409 `store_failed`，不返回已成功卷。同键不同卷名的第二次批量出卷仍是 200，并再造 2 份，不是 409 `batch_intent_conflict`。原教师与管理员查询批次都是 404，路由不存在。
+- P1-08：空学号、同一 `operation_key` 连续两次 `POST /api/students` 都是 200，学生分别是 `596272af-7330-417b-a30a-e77cd3416216` 与 `5dec68a7-dcf0-49ea-8103-e8f9723b6ca2`。同键改姓名仍是 200，并自动分配学号 `202407002`，建成第二名学生。
+- P0-09：`dry_run=0` 不带预演绑定直接 200，`applied:true`，`created:1`。`dry_run=1` 的响应没有 `file_sha256`、`roster_revision`、`plan_digest`、`preview_token`（KeyError）。预演后先新增一名学生，再拿旧文件 `dry_run=0` 仍是 200 并 `created:1`。
+- 前端 `npm test -- tests/m02a_batch_roster_import.test.jsx`，vitest 5.1.1，2026-12-14 11:05:08 开始，退出码 1。1 个文件、4 项失败，耗时 1.83 秒。POST 成功后 GET 名册失败时，页面只显示「名册暂时不可用」，没有「学生已新增（学号：…）」，也没有「仅刷新列表」。文件 B 的预演先返回、文件 A 后返回时，界面停在「第 1 行新建 文件甲」。部分失败只显示「已批量出卷 1 份」，没有「成功 1 份」「失败 1 份」和「只补发失败学生」。批次 POST 抛出 `Failed to fetch` 时页面显示这句英文，没有「结果待查（请勿直接重建新批次）」和「查询出卷状态」。
+
+### M02-A
+
+- 阶段与需求编号：M02-A。P0-07 批量出卷按人保成功、查未知、补失败。P1-08 新增学生成功与名册刷新拆开，空学号按 operation_key 幂等。P0-09 名册预演与正式写入按文件摘要、名册修订和计划摘要绑定。新增迁移 V032。不新增依赖。
+- 实际基线与分支：父提交 `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`（PR #165 合入 main）。分支 `fix/m02a-batch-issue-roster-create-and-import-binding`。本段写回时提交尚未产生，因此不写本批 SHA。
+- 复现、预期和证据路径：修复前的失败记在上一节。预期是预检失败零写入；两人中途失败再重试后库里只有 2 卷，三十人同理只有 30 卷；同键不同意图返回 409 `batch_intent_conflict`；原老师或管理员能查询原批次。空学号用同一 operation_key 重放只建 1 名学生。名册正式写入必须带预演绑定，同名异内容或预演后名册变化返回 409 且零写入。前端把创建成功和列表刷新拆开，选择新文件立即作废旧预览，迟到的旧响应丢弃。证据是 `tests/test_m02a_batch_roster_import.py`、`tests/test_m02a_pg.py`、`tests/catalog/test_v032_pg.py`、`apps/web/tests/m02a_batch_roster_import.test.jsx` 和本文件。
+- 已改文件及原因：V032 增加 `paper_issue_batch`、`paper_issue_batch_item`、`student_create_key`、`roster_import_apply`，不回填存量行。批量出卷先预检，再按 `(teacher_id, operation_key)` 加锁，只补失败或未完成的学生。`GET /api/practice/papers/batch/{operation_key}` 只给原老师或唯一管理员。新增学生在同一操作者与同一意图下返回原学生。名册 `dry_run=0` 缺少绑定返回 409 `import_preview_required`，绑定与当前文件、名册或计划不一致返回 409 `import_preview_changed`。前端出卷、建档和导入分别持有稳定 operation_key 与冻结的预演绑定。规格与台账见 `docs/spec-changelog.md`、`docs/implementation-matrix.md`、本目录 `progress.csv` 与本文件。
+- 状态、数据迁移及兼容：开发状态为当前批次，待合入。迁移是 V001–V032。旧学生行不回填，已发出的卷不改。省略 operation_key 的旧批量出卷请求仍可写入，并在响应里带回当次生成的键。G0 已开工，范围是老师可见的批量出卷、新增学生和名册导入。G1 未完成。G2 未合入。G3 未通过。DEC-01、02、04、05、06 未签字。DEC-03 仍是已记录的同意。M-14 与 issue #47 仍打开。本批没有调用 GitHub Issues API。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m02a-pg`（postgres:16-alpine，只绑定 127.0.0.1:55433，库 `k12_m02a_scratch`，trust 认证）上先 `migrate.py up` 到 V032，再 `python -m unittest discover -s tests -v` 退出码 0，Ran 1041 tests in 160.572s，OK（1041 通过、0 失败、0 跳过）。其中 V032 的 up、down、up 为 ok。测完 `docker rm -f k12-m02a-pg`，容器已不在。这次全量在缩短两处测试字面量之前。缩短后重跑 `tests.test_m02a_batch_roster_import.M02ABatchRosterImportTest.test_other_teacher_cannot_read_the_batch`，Ran 1 test in 0.453s，OK。另建干净库重跑 `tests.test_m02a_pg`，Ran 1 test in 3.000s，OK，然后再次删除 `k12-m02a-pg`。`apps/web` 的 `npm test` 退出码 0，39 个文件、189 项通过，vitest 5.1.1，开始 2026-12-14 11:51:47，耗时 11.91 秒。其中 `m02a_batch_roster_import.test.jsx` 4 项。`npm run build` 退出码 0，vite 6.4.6，built in 1.82s。产物 `dist/assets/index-PkfH01kP.js`。dist 不提交。`python scripts/export_openapi.py` 退出码 0。`python scripts/check_api_types.py` 退出码 0，输出 `api types match`。
+- 未验证及阻塞：G2 未合入，G3 未通过。P0-10、P1-11、V04 与整行 M02 未做。D04～D11 与 D09 边收边批未做。真机 8443、试用容器、试用库 k12_trial、本地库 k12、`.env.trial`、端口 8765 与三个 git tag 本批不改。机构未对 DEC-01、02、04、05、06 签字。CI 四项在开 PR 后另记。`K12_CHECK_PORT=8776`、无 K12_PG_DSN 时 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。M-03 为 built-in patterns 与 gitleaks 均干净。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。这次无 DSN 的 discover 仍会跳过需要数据库的用例；隔离库全量的 0 跳过记在上面。
+- 无头 Edge：临时内存服务 `127.0.0.1:8788`，Edge 无头，视口 1920×1080 与 1280×800。两档 scrollWidth 都等于 clientWidth（1920 与 1280），0 横向溢出。新增学生在 POST 成功后拦截 GET 名册为 503，页面显示「学生已新增」和「仅刷新列表」，点击仅刷新后 POST 仍为 1 次。批量导入先预演文件 A 再换文件 B，150 毫秒时旧预演和「确认写入数据库」已消失；预演后改名册再确认，页面出现「文件内容或名册已变化，请重新预演后再确认写入」，旧预演姓名消失。组卷页部分失败显示「成功 1 份」「失败 1 份」和「只补发失败学生」；中止下一次提交后显示「结果待查（请勿直接重建新批次）」和「查询出卷状态」，查询后回到成功 1 份和只补发。两档 CSP error 为 0，非预期 requestfailed 为 0。控制台各有一条 503 和一条 409，分别是脚本注入的名册刷新失败和预演绑定拒绝。预期中止的批量出卷 POST 记入 expectedFailed。测完 8765、8776、8788 无监听，临时脚本、playwright-core 目录和两个配置目录已删除。这不是真机 8443。
+- 指标对比：无。M03 冷暖基线未采样。
+- 人工复核与批准位置：敏感改动需人工看过。无权学生整批拒绝，响应不带该学生标识。跨教师查询批次返回 404。错误文案去掉学号和姓名。`docs/approvals.md` 2026-12-13 行仍授权 M00～M03。`docs/WAIVERS.md` 仍无豁免。
+- 回滚或关闭办法：不合并本分支。V032 有配套 down。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：开 PR 后等四项 CI 全绿，保持 OPEN，不合入 main。P0-10 与 P1-11 仍未开始。
+
+### 完成说明
+
+- 改了什么：V032 记下批量出卷意向、逐人结果、学生创建幂等键和名册导入成功摘要。批量出卷预检失败不写卷。中途失败保留已成功的卷，同一 operation_key 只补失败的学生，并可以查询原批次。新增学生把创建成功和名册刷新拆开，空学号重试不分配第二个学号。名册正式写入必须带预演时的文件摘要、名册修订和计划摘要。选择新文件立即作废旧预览。
+- 对应 US/AC：P0-07、P1-08、P0-09。规格见 `08-defects-performance.md` 与 `09-validation.md` 的 V03。本批没有新的 US/AC 编号。
+- 命令和退出码：隔离 PostgreSQL 16 全量 `python -m unittest discover -s tests -v` 退出码 0，Ran 1041 tests in 160.572s，OK，0 失败，0 跳过。缩短测试字面量后的越权 1 项与隔离 PG 1 项均为 OK。`apps/web` 的 `npm test` 退出码 0，39 个文件、189 项。`npm run build` 退出码 0。`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。P0-10、P1-11、V04、D04～D11、D09 未做。真机 8443 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。四项 CI 在开 PR 后另记。

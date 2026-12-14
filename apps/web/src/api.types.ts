@@ -1209,6 +1209,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/papers/batch/{operation_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Issue Batch Status */
+        get: operations["issue_batch_status_api_practice_papers_batch__operation_key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/papers/print-bundle": {
         parameters: {
             query?: never;
@@ -1834,6 +1851,11 @@ export interface components {
              * @default
              */
             paper_title: string;
+            /**
+             * Operation Key
+             * @default
+             */
+            operation_key: string;
         };
         /**
          * BookImportBody
@@ -2105,6 +2127,11 @@ export interface components {
              * @default true
              */
             auto_promote: boolean;
+            /**
+             * Operation Key
+             * @default
+             */
+            operation_key: string;
         };
         /** DecisionBody */
         DecisionBody: {
@@ -4836,6 +4863,11 @@ export interface operations {
         parameters: {
             query?: {
                 dry_run?: number;
+                preview_token?: string;
+                expected_file_sha256?: string;
+                expected_plan_digest?: string;
+                expected_roster_revision?: string;
+                operation_key?: string;
             };
             header?: never;
             path?: never;
@@ -5328,6 +5360,37 @@ export interface operations {
                 "application/json": components["schemas"]["BatchIssueBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_batch_status_api_practice_papers_batch__operation_key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                operation_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

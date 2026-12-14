@@ -75,6 +75,7 @@ def open_postgres() -> Loop:
         ai_slots=_slots(pool),
         knowledge_points=points,
         knowledge_tagger=tagger,
+        issue_batches=_issue_batches(pool),
     )
 
 
@@ -99,6 +100,12 @@ def _knowledge(pool: object, approvals: object) -> tuple[object, object]:
     methods = PgMethods(pool)
     tagger = PgQuestionTagger(pool, points, methods, _View(ApprovedQuestionReader(approvals)))  # type: ignore[arg-type]
     return points, tagger
+
+
+def _issue_batches(pool: object) -> object:
+    from backend.practice.adapters.pg_issue_batch import PgIssueBatches
+
+    return PgIssueBatches(pool)
 
 
 def _slots(pool: object) -> object:

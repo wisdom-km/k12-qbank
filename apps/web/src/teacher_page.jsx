@@ -35,6 +35,10 @@ export function TeacherPage() {
       setPaper: set("paper"),
       setPapers: set("papers"),
       setBatchPapers: set("batchPapers"),
+      setBatchOperationKey: set("batchOperationKey"),
+      setBatchIntent: set("batchIntent"),
+      setBatchPhase: set("batchPhase"),
+      setBatchStudentIds: set("batchStudentIds"),
       setAttempt: set("attempt"),
       setConfirmation: set("confirmation"),
       setSavedPayload: set("savedPayload"),
@@ -261,7 +265,7 @@ export function TeacherPage() {
       live = false;
     };
   }, [pointId, chapterFilter, typeFilter, difficultyFilter]);
-  const { selectedStudentIds, batchPapers } = state;
+  const { selectedStudentIds, batchPapers, batchPhase } = state;
   const batchKey = (batchPapers || []).map((row) => row.paper_id).join("\n");
   useEffect(() => {
     if (batchKeyRef.current === batchKey) return;
@@ -505,15 +509,25 @@ export function TeacherPage() {
         <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={writesLocked || !(approved || chosen.length >= 2)}>
           {selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
         </button>
-        {batchPapers.length > 0 && (
+        {(batchPhase === "partial" || batchPhase === "unknown" || batchPapers.length > 0) && (
           <div className="batch-result flex flex-col gap-gutter-sm">
             <div className="batch-actions flex flex-wrap items-center gap-gutter-sm">
-              <button type="button" className={btnSoft} onClick={openBundle} disabled={writesLocked}>
-                合并打开打印 PDF（共 {batchPapers.length} 份）
-              </button>
-              <button type="button" className={btnSoft} onClick={() => loop.handOutAll()} disabled={writesLocked}>
-                全部正式发放
-              </button>
+              {batchPhase === "partial" ? (
+                <button type="button" className={btnSoft} onClick={() => loop.retryFailed()} disabled={writesLocked}>只补发失败学生</button>
+              ) : null}
+              {batchPhase === "unknown" ? (
+                <button type="button" className={btnSoft} onClick={() => loop.queryBatch()} disabled={writesLocked}>查询出卷状态</button>
+              ) : null}
+              {batchPapers.length > 0 ? (
+                <button type="button" className={btnSoft} onClick={openBundle} disabled={writesLocked}>
+                  合并打开打印 PDF（共 {batchPapers.length} 份）
+                </button>
+              ) : null}
+              {batchPapers.length > 0 ? (
+                <button type="button" className={btnSoft} onClick={() => loop.handOutAll()} disabled={writesLocked}>
+                  全部正式发放
+                </button>
+              ) : null}
             </div>
             <p className="font-label text-label-sm text-light-on-surface-variant">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
             {bundleUrl && (

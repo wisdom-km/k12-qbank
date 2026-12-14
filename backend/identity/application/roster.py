@@ -17,6 +17,7 @@ from backend.identity.application.conflict import Conflict
 from backend.identity.application.deps import Deps
 from backend.identity.application.guard import signed_in
 from backend.identity.application.notes import note, started
+from backend.identity.application.op_digest import student_create_digest
 from backend.identity.domain.academic_calendar import resolve_student_grade
 from backend.identity.domain.academic_settings import SUBJECT_LABELS
 from backend.identity.domain.records import Grant, Student
@@ -74,12 +75,93 @@ def create_roster_student(
         return _err(deps, request_id, mark, actor, "student_created", "", parsed)
     name, external_id, class_name, grade_code, enrolled_on, subjects, auto = parsed
     supplied = str(payload.get("external_id") or "").strip()
+    key = str(payload.get("operation_key") or "").strip()
+    if len(key) > 80:
+        return _err(deps, request_id, mark, actor, "student_created", "", Err("validation_failed", "operation_key 过长"))
+    actor_id = str(getattr(actor, "user_id", "") or "")
+    fingerprint = student_create_digest(name, class_name, grade_code, enrolled_on, subjects, supplied)
+    if key:
+        lock = getattr(db, "student_create_lock", None)
+        if lock is None:
+            return _err(deps, request_id, mark, actor, "student_created", "", Err("store_failed", "the store failed"))
+        with lock(actor_id, key):
+            return _create_with_key(
+                db, actor, deps, request_id, mark, actor_id, key, fingerprint,
+                name, external_id, class_name, grade_code, enrolled_on, subjects, auto, supplied,
+            )
+    return _insert_student(
+        db, actor, deps, request_id, mark,
+        name, external_id, class_name, grade_code, enrolled_on, subjects, auto, supplied,
+    )
+
+
+def _create_with_key(
+    db: object,
+    actor: object,
+    deps: Deps,
+    request_id: str,
+    mark: float,
+    actor_id: str,
+    key: str,
+    fingerprint: str,
+    name: str,
+    external_id: str,
+    class_name: str,
+    grade_code: int,
+    enrolled_on: date,
+    subjects: tuple[str, ...],
+    auto: bool,
+    supplied: str,
+) -> Ok[Student] | Err:
+    prior = db.read_student_create(actor_id, key)  # type: ignore[attr-defined]
+    if prior is not None:
+        prior_digest, student_id = prior
+        if prior_digest != fingerprint:
+            return _err(
+                deps,
+                request_id,
+                mark,
+                actor,
+                "student_created",
+                "",
+                Err("student_create_conflict", "this operation key already created a different student"),
+            )
+        current = db.students.by_id(student_id)  # type: ignore[attr-defined]
+        if current is None:
+            return _err(deps, request_id, mark, actor, "student_created", "", Err("not_found", "not_found"))
+        return Ok(current)
+    saved = _insert_student(
+        db, actor, deps, request_id, mark,
+        name, external_id, class_name, grade_code, enrolled_on, subjects, auto, supplied,
+    )
+    if isinstance(saved, Err):
+        return saved
+    db.save_student_create(actor_id, key, fingerprint, saved.value.student_id)  # type: ignore[attr-defined]
+    return saved
+
+
+def _insert_student(
+    db: object,
+    actor: object,
+    deps: Deps,
+    request_id: str,
+    mark: float,
+    name: str,
+    external_id: str,
+    class_name: str,
+    grade_code: int,
+    enrolled_on: date,
+    subjects: tuple[str, ...],
+    auto: bool,
+    supplied: str,
+) -> Ok[Student] | Err:
     if supplied and db.students.by_external_id(supplied) is not None:  # type: ignore[attr-defined]
         return _err(deps, request_id, mark, actor, "student_created", "", Err("external_id_taken", TAKEN))
     if not supplied:
         external_id = _allocate(db, enrollment_year(enrolled_on, db), grade_code)
     year = enrollment_year(enrolled_on, db)
     now = deps.clock.now()
+    settings = load_settings(db)
     draft = Student(
         student_id=str(uuid.uuid4()),
         external_id=external_id,
