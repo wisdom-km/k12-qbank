@@ -19,6 +19,7 @@ import { formatMathText } from "./math_text.js";
 import { QuestionDesk } from "./question_desk.jsx";
 import { createPaperActions, layoutIssueText } from "./paper_loop.js";
 import { initialPaperState, paperReducer } from "./paper_state.js";
+import { PersonalizedComposePanel } from "./personalized_compose_panel.jsx";
 import { filterItems, studentLabel } from "./student_label.js";
 import { btnOutline, btnPrimary, btnSoft, btnWide, field, questionCard, questionCardOn, segOff, segOn } from "./ui_tone.js";
 
@@ -401,6 +402,16 @@ export function TeacherPage() {
           </div>
           ) : null}
         </div>
+        {loadPhase === "ready" ? (
+          <PersonalizedComposePanel
+            students={studentRows}
+            points={points}
+            subjectId={(items[0] && items[0].subject_id) || "math"}
+            call={call}
+            reviewVersionId={REVIEW_VERSION_ID}
+            templateId={templateId || "builtin-default"}
+          />
+        ) : null}
         <label className="relative block min-w-0">
           <span className="sr-only">搜索</span>
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant pointer-events-none">

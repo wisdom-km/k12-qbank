@@ -12,7 +12,7 @@ from backend.identity.application.academic_admin import issue_stamp
 from backend.identity.application.op_digest import digest
 from backend.kernel.result import Err, Ok
 from backend.practice.api import OpenedPaper
-from backend.practice.application.batch_issue import open_prepared_student, prepare_batch
+from backend.practice.application.batch_issue import open_prepared_student, prepare_batch, prepare_varied_batch
 from backend.practice.application.batch_resume import read_saved_batch, resume_batch
 from backend.practice.application.paper_qr import paper_qr_enabled
 
@@ -24,6 +24,9 @@ def respond_batch(body: object, request: Request) -> JSONResponse:
     if len(raw_key) > 80:
         return error_response(request.state.request_id, Err("validation_failed", "operation_key 过长"), status=400)
     operation_key = raw_key or uuid.uuid4().hex
+    varied = list(getattr(body, "student_items", None) or [])
+    if varied:
+        return _respond_varied(body, request, actor, operation_key, varied)
     versions = [item.question_version_id for item in body.items]  # type: ignore[attr-defined]
     if not versions and str(body.question_version_id).strip():  # type: ignore[attr-defined]
         versions = [str(body.question_version_id)]  # type: ignore[attr-defined]
@@ -71,6 +74,103 @@ def respond_batch(body: object, request: Request) -> JSONResponse:
                 subject_id=body.subject_id,  # type: ignore[attr-defined]
                 review_version_id=body.review_version_id,  # type: ignore[attr-defined]
                 question_version_ids=question_versions,
+                qr_printed=paper_qr_enabled(),
+                printed_external_id=_external_id(db, request, student_id),
+                template_id=body.template_id,  # type: ignore[attr-defined]
+                approvals=loop.approvals,
+                auth=loop.auth,
+                store=loop.practice,
+                items=loop.items,
+                writer=loop.composed,
+                files=loop.files,
+                renderer=loop.renderer,
+                logger=loop.logger,
+                request_id=request.state.request_id,
+                attempt_text=_attempt_text(),
+                publications=loop.publications,
+                bind_attempt=not _production(),
+                layouts=loop.layouts,
+                templates=loop.templates,
+                face={
+                    "paper_title": title,
+                    "batch_id": batch_id,
+                    "grade_snapshot": stamp["grade_snapshot"],
+                    "term_key": stamp["term_key"],
+                    "class_name_snapshot": stamp["class_name_snapshot"],
+                },
+            )
+
+        return resume_batch(
+            store=loop.issue_batches,
+            teacher_id=actor,
+            operation_key=operation_key,
+            intent_digest=intent,
+            student_ids=students,
+            open_student=open_student,
+            load_opened=lambda paper_id: _load(loop.practice, paper_id),
+        )
+
+    result = run_use(request, work)
+    if isinstance(result, Err):
+        status = 403 if result.code == "unauthorized" else None
+        return error_response(request.state.request_id, result, status=status)
+    return JSONResponse(_public(result.value, request))  # type: ignore[arg-type]
+
+
+def _respond_varied(body: object, request: Request, actor: str, operation_key: str, varied: list[object]) -> JSONResponse:
+    loop = request.app.state.loop
+    lists = [
+        (str(row.student_id), [str(item.question_version_id) for item in row.items])  # type: ignore[attr-defined]
+        for row in varied
+    ]
+
+    def work(db: object) -> Ok[object] | Err:
+        prepared = prepare_varied_batch(
+            teacher_id=actor,
+            student_ids=body.student_ids,  # type: ignore[attr-defined]
+            subject_id=body.subject_id,  # type: ignore[attr-defined]
+            student_lists=lists,
+            template_id=body.template_id,  # type: ignore[attr-defined]
+            approvals=loop.approvals,
+            auth=loop.auth,
+            publications=loop.publications,
+            logger=loop.logger,
+            request_id=request.state.request_id,
+            templates=loop.templates,
+        )
+        if isinstance(prepared, Err):
+            return prepared
+        students, by_student = prepared.value
+        client_title = str(getattr(body, "paper_title", "") or "").strip()[:80]
+        intent = digest(
+            {
+                "teacher_id": actor,
+                "student_ids": sorted(students),
+                "subject_id": str(body.subject_id),  # type: ignore[attr-defined]
+                "student_items": [
+                    {"student_id": student_id, "question_version_ids": list(by_student[student_id])}
+                    for student_id in sorted(by_student)
+                ],
+                "review_version_id": str(body.review_version_id).strip(),  # type: ignore[attr-defined]
+                "template_id": str(body.template_id or ""),  # type: ignore[attr-defined]
+                "paper_title": client_title,
+            }
+        )
+        today = request.app.state.deps.clock.now().date().isoformat()
+        first = students[0]
+        question_id = by_student[first][0] if by_student[first] else ""
+        from backend.bootstrap.practice_http import _attempt_text, _external_id, _production, _title
+
+        title = _title(request, str(body.subject_id), question_id, client_title, today)  # type: ignore[attr-defined]
+
+        def open_student(student_id: str, batch_id: str) -> Ok[object] | Err:
+            stamp = issue_stamp(db, student_id, request.app.state.deps.clock.now().date())
+            return open_prepared_student(
+                teacher_id=actor,
+                student_id=student_id,
+                subject_id=body.subject_id,  # type: ignore[attr-defined]
+                review_version_id=body.review_version_id,  # type: ignore[attr-defined]
+                question_version_ids=by_student[student_id],
                 qr_printed=paper_qr_enabled(),
                 printed_external_id=_external_id(db, request, student_id),
                 template_id=body.template_id,  # type: ignore[attr-defined]

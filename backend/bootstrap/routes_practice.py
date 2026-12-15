@@ -50,11 +50,17 @@ class IssueBody(BaseModel):
     paper_title: str = ""
 
 
+class StudentIssueItems(BaseModel):
+    student_id: str
+    items: list[IssueItem] = []
+
+
 class BatchIssueBody(BaseModel):
     student_ids: list[str]
     subject_id: str
     question_version_id: str = ""
     items: list[IssueItem] = []
+    student_items: list[StudentIssueItems] = []
     review_version_id: str
     template_id: str | None = None
     teacher_id: str = ""

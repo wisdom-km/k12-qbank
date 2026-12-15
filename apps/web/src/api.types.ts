@@ -1724,6 +1724,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/papers/personalized-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_practice_papers_personalized_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/students/{student_id}/report/ai-draft": {
         parameters: {
             query?: never;
@@ -2355,6 +2372,11 @@ export interface components {
              * @default []
              */
             items: components["schemas"]["IssueItem"][];
+            /**
+             * Student Items
+             * @default []
+             */
+            student_items: components["schemas"]["StudentIssueItems"][];
             /** Review Version Id */
             review_version_id: string;
             /** Template Id */
@@ -3125,24 +3147,6 @@ export interface components {
              */
             chapter_name: string;
         };
-        /** PreviewBody */
-        PreviewBody: {
-            /** Question Version Ids */
-            question_version_ids: string[];
-            /**
-             * Draft Overrides
-             * @default {}
-             */
-            draft_overrides: {
-                [key: string]: components["schemas"]["OverrideBody"];
-            };
-            /** Template Id */
-            template_id?: string | null;
-            /** Draft Params */
-            draft_params?: {
-                [key: string]: unknown;
-            } | null;
-        };
         /** PreviewPageIntake */
         PreviewPageIntake: {
             /** Page No */
@@ -3362,6 +3366,16 @@ export interface components {
             /** Class Name */
             class_name?: string | null;
         };
+        /** StudentIssueItems */
+        StudentIssueItems: {
+            /** Student Id */
+            student_id: string;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["IssueItem"][];
+        };
         /** TeacherBody */
         TeacherBody: {
             /** Username */
@@ -3524,6 +3538,76 @@ export interface components {
              * @default
              */
             uncertainty_reason: string;
+        };
+        /** PreviewBody */
+        backend__bootstrap__routes_layout__PreviewBody: {
+            /** Question Version Ids */
+            question_version_ids: string[];
+            /**
+             * Draft Overrides
+             * @default {}
+             */
+            draft_overrides: {
+                [key: string]: components["schemas"]["OverrideBody"];
+            };
+            /** Template Id */
+            template_id?: string | null;
+            /** Draft Params */
+            draft_params?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** PreviewBody */
+        backend__bootstrap__routes_personalized__PreviewBody: {
+            /** Student Ids */
+            student_ids: string[];
+            /** Subject Id */
+            subject_id: string;
+            /** Mode */
+            mode: string;
+            /** Total Per Student */
+            total_per_student: number;
+            /** Common Count */
+            common_count?: number | null;
+            /** Common Ratio */
+            common_ratio?: number | null;
+            /**
+             * Point Ids
+             * @default []
+             */
+            point_ids: string[];
+            /**
+             * Method Ids
+             * @default []
+             */
+            method_ids: string[];
+            /**
+             * Difficulties
+             * @default []
+             */
+            difficulties: string[];
+            /**
+             * Question Types
+             * @default []
+             */
+            question_types: string[];
+            /**
+             * Locked Common Ids
+             * @default []
+             */
+            locked_common_ids: string[];
+            /**
+             * Locked Student Items
+             * @default {}
+             */
+            locked_student_items: {
+                [key: string]: string[];
+            };
+            /**
+             * Exclude Question Ids
+             * @default []
+             */
+            exclude_question_ids: string[];
         };
     };
     responses: never;
@@ -4938,7 +5022,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PreviewBody"];
+                "application/json": components["schemas"]["backend__bootstrap__routes_layout__PreviewBody"];
             };
         };
         responses: {
@@ -7230,6 +7314,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ConfirmBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_practice_papers_personalized_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["backend__bootstrap__routes_personalized__PreviewBody"];
             };
         };
         responses: {
