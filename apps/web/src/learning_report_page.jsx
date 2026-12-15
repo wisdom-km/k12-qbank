@@ -6,6 +6,8 @@ import { AbilityRadar, ScoreTrend } from "./report_charts.jsx";
 import { GrowthPanel, PdfExportDialog } from "./report_panels.jsx";
 import { AiDraftButton } from "./report_ai_draft.jsx";
 import { ShareDrawer } from "./report_share_drawer.jsx";
+import { MasteryPanel } from "./mastery_panel.jsx";
+import { ReportEditionsPanel } from "./report_editions_panel.jsx";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 const ABILITY_KEYS = ["concept", "calculation", "reasoning", "presentation", "reading", "application"];
 const chipOn = "px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-lg";
@@ -477,6 +479,8 @@ export function LearningReportPage() {
             <Analysis text={suggestions} title="改进建议" tone="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant" labelClass="font-label text-label-md text-light-primary" />
           </section>
         </div>
+        {studentId ? <MasteryPanel studentId={studentId} subjectId={subject} call={call} /> : null}
+        {studentId ? <ReportEditionsPanel studentId={studentId} subjectId={subject} call={call} /> : null}
         <section className={card}>
           <h2 className="font-title text-title-md">阶段测评与学校成绩记录</h2>
           {trajectory.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">还没有这条学科的成绩记录。</p> : (

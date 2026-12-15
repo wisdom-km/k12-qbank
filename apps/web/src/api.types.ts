@@ -1724,6 +1724,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/students/{student_id}/mastery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mastery Get */
+        get: operations["mastery_get_api_practice_students__student_id__mastery_get"];
+        /** Mastery Put */
+        put: operations["mastery_put_api_practice_students__student_id__mastery_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/students/{student_id}/report/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish */
+        post: operations["publish_api_practice_students__student_id__report_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/students/{student_id}/report/publications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Publications */
+        get: operations["publications_api_practice_students__student_id__report_publications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/report-publications/{publication_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause */
+        post: operations["pause_api_practice_report_publications__publication_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/report-publications/{publication_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Publication */
+        get: operations["publication_api_practice_report_publications__publication_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/report-publications/{publication_id}/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Publication Pdf */
+        get: operations["publication_pdf_api_practice_report_publications__publication_id__report_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/papers/personalized-preview": {
         parameters: {
             query?: never;
@@ -2703,25 +2806,16 @@ export interface components {
             /** Items */
             items: components["schemas"]["CatalogItem"][];
         };
-        /** ConfirmBody */
-        ConfirmBody: {
-            /** Operation Key */
-            operation_key: string;
-            /** Paper Id */
-            paper_id: string;
-            /** Sub Question Id */
-            sub_question_id: string;
-            /** Review Version Id */
-            review_version_id: string;
-            /** Decision */
-            decision: string;
-            /** Fixture Answer Id */
-            fixture_answer_id: string;
-            /**
-             * Teacher Id
-             * @default
-             */
-            teacher_id: string;
+        /** ConfirmItem */
+        ConfirmItem: {
+            /** Target Kind */
+            target_kind: string;
+            /** Target Id */
+            target_id: string;
+            /** Confirmed Level */
+            confirmed_level: string;
+            /** Teacher Note */
+            teacher_note?: string | null;
         };
         /** CorrectionBody */
         CorrectionBody: {
@@ -3111,6 +3205,14 @@ export interface components {
             /** New Secret */
             new_secret: string;
         };
+        /** PauseBody */
+        PauseBody: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** PermissionBody */
         PermissionBody: {
             /** Student Roster Scope */
@@ -3216,6 +3318,65 @@ export interface components {
             offset: number;
             /** Limit */
             limit: number;
+        };
+        /** PublishBody */
+        PublishBody: {
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Period Kind
+             * @default term
+             */
+            period_kind: string;
+            /**
+             * Period Key
+             * @default
+             */
+            period_key: string;
+            /**
+             * Ability V2
+             * @default {}
+             */
+            ability_v2: {
+                [key: string]: unknown;
+            };
+            /**
+             * Habits
+             * @default {}
+             */
+            habits: {
+                [key: string]: unknown;
+            };
+            /**
+             * Family Advice
+             * @default
+             */
+            family_advice: string;
+            /**
+             * Next Plan
+             * @default
+             */
+            next_plan: string;
+            /**
+             * Strengths
+             * @default
+             */
+            strengths: string;
+            /**
+             * Weaknesses
+             * @default
+             */
+            weaknesses: string;
+            /**
+             * Suggestions
+             * @default
+             */
+            suggestions: string;
+            /**
+             * Supersedes Publication Id
+             * @default
+             */
+            supersedes_publication_id: string;
         };
         /** PublishPublicationBody */
         PublishPublicationBody: {
@@ -3608,6 +3769,33 @@ export interface components {
              * @default []
              */
             exclude_question_ids: string[];
+        };
+        /** ConfirmBody */
+        backend__bootstrap__routes_practice__ConfirmBody: {
+            /** Operation Key */
+            operation_key: string;
+            /** Paper Id */
+            paper_id: string;
+            /** Sub Question Id */
+            sub_question_id: string;
+            /** Review Version Id */
+            review_version_id: string;
+            /** Decision */
+            decision: string;
+            /** Fixture Answer Id */
+            fixture_answer_id: string;
+            /**
+             * Teacher Id
+             * @default
+             */
+            teacher_id: string;
+        };
+        /** ConfirmBody */
+        backend__bootstrap__routes_report_editions__ConfirmBody: {
+            /** Subject Id */
+            subject_id: string;
+            /** Items */
+            items: components["schemas"]["ConfirmItem"][];
         };
     };
     responses: never;
@@ -7313,9 +7501,242 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ConfirmBody"];
+                "application/json": components["schemas"]["backend__bootstrap__routes_practice__ConfirmBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mastery_get_api_practice_students__student_id__mastery_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+            };
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mastery_put_api_practice_students__student_id__mastery_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["backend__bootstrap__routes_report_editions__ConfirmBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_practice_students__student_id__report_publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publications_api_practice_students__student_id__report_publications_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+            };
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_api_practice_report_publications__publication_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PauseBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publication_api_practice_report_publications__publication_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publication_pdf_api_practice_report_publications__publication_id__report_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

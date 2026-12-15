@@ -42,6 +42,7 @@ from backend.bootstrap.routes_import import register_import
 from backend.bootstrap.routes_knowledge import register_knowledge
 from backend.bootstrap.routes_maintain import register_maintain
 from backend.bootstrap.routes_practice import register_practice
+from backend.bootstrap.routes_report_editions import register_report_editions
 from backend.bootstrap.routes_personalized import register_personalized
 from backend.bootstrap.routes_report_share import register_report_share
 from backend.bootstrap.routes_roster import register_roster
@@ -94,6 +95,7 @@ def create_app(
     register_import(app)
     register_governance(app)
     register_practice(app)
+    register_report_editions(app)
     register_personalized(app)
     register_report_share(app)
     register_decision(app)

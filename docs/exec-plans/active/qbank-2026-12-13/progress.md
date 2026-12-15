@@ -4,7 +4,7 @@
 
 ## 授权范围
 
-授权范围 = M00～M05（见 [docs/approvals.md](../../../approvals.md) 2026-12-13、2026-12-14 与 2026-12-15 记录）。M00～M03 编码批次已收口。M04 已授权并已合入。M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040），M04-B 已合入（e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70），M04-C 已合入（52bb20c151c752c175cddebff2734ee03372db59）。2026-12-15 授权按 M05-A → M05-B → M05-C 推进。M05-A 已合入（9661624846c9cb3493574b8596f2bed2789e8d28）。本批是 M05-B，待合入。M05-C 已授权、未实施。M06～M08 仍待后续授权。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。DEC-01、02、04、05、06 与 G3 状态不因本批改变。
+授权范围 = M00～M05（见 [docs/approvals.md](../../../approvals.md) 2026-12-13、2026-12-14 与 2026-12-15 记录）。M00～M03 编码批次已收口。M04 已授权并已合入。M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040），M04-B 已合入（e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70），M04-C 已合入（52bb20c151c752c175cddebff2734ee03372db59）。2026-12-15 授权按 M05-A → M05-B → M05-C 推进。M05-A 已合入（9661624846c9cb3493574b8596f2bed2789e8d28）。M05-B 已合入（b8ed899e37f565cae86ac6a8e876205e290718d4）。本批是 M05-C，待合入。M06～M08 仍待后续授权。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。DEC-01、02、04、05、06 与 G3 状态不因本批改变。
 
 开发状态只说明这一批做到哪。G0、G1、G2、G3 按 ARCHITECTURE.md「关口」单独填写。文档立档不是业务完成，也不是合入或对外发布。
 
@@ -21,10 +21,10 @@
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 已合入（PR #167，fd201ec31f91ae79468734cc832210eada492967） | 已开工（学习报告、旧分享、PDF 与班级统计口径） | 未完成 | 已合入 | 未通过 |
 | M03 | PERF-01～08。M03-A 做 PERF-01、PERF-02、PERF-03。M03-B 做 PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 | 已合入。M03-A 已合入（PR #168，e466bd203e027428bcdada95126d0267f718dd0d）。M03-B 已合入（PR #169，449eb09ed6ab67873c7672313a212e8aaa978b4c）。整行 M03 编码批次已收口。 | 已开工（班级统计、学情与纸卷列表）。M03-B 已开工（索引决策、组卷草稿、分段计时与综合回归） | 未完成 | 已合入。M03-A 已合入。M03-B 已合入。 | 未通过 |
 | M04 | M04-A 数据合同、V033 与知识库后端 API。M04-B 左树右编、离线 KaTeX 与七上「有理数」知识包。M04-C OCR/AI 草稿箱与左图右文核验工作台 | M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040）。M04-B 已合入（e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70）。M04-C 已合入（52bb20c151c752c175cddebff2734ee03372db59） | 已开工（草稿箱与左图右文核验工作台） | 未完成 | 已合入 | 未通过 |
-| M05 | M05-A 一级错题中心、独立错因与原题订正/新题独立验证。M05-B 个性化组题与共同加个性发卷。M05-C L1–L5 掌握度、新六维能力与固定发布版报告 | M05-A 已合入（9661624846c9cb3493574b8596f2bed2789e8d28），M05-B 待合入，M05-C 未开始 | 已开工（个性化组题与逐人差异化发卷） | 未完成 | 未合入 | 未通过 |
+| M05 | M05-A 一级错题中心、独立错因与原题订正/新题独立验证。M05-B 个性化组题与共同加个性发卷。M05-C L1–L5 掌握度、新六维能力与固定发布版报告 | M05-A 已合入（9661624846c9cb3493574b8596f2bed2789e8d28），M05-B 已合入（b8ed899e37f565cae86ac6a8e876205e290718d4），M05-C 待合入 | 已开工（掌握度、新六维与固定发布版报告） | 未完成 | 未合入 | 未通过 |
 | M06～M08 | 待后续正式编码授权 | 待后续正式编码授权 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。PR #169 已普通合并入 main `449eb09ed6ab67873c7672313a212e8aaa978b4c`。M03-B 进入 main。M03-A 与 M03-B 均已合入，整行 M03 编码批次已收口。M03-A 与 M03-B 交接正文保留合入前的记录。G1 未完成。G3 未通过。PR #170 已普通合并入 main `647584d2de01a46de3c6850ed462266b967a0f5e`。PR #171 已普通合并入 main `c56fc7578080a99ea461804e750f55be0687e303`。收卷列表补丁进入 main。2026-12-14 授权扩展到 M04。当前批次是 M04-A。M05～M08 仍待后续授权。PR #172 已普通合并入 main `8ee2597cd1e592a2cda1ede143f22cb2cf9dd040`。M04-A 进入 main。M04-A 交接正文保留合入前的记录。当前批次是 M04-B，待合入。M04-C 未开始。PR #173 已普通合并入 main `e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70`。M04-B 进入 main。M04-B 交接正文保留合入前的记录。当前批次是 M04-C，待合入。不启动 M05。PR #174 已普通合并入 main `52bb20c151c752c175cddebff2734ee03372db59`。M04-C 进入 main。M04-C 交接正文保留合入前的记录。2026-12-15 授权开启 M05。当前批次是 M05-A，待合入。M05-B 与 M05-C 已授权、未实施。M06～M08 仍待后续授权。PR #175 已普通合并入 main `9661624846c9cb3493574b8596f2bed2789e8d28`。M05-A 进入 main。M05-A 交接正文保留合入前的记录。当前批次是 M05-B，待合入。M05-C 已授权、未实施。M06～M08 仍待后续授权。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。PR #169 已普通合并入 main `449eb09ed6ab67873c7672313a212e8aaa978b4c`。M03-B 进入 main。M03-A 与 M03-B 均已合入，整行 M03 编码批次已收口。M03-A 与 M03-B 交接正文保留合入前的记录。G1 未完成。G3 未通过。PR #170 已普通合并入 main `647584d2de01a46de3c6850ed462266b967a0f5e`。PR #171 已普通合并入 main `c56fc7578080a99ea461804e750f55be0687e303`。收卷列表补丁进入 main。2026-12-14 授权扩展到 M04。当前批次是 M04-A。M05～M08 仍待后续授权。PR #172 已普通合并入 main `8ee2597cd1e592a2cda1ede143f22cb2cf9dd040`。M04-A 进入 main。M04-A 交接正文保留合入前的记录。当前批次是 M04-B，待合入。M04-C 未开始。PR #173 已普通合并入 main `e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70`。M04-B 进入 main。M04-B 交接正文保留合入前的记录。当前批次是 M04-C，待合入。不启动 M05。PR #174 已普通合并入 main `52bb20c151c752c175cddebff2734ee03372db59`。M04-C 进入 main。M04-C 交接正文保留合入前的记录。2026-12-15 授权开启 M05。当前批次是 M05-A，待合入。M05-B 与 M05-C 已授权、未实施。M06～M08 仍待后续授权。PR #175 已普通合并入 main `9661624846c9cb3493574b8596f2bed2789e8d28`。M05-A 进入 main。M05-A 交接正文保留合入前的记录。当前批次是 M05-B，待合入。M05-C 已授权、未实施。M06～M08 仍待后续授权。PR #176 已普通合并入 main `b8ed899e37f565cae86ac6a8e876205e290718d4`。M05-B 进入 main。M05-B 交接正文保留合入前的记录。当前批次是 M05-C，待合入。M06～M08 仍待后续授权。
 
 ## 交接日志
 
@@ -490,6 +490,33 @@ G3 未通过。
 - 没验证什么：G1 未完成。G2 未合入。G3 未通过。M05-C 与 M06～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
 
 G0 已开工（个性化组题与逐人差异化发卷）。
+G1 未完成。
+G2 未合入。
+G3 未通过。
+
+### M05-C
+
+- 阶段与需求编号：M05-C。L1–L5 掌握度档案、新六维能力与学习习惯，以及固定发布版报告。对应 `03-analytics.md`「判断和报告」、`06-data.md`、`07-contracts.md` 与 `10-delivery.md`。不含 M06～M08。不建学生端账号，不建课堂演示。不新增 Python 或前端依赖。不改 `docs/approvals.md`、`docs/WAIVERS.md`、`scripts/check.conf`。不改现有 M04 知识库页面。
+- 实际基线与分支：基线 `b8ed899e37f565cae86ac6a8e876205e290718d4`。分支 `feat/m05c-mastery-and-report-editions`。本段写回时提交尚未产生，因此不写本批 SHA。
+- 依赖：按 RULES.md「依赖」。没有新的 Python 包，也没有新的前端包。V035 成对迁移，无外键，不回填，不改写既有表。
+- 复现、预期和证据路径：本批不是缺陷修复。预期是零证据建议为 `insufficient_evidence`，不默认 L3。教师确认后才写入确认等级并锁存证据摘要。新错题或改判标出证据变化和退步，不覆盖原确认。新六维缺证据时分数为 null。旧版能力分保持原义。存在待复核题时发布返回 409 `report_has_pending_recheck` 且零写入。发布 v1 后底层证据变化可暂停外发，再发布 v2。v1 快照不变。网页与该版 PDF 版号一致。越权 403 且零泄露。既有学习报告、报告 PDF、评语、阶段成绩和家长分享链接保持原契约。证据是 `tests/test_m05c_mastery_and_report_editions.py`、`tests/practice/test_v035_pg.py`、`apps/web/tests/m05c_mastery_and_editions.test.jsx` 和本文件。
+- 已改文件及原因：`V035__mastery_and_report_editions.sql` 与成对 down 新建两张表。`backend/practice/domain/mastery.py` 与 `report_edition.py` 放等级、新六维和学习习惯规则。`mastery_archive.py` 与 `report_editions.py` 是用例。`memory_mastery.py`、`pg_mastery.py`、`memory_editions.py`、`pg_editions.py` 是对称存储。`routes_report_editions.py` 提供掌握度与发布版路由。`report_pdf.py` 增加固定版渲染，不改原报告 PDF。`learning_report_page.jsx` 挂上 `mastery_panel.jsx` 与 `report_editions_panel.jsx`。`api.openapi.json` 与 `api.types.ts` 由导出脚本重生。
+- 状态、数据迁移及兼容：开发状态为当前批次，待合入。V035 只建新表。旧报告读取、旧 PDF、评语保存、阶段成绩和家长分享链接不改。G0 已开工，范围是掌握度、新六维与固定发布版报告。G1 未完成。G2 未合入。G3 未通过。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m05c-pg` 使用本机已有的 `postgres:16-alpine`，只绑定 `127.0.0.1:55433`，库名 `k12_m05c_scratch`，认证为 trust。`migrate up` 到 V035，输出 `up V001` 至 `V035`。`python -m unittest discover -s tests -v` 退出码 0，Ran 1084 tests in 243.436s，OK（1084 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m05c-pg`，55433 的 LISTENING 数为 0。`apps/web` 的 `npm test` 退出码 0，47 个文件、224 项通过。`npm run build` 退出码 0，vite 6.4.6，built in 2.90s。dist 被 gitignore，不提交。无头 Edge 在临时内存服务 `127.0.0.1:8788` 上走查 1920×1080 与 1280×800。登录后进入学习报告，确认 L2 掌握度，看到新六维在无分数时显示证据不足，发布正式版 v1，查看该版并下载 PDF。PDF 为 HTTP 200、`application/pdf`，含 `edition v1`。1920 的 scrollWidth 与 clientWidth 都是 1905。1280 都是 1265。两个视口横向溢出为 0，业务 console error 为 0，CSP error 为 0，非预期 requestfailed 为 0。未登录时浏览器对会话探测记了一条 401 资源行，页面随即进入登录，应用代码没有 `console.error`。测完已停 8788 与调试端口 9333，并删除临时脚本与目录。`python scripts/export_openapi.py` 与 `python scripts/check_api_types.py --write` 已在本批执行，无参 `python scripts/check_api_types.py` 输出 `api types match`。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。同一次输出写明 `LINT MUST PASS` 与 `M-04 MUST PASS`。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。`check.ps1` 自身的发现不带数据库，其中的 PostgreSQL 用例会跳过；0 跳过只记隔离库那一次全量发现。数字写入后再跑 `python scripts/check_boundaries.py` 退出码 0，`LINT PASS`。`python scripts/check_logging.py` 退出码 0，`M-04 PASS`。`python scripts/smoke_docs.py` 退出码 0，`SMOKE PASS`。无参 `python scripts/check_api_types.py` 退出码 0，输出 `api types match`。`git diff --check` 退出码 0。
+- 未验证及阻塞：G1 未完成。G2 未合入。G3 未通过。M06～M08 未实施。S07～S19 仍未开始。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
+- 指标对比：无。本批不重跑 M03 采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-15 行记录原话「确认授权开启 M05，按 M05-A → M05-B → M05-C 推进」。该行授权 M05-A、M05-B、M05-C，不含 M06～M08，不替代 DEC-01、02、04、05、06，不构成 G3。该文件与 `docs/WAIVERS.md` 本批没有修改。
+- 回滚或关闭办法：不合并本分支。需要撤回时执行 V035 down，只删除 `report_publications` 与 `student_mastery_records`。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：开 PR 后等四项 CI（check、review-import、postgres、deps-audit）全绿，保持 OPEN，不合入 main。不启动 M06。
+
+### 完成说明
+
+- 改了什么：教师可以按知识点和做题方法确认 L1 到 L5。没有足够证据时单列证据不足，系统不代为确认。新六维和学习习惯与旧评语分开。正式报告发布后内容固定。证据变了可以暂停外发，再发更正版。网页和 PDF 都标出同一版号。
+- 对应 US/AC：对应 `03-analytics.md`「判断和报告」，以及 S20、S21、S22、S26、S27、S30、S32、A03、A04。M06～M08 未实施。
+- 命令和退出码：隔离库 `python -m unittest discover -s tests -v` 退出码 0，1084 通过、0 失败、0 跳过。`apps/web` 的 `npm test` 退出码 0，47 个文件、224 项通过。`npm run build` 退出码 0。无头 Edge 两个视口横向溢出、业务 console error、CSP error、非预期 requestfailed 均为 0。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。M06～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
+
+G0 已开工（掌握度、新六维与固定发布版报告）。
 G1 未完成。
 G2 未合入。
 G3 未通过。

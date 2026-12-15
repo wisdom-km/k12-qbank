@@ -50,6 +50,7 @@ class MigrationFilesTest(unittest.TestCase):
                 "V032",
                 "V033",
                 "V034",
+                "V035",
             ],
         )
         self.assertTrue(found[0].down.is_file())
