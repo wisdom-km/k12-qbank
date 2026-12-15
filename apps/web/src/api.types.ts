@@ -920,6 +920,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge/crop-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crop Upload */
+        post: operations["crop_upload_api_knowledge_crop_images_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/cards/{card_id}/versions/{version_no}/crop-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Crop Image */
+        get: operations["crop_image_api_knowledge_cards__card_id__versions__version_no__crop_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Queue */
+        get: operations["review_queue_api_knowledge_review_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/cards/{card_id}/binding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cards Binding */
+        put: operations["cards_binding_api_knowledge_cards__card_id__binding_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/cards/{card_id}/versions/{version_no}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cards Reject */
+        post: operations["cards_reject_api_knowledge_cards__card_id__versions__version_no__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge/points/{point_id}/impact": {
         parameters: {
             query?: never;
@@ -2168,6 +2253,19 @@ export interface components {
              */
             operation_key: string;
         };
+        /** BindingBody */
+        BindingBody: {
+            /**
+             * Point Ids
+             * @default []
+             */
+            point_ids: string[];
+            /**
+             * Method Id
+             * @default
+             */
+            method_id: string;
+        };
         /**
          * BookImportBody
          * @description Known keys only. Extra keys stay visible so the use case can reject them.
@@ -2366,6 +2464,18 @@ export interface components {
              * @default
              */
             source_ref: string;
+            /**
+             * Ocr Crop File Id
+             * @default
+             */
+            ocr_crop_file_id: string;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Uncertainty Reason
+             * @default
+             */
+            uncertainty_reason: string;
         };
         /** CatalogItem */
         CatalogItem: {
@@ -3248,6 +3358,18 @@ export interface components {
              * @default false
              */
             is_major_revision: boolean;
+            /**
+             * Ocr Crop File Id
+             * @default
+             */
+            ocr_crop_file_id: string;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Uncertainty Reason
+             * @default
+             */
+            uncertainty_reason: string;
         };
     };
     responses: never;
@@ -5288,6 +5410,156 @@ export interface operations {
             header?: never;
             path: {
                 point_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crop_upload_api_knowledge_crop_images_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    crop_image_api_knowledge_cards__card_id__versions__version_no__crop_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                version_no: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_queue_api_knowledge_review_queue_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cards_binding_api_knowledge_cards__card_id__binding_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BindingBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cards_reject_api_knowledge_cards__card_id__versions__version_no__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                version_no: number;
             };
             cookie?: never;
         };

@@ -2564,6 +2564,199 @@
         }
       }
     },
+    "/api/knowledge/crop-images": {
+      "post": {
+        "summary": "Crop Upload",
+        "operationId": "crop_upload_api_knowledge_crop_images_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/cards/{card_id}/versions/{version_no}/crop-image": {
+      "get": {
+        "summary": "Crop Image",
+        "operationId": "crop_image_api_knowledge_cards__card_id__versions__version_no__crop_image_get",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "version_no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version No"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/review-queue": {
+      "get": {
+        "summary": "Review Queue",
+        "operationId": "review_queue_api_knowledge_review_queue_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/cards/{card_id}/binding": {
+      "put": {
+        "summary": "Cards Binding",
+        "operationId": "cards_binding_api_knowledge_cards__card_id__binding_put",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BindingBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/cards/{card_id}/versions/{version_no}/reject": {
+      "post": {
+        "summary": "Cards Reject",
+        "operationId": "cards_reject_api_knowledge_cards__card_id__versions__version_no__reject_post",
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "version_no",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version No"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/knowledge/points/{point_id}/impact": {
       "get": {
         "summary": "Point Impact",
@@ -5793,6 +5986,25 @@
         ],
         "title": "BatchIssueBody"
       },
+      "BindingBody": {
+        "properties": {
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids",
+            "default": []
+          },
+          "method_id": {
+            "type": "string",
+            "title": "Method Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "BindingBody"
+      },
       "BookImportBody": {
         "properties": {
           "subject_id": {
@@ -6118,6 +6330,27 @@
           "source_ref": {
             "type": "string",
             "title": "Source Ref",
+            "default": ""
+          },
+          "ocr_crop_file_id": {
+            "type": "string",
+            "title": "Ocr Crop File Id",
+            "default": ""
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "uncertainty_reason": {
+            "type": "string",
+            "title": "Uncertainty Reason",
             "default": ""
           }
         },
@@ -8304,6 +8537,27 @@
             "type": "boolean",
             "title": "Is Major Revision",
             "default": false
+          },
+          "ocr_crop_file_id": {
+            "type": "string",
+            "title": "Ocr Crop File Id",
+            "default": ""
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "uncertainty_reason": {
+            "type": "string",
+            "title": "Uncertainty Reason",
+            "default": ""
           }
         },
         "type": "object",

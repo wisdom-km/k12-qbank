@@ -84,11 +84,15 @@ def _pack_import(request: Request) -> bool:
     return request.method == "POST" and request.url.path == "/api/admin/knowledge/pack/import"
 
 
+def _crop_upload(request: Request) -> bool:
+    return request.method == "POST" and request.url.path == "/api/knowledge/crop-images"
+
+
 def _too_big(request: Request) -> bool:
     if _intake_put(request):
         return False
     raw = request.headers.get("content-length")
-    if _pack_import(request):
+    if _pack_import(request) or _crop_upload(request):
         if raw is None:
             return False
         try:

@@ -148,6 +148,7 @@ function handle(path, options) {
   if (url.pathname === "/api/institution/academic") {
     return jsonResponse(200, { enabled_subjects: [{ id: "math", label: "数学" }], max_grade_code: 9 });
   }
+  if (url.pathname === "/api/knowledge/review-queue") return jsonResponse(200, { items: [] });
   if (url.pathname === "/api/knowledge/points" && method === "GET") return jsonResponse(200, { points });
   if (url.pathname === "/api/knowledge/points" && method === "POST") return jsonResponse(200, point("g7a-new", "新增点", "", []));
   if (/^\/api\/knowledge\/points\/[^/]+\/impact$/.test(url.pathname)) {

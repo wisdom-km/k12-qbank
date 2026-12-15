@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { call } from "./auth.js";
 import { loadEnabledSubjects } from "./academic_subjects.js";
 import { CardDesk } from "./knowledge_cards.jsx";
+import { KnowledgeReviewWorkbench } from "./knowledge_review_workbench.jsx";
 import { CARD_SCOPES, CARD_TYPES, filterForest, forest, knowledgeError, nodeTypeLabel, statusLabel } from "./knowledge_labels.js";
 import { MethodPanel } from "./knowledge_method_panel.jsx";
 import { NodePanel } from "./knowledge_node_panel.jsx";
@@ -27,6 +28,8 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
   const [methodDraft, setMethodDraft] = useState(null);
   const [pointDraft, setPointDraft] = useState(null);
   const [nodeDraft, setNodeDraft] = useState(null);
+  const [desk, setDesk] = useState("maintain");
+  const [queue, setQueue] = useState([]);
 
   useEffect(() => {
     let live = true;
@@ -81,6 +84,21 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
       live = false;
     };
   }, [subjectId, cardType, cardScope, selectedKind, selectedId, tick]);
+
+  useEffect(() => {
+    if (!admin || !subjectId) return undefined;
+    let live = true;
+    call("/api/knowledge/review-queue?subject_id=" + encodeURIComponent(subjectId))
+      .then((body) => {
+        if (live) setQueue(body.items || []);
+      })
+      .catch((reason) => {
+        if (live) setError(knowledgeError(reason));
+      });
+    return () => {
+      live = false;
+    };
+  }, [admin, subjectId, tick]);
 
   const pointTree = useMemo(
     () => filterForest(forest(points, "point_id", "parent_id"), query, (row) => [row.name, row.chapter_name, row.point_id].join(" ")),
@@ -188,8 +206,20 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
         <p className="font-body text-body-md text-light-on-surface-variant m-0">
           {admin ? "机构标准库维护模式" : "标准库查阅 + 个人备课补充模式"}
         </p>
+        {admin ? (
+          <div className="flex flex-wrap gap-gutter-xs" role="group" aria-label="知识库工作台">
+            <button type="button" className={desk === "maintain" ? segOn : segOff} onClick={() => setDesk("maintain")}>标准库维护</button>
+            <button type="button" className={desk === "review" ? segOn : segOff} onClick={() => setDesk("review")} data-review-entry="1">
+              待核验草稿箱 ({queue.length})
+            </button>
+          </div>
+        ) : null}
       </div>
       {error ? <p className="font-body text-body-md text-light-error m-0" role="alert">{error}</p> : null}
+      {admin && desk === "review" ? (
+        <KnowledgeReviewWorkbench subjectId={subjectId} items={queue} points={points} methods={methods} onChanged={changed} />
+      ) : null}
+      {admin && desk === "review" ? null : (
       <div className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)] gap-gutter-md min-w-0">
         <aside className="min-w-0 flex flex-col gap-gutter-md">
           <div className="flex flex-wrap gap-gutter-xs">
@@ -275,6 +305,7 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
           {showPack && admin ? <KnowledgePackDesk subjectId={subjectId} csrfToken={csrfToken} onImported={changed} /> : null}
         </div>
       </div>
+      )}
     </div>
   );
 }

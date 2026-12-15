@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from collections import Counter
+
 from backend.knowledge.models import (
     CARD_STATUSES,
     CARD_TYPES,
@@ -160,6 +163,149 @@ def filter_cards(
         found.append(card)
     found.sort(key=lambda card: card.card_id)
     return tuple(found)
+
+
+_CROP_FILE_ID = re.compile(r"^kcrop-[a-z0-9_-]{8,64}$")
+
+
+def checked_crop_file_id(role: str, value: str) -> str:
+    """Empty stays empty. A crop id is an admin-only kcrop- token."""
+    cleaned = str(value or "").strip()
+    if not cleaned:
+        return ""
+    if role != "admin":
+        raise KnowledgeFault("permission_denied")
+    if _CROP_FILE_ID.fullmatch(cleaned) is None:
+        raise KnowledgeFault("validation_failed")
+    return cleaned
+
+
+def checked_confidence(value: float | None) -> float | None:
+    """None stays empty. A supplied score must sit on the closed unit interval."""
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise KnowledgeFault("validation_failed") from exc
+    if number != number or number < 0.0 or number > 1.0:
+        raise KnowledgeFault("validation_failed")
+    return number
+
+
+def review_items(
+    cards: tuple[KnowledgeCard, ...] | list[KnowledgeCard],
+    versions_for,
+    points: tuple[KnowledgePoint, ...],
+    subject_id: str,
+) -> tuple[dict[str, object], ...]:
+    """Org cards that are pending, plus published cards with a pending suggestion."""
+    found: list[dict[str, object]] = []
+    ordered = sorted(cards, key=lambda item: item.card_id)
+    for card in ordered:
+        if subject_id and card.subject_id != subject_id:
+            continue
+        versions = tuple(versions_for(card.card_id))
+        pending = pending_for_queue(card, versions)
+        if pending is None:
+            continue
+        active = None
+        if card.active_version_no > 0:
+            active = next((item for item in versions if item.version_no == card.active_version_no), None)
+        found.append(
+            {
+                "card": card,
+                "pending": pending,
+                "active": active,
+                "similar_points": similar_points(points, card.subject_id, (pending.title, card.title)),
+            }
+        )
+    return tuple(found)
+
+
+def pending_for_queue(card: KnowledgeCard, versions: tuple[object, ...]) -> object | None:
+    """Org cards waiting on a version newer than the published one."""
+    if card.scope != "org_standard":
+        return None
+    current = int(card.active_version_no)
+    pending = [
+        item
+        for item in versions
+        if int(getattr(item, "version_no", 0)) > current and getattr(item, "review_status", "") == "pending_review"
+    ]
+    if pending:
+        return max(pending, key=lambda item: int(item.version_no))
+    if card.status == "pending_review" and current == 0 and versions:
+        return versions[-1]
+    return None
+
+
+def similar_points(
+    points: tuple[KnowledgePoint, ...],
+    subject_id: str,
+    titles: tuple[str, ...],
+    limit: int = 5,
+) -> tuple[dict[str, str], ...]:
+    """Same-subject, non-retired points that match a draft title.
+
+    Names are compared after whitespace and punctuation are removed.
+    exact is a normalized full match. similar is containment or a high
+    character overlap. The order is exact, then score, then point id.
+    """
+    needles = tuple(item for item in (_norm(title) for title in titles) if item)
+    if not needles or limit < 1:
+        return ()
+    ranked: list[tuple[int, float, str, dict[str, str]]] = []
+    for point in points:
+        if point.subject_id != subject_id or point.status == "retired":
+            continue
+        name = _norm(point.display_name)
+        if not name:
+            continue
+        kind = ""
+        score = 0.0
+        for needle in needles:
+            if name == needle:
+                kind = "exact"
+                score = 1.0
+                break
+            contained = (name in needle or needle in name) and min(len(name), len(needle)) >= 2
+            overlap = _overlap(name, needle)
+            if contained or (overlap >= 0.6 and _shared(name, needle) >= 2):
+                kind = "similar"
+                score = max(score, overlap)
+        if not kind:
+            continue
+        ranked.append(
+            (
+                0 if kind == "exact" else 1,
+                -score,
+                point.knowledge_point_id,
+                {
+                    "point_id": point.knowledge_point_id,
+                    "name": point.display_name,
+                    "chapter_name": point.chapter_name,
+                    "match_kind": kind,
+                },
+            )
+        )
+    ranked.sort()
+    return tuple(item[3] for item in ranked[:limit])
+
+
+def _norm(text: str) -> str:
+    return "".join(ch for ch in text.casefold() if ch.isalnum())
+
+
+def _overlap(left: str, right: str) -> float:
+    if not left or not right:
+        return 0.0
+    return _shared(left, right) / max(len(left), len(right))
+
+
+def _shared(left: str, right: str) -> int:
+    counts = Counter(left) & Counter(right)
+    return sum(counts.values())
 
 
 def _point_edges(row: KnowledgePoint, rows: dict[str, KnowledgePoint]) -> tuple[str, ...]:
