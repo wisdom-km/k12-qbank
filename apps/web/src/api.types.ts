@@ -1861,6 +1861,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Index */
+        get: operations["index_api_practice_mistakes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/mistakes/{mistake_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_api_practice_mistakes__mistake_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/mistakes/{mistake_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Analysis */
+        put: operations["analysis_api_practice_mistakes__mistake_id__analysis_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/mistakes/{mistake_id}/issue-correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correction */
+        post: operations["correction_api_practice_mistakes__mistake_id__issue_correction_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/mistakes/{mistake_id}/issue-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verification */
+        post: operations["verification_api_practice_mistakes__mistake_id__issue_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/mistakes/{mistake_id}/mastery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mastery */
+        post: operations["mastery_api_practice_mistakes__mistake_id__mastery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/papers/{paper_id}/pages/{page_no}/intake": {
         parameters: {
             query?: never;
@@ -2193,6 +2295,26 @@ export interface components {
              * @default []
              */
             page_intakes: components["schemas"]["PreviewPageIntake"][];
+        };
+        /** AnalysisBody */
+        AnalysisBody: {
+            /** Cause Category */
+            cause_category: string;
+            /**
+             * Attributed Point Id
+             * @default
+             */
+            attributed_point_id: string;
+            /**
+             * Attributed Method Id
+             * @default
+             */
+            attributed_method_id: string;
+            /**
+             * Teacher Analysis
+             * @default
+             */
+            teacher_analysis: string;
         };
         /** AttachPublicationAssetBody */
         AttachPublicationAssetBody: {
@@ -2579,6 +2701,16 @@ export interface components {
              */
             teacher_id: string;
         };
+        /** CorrectionBody */
+        CorrectionBody: {
+            /** Template Id */
+            template_id?: string | null;
+            /**
+             * Paper Title
+             * @default
+             */
+            paper_title: string;
+        };
         /** CreateStudentBody */
         CreateStudentBody: {
             /** Name */
@@ -2860,6 +2992,16 @@ export interface components {
             point_ids?: string[] | null;
             /** Difficulty */
             difficulty?: string | null;
+        };
+        /** MasteryBody */
+        MasteryBody: {
+            /** Action */
+            action: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** MatchCounts */
         MatchCounts: {
@@ -3331,6 +3473,18 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VerificationBody */
+        VerificationBody: {
+            /** Question Version Id */
+            question_version_id: string;
+            /** Template Id */
+            template_id?: string | null;
+            /**
+             * Paper Title
+             * @default
+             */
+            paper_title: string;
         };
         /** VersionBody */
         VersionBody: {
@@ -7366,6 +7520,220 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdoptConfidentBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    index_api_practice_mistakes_get: {
+        parameters: {
+            query?: {
+                student_id?: string;
+                class_name?: string;
+                grade?: string;
+                subject_id?: string;
+                date_from?: string;
+                date_to?: string;
+                question_type?: string;
+                point_id?: string;
+                method_id?: string;
+                status?: string;
+                cause_category?: string;
+                limit?: string;
+                offset?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_api_practice_mistakes__mistake_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mistake_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analysis_api_practice_mistakes__mistake_id__analysis_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mistake_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correction_api_practice_mistakes__mistake_id__issue_correction_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mistake_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verification_api_practice_mistakes__mistake_id__issue_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mistake_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mastery_api_practice_mistakes__mistake_id__mastery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mistake_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MasteryBody"];
             };
         };
         responses: {

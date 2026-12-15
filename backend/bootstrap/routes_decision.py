@@ -86,6 +86,7 @@ def register_decision(app: FastAPI) -> None:
             operation_key=body.operation_key,
             expected_intake_id=body.expected_intake_id,
             intake=loop.intake,
+            mistakes=getattr(loop, "mistakes", None),
         )
         if isinstance(result, Err):
             return error_response(request.state.request_id, result)
@@ -109,6 +110,7 @@ def register_decision(app: FastAPI) -> None:
             operation_key=body.operation_key,
             preview_items=[item.model_dump() for item in body.items],
             intake=loop.intake,
+            mistakes=getattr(loop, "mistakes", None),
         )
         if isinstance(result, Err):
             return error_response(request.state.request_id, result)

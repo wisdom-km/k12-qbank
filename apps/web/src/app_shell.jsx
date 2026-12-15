@@ -53,6 +53,7 @@ export function AppShell({ children }) {
   const onIntake = path === "/intake";
   const onGrade = path === "/grading" || path.startsWith("/papers/");
   const onStudents = path === "/analytics" || path.startsWith("/students");
+  const onMistakes = path === "/mistakes" || path.startsWith("/mistakes/");
   const onReports = path.startsWith("/reports");
   const onRoster = path === "/roster" || path.startsWith("/roster/");
   const onSettings = path === "/settings";
@@ -128,6 +129,7 @@ export function AppShell({ children }) {
                 <NavLink to="/knowledge" on={onKnowledge} icon="database" label="知识库" onClick={close} />
                 <NavLink to="/intake" on={onIntake} icon="inbox" label="收卷与缺页" badge={intakeBadge} onClick={close} />
                 <NavLink to="/grading" on={onGrade} icon="grade" label="AI 批改台" badge={gradingBadge} onClick={close} />
+                <NavLink to="/mistakes" on={onMistakes} icon="alert" label="错题中心" onClick={close} />
                 <NavLink to="/analytics" on={onStudents} icon="students" label="学生学情" onClick={close} />
                 <NavLink to="/reports" on={onReports} icon="report" label="学习报告" onClick={close} />
                 {showRoster ? <NavLink to="/roster" on={onRoster} icon="roster" label="学生名册" onClick={close} /> : null}

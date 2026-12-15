@@ -32,6 +32,7 @@ from backend.practice.adapters.files import MemoryFiles
 from backend.ai.adapters.memory_runs import MemoryRuns
 from backend.ai.adapters.memory_slots import MemoryAiSlotConfigs
 from backend.practice.adapters.memory_decision import MemoryDecisions
+from backend.practice.adapters.memory_mistakes import MemoryMistakes
 from backend.ai.adapters.mock_model import MockModel
 from backend.practice.adapters.memory import MemoryPractice
 from backend.practice.adapters.memory_issue_batch import MemoryIssueBatches
@@ -80,6 +81,7 @@ class Loop:
     knowledge_tagger: object | None = None
     knowledge_bank: object | None = None
     issue_batches: object = field(default_factory=MemoryIssueBatches)
+    mistakes: object = field(default_factory=MemoryMistakes)
 
 
 def compose() -> Loop:

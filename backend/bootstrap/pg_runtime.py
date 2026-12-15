@@ -77,6 +77,7 @@ def open_postgres() -> Loop:
         knowledge_tagger=tagger,
         knowledge_bank=bank,
         issue_batches=_issue_batches(pool),
+        mistakes=_mistakes(pool),
     )
 
 
@@ -103,6 +104,12 @@ def _knowledge(pool: object, approvals: object) -> tuple[object, object, object]
     tagger = PgQuestionTagger(pool, points, methods, _View(ApprovedQuestionReader(approvals)))  # type: ignore[arg-type]
     bank = PgKnowledgeBank(pool, points, methods, tagger)
     return points, tagger, bank
+
+
+def _mistakes(pool: object) -> object:
+    from backend.practice.adapters.pg_mistakes import PgMistakes
+
+    return PgMistakes(pool)
 
 
 def _issue_batches(pool: object) -> object:
