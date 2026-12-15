@@ -72,6 +72,56 @@ def prepare_batch(
     return Ok((students, versions))
 
 
+def prepare_varied_batch(
+    *,
+    teacher_id: str,
+    student_ids: Sequence[str],
+    subject_id: str,
+    student_lists: Sequence[tuple[str, Sequence[str]]],
+    template_id: str | None,
+    approvals: ApprovalPort,
+    auth: Authorizer,
+    publications: Publications,
+    logger: Logger,
+    request_id: str,
+    templates: object | None = None,
+) -> Ok[tuple[tuple[str, ...], dict[str, tuple[str, ...]]]] | Err:
+    """Check a per-student batch. A refusal writes no paper."""
+    started = time.perf_counter()
+    students = _distinct(student_ids, "student_id", "学生数量必须在 1 到 100 之间")
+    if isinstance(students, Err):
+        return _refuse(logger, request_id, started, students)
+    mapped: dict[str, tuple[str, ...]] = {}
+    for student_id, raw_versions in student_lists:
+        key = str(student_id).strip()
+        if not key:
+            return _refuse(logger, request_id, started, Err("validation_failed", "student_id 不能为空"))
+        if key in mapped:
+            return _refuse(logger, request_id, started, Err("validation_failed", "逐人题单里的学生重复"))
+        versions = _unique_versions(raw_versions)
+        if isinstance(versions, Err):
+            return _refuse(logger, request_id, started, versions)
+        mapped[key] = versions
+    if set(mapped) != set(students):
+        return _refuse(logger, request_id, started, Err("validation_failed", "逐人题单必须与学生名单一致"))
+    for student_id in students:
+        if not auth.allow(teacher_id, student_id, subject_id):
+            return _refuse(
+                logger,
+                request_id,
+                started,
+                Err("unauthorized", "this teacher cannot issue for that student and subject"),
+            )
+    resolved = effective_layout(template_id, templates)
+    if isinstance(resolved, Err):
+        return _refuse(logger, request_id, started, resolved)
+    for student_id in students:
+        blocked = _questions_ready(mapped[student_id], subject_id, approvals, publications, logger, request_id)
+        if blocked is not None:
+            return blocked
+    return Ok((students, mapped))
+
+
 def open_prepared_student(
     *,
     teacher_id: str,
@@ -400,6 +450,17 @@ def _questions_ready(
                 ),
             )
     return None
+
+
+def _unique_versions(values: Sequence[str]) -> tuple[str, ...] | Err:
+    cleaned = [str(raw).strip() for raw in values]
+    if any(not value for value in cleaned):
+        return Err("validation_failed", "question_version_id 不能为空")
+    if not cleaned or len(cleaned) > 50:
+        return Err("validation_failed", "每位学生的题数必须在 1 到 50 之间")
+    if len(cleaned) != len(set(cleaned)):
+        return Err("validation_failed", "同一学生卷内题目重复")
+    return tuple(cleaned)
 
 
 def _versions(values: Sequence[str]) -> tuple[str, ...] | Err:

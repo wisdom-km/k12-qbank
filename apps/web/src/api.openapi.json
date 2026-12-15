@@ -1729,7 +1729,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PreviewBody"
+                "$ref": "#/components/schemas/backend__bootstrap__routes_layout__PreviewBody"
               }
             }
           },
@@ -4883,6 +4883,42 @@
         }
       }
     },
+    "/api/practice/papers/personalized-preview": {
+      "post": {
+        "summary": "Preview",
+        "operationId": "preview_api_practice_papers_personalized_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/backend__bootstrap__routes_personalized__PreviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/students/{student_id}/report/ai-draft": {
       "post": {
         "summary": "Ai Draft",
@@ -6356,6 +6392,14 @@
             },
             "type": "array",
             "title": "Items",
+            "default": []
+          },
+          "student_items": {
+            "items": {
+              "$ref": "#/components/schemas/StudentIssueItems"
+            },
+            "type": "array",
+            "title": "Student Items",
             "default": []
           },
           "review_version_id": {
@@ -7990,54 +8034,6 @@
         ],
         "title": "PointBody"
       },
-      "PreviewBody": {
-        "properties": {
-          "question_version_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Question Version Ids"
-          },
-          "draft_overrides": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/OverrideBody"
-            },
-            "type": "object",
-            "title": "Draft Overrides",
-            "default": {}
-          },
-          "template_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Template Id"
-          },
-          "draft_params": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Draft Params"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "question_version_ids"
-        ],
-        "title": "PreviewBody"
-      },
       "PreviewPageIntake": {
         "properties": {
           "page_no": {
@@ -8604,6 +8600,27 @@
         ],
         "title": "StudentBody"
       },
+      "StudentIssueItems": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "title": "Student Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IssueItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_id"
+        ],
+        "title": "StudentIssueItems"
+      },
       "TeacherBody": {
         "properties": {
           "username": {
@@ -9045,6 +9062,166 @@
           "title"
         ],
         "title": "VersionBody"
+      },
+      "backend__bootstrap__routes_layout__PreviewBody": {
+        "properties": {
+          "question_version_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Question Version Ids"
+          },
+          "draft_overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/OverrideBody"
+            },
+            "type": "object",
+            "title": "Draft Overrides",
+            "default": {}
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "draft_params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Params"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_version_ids"
+        ],
+        "title": "PreviewBody"
+      },
+      "backend__bootstrap__routes_personalized__PreviewBody": {
+        "properties": {
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          },
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "total_per_student": {
+            "type": "integer",
+            "title": "Total Per Student"
+          },
+          "common_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Common Count"
+          },
+          "common_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Common Ratio"
+          },
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids",
+            "default": []
+          },
+          "method_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Method Ids",
+            "default": []
+          },
+          "difficulties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Difficulties",
+            "default": []
+          },
+          "question_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Question Types",
+            "default": []
+          },
+          "locked_common_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locked Common Ids",
+            "default": []
+          },
+          "locked_student_items": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Locked Student Items",
+            "default": {}
+          },
+          "exclude_question_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exclude Question Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_ids",
+          "subject_id",
+          "mode",
+          "total_per_student"
+        ],
+        "title": "PreviewBody"
       }
     }
   }
