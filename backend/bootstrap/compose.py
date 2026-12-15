@@ -39,6 +39,8 @@ from backend.practice.adapters.memory_issue_batch import MemoryIssueBatches
 from backend.practice.adapters.memory_intake import MemoryIntake
 from backend.practice.adapters.memory_layout import MemoryLayoutOverrides
 from backend.practice.adapters.memory_parent_shares import MemoryParentShares
+from backend.practice.adapters.memory_editions import MemoryEditions
+from backend.practice.adapters.memory_mastery import MemoryMastery
 from backend.practice.adapters.memory_reports import MemoryReports
 from backend.practice.adapters.memory_templates import MemoryLayoutTemplates
 from backend.practice.adapters.memory_items import MemoryComposedWriter, MemoryPracticeItems
@@ -82,6 +84,8 @@ class Loop:
     knowledge_bank: object | None = None
     issue_batches: object = field(default_factory=MemoryIssueBatches)
     mistakes: object = field(default_factory=MemoryMistakes)
+    mastery: object = field(default_factory=MemoryMastery)
+    editions: object = field(default_factory=MemoryEditions)
 
 
 def compose() -> Loop:

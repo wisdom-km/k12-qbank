@@ -29,6 +29,16 @@ def render_report_pdf(report: dict[str, object], org_name: str, *, include_name:
     return drawn
 
 
+def render_edition_pdf(snapshot: object, status: str, org_name: str) -> bytes | Err:
+    """Draw one frozen edition. The edition number matches the stored snapshot."""
+    body = snapshot if isinstance(snapshot, dict) else {}
+    lines = _edition_lines(body, status, org_name)
+    drawn = _draw(lines)
+    if isinstance(drawn, Err) and drawn.code == "pdf_font_missing":
+        drawn = _draw([_latin(line) for line in lines])
+    return drawn
+
+
 def report_filename(external_id: str, subject_id: str) -> str:
     safe = "".join(ch for ch in external_id if ch.isascii() and (ch.isalnum() or ch in "-_"))
     subject = subject_id if subject_id in _LABELS else "subject"
@@ -105,6 +115,56 @@ def _lines(report: dict[str, object], org_name: str, *, include_name: bool = Fal
     lines.extend(_block("薄弱", review, auto, "weaknesses"))
     lines.extend(_block("建议", review, auto, "suggestions"))
     return lines
+
+
+def _edition_lines(snapshot: dict[str, object], status: str, org_name: str) -> list[str]:
+    edition = int(snapshot.get("edition_no") or 0)
+    state = status if status in {"published", "paused", "superseded"} else "published"
+    metrics = str(snapshot.get("metrics_version") or "2026.12.13")
+    lines = [
+        org_name.strip() or "机构",
+        "正式学习报告",
+        "edition v" + str(edition),
+        "metrics " + metrics,
+        "status " + state,
+    ]
+    if state == "paused":
+        lines.append("banner paused-outgoing")
+        lines.append("已暂停外发")
+    elif state == "superseded":
+        lines.append("banner historical")
+        lines.append("已有更新更正版，本件为历史版本")
+    else:
+        lines.append("banner current")
+    lines.append("第 v" + str(edition) + " 版")
+    lines.append("发布时间 " + str(snapshot.get("published_at") or "-"))
+    lines.append("指标版本 " + metrics)
+    summary = snapshot.get("summary") if isinstance(snapshot.get("summary"), dict) else {}
+    lines.append("已确认题数 " + str(summary.get("confirmed_items") if isinstance(summary, dict) else 0))
+    lines.append("完全正确率 " + _num(summary.get("full_correct_rate") if isinstance(summary, dict) else None))
+    lines.append("新六维能力")
+    for item in snapshot.get("ability_v2") if isinstance(snapshot.get("ability_v2"), list) else []:
+        if not isinstance(item, dict):
+            continue
+        label = str(item.get("label") or item.get("key") or "")
+        score = item.get("score")
+        lines.append(label + (" 证据不足" if score is None else " " + _num(score)))
+    lines.append("学习习惯")
+    for item in snapshot.get("habits") if isinstance(snapshot.get("habits"), list) else []:
+        if not isinstance(item, dict):
+            continue
+        lines.append(str(item.get("label") or item.get("key") or "") + " " + str(item.get("status") or "-"))
+    lines.append("advice " + _advice_token(snapshot.get("family_advice")))
+    lines.append("家庭建议 " + (str(snapshot.get("family_advice") or "").strip() or "待评估"))
+    lines.append("下阶段 " + (str(snapshot.get("next_plan") or "").strip() or "待评估"))
+    return lines
+
+
+def _advice_token(value: object) -> str:
+    import re
+
+    found = re.search(r"[A-Za-z0-9][A-Za-z0-9_-]{0,19}", str(value or ""))
+    return found.group(0) if found else "none"
 
 
 def _block(title: str, review: object, auto: object, key: str) -> list[str]:

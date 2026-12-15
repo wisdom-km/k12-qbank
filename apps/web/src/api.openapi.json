@@ -4855,12 +4855,319 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConfirmBody"
+                "$ref": "#/components/schemas/backend__bootstrap__routes_practice__ConfirmBody"
               }
             }
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/students/{student_id}/mastery": {
+      "get": {
+        "summary": "Mastery Get",
+        "operationId": "mastery_get_api_practice_students__student_id__mastery_get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Mastery Put",
+        "operationId": "mastery_put_api_practice_students__student_id__mastery_put",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/backend__bootstrap__routes_report_editions__ConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/students/{student_id}/report/publish": {
+      "post": {
+        "summary": "Publish",
+        "operationId": "publish_api_practice_students__student_id__report_publish_post",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/students/{student_id}/report/publications": {
+      "get": {
+        "summary": "Publications",
+        "operationId": "publications_api_practice_students__student_id__report_publications_get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/report-publications/{publication_id}/pause": {
+      "post": {
+        "summary": "Pause",
+        "operationId": "pause_api_practice_report_publications__publication_id__pause_post",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PauseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/report-publications/{publication_id}": {
+      "get": {
+        "summary": "Publication",
+        "operationId": "publication_api_practice_report_publications__publication_id__get",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/report-publications/{publication_id}/report.pdf": {
+      "get": {
+        "summary": "Publication Pdf",
+        "operationId": "publication_pdf_api_practice_report_publications__publication_id__report_pdf_get",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6940,48 +7247,39 @@
         ],
         "title": "CatalogListResponse"
       },
-      "ConfirmBody": {
+      "ConfirmItem": {
         "properties": {
-          "operation_key": {
+          "target_kind": {
             "type": "string",
-            "title": "Operation Key"
+            "title": "Target Kind"
           },
-          "paper_id": {
+          "target_id": {
             "type": "string",
-            "title": "Paper Id"
+            "title": "Target Id"
           },
-          "sub_question_id": {
+          "confirmed_level": {
             "type": "string",
-            "title": "Sub Question Id"
+            "title": "Confirmed Level"
           },
-          "review_version_id": {
-            "type": "string",
-            "title": "Review Version Id"
-          },
-          "decision": {
-            "type": "string",
-            "title": "Decision"
-          },
-          "fixture_answer_id": {
-            "type": "string",
-            "title": "Fixture Answer Id"
-          },
-          "teacher_id": {
-            "type": "string",
-            "title": "Teacher Id",
-            "default": ""
+          "teacher_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Note"
           }
         },
         "type": "object",
         "required": [
-          "operation_key",
-          "paper_id",
-          "sub_question_id",
-          "review_version_id",
-          "decision",
-          "fixture_answer_id"
+          "target_kind",
+          "target_id",
+          "confirmed_level"
         ],
-        "title": "ConfirmBody"
+        "title": "ConfirmItem"
       },
       "CorrectionBody": {
         "properties": {
@@ -7970,6 +8268,17 @@
         ],
         "title": "PasswordBody"
       },
+      "PauseBody": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "PauseBody"
+      },
       "PermissionBody": {
         "properties": {
           "student_roster_scope": {
@@ -8212,6 +8521,71 @@
           "limit"
         ],
         "title": "PublicationListResponse"
+      },
+      "PublishBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "period_kind": {
+            "type": "string",
+            "title": "Period Kind",
+            "default": "term"
+          },
+          "period_key": {
+            "type": "string",
+            "title": "Period Key",
+            "default": ""
+          },
+          "ability_v2": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Ability V2",
+            "default": {}
+          },
+          "habits": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Habits",
+            "default": {}
+          },
+          "family_advice": {
+            "type": "string",
+            "title": "Family Advice",
+            "default": ""
+          },
+          "next_plan": {
+            "type": "string",
+            "title": "Next Plan",
+            "default": ""
+          },
+          "strengths": {
+            "type": "string",
+            "title": "Strengths",
+            "default": ""
+          },
+          "weaknesses": {
+            "type": "string",
+            "title": "Weaknesses",
+            "default": ""
+          },
+          "suggestions": {
+            "type": "string",
+            "title": "Suggestions",
+            "default": ""
+          },
+          "supersedes_publication_id": {
+            "type": "string",
+            "title": "Supersedes Publication Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id"
+        ],
+        "title": "PublishBody"
       },
       "PublishPublicationBody": {
         "properties": {
@@ -9222,6 +9596,70 @@
           "total_per_student"
         ],
         "title": "PreviewBody"
+      },
+      "backend__bootstrap__routes_practice__ConfirmBody": {
+        "properties": {
+          "operation_key": {
+            "type": "string",
+            "title": "Operation Key"
+          },
+          "paper_id": {
+            "type": "string",
+            "title": "Paper Id"
+          },
+          "sub_question_id": {
+            "type": "string",
+            "title": "Sub Question Id"
+          },
+          "review_version_id": {
+            "type": "string",
+            "title": "Review Version Id"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "fixture_answer_id": {
+            "type": "string",
+            "title": "Fixture Answer Id"
+          },
+          "teacher_id": {
+            "type": "string",
+            "title": "Teacher Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation_key",
+          "paper_id",
+          "sub_question_id",
+          "review_version_id",
+          "decision",
+          "fixture_answer_id"
+        ],
+        "title": "ConfirmBody"
+      },
+      "backend__bootstrap__routes_report_editions__ConfirmBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "items"
+        ],
+        "title": "ConfirmBody"
       }
     }
   }
