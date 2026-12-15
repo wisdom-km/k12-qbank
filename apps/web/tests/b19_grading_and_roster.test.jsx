@@ -209,7 +209,7 @@ describe("batch b19 grading fit and roster", () => {
     await renderAt("/roster");
     await settle(() => document.body.textContent.includes("在读甲"));
     const labels = [...document.querySelectorAll('nav[aria-label="主导航"] a')].map((item) => item.textContent.trim());
-    expect(labels).toEqual(["题库与组卷", "知识库", "收卷与缺页", "AI 批改台", "学生学情", "学习报告", "学生名册"]);
+    expect(labels).toEqual(["题库与组卷", "知识库", "收卷与缺页", "AI 批改台", "错题中心", "学生学情", "学习报告", "学生名册"]);
     expect(labels.indexOf("学生名册")).toBe(labels.indexOf("学习报告") + 1);
     const roster = document.querySelector('nav[aria-label="主导航"] a[href="/roster"]');
     const study = [...document.querySelectorAll('nav[aria-label="主导航"] a')].find((item) => item.textContent.includes("学生学情"));

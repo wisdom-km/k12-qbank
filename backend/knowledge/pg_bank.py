@@ -87,6 +87,25 @@ class PgKnowledgeBank:
 
         return _run(self._pool, work)
 
+    def peer_point_ids(self, point_id: str) -> tuple[str, ...]:
+        def work(conn: Any) -> tuple[str, ...]:
+            found: list[str] = []
+            for ids in _lesson_map(conn).values():
+                if point_id not in ids:
+                    continue
+                for other in ids:
+                    if other != point_id and other not in found:
+                        found.append(other)
+            return tuple(found)
+
+        return _run(self._pool, work)
+
+    def point_of(self, point_id: str) -> KnowledgePoint | None:
+        return self._points.by_id(point_id)  # type: ignore[attr-defined]
+
+    def method_of(self, method_id: str) -> Method | None:
+        return self._methods.by_id(method_id)  # type: ignore[attr-defined]
+
     def delete_point(self, point_id: str, role: str) -> None:
         _admin(role)
         self._need_point(point_id)

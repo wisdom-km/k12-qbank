@@ -57,6 +57,8 @@ _STATUS = {
     "import_preview_required": 409,
     "import_preview_changed": 409,
     "decision_needs_recheck": 409,
+    "same_question_not_verification": 409,
+    "independent_verification_required": 409,
     "invalid_action": 409,
     "invalid_verdict": 409,
     "note_too_long": 409,

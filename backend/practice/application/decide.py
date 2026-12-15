@@ -139,6 +139,7 @@ def save_decision(
     operation_key: str = "",
     expected_intake_id: str = "",
     intake: object | None = None,
+    mistakes: object | None = None,
 ) -> Ok[dict[str, object]] | Err:
     started = time.perf_counter()
     allowed = _paper(store, paper_id, actor_id, actor_role, logger, request_id, started)
@@ -215,6 +216,8 @@ def save_decision(
     row, wrote = outcome.value
     if wrote:
         _audit(logger, request_id, started, actor_id, actor_role, row, action, planned.agrees)
+        if mistakes is not None:
+            _sync_rows(mistakes, store, items, (row,), actor_id, logger, request_id)
     return Ok(_decision_body(row))
 
 
@@ -234,6 +237,7 @@ def adopt_confident(
     operation_key: str = "",
     preview_items: list[dict[str, object]] | None = None,
     intake: object | None = None,
+    mistakes: object | None = None,
 ) -> Ok[dict[str, object]] | Err:
     """Adopt one exact preview. An empty preview writes nothing."""
     started = time.perf_counter()
@@ -255,7 +259,7 @@ def adopt_confident(
 
         retry = _batch_retry(view, paper_id, actor_id, operation_key.strip(), preview, paper_items, live_of)
         if retry == "retry":
-            return Ok(sorted(int(row["order_no"]) for row in preview))
+            return Ok((sorted(int(row["order_no"]) for row in preview), False, ()))
         differences = _batch_differences(view, paper_id, paper_items, preview, facts, threshold, live_of)
         if differences:
             return Err(
@@ -288,15 +292,20 @@ def adopt_confident(
                     planned.agrees,
                 )
             )
+        written: list[TeacherDecision] = []
         for row, agrees in prepared:
             view.insert(row)  # type: ignore[attr-defined]
             _audit(logger, request_id, started, actor_id, actor_role, row, "adopt", agrees)
-        return Ok([row.order_no for row, _agrees in prepared])
+            written.append(row)
+        return Ok(([row.order_no for row in written], True, tuple(written)))
 
     outcome = _locked(decisions, paper_id, work, logger, request_id, started)
     if isinstance(outcome, Err):
         return outcome
-    return Ok({"paper_id": paper_id, "order_nos": outcome.value, "threshold": threshold})
+    orders, wrote, rows = outcome.value
+    if wrote and mistakes is not None:
+        _sync_rows(mistakes, store, items, rows, actor_id, logger, request_id)
+    return Ok({"paper_id": paper_id, "order_nos": orders, "threshold": threshold})
 
 
 def _locked(
@@ -709,3 +718,18 @@ def _refuse(
         started=started,
     )
     return Err(code, code if message is None else message, extra)
+
+
+def _sync_rows(
+    mistakes: object,
+    store: object,
+    items: object,
+    rows: tuple[TeacherDecision, ...] | list[TeacherDecision],
+    actor_id: str,
+    logger: Logger,
+    request_id: str,
+) -> None:
+    from backend.practice.application.mistake_sync import sync_written_decision
+
+    for row in rows:
+        sync_written_decision(mistakes, store, items, row, actor_id, logger, request_id)

@@ -36,6 +36,7 @@ from backend.bootstrap.routes_ai_slots import register_ai_slots
 from backend.bootstrap.routes_branding import register_branding
 from backend.bootstrap.routes_intake import register_intake
 from backend.bootstrap.routes_decision import register_decision
+from backend.bootstrap.routes_mistakes import register_mistakes
 from backend.bootstrap.routes_governance import register_governance
 from backend.bootstrap.routes_import import register_import
 from backend.bootstrap.routes_knowledge import register_knowledge
@@ -94,6 +95,7 @@ def create_app(
     register_practice(app)
     register_report_share(app)
     register_decision(app)
+    register_mistakes(app)
     register_intake(app)
     register_ai(app)
     register_ai_channel(app)
@@ -154,6 +156,7 @@ def _mount_web(app: FastAPI) -> None:
         "/students/{student_id}",
         "/intake",
         "/grading",
+        "/mistakes",
         "/papers/{paper_id}/grade",
         "/share/{token}",
     ):
