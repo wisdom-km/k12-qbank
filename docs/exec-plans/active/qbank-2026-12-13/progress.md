@@ -440,3 +440,29 @@ G0 已开工（错题中心与独立验证）。
 G1 未完成。
 G2 未合入。
 G3 未通过。
+
+### M05-A 审查修复
+
+- 阶段与需求编号：M05-A 审查修复。仍在 M05-A 范围内，追加在 PR #175 原分支。不新增迁移，迁移保持 V001–V034。不新增 Python 或前端依赖。不含 M05-B、M05-C 与 M06～M08。不改 `docs/approvals.md`、`docs/WAIVERS.md`、`scripts/check.conf`。不改现有 M04 知识库页面。
+- 实际基线与分支：父提交 `c23afd7f41f1af800b4ac731a8d5533c0b110d9a`。分支 `feat/m05a-mistake-center-and-independent-verification`。本段写回时审查修复提交尚未产生，因此不写本批 SHA。
+- 复现、预期和证据路径：四处都在本次范围内。错题中心发出的订正卷和独立验证卷印该生学号，不印姓名。已撤销或源题待复核时，发卷和判定掌握在写卷之前拒绝，不留下孤儿卷。默认列表不含已撤销记录，`total` 与 `summary.total_mistakes` 一致；只有显式 `status=invalidated` 才返回撤销记录，且有效错题分母仍是 0、比率是 null。答案未核准的题不进入独立验证候选，也不能用来发验证卷。证据是 `tests/test_m05a_mistake_center.py` 和本文件。
+- 已改文件及原因：`backend/bootstrap/routes_mistakes.py` 的发卷改为调用 `practice_http._external_id`，与正常出卷、批量出卷和 follow_up 使用同一学号。`mistake_actions.py` 在 `open_paper` 之前拒绝 `invalidated`（409 `invalid_action`）和源题待复核（409 `decision_needs_recheck`）；`set_mastery` 在待复核时同样拒绝且不写状态。发放前还要求 `answer_approved`。`mistake_query.py` 在未传状态时从列表、条数中排除 `invalidated`；候选新题同时要求题干核准、答案核准且未停用。`tests/test_m05a_mistake_center.py` 锁住学号、零造卷、默认列表与追溯查询、以及答案未核准。OpenAPI 路径没有变化。
+- 状态、数据迁移及兼容：开发状态为当前批次的审查修复，待原 PR 合入。无新迁移。历史错题行不回填。默认列表不再展示已撤销错题，显式状态筛选仍可追溯。G0 已开工，范围是错题中心与独立验证。G1 未完成。G2 未合入。G3 未通过。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m05a-pg2` 使用本机已有的 `postgres:16-alpine`，只绑定 `127.0.0.1:55433`，库名 `k12_m05a_scratch`，认证为 trust。`migrate up` 到 V034，输出 `up V001` 至 `V034`。`python -m unittest discover -s tests -v` 退出码 0，Ran 1076 tests in 193.631s，OK（1076 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m05a-pg2`，55433 的 LISTENING 数为 0。`apps/web` 的 `npm test` 退出码 0，45 个文件、219 项通过。`npm run build` 退出码 0，vite 6.4.6，built in 2.11s。dist 被 gitignore，不提交。`python scripts/export_openapi.py` 退出码 0。无参 `python scripts/check_api_types.py` 输出 `api types match`。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。`check.ps1` 自身的发现不带数据库，其中的 PostgreSQL 用例会跳过；0 跳过只记隔离库那一次全量发现。数字写入后再跑 `python scripts/check_boundaries.py` 退出码 0，`LINT PASS`。`python scripts/check_logging.py` 退出码 0，`M-04 PASS`。`python scripts/smoke_docs.py` 退出码 0，`SMOKE PASS`。无参 `python scripts/check_api_types.py` 退出码 0，输出 `api types match`。`git diff --check` 退出码 0。
+- 未验证及阻塞：G1 未完成。G2 未合入。G3 未通过。M05-B、M05-C 与 M06～M08 未实施。S07～S19 仍未开始。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在推送到原 PR 后另记。
+- 指标对比：无。本批不重跑 M03 采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-15 行仍是 M05 授权，不含 M06～M08，不替代 DEC-01、02、04、05、06，不构成 G3。该文件与 `docs/WAIVERS.md` 本批没有修改。
+- 回滚或关闭办法：不合并本分支，只在原 PR #175 上追加提交。没有新迁移。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：把本修复推到原分支，等四项 CI 全绿，保持 PR #175 OPEN，不合入 main。不启动 M05-B。
+
+### 完成说明
+
+- 改了什么：错题中心发卷印学号。已撤销或待复核时先拒绝，不写孤儿卷。默认列表只留有效错题，条数与有效错题数一致。答案未核准的题不能当作独立验证新题。
+- 对应 US/AC：对应 US-05 的后续练习安排，以及 `03-analytics.md`「错题与验证」和统计字典「订正与验证」。M05-B、M05-C 与 M06～M08 未实施。
+- 命令和退出码：隔离库 `python -m unittest discover -s tests -v` 退出码 0，1076 通过、0 失败、0 跳过。`apps/web` 的 `npm test` 退出码 0，45 个文件、219 项通过。`npm run build` 退出码 0。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。M05-B、M05-C 与 M06～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在推送后另记。
+
+G0 已开工（错题中心与独立验证）。
+G1 未完成。
+G2 未合入。
+G3 未通过。

@@ -98,6 +98,21 @@ def _lifecycle(test: unittest.TestCase, app: object, client: TestClient) -> None
     versions = {item["question_version_id"] for item in row["candidates"]}
     test.assertIn(world["other_id"], versions)
     test.assertNotIn(world["source_id"], versions)
+    half_id = _question_only(app, world)
+    refreshed = client.get("/api/practice/mistakes/" + str(row["mistake_id"]))
+    test.assertEqual(refreshed.status_code, 200, refreshed.text)
+    half_versions = {item["question_version_id"] for item in refreshed.json()["candidates"]}
+    test.assertIn(world["other_id"], half_versions)
+    test.assertNotIn(half_id, half_versions)
+    before_half = _paper_count(app)
+    rejected = client.post(
+        "/api/practice/mistakes/" + str(row["mistake_id"]) + "/issue-verification",
+        json={"question_version_id": half_id},
+        headers=_csrf(token),
+    )
+    test.assertEqual(rejected.status_code, 409, rejected.text)
+    test.assertEqual(rejected.json()["code"], "answer_not_approved")
+    test.assertEqual(_paper_count(app), before_half)
     mistake_id = str(row["mistake_id"])
     tags = _tag_ids(app, world["source_id"])
     _ai(app, mistake_id, "ai-first")
@@ -128,6 +143,7 @@ def _lifecycle(test: unittest.TestCase, app: object, client: TestClient) -> None
     test.assertEqual(correction.status_code, 200, correction.text)
     test.assertEqual(correction.json()["question_version_id"], world["source_id"])
     test.assertNotIn(EXTERNAL_ID, correction.text)
+    _assert_printed(test, app, str(correction.json()["paper_id"]), world["student_id"])
     graded = _decide(client, token, correction.json()["paper_id"], 1, {"action": "manual", "verdict": "correct"})
     test.assertEqual(graded.status_code, 200, graded.text)
     corrected = client.get("/api/practice/mistakes/" + mistake_id)
@@ -155,6 +171,8 @@ def _lifecycle(test: unittest.TestCase, app: object, client: TestClient) -> None
     )
     test.assertEqual(verified.status_code, 200, verified.text)
     test.assertNotEqual(verified.json()["question_version_id"], world["source_id"])
+    test.assertNotIn(EXTERNAL_ID, verified.text)
+    _assert_printed(test, app, str(verified.json()["paper_id"]), world["student_id"])
     verdict = _decide(client, token, verified.json()["paper_id"], 1, {"action": "manual", "verdict": "correct"})
     test.assertEqual(verdict.status_code, 200, verdict.text)
     waiting = client.get("/api/practice/mistakes/" + mistake_id)
@@ -230,6 +248,7 @@ def _admission(test: unittest.TestCase, app: object, client: TestClient) -> None
     kept = client.get("/api/practice/mistakes/" + paused_row["mistake_id"])
     test.assertEqual(kept.status_code, 200, kept.text)
     test.assertTrue(kept.json()["source_needs_recheck"])
+    _assert_recheck_blocks(test, app, client, token, world, paused_row["mistake_id"], kept.json())
     revoked_paper = client.post("/api/practice/papers", json=_issue_body(world, 1), headers=_csrf(token))
     revoked_id = str(revoked_paper.json()["paper_id"])
     _decide(client, token, revoked_id, 1, {"action": "manual", "verdict": "blank"})
@@ -243,9 +262,21 @@ def _admission(test: unittest.TestCase, app: object, client: TestClient) -> None
     test.assertEqual(after.json()["first_verdict"], "blank")
     kinds = {event["event_type"] for event in after.json()["events"]}
     test.assertIn("reverted_by_correction", kinds)
+    plain = client.get("/api/practice/mistakes", params={"student_id": world["student_id"]})
+    test.assertEqual(plain.status_code, 200, plain.text)
+    plain_body = plain.json()
+    test.assertNotIn(revoked["mistake_id"], {item["mistake_id"] for item in plain_body["items"]})
+    test.assertEqual(plain_body["total"], plain_body["summary"]["total_mistakes"])
+    test.assertEqual(plain_body["summary"]["total_mistakes"], 0)
+    test.assertIsNone(plain_body["summary"]["correction_rate"])
+    test.assertIsNone(plain_body["summary"]["verified_mastery_rate"])
     summary = client.get("/api/practice/mistakes", params={"student_id": world["student_id"], "status": "invalidated"})
+    test.assertEqual(summary.status_code, 200, summary.text)
+    test.assertIn(revoked["mistake_id"], {item["mistake_id"] for item in summary.json()["items"]})
     test.assertEqual(summary.json()["summary"]["total_mistakes"], 0)
     test.assertIsNone(summary.json()["summary"]["correction_rate"])
+    test.assertIsNone(summary.json()["summary"]["verified_mastery_rate"])
+    _assert_invalidated_issues_nothing(test, app, client, token, world, revoked["mistake_id"])
 
 
 def _forbidden(test: unittest.TestCase, app: object, client: TestClient) -> None:
@@ -313,6 +344,99 @@ def _world(app: object, client: TestClient, token: str) -> dict[str, str]:
         "method_id": method_id,
         "paper_id": str(opened.json()["paper_id"]),
     }
+
+
+def _paper_count(app: object) -> int:
+    return int(app.state.loop.practice.paper_count())  # type: ignore[attr-defined]
+
+
+def _student_number(student_id: str) -> str:
+    return EXTERNAL_ID + "-" + student_id[-6:]
+
+
+def _assert_printed(test: unittest.TestCase, app: object, paper_id: str, student_id: str) -> None:
+    paper = app.state.loop.practice.get_paper(paper_id)  # type: ignore[attr-defined]
+    test.assertIsNotNone(paper)
+    number = _student_number(student_id)
+    test.assertTrue(number)
+    test.assertEqual(paper.printed_external_id, number)
+
+
+def _question_only(app: object, world: dict[str, str]) -> str:
+    suffix = world["source_id"].rsplit("-", 1)[-1]
+    question_id = "q-m05a-c-" + suffix
+    _clone(app, question_id, "c-" + suffix, "只核题干 " + suffix)
+    approvals = app.state.loop.approvals  # type: ignore[attr-defined]
+    opened = approvals.read_snapshot(question_id)
+    approvals.put(replace(opened, question_approved=True, answer_approved=True, retired=False))
+    app.state.loop.knowledge_tagger.tag_point(  # type: ignore[attr-defined]
+        QuestionKnowledge(question_id, world["point_id"], "primary")
+    )
+    current = approvals.read_snapshot(question_id)
+    approvals.put(replace(current, question_approved=True, answer_approved=False, retired=False))
+    return question_id
+
+
+def _assert_recheck_blocks(
+    test: unittest.TestCase,
+    app: object,
+    client: TestClient,
+    token: str,
+    world: dict[str, str],
+    mistake_id: str,
+    before: dict[str, object],
+) -> None:
+    papers = _paper_count(app)
+    calls = (
+        ("/issue-correction", {}),
+        ("/issue-verification", {"question_version_id": world["other_id"]}),
+        ("/mastery", {"action": "mastered"}),
+    )
+    for path, payload in calls:
+        response = client.post(
+            "/api/practice/mistakes/" + mistake_id + path,
+            json=payload,
+            headers=_csrf(token),
+        )
+        test.assertEqual(response.status_code, 409, response.text)
+        test.assertEqual(response.json()["code"], "decision_needs_recheck")
+    test.assertEqual(_paper_count(app), papers)
+    after = client.get("/api/practice/mistakes/" + mistake_id)
+    test.assertEqual(after.status_code, 200, after.text)
+    body = after.json()
+    test.assertEqual(body["lifecycle_status"], before["lifecycle_status"])
+    test.assertEqual(body["updated_at"], before["updated_at"])
+    test.assertEqual(body["correction_paper_id"], before["correction_paper_id"])
+    test.assertEqual(body["verification_paper_id"], before["verification_paper_id"])
+    test.assertEqual(len(body["events"]), len(before["events"]))  # type: ignore[arg-type]
+
+
+def _assert_invalidated_issues_nothing(
+    test: unittest.TestCase,
+    app: object,
+    client: TestClient,
+    token: str,
+    world: dict[str, str],
+    mistake_id: str,
+) -> None:
+    papers = _paper_count(app)
+    calls = (
+        ("/issue-correction", {}),
+        ("/issue-verification", {"question_version_id": world["other_id"]}),
+    )
+    for path, payload in calls:
+        response = client.post(
+            "/api/practice/mistakes/" + mistake_id + path,
+            json=payload,
+            headers=_csrf(token),
+        )
+        test.assertEqual(response.status_code, 409, response.text)
+        test.assertEqual(response.json()["code"], "invalid_action")
+    test.assertEqual(_paper_count(app), papers)
+    after = client.get("/api/practice/mistakes/" + mistake_id)
+    test.assertEqual(after.json()["lifecycle_status"], "invalidated")
+    test.assertEqual(after.json()["correction_paper_id"], "")
+    test.assertEqual(after.json()["verification_paper_id"], "")
 
 
 def _filter(world: dict[str, str], status: str, cause: str) -> dict[str, str]:

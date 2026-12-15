@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from backend.bootstrap.http_errors import error_response, run_use
+from backend.bootstrap.practice_http import _external_id
 from backend.bootstrap.seed import synthetic_attempt_text
 from backend.identity.application.academic_admin import issue_stamp
 from backend.kernel.result import Err, Ok
@@ -226,7 +227,7 @@ def _issue(request: Request, mistake_id: str, body: CorrectionBody | Verificatio
             logger=loop.logger,
             request_id=request.state.request_id,
             qr_printed=paper_qr_enabled(),
-            printed_external_id="",
+            printed_external_id=_external_id(db, request, str(found.value["student_id"])),
             attempt_text=_attempt_text(),
             bind_attempt=not _production(),
         )

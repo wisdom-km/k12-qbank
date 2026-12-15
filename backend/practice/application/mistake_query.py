@@ -64,6 +64,8 @@ def list_mistakes(
     visible = [row for row in scoped if not paused[row.mistake_id]]
     cache = _Cache(approvals, items, tagger)
     faceted = [row for row in visible if _facet_keep(row, cache, parsed)]
+    if not parsed["status"]:
+        faceted = [row for row in faceted if row.lifecycle_status != "invalidated"]
     summary_rows = [row for row in faceted if row.lifecycle_status != "invalidated"]
     page = faceted[parsed["offset"] : parsed["offset"] + parsed["limit"]]
     return Ok(
@@ -398,7 +400,7 @@ def _candidates(row: MistakeRecord, cache: _Cache, bank: object | None) -> list[
                 continue
             seen.add(version_id)
             snapshot = cache.snapshot(version_id)
-            if snapshot is None or not snapshot.question_approved or snapshot.retired:
+            if snapshot is None or not snapshot.question_approved or not snapshot.answer_approved or snapshot.retired:
                 continue
             if snapshot.subject_id != row.subject_id:
                 continue

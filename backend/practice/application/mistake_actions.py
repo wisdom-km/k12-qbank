@@ -9,7 +9,7 @@ from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
 from backend.practice.api import IssuePaperCommand
 from backend.practice.application.mistake_commit import audit_write, clock_now, commit_step, new_event_id, refuse
-from backend.practice.application.mistake_query import get_mistake
+from backend.practice.application.mistake_query import _source_paused, get_mistake
 from backend.practice.application.open_paper import open_paper
 from backend.practice.application.ports import Authorizer, FileStore, PageRenderer, PracticeStore
 from backend.practice.domain.mistake import (
@@ -248,6 +248,8 @@ def set_mastery(
     loaded = _writable(actor, mistake_id, mistakes, auth, logger, request_id, started)
     if isinstance(loaded, Err):
         return loaded
+    if _source_paused(decisions, loaded):
+        return refuse(logger, request_id, started, "decision_needs_recheck", "这道题正在待复核，不能判定掌握。")
     current = None
     if loaded.verification_paper_id:
         current = decisions.current(loaded.verification_paper_id, loaded.verification_order_no)  # type: ignore[attr-defined]
@@ -307,6 +309,11 @@ def _issue(
     loaded = _writable(actor, mistake_id, mistakes, auth, logger, request_id, started)
     if isinstance(loaded, Err):
         return loaded
+    if loaded.lifecycle_status == "invalidated":
+        message = "这道错题已撤销，不能再发放订正卷。" if kind == "correction" else "这道错题已撤销，不能再发放验证卷。"
+        return refuse(logger, request_id, started, "invalid_action", message)
+    if _source_paused(decisions, loaded):
+        return refuse(logger, request_id, started, "decision_needs_recheck", "这道题正在待复核，不能发放订正卷或验证卷。")
     source = practice.get_paper(loaded.source_paper_id)
     if source is None:
         return refuse(logger, request_id, started, "not_found", "not_found")
@@ -322,6 +329,8 @@ def _issue(
     snapshot = approvals.read_snapshot(version)
     if snapshot is None or not snapshot.question_approved:
         return refuse(logger, request_id, started, "question_not_approved", "the question version is not approved")
+    if not snapshot.answer_approved:
+        return refuse(logger, request_id, started, "answer_not_approved", "the answer version is not approved")
     if snapshot.retired:
         return refuse(logger, request_id, started, "retired", "the question version is retired")
     if snapshot.subject_id != loaded.subject_id:
