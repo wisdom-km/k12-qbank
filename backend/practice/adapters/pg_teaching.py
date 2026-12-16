@@ -398,6 +398,46 @@ class PgTeaching:
 
         return _run(self._pool, work)
 
+    def board_draft(self, session_id: str) -> dict[str, object] | None:
+        def work(conn: Any) -> dict[str, object] | None:
+            row = conn.execute(
+                """
+                SELECT session_id, status, strokes_json, board_note, target_plan_id, updated_at
+                FROM teaching_board_drafts WHERE session_id = %s
+                """,
+                (session_id,),
+            ).fetchone()
+            return None if row is None else _board_row(row)
+
+        return _run(self._pool, work)
+
+    def save_board_draft(self, session_id: str, row: dict[str, object]) -> dict[str, object]:
+        def work(conn: Any) -> dict[str, object]:
+            conn.execute(
+                """
+                INSERT INTO teaching_board_drafts (
+                    session_id, status, strokes_json, board_note, target_plan_id, updated_at
+                ) VALUES (%s, %s, %s, %s, %s, %s)
+                ON CONFLICT (session_id) DO UPDATE SET
+                    status = EXCLUDED.status,
+                    strokes_json = EXCLUDED.strokes_json,
+                    board_note = EXCLUDED.board_note,
+                    target_plan_id = EXCLUDED.target_plan_id,
+                    updated_at = EXCLUDED.updated_at
+                """,
+                (
+                    session_id,
+                    row.get("status"),
+                    Json(list(row.get("strokes") or [])),  # type: ignore[arg-type]
+                    row.get("board_note") or "",
+                    row.get("target_plan_id") or "",
+                    row.get("updated_at"),
+                ),
+            )
+            return _board_copy(row)
+
+        return _run(self._pool, work)
+
     def drop_student(self, student_id: str) -> None:
         def work(conn: Any) -> None:
             conn.execute("DELETE FROM classroom_responses WHERE student_id = %s", (student_id,))
@@ -419,6 +459,41 @@ def _presentation_dict(value: object) -> dict[str, object]:
     if isinstance(value, dict):
         return dict(value)
     return {}
+
+
+def _board_row(row: object) -> dict[str, object]:
+    item = tuple(row)  # type: ignore[arg-type]
+    updated = item[5]
+    if hasattr(updated, "isoformat"):
+        updated = updated.isoformat()
+    return {
+        "session_id": str(item[0]),
+        "status": str(item[1]),
+        "strokes": _stroke_list(item[2]),
+        "board_note": str(item[3] or ""),
+        "target_plan_id": str(item[4] or ""),
+        "updated_at": str(updated or ""),
+    }
+
+
+def _board_copy(row: dict[str, object]) -> dict[str, object]:
+    return {
+        "session_id": row.get("session_id"),
+        "status": row.get("status"),
+        "strokes": _stroke_list(row.get("strokes")),
+        "board_note": row.get("board_note") or "",
+        "target_plan_id": row.get("target_plan_id") or "",
+        "updated_at": row.get("updated_at") or "",
+    }
+
+
+def _stroke_list(value: object) -> list[dict[str, object]]:
+    if isinstance(value, str):
+        loaded = json.loads(value)
+        value = loaded
+    if not isinstance(value, list):
+        return []
+    return [dict(item) for item in value if isinstance(item, dict)]
 
 
 def _texts(value: object) -> tuple[str, ...]:

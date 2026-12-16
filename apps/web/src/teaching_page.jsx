@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { call as apiCall } from "./auth.js";
+import { TeachingBoardRecovery } from "./teaching_board_recovery.jsx";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 
 const VIEWS = [
@@ -522,6 +523,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                 <button type="button" className={btnOutline} onClick={loadPreview}>备课私有预览</button>
                 <button type="button" id="start-present" className={btnOutline} onClick={startPresent}>开始课堂演示</button>
               </form>
+              <TeachingBoardRecovery sessionId={session.session_id} call={call} />
               {preview ? (
                 <div id="preview-panel" className={card}>
                   <h2 className="font-title text-title-md">备课私有预览</h2>

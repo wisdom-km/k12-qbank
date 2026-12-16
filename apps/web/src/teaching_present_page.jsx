@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { call as apiCall } from "./auth.js";
 import { MathRichText } from "./math_rich_text.jsx";
+import { NumberLineWidget } from "./number_line_widget.jsx";
+import { TeachingBoardLayer, TeachingBoardTools, useTeachingBoard } from "./teaching_board_canvas.jsx";
 import { btnOutline, btnPrimary } from "./ui_tone.js";
 
 const COVER = "课堂演示准备中 / 安全封面";
@@ -13,6 +15,8 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
   const [askStop, setAskStop] = useState(false);
   const [localBlank, setLocalBlank] = useState(false);
   const [full, setFull] = useState(false);
+  const [showLine, setShowLine] = useState(false);
+  const board = useTeachingBoard(sessionId, call, entered && !localBlank);
 
   const base = "/api/practice/teaching/sessions/" + sessionId + "/presentation";
 
@@ -192,8 +196,8 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
           <button type="button" id="present-prev" className={btnOutline} onClick={() => move(-1)}>上一页</button>
           <button type="button" id="present-next" className={btnOutline} onClick={() => move(1)}>下一页</button>
           <button type="button" id="present-substep" className={btnOutline} onClick={revealMore} disabled={!step || subShown >= subTotal}>分步展开</button>
-          <button type="button" id="present-answer" className={btnOutline} onClick={toggleAnswer}>
-            {step && step.answer_revealed ? "隐藏答案" : "揭示答案"}
+          <button type="button" id="present-answer" className={btnOutline} onClick={toggleAnswer} disabled={!step || step.step_type !== "question"}>
+            {!step || step.step_type !== "question" ? "无需答案揭示" : step.answer_revealed ? "隐藏答案" : "揭示答案"}
           </button>
           <button type="button" id="present-zoom-100" className={zoom === 100 ? btnPrimary : btnOutline} onClick={() => setZoom(100)}>100%</button>
           <button type="button" id="present-zoom-125" className={zoom === 125 ? btnPrimary : btnOutline} onClick={() => setZoom(125)}>125%</button>
@@ -211,10 +215,17 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
               onChange={(event) => commit({ current_step_index: Number(event.target.value) })}
             />
           </label>
+          <button type="button" id="present-number-line" className={showLine ? btnPrimary : btnOutline} onClick={() => setShowLine((value) => !value)}>数轴与绝对值</button>
+          <TeachingBoardTools board={board} />
           <button type="button" id="present-stop" className={btnOutline} onClick={() => setAskStop(true)}>停止投影并返回备课工作台</button>
         </div>
       ) : null}
-      <div className="flex-1 min-h-0 min-w-0 overflow-hidden">
+      {entered && !black && showLine ? (
+        <div id="present-number-line-panel" className="shrink-0 max-h-64 overflow-auto border-b border-light-outline-variant min-w-0">
+          <NumberLineWidget />
+        </div>
+      ) : null}
+      <div className="flex-1 min-h-0 min-w-0 overflow-hidden relative">
         {!entered ? (
           <section id="present-cover" className="h-full min-w-0 overflow-hidden flex flex-col items-center justify-center gap-gutter-md p-gutter-lg text-center">
             <p className="font-title text-title-lg">{title}</p>
@@ -244,6 +255,7 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
             ) : null}
           </article>
         ) : null}
+        {entered && !black ? <TeachingBoardLayer board={board} /> : null}
       </div>
       {black ? (
         <div id="present-black" className="fixed inset-0 z-50 bg-black text-white flex items-center justify-center">

@@ -25,6 +25,7 @@ class MemoryTeaching:
         self._activities: dict[str, ClassroomActivity] = {}
         self._responses: dict[str, ClassroomResponse] = {}
         self._presentation: dict[str, dict[str, object]] = {}
+        self._boards: dict[str, dict[str, object]] = {}
 
     def save_plan(self, plan: TeachingPlan) -> TeachingPlan:
         stored = _plan_copy(plan)
@@ -161,6 +162,17 @@ class MemoryTeaching:
             self._presentation[session_id] = stored
         return _presentation_copy(stored)
 
+    def board_draft(self, session_id: str) -> dict[str, object] | None:
+        with self._lock:
+            found = self._boards.get(session_id)
+        return None if found is None else _board_copy(found)
+
+    def save_board_draft(self, session_id: str, row: dict[str, object]) -> dict[str, object]:
+        stored = _board_copy(row)
+        with self._lock:
+            self._boards[session_id] = stored
+        return _board_copy(stored)
+
     def drop_student(self, student_id: str) -> None:
         with self._lock:
             self._attendance = {
@@ -205,6 +217,33 @@ def _presentation_copy(state: dict[str, object]) -> dict[str, object]:
         "revealed_step_ids": copied_ids,
         "revealed_substep_counts": copied_counts,
         "updated_at": state.get("updated_at"),
+    }
+
+
+def _board_copy(row: dict[str, object]) -> dict[str, object]:
+    strokes = row.get("strokes")
+    copied: list[dict[str, object]] = []
+    if isinstance(strokes, list):
+        for item in strokes:
+            if not isinstance(item, dict):
+                continue
+            points = item.get("points")
+            copied_points = [dict(point) for point in points if isinstance(point, dict)] if isinstance(points, list) else []
+            copied.append(
+                {
+                    "tool": item.get("tool"),
+                    "color": item.get("color"),
+                    "width": item.get("width"),
+                    "points": copied_points,
+                }
+            )
+    return {
+        "session_id": row.get("session_id"),
+        "status": row.get("status"),
+        "strokes": copied,
+        "board_note": row.get("board_note"),
+        "target_plan_id": row.get("target_plan_id"),
+        "updated_at": row.get("updated_at"),
     }
 
 
