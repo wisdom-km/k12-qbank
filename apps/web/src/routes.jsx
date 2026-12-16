@@ -17,6 +17,7 @@ import { RosterPage } from "./roster_page.jsx";
 import { MistakesPage } from "./mistakes_page.jsx";
 import { StudentHistoryPage } from "./student_history_page.jsx";
 import { TeacherPage } from "./teacher_page.jsx";
+import { TeachingPage } from "./teaching_page.jsx";
 
 export function AppRoutes() {
   const navigate = useNavigate();
@@ -37,6 +38,7 @@ export function AppRoutes() {
       <Route element={<GuardLayout />}>
         <Route path="/" element={<TeacherPage />} />
         <Route path="/knowledge" element={<KnowledgePage />} />
+        <Route path="/teaching" element={<TeachingPage />} />
         <Route path="/intake" element={<IntakePage />} />
         <Route path="/grading" element={<GradingHubRoute />} />
         <Route path="/papers/:paperId/grade" element={<GradeRoute />} />

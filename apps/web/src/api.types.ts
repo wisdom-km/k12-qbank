@@ -1724,6 +1724,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/teaching/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plans Get */
+        get: operations["plans_get_api_practice_teaching_plans_get"];
+        put?: never;
+        /** Plans Post */
+        post: operations["plans_post_api_practice_teaching_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Plans Put */
+        put: operations["plans_put_api_practice_teaching_plans__plan_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Courses Get */
+        get: operations["courses_get_api_practice_teaching_courses_get"];
+        put?: never;
+        /** Courses Post */
+        post: operations["courses_post_api_practice_teaching_courses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/courses/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Courses Put */
+        put: operations["courses_put_api_practice_teaching_courses__course_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sessions Get */
+        get: operations["sessions_get_api_practice_teaching_sessions_get"];
+        put?: never;
+        /** Sessions Post */
+        post: operations["sessions_post_api_practice_teaching_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sessions One */
+        get: operations["sessions_one_api_practice_teaching_sessions__session_id__get"];
+        /** Sessions Put */
+        put: operations["sessions_put_api_practice_teaching_sessions__session_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/sessions/{session_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Attendance Put */
+        put: operations["attendance_put_api_practice_teaching_sessions__session_id__attendance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/sessions/{session_id}/prep-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Get */
+        get: operations["preview_get_api_practice_teaching_sessions__session_id__prep_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/sessions/{session_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activities Post */
+        post: operations["activities_post_api_practice_teaching_sessions__session_id__activities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/activities/{activity_id}/evidence-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evidence Post */
+        post: operations["evidence_post_api_practice_teaching_activities__activity_id__evidence_image_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/activities/{activity_id}/responses/{student_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Response Put */
+        put: operations["response_put_api_practice_teaching_activities__activity_id__responses__student_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/teaching/activities/{activity_id}/responses/{student_id}/evidence-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evidence Get */
+        get: operations["evidence_get_api_practice_teaching_activities__activity_id__responses__student_id__evidence_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/students/{student_id}/mastery": {
         parameters: {
             query?: never;
@@ -2371,6 +2579,26 @@ export interface components {
             by_type: components["schemas"]["TypeRow"][];
             sample_status: components["schemas"]["SampleStatus"];
         };
+        /** ActivityBody */
+        ActivityBody: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Delivery Mode
+             * @default common
+             */
+            delivery_mode: string;
+            /**
+             * Question Version Id
+             * @default
+             */
+            question_version_id: string;
+            /** Target Student Ids */
+            target_student_ids?: string[];
+        };
         /** AdoptConfidentBody */
         AdoptConfidentBody: {
             /** Expected Threshold */
@@ -2458,6 +2686,29 @@ export interface components {
             result: string;
             /** Publication Asset Id */
             publication_asset_id?: string | null;
+        };
+        /** AttendanceBody */
+        AttendanceBody: {
+            /** Items */
+            items?: components["schemas"]["AttendanceItem"][];
+        };
+        /** AttendanceItem */
+        AttendanceItem: {
+            /**
+             * Student Id
+             * @default
+             */
+            student_id: string;
+            /**
+             * Attendance Status
+             * @default planned
+             */
+            attendance_status: string;
+            /**
+             * Observation Note
+             * @default
+             */
+            observation_note: string;
         };
         /** BatchIssueBody */
         BatchIssueBody: {
@@ -2826,6 +3077,26 @@ export interface components {
              * @default
              */
             paper_title: string;
+        };
+        /** CourseBody */
+        CourseBody: {
+            /**
+             * Subject Id
+             * @default
+             */
+            subject_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Student Ids */
+            student_ids?: string[];
+            /**
+             * Status
+             * @default active
+             */
+            status: string;
         };
         /** CreateStudentBody */
         CreateStudentBody: {
@@ -3220,6 +3491,47 @@ export interface components {
             /** Can View All Subjects */
             can_view_all_subjects: boolean;
         };
+        /** PlanBody */
+        PlanBody: {
+            /**
+             * Subject Id
+             * @default
+             */
+            subject_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Plan Kind
+             * @default adhoc
+             */
+            plan_kind: string;
+            /**
+             * Scope
+             * @default teacher_private
+             */
+            scope: string;
+            /**
+             * Path Mode
+             * @default textbook
+             */
+            path_mode: string;
+            /** Textbook Node Ids */
+            textbook_node_ids?: string[];
+            /** Point Ids */
+            point_ids?: string[];
+            /** Method Ids */
+            method_ids?: string[];
+            /** Steps */
+            steps?: components["schemas"]["StepBody"][];
+            /**
+             * Status
+             * @default active
+             */
+            status: string;
+        };
         /** PointBody */
         PointBody: {
             /** Point Id */
@@ -3404,6 +3716,26 @@ export interface components {
             /** Result */
             result: string;
         };
+        /** ResponseBody */
+        ResponseBody: {
+            /**
+             * Participation Kind
+             * @default
+             */
+            participation_kind: string;
+            /**
+             * Verdict
+             * @default
+             */
+            verdict: string;
+            /**
+             * Teacher Note
+             * @default
+             */
+            teacher_note: string;
+            /** Evidence File Id */
+            evidence_file_id?: string | null;
+        };
         /** RetirePublicationBody */
         RetirePublicationBody: {
             /** Question Version Id */
@@ -3505,6 +3837,47 @@ export interface components {
             /** Secret */
             secret: string;
         };
+        /** SessionBody */
+        SessionBody: {
+            /**
+             * Course Id
+             * @default
+             */
+            course_id: string;
+            /**
+             * Source Plan Id
+             * @default
+             */
+            source_plan_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Scheduled On
+             * @default
+             */
+            scheduled_on: string;
+            /**
+             * Duration Minutes
+             * @default 60
+             */
+            duration_minutes: number;
+            /**
+             * Status
+             * @default
+             */
+            status: string;
+            /** Planned Steps */
+            planned_steps?: components["schemas"]["StepBody"][] | null;
+            /** Taught Step Ids */
+            taught_step_ids?: string[] | null;
+            /** Homework Paper Ids */
+            homework_paper_ids?: string[];
+            /** Summary */
+            summary?: string | null;
+        };
         /** SourceCounts */
         SourceCounts: {
             /** Adopted */
@@ -3513,6 +3886,54 @@ export interface components {
             revised: number;
             /** Manual */
             manual: number;
+        };
+        /** StepBody */
+        StepBody: {
+            /**
+             * Step Id
+             * @default
+             */
+            step_id: string;
+            /**
+             * Step Type
+             * @default note
+             */
+            step_type: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Card Id
+             * @default
+             */
+            card_id: string;
+            /**
+             * Card Version No
+             * @default 0
+             */
+            card_version_no: number;
+            /**
+             * Question Version Id
+             * @default
+             */
+            question_version_id: string;
+            /**
+             * Public Body
+             * @default
+             */
+            public_body: string;
+            /**
+             * Teacher Note
+             * @default
+             */
+            teacher_note: string;
+            /**
+             * Reveal Answer
+             * @default false
+             */
+            reveal_answer: boolean;
         };
         /** StudentBody */
         StudentBody: {
@@ -7504,6 +7925,535 @@ export interface operations {
                 "application/json": components["schemas"]["backend__bootstrap__routes_practice__ConfirmBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_get_api_practice_teaching_plans_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_post_api_practice_teaching_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_put_api_practice_teaching_plans__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    courses_get_api_practice_teaching_courses_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    courses_post_api_practice_teaching_courses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    courses_put_api_practice_teaching_courses__course_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sessions_get_api_practice_teaching_sessions_get: {
+        parameters: {
+            query?: {
+                course_id?: string;
+                subject_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sessions_post_api_practice_teaching_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sessions_one_api_practice_teaching_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sessions_put_api_practice_teaching_sessions__session_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attendance_put_api_practice_teaching_sessions__session_id__attendance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_get_api_practice_teaching_sessions__session_id__prep_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activities_post_api_practice_teaching_sessions__session_id__activities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evidence_post_api_practice_teaching_activities__activity_id__evidence_image_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    response_put_api_practice_teaching_activities__activity_id__responses__student_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResponseBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evidence_get_api_practice_teaching_activities__activity_id__responses__student_id__evidence_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

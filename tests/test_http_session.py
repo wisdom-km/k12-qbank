@@ -191,6 +191,7 @@ class HttpSessionTest(unittest.TestCase):
                 "/login",
                 "/admin",
                 "/knowledge",
+                "/teaching",
                 "/account",
                 "/settings",
                 "/analytics",
@@ -237,6 +238,7 @@ class HttpSessionTest(unittest.TestCase):
         self.assertNotIn("/login", paths)
         self.assertNotIn("/admin", paths)
         self.assertNotIn("/knowledge", paths)
+        self.assertNotIn("/teaching", paths)
         self.assertNotIn("/account", paths)
         self.assertNotIn("/settings", paths)
         self.assertNotIn("/analytics", paths)
