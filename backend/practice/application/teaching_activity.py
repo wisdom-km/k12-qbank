@@ -90,7 +90,7 @@ def store_evidence(
         return Err("payload_too_large", "payload_too_large")
     if _media(payload) == "":
         return Err("not_image", "not_image")
-    file_id = "cact-" + hashlib.sha256(payload).hexdigest()[:16]
+    file_id = _activity_file_prefix(activity.activity_id) + hashlib.sha256(payload).hexdigest()[:16]  # type: ignore[union-attr]
     store = getattr(files, "store_bytes", None)
     if store is None:
         return Err("not_found", "not_found")
@@ -113,7 +113,7 @@ def read_evidence(
         return Err("permission_denied", "permission_denied")
     row = teaching.response_of(activity_id, student_id)  # type: ignore[attr-defined]
     file_id = "" if row is None else row.evidence_file_id
-    if CACT_ID.fullmatch(file_id) is None:
+    if not _photo_belongs(activity.activity_id, file_id):  # type: ignore[union-attr]
         return Err("not_found", "not_found")
     data = files.read(file_id)  # type: ignore[attr-defined]
     media = _media(data)
@@ -146,7 +146,7 @@ def save_response(
         return Err("validation_failed", "课堂练习记录不合法")
     current = teaching.response_of(activity_id, student_id)  # type: ignore[attr-defined]
     file_id = current.evidence_file_id if current is not None and supplied is None else str(supplied or "").strip()
-    if file_id and CACT_ID.fullmatch(file_id) is None:
+    if file_id and not _photo_belongs(activity.activity_id, file_id):  # type: ignore[union-attr]
         return Err("validation_failed", "课堂练习照片编号不合法")
     problem = evidence_problem(kind, verdict, file_id)
     if problem:
@@ -174,6 +174,17 @@ def save_response(
     saved = teaching.save_response(stored)  # type: ignore[attr-defined]
     _audit(logger, request_id, actor, "teaching_response_saved", "classroom_response", saved.response_id, activity.subject_id)  # type: ignore[union-attr]
     return Ok(_response_body(saved))
+
+
+def _activity_file_prefix(activity_id: str) -> str:
+    act_tag = hashlib.sha256(activity_id.encode("utf-8")).hexdigest()[:8]
+    return f"cact-{act_tag}-"
+
+
+def _photo_belongs(activity_id: str, file_id: str) -> bool:
+    if not file_id or not file_id.startswith(_activity_file_prefix(activity_id)):
+        return False
+    return CACT_ID.fullmatch(file_id) is not None
 
 
 def _own_activity(actor: object, activity_id: str, teaching: object) -> tuple[ClassroomActivity | None, Err | None]:

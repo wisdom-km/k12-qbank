@@ -186,7 +186,14 @@ def register_teaching(app: FastAPI) -> None:
 
         def work(db: object) -> Ok[object] | Err:
             del db
-            return prep_preview(request.state.actor, session_id, loop.teaching, loop.practice, loop.decisions)
+            return prep_preview(
+                request.state.actor,
+                session_id,
+                loop.teaching,
+                loop.practice,
+                loop.decisions,
+                items=loop.items,
+            )
 
         return _json(request, run_use(request, work))
 

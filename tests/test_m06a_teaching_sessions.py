@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import unittest
 import uuid
@@ -16,6 +17,8 @@ from backend.bootstrap.synthetic import ACTOR_ADMIN_ID, ACTOR_TEACHER_ID, SYNTH_
 from backend.identity.application.run import execute
 from backend.identity.domain.records import Grant, Student
 from backend.kernel.result import Err, Ok
+from backend.knowledge.models import KnowledgePoint
+from backend.practice.domain.teaching import ClassroomResponse
 
 _PNG = b"\x89PNG\r\n\x1a\n" + b"m06a"
 _ORAL = "围观属于听讲、口头观察暂作观察，不能充当评分证据"
@@ -152,7 +155,7 @@ def _cover(test: unittest.TestCase, app: object, client: TestClient) -> None:
     test.assertEqual(scores, 0)
     published = client.post("/api/catalog/q-v1/publish", headers=_csrf(token))
     test.assertEqual(published.status_code, 200, published.text)
-    _open_decided(client, token, "s-m06a-1", "q-v1", "incorrect")
+    first_paper = _open_decided(client, token, "s-m06a-1", "q-v1", "incorrect")
     preview = client.get("/api/practice/teaching/sessions/" + session_id + "/prep-preview")
     test.assertEqual(preview.status_code, 200, preview.text)
     body = preview.json()
@@ -227,6 +230,9 @@ def _cover(test: unittest.TestCase, app: object, client: TestClient) -> None:
     test.assertNotIn("n-m06a", stolen.text)
     test.assertNotIn("own-plan", stolen.text)
     _forbidden(test, client, other, session_id, activity_id)
+    _lock_preview(test, app, client, token, session_id, course_id, first_paper)
+    _lock_subject(test, app, client, token, private_id)
+    _lock_photo(test, app, client, token, session_id, activity_id, plan_id)
 
 
 def _reject(test: unittest.TestCase, client: TestClient, token: str, activity_id: str, kind: str, verdict: str, file_id: str) -> None:
@@ -418,7 +424,214 @@ def _csrf(token: str) -> dict[str, str]:
     return {"X-K12-CSRF": token}
 
 
-def _open_decided(client: TestClient, token: str, student_id: str, question_id: str, verdict: str) -> None:
+def _lock_preview(
+    test: unittest.TestCase,
+    app: object,
+    client: TestClient,
+    token: str,
+    session_id: str,
+    course_id: str,
+    first_paper: str,
+) -> None:
+    token = _login_as(client, ACTOR_TEACHER_ID)
+    blank = _open_decided(client, token, "s-m06a-1", "q-v1", "blank")
+    partial = _open_decided(client, token, "s-m06a-2", "q-v1", "partial")
+    held = _open_decided(client, token, "s-m06a-2", "q-v1", "incorrect")
+    replaced = client.put(
+        "/api/practice/papers/" + held + "/pages/1/intake?located_by=manual&replace=true",
+        content=b"\xff\xd8" + b"recheck-" + held.encode("ascii") + b"\xff\xd9",
+        headers={"Content-Type": "image/jpeg", "X-K12-CSRF": token},
+    )
+    test.assertEqual(replaced.status_code, 200, replaced.text)
+    loop = app.state.loop  # type: ignore[attr-defined]
+    test.assertTrue(any(row.needs_recheck for row in loop.decisions.currents(held)))
+    test.assertFalse(any(row.needs_recheck for row in loop.decisions.currents(first_paper)))
+    before_session = client.get("/api/practice/teaching/sessions/" + session_id).json()
+    before_teaching = (
+        loop.teaching.count_plans(),
+        loop.teaching.count_courses(),
+        loop.teaching.count_responses(),
+        tuple(row.session_id for row in loop.teaching.sessions_for(course_id, "math")),
+    )
+    before_rows = _decision_stamp(app, (first_paper, blank, partial, held))
+    preview = client.get("/api/practice/teaching/sessions/" + session_id + "/prep-preview")
+    test.assertEqual(preview.status_code, 200, preview.text)
+    body = preview.json()
+    test.assertEqual(body["common_mistakes"], [{"question_version_id": "q-v1", "student_count": 2}])
+    test.assertEqual(body["pending_recheck_count"], 1)
+    test.assertNotIn("n-m06a", preview.text)
+    test.assertNotIn("e-m06a", preview.text)
+    test.assertNotIn("s-m06a", preview.text)
+    test.assertEqual(set(body["common_mistakes"][0]), {"question_version_id", "student_count"})
+    test.assertEqual(client.get("/api/practice/teaching/sessions/" + session_id).json(), before_session)
+    test.assertEqual(
+        (
+            loop.teaching.count_plans(),
+            loop.teaching.count_courses(),
+            loop.teaching.count_responses(),
+            tuple(row.session_id for row in loop.teaching.sessions_for(course_id, "math")),
+        ),
+        before_teaching,
+    )
+    test.assertEqual(_decision_stamp(app, (first_paper, blank, partial, held)), before_rows)
+
+
+def _decision_stamp(app: object, paper_ids: tuple[str, ...]) -> tuple[object, ...]:
+    loop = app.state.loop  # type: ignore[attr-defined]
+    stamped: list[object] = []
+    for paper_id in paper_ids:
+        paper = loop.practice.get_paper(paper_id)
+        rows = tuple(
+            (row.decision_id, row.order_no, row.verdict, row.needs_recheck)
+            for row in loop.decisions.currents(paper_id)
+        )
+        stamped.append((paper_id, None if paper is None else paper.status, rows))
+    return tuple(stamped)
+
+
+def _lock_subject(test: unittest.TestCase, app: object, client: TestClient, token: str, plan_id: str) -> None:
+    token = _login_as(client, ACTOR_TEACHER_ID)
+    points = app.state.loop.knowledge_points  # type: ignore[attr-defined]
+    if points.by_id("kp-m06a-phy") is None:
+        points.insert(
+            KnowledgePoint(
+                knowledge_point_id="kp-m06a-phy",
+                subject_id="physics",
+                display_name="phy-m06a",
+                chapter_name="motion",
+            )
+        )
+    current = client.get("/api/practice/teaching/plans?subject_id=math")
+    test.assertEqual(current.status_code, 200, current.text)
+    plan = next(item for item in current.json()["plans"] if item["plan_id"] == plan_id)
+    body = _plan_body("own-plan", "teacher_private", "step-own", step_id=plan["steps"][0]["step_id"])
+    body["subject_id"] = "physics"
+    body["point_ids"] = ["kp-m06a-phy"]
+    refused = client.put("/api/practice/teaching/plans/" + plan_id, json=body, headers=_csrf(token))
+    test.assertEqual(refused.status_code, 400, refused.text)
+    test.assertEqual(refused.json()["code"], "validation_failed")
+    test.assertEqual(refused.json()["message"], "教案学科不可更改")
+    again = client.get("/api/practice/teaching/plans?subject_id=math")
+    kept = next(item for item in again.json()["plans"] if item["plan_id"] == plan_id)
+    test.assertEqual(kept["subject_id"], "math")
+    test.assertEqual(kept["title"], plan["title"])
+    test.assertEqual(kept["point_ids"], plan["point_ids"])
+    test.assertEqual(kept["steps"], plan["steps"])
+    physics = client.get("/api/practice/teaching/plans?subject_id=physics")
+    test.assertEqual(physics.status_code, 200, physics.text)
+    test.assertNotIn(plan_id, [item["plan_id"] for item in physics.json()["plans"]])
+
+
+def _lock_photo(
+    test: unittest.TestCase,
+    app: object,
+    client: TestClient,
+    token: str,
+    session_id: str,
+    activity_id: str,
+    plan_id: str,
+) -> None:
+    _grant(app, "t-m06a", "s-m06a-1", "math")
+    other = _login_as(client, "t-m06a")
+    course = client.post(
+        "/api/practice/teaching/courses",
+        json={"subject_id": "math", "title": "b-class", "student_ids": ["s-m06a-1"]},
+        headers=_csrf(other),
+    )
+    test.assertEqual(course.status_code, 200, course.text)
+    opened = client.post(
+        "/api/practice/teaching/sessions",
+        json={
+            "course_id": course.json()["course_id"],
+            "source_plan_id": plan_id,
+            "title": "b-session",
+            "scheduled_on": "2026-12-16",
+            "duration_minutes": 45,
+        },
+        headers=_csrf(other),
+    )
+    test.assertEqual(opened.status_code, 200, opened.text)
+    activity = client.post(
+        "/api/practice/teaching/sessions/" + opened.json()["session_id"] + "/activities",
+        json={"title": "b-practice", "delivery_mode": "common", "question_version_id": "q-v1", "target_student_ids": []},
+        headers=_csrf(other),
+    )
+    test.assertEqual(activity.status_code, 200, activity.text)
+    activity_b = str(activity.json()["activity_id"])
+    payload = b"\x89PNG\r\n\x1a\n" + b"b-photo"
+    uploaded = client.post(
+        "/api/practice/teaching/activities/" + activity_b + "/evidence-image",
+        content=payload,
+        headers={"Content-Type": "image/png", "X-K12-CSRF": other},
+    )
+    test.assertEqual(uploaded.status_code, 200, uploaded.text)
+    file_id_b = str(uploaded.json()["file_id"])
+    tag = hashlib.sha256(activity_b.encode("utf-8")).hexdigest()[:8]
+    test.assertEqual(file_id_b, "cact-" + tag + "-" + hashlib.sha256(payload).hexdigest()[:16])
+    own_tag = hashlib.sha256(activity_id.encode("utf-8")).hexdigest()[:8]
+    test.assertFalse(file_id_b.startswith("cact-" + own_tag + "-"))
+    token = _login_as(client, ACTOR_TEACHER_ID)
+    loop = app.state.loop  # type: ignore[attr-defined]
+    before = loop.teaching.count_responses()
+    test.assertIsNone(loop.teaching.response_of(activity_id, "s-m06a-2"))
+    stolen = client.put(
+        "/api/practice/teaching/activities/" + activity_id + "/responses/s-m06a-2",
+        json={"participation_kind": "answered", "verdict": "correct", "evidence_file_id": file_id_b},
+        headers=_csrf(token),
+    )
+    test.assertEqual(stolen.status_code, 400, stolen.text)
+    test.assertEqual(stolen.json()["code"], "validation_failed")
+    test.assertIsNone(loop.teaching.response_of(activity_id, "s-m06a-2"))
+    test.assertEqual(loop.teaching.count_responses(), before)
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    loop.teaching.save_response(
+        ClassroomResponse(
+            "tresp-dirty-m06a",
+            activity_id,
+            session_id,
+            "s-m06a-2",
+            "answered",
+            file_id_b,
+            "correct",
+            "",
+            "t-m06a",
+            now,
+            now,
+        )
+    )
+    hidden = client.get("/api/practice/teaching/activities/" + activity_id + "/responses/s-m06a-2/evidence-image")
+    test.assertEqual(hidden.status_code, 404, hidden.content[:40])
+    test.assertEqual(hidden.json()["code"], "not_found")
+    test.assertNotIn(payload, hidden.content)
+    own = client.get("/api/practice/teaching/activities/" + activity_id + "/responses/s-m06a-1/evidence-image")
+    test.assertEqual(own.status_code, 200, own.content[:20])
+    test.assertTrue(own.content.startswith(b"\x89PNG"))
+    test.assertNotIn(b"b-photo", own.content)
+
+
+def _grant(app: object, teacher_id: str, student_id: str, subject_id: str) -> None:
+    now = datetime.now(timezone.utc)
+
+    def work(db: object) -> Ok[bool]:
+        if db.grants.active(teacher_id, student_id, subject_id) is None:  # type: ignore[attr-defined]
+            db.grants.insert(  # type: ignore[attr-defined]
+                Grant(
+                    grant_id=str(uuid.uuid4()),
+                    teacher_id=teacher_id,
+                    student_id=student_id,
+                    subject_id=subject_id,
+                    granted_by=teacher_id,
+                    granted_at=now,
+                )
+            )
+        return Ok(True)
+
+    result = execute(app.state.opener, work, app.state.deps.logger, "m06a-grant")  # type: ignore[attr-defined]
+    if isinstance(result, Err):
+        raise AssertionError(result.code)
+
+
+def _open_decided(client: TestClient, token: str, student_id: str, question_id: str, verdict: str) -> str:
     opened = client.post(
         "/api/practice/papers",
         json={
@@ -453,3 +666,4 @@ def _open_decided(client: TestClient, token: str, student_id: str, question_id: 
     )
     if decided.status_code != 200:
         raise AssertionError(decided.text)
+    return paper_id
