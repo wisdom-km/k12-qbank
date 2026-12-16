@@ -47,6 +47,7 @@ from backend.bootstrap.routes_personalized import register_personalized
 from backend.bootstrap.routes_report_share import register_report_share
 from backend.bootstrap.routes_roster import register_roster
 from backend.bootstrap.routes_session import register_session
+from backend.bootstrap.routes_student import register_student
 from backend.bootstrap.routes_teaching import register_teaching
 from backend.bootstrap.routes_teaching_board import register_teaching_board
 from backend.bootstrap.routes_teaching_presentation import register_teaching_presentation
@@ -88,6 +89,7 @@ def create_app(
     _cors(app, origins)
     register_observability(app)
     register_session(app)
+    register_student(app)
     register_roster(app)
     register_admin(app)
     register_layout(app)

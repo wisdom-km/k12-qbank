@@ -41,6 +41,7 @@ from backend.practice.adapters.memory_layout import MemoryLayoutOverrides
 from backend.practice.adapters.memory_parent_shares import MemoryParentShares
 from backend.practice.adapters.memory_editions import MemoryEditions
 from backend.practice.adapters.memory_teaching import MemoryTeaching
+from backend.practice.adapters.memory_portal import MemoryStudentPortal
 from backend.practice.adapters.memory_mastery import MemoryMastery
 from backend.practice.adapters.memory_reports import MemoryReports
 from backend.practice.adapters.memory_templates import MemoryLayoutTemplates
@@ -88,6 +89,7 @@ class Loop:
     mastery: object = field(default_factory=MemoryMastery)
     editions: object = field(default_factory=MemoryEditions)
     teaching: object = field(default_factory=MemoryTeaching)
+    student_portal: object = field(default_factory=MemoryStudentPortal)
 
 
 def compose() -> Loop:

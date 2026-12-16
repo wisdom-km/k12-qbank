@@ -421,8 +421,11 @@ class PgDb:
     def __init__(self, conn: Any, pool: Any) -> None:
         from backend.identity.adapters.pg_enrollment import PgAcademic, PgEvents, PgSubjects
 
+        from backend.identity.adapters.pg_links import PgLinks
+
         self.users = PgUsers(conn)
         self.students = PgStudents(conn)
+        self.links = PgLinks(conn)
         self.grants = PgGrants(conn)
         self.sessions = PgSessions(conn)
         self.attempts = PgAttempts(pool)

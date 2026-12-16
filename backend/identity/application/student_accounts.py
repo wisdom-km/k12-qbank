@@ -1,0 +1,185 @@
+"""Admin issues one login for one student. The password never enters the audit row."""
+
+from __future__ import annotations
+
+import uuid
+
+from backend.identity.application.conflict import Conflict
+from backend.identity.application.deps import Deps
+from backend.identity.application.guard import admin_only
+from backend.identity.application.notes import note, started
+from backend.identity.application.sessions import revoke_all_sessions_for
+from backend.identity.domain.records import User
+from backend.identity.domain.rules import password_ok, username_ok
+from backend.identity.domain.student_link import StudentAccountLink
+from backend.kernel.result import Err, Ok
+
+_STATUSES = frozenset({"active", "disabled"})
+
+
+def issue_student_account(
+    db: object,
+    actor: object,
+    student_id: str,
+    login_name: str,
+    secret: str,
+    deps: Deps,
+    request_id: str,
+) -> Ok[dict[str, str]] | Err:
+    mark = started()
+    refused = admin_only(actor)
+    if refused is not None:
+        _note(deps, request_id, mark, actor, "", "issue_student_account", "permission_denied")
+        return refused
+    student = db.students.by_id(student_id)  # type: ignore[attr-defined]
+    if student is None:
+        _note(deps, request_id, mark, actor, "", "issue_student_account", "not_found")
+        return Err("not_found", "not_found")
+    if db.links.by_student(student_id) is not None:  # type: ignore[attr-defined]
+        _note(deps, request_id, mark, actor, "", "issue_student_account", "validation_failed")
+        return Err("validation_failed", "validation_failed")
+    username = _login_name(login_name, str(getattr(student, "external_id", "") or ""))
+    if username is None:
+        _note(deps, request_id, mark, actor, "", "issue_student_account", "validation_failed")
+        return Err("validation_failed", "validation_failed")
+    if not password_ok(secret):
+        _note(deps, request_id, mark, actor, "", "issue_student_account", "weak_password")
+        return Err("weak_password", "weak_password")
+    if db.users.by_username(username) is not None:  # type: ignore[attr-defined]
+        _note(deps, request_id, mark, actor, "", "issue_student_account", "username_taken")
+        return Err("username_taken", "username_taken")
+    now = deps.clock.now()
+    user = User(
+        user_id=str(uuid.uuid4()),
+        username=username,
+        role="student",
+        status="active",
+        password_hash=deps.hasher.hash(secret),
+        password_algo="argon2id",
+        created_at=now,
+        updated_at=now,
+    )
+    link = StudentAccountLink(
+        student_id=student_id,
+        user_id=user.user_id,
+        status="active",
+        created_by=str(getattr(actor, "user_id", "") or ""),
+        created_at=now,
+    )
+    try:
+        db.users.insert(user)  # type: ignore[attr-defined]
+        db.links.insert(link)  # type: ignore[attr-defined]
+    except Conflict as exc:
+        _note(deps, request_id, mark, actor, user.user_id, "issue_student_account", exc.code)
+        raise
+    _note(deps, request_id, mark, actor, user.user_id, "issue_student_account", "")
+    return Ok(_public(user.user_id, username, student_id, "active"))
+
+
+def reset_student_password(
+    db: object,
+    actor: object,
+    student_id: str,
+    secret: str,
+    deps: Deps,
+    request_id: str,
+) -> Ok[dict[str, str]] | Err:
+    mark = started()
+    refused = admin_only(actor)
+    if refused is not None:
+        _note(deps, request_id, mark, actor, "", "reset_student_password", "permission_denied")
+        return refused
+    link = db.links.by_student(student_id)  # type: ignore[attr-defined]
+    if link is None:
+        _note(deps, request_id, mark, actor, "", "reset_student_password", "not_found")
+        return Err("not_found", "not_found")
+    if not password_ok(secret):
+        _note(deps, request_id, mark, actor, link.user_id, "reset_student_password", "weak_password")
+        return Err("weak_password", "weak_password")
+    now = deps.clock.now()
+    db.users.update_password(link.user_id, deps.hasher.hash(secret), "argon2id", now)  # type: ignore[attr-defined]
+    revoked = revoke_all_sessions_for(db, actor, link.user_id, deps, request_id)
+    if isinstance(revoked, Err):
+        return revoked
+    _note(deps, request_id, mark, actor, link.user_id, "reset_student_password", "")
+    user = db.users.by_id(link.user_id)  # type: ignore[attr-defined]
+    return Ok(_public(link.user_id, str(user.username), student_id, str(link.status)))
+
+
+def set_student_account_status(
+    db: object,
+    actor: object,
+    student_id: str,
+    status: str,
+    deps: Deps,
+    request_id: str,
+) -> Ok[dict[str, str]] | Err:
+    mark = started()
+    refused = admin_only(actor)
+    if refused is not None:
+        _note(deps, request_id, mark, actor, "", "set_student_account_status", "permission_denied")
+        return refused
+    if status not in _STATUSES:
+        _note(deps, request_id, mark, actor, "", "set_student_account_status", "validation_failed")
+        return Err("validation_failed", "validation_failed")
+    link = db.links.by_student(student_id)  # type: ignore[attr-defined]
+    if link is None:
+        _note(deps, request_id, mark, actor, "", "set_student_account_status", "not_found")
+        return Err("not_found", "not_found")
+    now = deps.clock.now()
+    disabled_at = now if status == "disabled" else None
+    db.users.set_status(link.user_id, status, now, disabled_at)  # type: ignore[attr-defined]
+    db.links.set_status(student_id, status, now)  # type: ignore[attr-defined]
+    if status == "disabled":
+        revoked = revoke_all_sessions_for(db, actor, link.user_id, deps, request_id)
+        if isinstance(revoked, Err):
+            return revoked
+    _note(deps, request_id, mark, actor, link.user_id, "set_student_account_status", "")
+    user = db.users.by_id(link.user_id)  # type: ignore[attr-defined]
+    return Ok(_public(link.user_id, str(user.username), student_id, status))
+
+
+def bound_student_id(db: object, user_id: str) -> str:
+    link = db.links.by_user(user_id)  # type: ignore[attr-defined]
+    if link is None or link.status != "active":
+        return ""
+    return link.student_id
+
+
+def _login_name(login_name: str, external_id: str) -> str | None:
+    chosen = login_name.strip() or external_id.strip().lower()
+    if not username_ok(chosen):
+        return None
+    return chosen
+
+
+def _public(user_id: str, username: str, student_id: str, status: str) -> dict[str, str]:
+    return {
+        "user_id": user_id,
+        "username": username,
+        "student_id": student_id,
+        "role": "student",
+        "status": status,
+    }
+
+
+def _note(
+    deps: Deps,
+    request_id: str,
+    mark: float,
+    actor: object,
+    user_id: str,
+    action: str,
+    reason: str,
+) -> None:
+    note(
+        deps,
+        request_id,
+        mark,
+        action=action,
+        actor=actor,
+        target_kind="user",
+        target_id=user_id,
+        outcome="err" if reason else "ok",
+        reason_code=reason,
+    )

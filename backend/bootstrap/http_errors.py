@@ -54,6 +54,7 @@ _STATUS = {
     "batch_preview_changed": 409,
     "batch_intent_conflict": 409,
     "student_create_conflict": 409,
+    "conflict": 409,
     "import_preview_required": 409,
     "import_preview_changed": 409,
     "decision_needs_recheck": 409,

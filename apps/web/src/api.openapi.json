@@ -189,7 +189,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PasswordBody"
+                "$ref": "#/components/schemas/backend__bootstrap__routes_session__PasswordBody"
               }
             }
           },
@@ -361,6 +361,515 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateStudentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/students/{student_id}/account": {
+      "post": {
+        "summary": "Account Issue",
+        "operationId": "account_issue_api_admin_students__student_id__account_post",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/students/{student_id}/account/reset-password": {
+      "post": {
+        "summary": "Account Reset",
+        "operationId": "account_reset_api_admin_students__student_id__account_reset_password_post",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/backend__bootstrap__routes_student__PasswordBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/students/{student_id}/account/status": {
+      "post": {
+        "summary": "Account Status",
+        "operationId": "account_status_api_admin_students__student_id__account_status_post",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/students/{student_id}/portal-grants": {
+      "put": {
+        "summary": "Portal Grants",
+        "operationId": "portal_grants_api_practice_students__student_id__portal_grants_put",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/backend__bootstrap__routes_student__GrantBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/students/{student_id}/review-cards": {
+      "post": {
+        "summary": "Review Activate",
+        "operationId": "review_activate_api_practice_students__student_id__review_cards_post",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/student/today": {
+      "get": {
+        "summary": "Today",
+        "operationId": "today_api_student_today_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/student/knowledge": {
+      "get": {
+        "summary": "Knowledge",
+        "operationId": "knowledge_api_student_knowledge_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/student/mistakes": {
+      "get": {
+        "summary": "Mistakes",
+        "operationId": "mistakes_api_student_mistakes_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/student/reports": {
+      "get": {
+        "summary": "Reports",
+        "operationId": "reports_api_student_reports_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/student/reports/{publication_id}/pdf": {
+      "get": {
+        "summary": "Report Pdf",
+        "operationId": "report_pdf_api_student_reports__publication_id__pdf_get",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/student/review-cards": {
+      "get": {
+        "summary": "Review Cards",
+        "operationId": "review_cards_api_student_review_cards_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/student/review-cards/{record_id}/feedback": {
+      "post": {
+        "summary": "Review Feedback",
+        "operationId": "review_feedback_api_student_review_cards__record_id__feedback_post",
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackBody"
               }
             }
           }
@@ -1029,7 +1538,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GrantBody"
+                "$ref": "#/components/schemas/backend__bootstrap__routes_admin__GrantBody"
               }
             }
           },
@@ -1065,7 +1574,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GrantBody"
+                "$ref": "#/components/schemas/backend__bootstrap__routes_admin__GrantBody"
               }
             }
           },
@@ -7401,6 +7910,24 @@
         ],
         "title": "AcademicBody"
       },
+      "AccountBody": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          },
+          "login_name": {
+            "type": "string",
+            "title": "Login Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "title": "AccountBody"
+      },
       "AccuracyResponse": {
         "properties": {
           "current_threshold": {
@@ -7449,6 +7976,29 @@
           "sample_status"
         ],
         "title": "AccuracyResponse"
+      },
+      "ActivateBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "card_id": {
+            "type": "string",
+            "title": "Card Id"
+          },
+          "source_kind": {
+            "type": "string",
+            "title": "Source Kind",
+            "default": "teacher_task"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "card_id"
+        ],
+        "title": "ActivateBody"
       },
       "ActivityBody": {
         "properties": {
@@ -8499,6 +9049,27 @@
         ],
         "title": "ExamScoreBody"
       },
+      "FeedbackBody": {
+        "properties": {
+          "rating": {
+            "type": "string",
+            "title": "Rating",
+            "default": ""
+          },
+          "operation_key": {
+            "type": "string",
+            "title": "Operation Key",
+            "default": ""
+          },
+          "expected_revision": {
+            "type": "integer",
+            "title": "Expected Revision",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "FeedbackBody"
+      },
       "FollowUpBody": {
         "properties": {
           "order_nos": {
@@ -8533,37 +9104,6 @@
         },
         "type": "object",
         "title": "FollowUpBody"
-      },
-      "GrantBody": {
-        "properties": {
-          "teacher_id": {
-            "type": "string",
-            "title": "Teacher Id"
-          },
-          "student_id": {
-            "type": "string",
-            "title": "Student Id"
-          },
-          "subject_id": {
-            "type": "string",
-            "title": "Subject Id"
-          },
-          "subject_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Subject Ids",
-            "default": []
-          }
-        },
-        "type": "object",
-        "required": [
-          "teacher_id",
-          "student_id",
-          "subject_id"
-        ],
-        "title": "GrantBody"
       },
       "HTTPValidationError": {
         "properties": {
@@ -9278,24 +9818,6 @@
         "additionalProperties": false,
         "type": "object",
         "title": "OverrideBody"
-      },
-      "PasswordBody": {
-        "properties": {
-          "old_secret": {
-            "type": "string",
-            "title": "Old Secret"
-          },
-          "new_secret": {
-            "type": "string",
-            "title": "New Secret"
-          }
-        },
-        "type": "object",
-        "required": [
-          "old_secret",
-          "new_secret"
-        ],
-        "title": "PasswordBody"
       },
       "PauseBody": {
         "properties": {
@@ -10214,6 +10736,19 @@
         "type": "object",
         "title": "StateBody"
       },
+      "StatusBody": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StatusBody"
+      },
       "StepBody": {
         "properties": {
           "step_id": {
@@ -10773,6 +11308,37 @@
         ],
         "title": "VersionBody"
       },
+      "backend__bootstrap__routes_admin__GrantBody": {
+        "properties": {
+          "teacher_id": {
+            "type": "string",
+            "title": "Teacher Id"
+          },
+          "student_id": {
+            "type": "string",
+            "title": "Student Id"
+          },
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "subject_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Subject Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "teacher_id",
+          "student_id",
+          "subject_id"
+        ],
+        "title": "GrantBody"
+      },
       "backend__bootstrap__routes_layout__PreviewBody": {
         "properties": {
           "question_version_ids": {
@@ -10996,6 +11562,85 @@
           "items"
         ],
         "title": "ConfirmBody"
+      },
+      "backend__bootstrap__routes_session__PasswordBody": {
+        "properties": {
+          "old_secret": {
+            "type": "string",
+            "title": "Old Secret"
+          },
+          "new_secret": {
+            "type": "string",
+            "title": "New Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "old_secret",
+          "new_secret"
+        ],
+        "title": "PasswordBody"
+      },
+      "backend__bootstrap__routes_student__GrantBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "allow_mistakes": {
+            "type": "boolean",
+            "title": "Allow Mistakes",
+            "default": true
+          },
+          "allow_mistake_answers": {
+            "type": "boolean",
+            "title": "Allow Mistake Answers",
+            "default": false
+          },
+          "allow_mistake_images": {
+            "type": "boolean",
+            "title": "Allow Mistake Images",
+            "default": false
+          },
+          "allow_reports": {
+            "type": "boolean",
+            "title": "Allow Reports",
+            "default": true
+          },
+          "allow_boards": {
+            "type": "boolean",
+            "title": "Allow Boards",
+            "default": false
+          },
+          "daily_card_limit": {
+            "type": "integer",
+            "title": "Daily Card Limit",
+            "default": 10
+          },
+          "daily_minutes_target": {
+            "type": "integer",
+            "title": "Daily Minutes Target",
+            "default": 20
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id"
+        ],
+        "title": "GrantBody"
+      },
+      "backend__bootstrap__routes_student__PasswordBody": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "title": "PasswordBody"
       }
     }
   }

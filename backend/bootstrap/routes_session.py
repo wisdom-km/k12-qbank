@@ -74,14 +74,14 @@ def _sign_in(body: LoginBody, request: Request) -> JSONResponse:
             return signed
         session = signed.value
         user = db.users.by_id(session.user_id)  # type: ignore[attr-defined]
-        students = session_students(db, session.user_id)
-        return Ok((user, session, students))
+        students = () if str(getattr(user, "role", "")) == "student" else session_students(db, session.user_id)
+        return Ok((user, session, students, _bound_student(db, user)))
 
     result = run_use(request, work)
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
-    user, session, students = result.value  # type: ignore[misc]
-    response = JSONResponse(_session_body(user, session, students))
+    user, session, students, student_id = result.value  # type: ignore[misc]
+    response = JSONResponse(_session_body(user, session, students, student_id))
     _cookie(response, session.session_id)
     return response
 
@@ -107,13 +107,14 @@ def _current(request: Request) -> JSONResponse:
 
     def work(db: object) -> Ok[object] | Err:
         user = db.users.by_id(actor.user_id)  # type: ignore[attr-defined]
-        return Ok((user, session_students(db, actor.user_id)))
+        students = () if str(getattr(user, "role", "")) == "student" else session_students(db, actor.user_id)
+        return Ok((user, students, _bound_student(db, user)))
 
     result = run_use(request, work)
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
-    user, students = result.value  # type: ignore[misc]
-    return JSONResponse(_session_body(user, session, students))
+    user, students, student_id = result.value  # type: ignore[misc]
+    return JSONResponse(_session_body(user, session, students, student_id))
 
 
 def _own_sessions(request: Request) -> JSONResponse:
@@ -168,19 +169,35 @@ def _password(body: PasswordBody, request: Request) -> JSONResponse:
     return JSONResponse({"ok": True})
 
 
-def _session_body(user: object, session: object, students: tuple[str, ...]) -> dict[str, object]:
-    return {
+def _bound_student(db: object, user: object) -> str:
+    if str(getattr(user, "role", "")) != "student":
+        return ""
+    links = getattr(db, "links", None)
+    if links is None:
+        return ""
+    row = links.by_user(user.user_id)  # type: ignore[attr-defined]
+    if row is None or str(getattr(row, "status", "")) != "active":
+        return ""
+    return str(row.student_id)
+
+
+def _session_body(user: object, session: object, students: tuple[str, ...], student_id: str = "") -> dict[str, object]:
+    role = str(user.role)  # type: ignore[attr-defined]
+    body: dict[str, object] = {
         "actor_teacher_id": user.user_id,  # type: ignore[attr-defined]
         "user_id": user.user_id,  # type: ignore[attr-defined]
-        "role": user.role,  # type: ignore[attr-defined]
+        "role": role,
         "display_name": user.username,  # type: ignore[attr-defined]
         "csrf_token": session.csrf_token,  # type: ignore[attr-defined]
-        "student_ids": list(students),
+        "student_ids": [] if role == "student" else list(students),
         "question_version_id": QUESTION_VERSION_ID,
         "legacy_confirm_enabled": not _production(),
-        "student_roster_scope": "school" if str(getattr(user, "role", "")) == "admin" else str(getattr(user, "student_roster_scope", "none") or "none"),
+        "student_roster_scope": "school" if role == "admin" else str(getattr(user, "student_roster_scope", "none") or "none"),
         "can_view_all_subjects": bool(getattr(user, "can_view_all_subjects", False)),
     }
+    if role == "student":
+        body["student_id"] = student_id
+    return body
 
 
 def _visible_cards(db: object, request: Request, status: str) -> Ok[object] | Err:

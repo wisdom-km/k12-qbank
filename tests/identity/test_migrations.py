@@ -54,6 +54,7 @@ class MigrationFilesTest(unittest.TestCase):
                 "V036",
                 "V037",
                 "V038",
+                "V039",
             ],
         )
         self.assertTrue(found[0].down.is_file())
@@ -451,4 +452,22 @@ class MigrationFilesTest(unittest.TestCase):
         self.assertIn("DROP TABLE IF EXISTS student_enrollment_events", down)
         self.assertIn("DROP TABLE IF EXISTS student_subjects", down)
         self.assertIn("DROP COLUMN IF EXISTS paper_title", down)
+        self.assertNotIn("schema_migrations", down)
+
+    def test_v039_creates_student_portal_tables_without_a_foreign_key(self) -> None:
+        found = discover(ROOT)
+        item = next(row for row in found if row.version == "V039")
+        up = "\n".join(sql_statements(item.up.read_text(encoding="utf-8")))
+        down = "\n".join(sql_statements(item.down.read_text(encoding="utf-8")))
+        for name in (
+            "student_account_links",
+            "student_portal_grants",
+            "student_review_cards",
+            "student_review_events",
+        ):
+            self.assertIn(name, up)
+            self.assertIn(name, down)
+        self.assertIn("'student'", up)
+        self.assertNotIn("REFERENCES", up)
+        self.assertNotIn("schema_migrations", up)
         self.assertNotIn("schema_migrations", down)

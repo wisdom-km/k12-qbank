@@ -354,6 +354,25 @@ def _copy_user(app: object, username: str, role: str) -> None:
     users = app.state.loop.identity.users  # type: ignore[attr-defined]
     teacher = users.by_username(ACTOR_TEACHER_ID)
     users.insert(replace(teacher, user_id=username, username=username, role=role))
+    _bind_student(app, username, role)
+
+
+def _bind_student(app: object, username: str, role: str) -> None:
+    if role != "student":
+        return
+    from datetime import datetime, timezone
+
+    from backend.identity.domain.student_link import StudentAccountLink
+
+    app.state.loop.identity.links.insert(  # type: ignore[attr-defined]
+        StudentAccountLink(
+            student_id="bound-" + username,
+            user_id=username,
+            status="active",
+            created_by="test",
+            created_at=datetime.now(timezone.utc),
+        )
+    )
 
 
 def _audit_text(app: object) -> str:
