@@ -50,6 +50,7 @@ export function AppShell({ children }) {
   const onAdmin = path === "/admin";
   const onCompose = path === "/";
   const onKnowledge = path === "/knowledge" || path.startsWith("/knowledge/");
+  const onTeaching = path === "/teaching" || path.startsWith("/teaching/");
   const onIntake = path === "/intake";
   const onGrade = path === "/grading" || path.startsWith("/papers/");
   const onStudents = path === "/analytics" || path.startsWith("/students");
@@ -127,6 +128,7 @@ export function AppShell({ children }) {
               <nav className="flex flex-col gap-gutter-xs" aria-label="主导航">
                 <NavLink to="/" on={onCompose} icon="book" label="题库与组卷" onClick={close} />
                 <NavLink to="/knowledge" on={onKnowledge} icon="database" label="知识库" onClick={close} />
+                <NavLink to="/teaching" on={onTeaching} icon="timeline" label="备课与课次" onClick={close} />
                 <NavLink to="/intake" on={onIntake} icon="inbox" label="收卷与缺页" badge={intakeBadge} onClick={close} />
                 <NavLink to="/grading" on={onGrade} icon="grade" label="AI 批改台" badge={gradingBadge} onClick={close} />
                 <NavLink to="/mistakes" on={onMistakes} icon="alert" label="错题中心" onClick={close} />

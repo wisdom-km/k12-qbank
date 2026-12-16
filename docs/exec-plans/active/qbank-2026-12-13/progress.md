@@ -4,7 +4,7 @@
 
 ## 授权范围
 
-授权范围 = M00～M05（见 [docs/approvals.md](../../../approvals.md) 2026-12-13、2026-12-14 与 2026-12-15 记录）。M00～M03 编码批次已收口。M04 已授权并已合入。M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040），M04-B 已合入（e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70），M04-C 已合入（52bb20c151c752c175cddebff2734ee03372db59）。2026-12-15 授权按 M05-A → M05-B → M05-C 推进。M05-A 已合入（9661624846c9cb3493574b8596f2bed2789e8d28）。M05-B 已合入（b8ed899e37f565cae86ac6a8e876205e290718d4）。本批是 M05-C，待合入。M06～M08 仍待后续授权。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。DEC-01、02、04、05、06 与 G3 状态不因本批改变。
+授权范围 = M00～M06（见 [docs/approvals.md](../../../approvals.md) 2026-12-13、2026-12-14、2026-12-15 与 2026-12-16 记录）。M00～M03 编码批次已收口。M04 已授权并已合入。M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040），M04-B 已合入（e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70），M04-C 已合入（52bb20c151c752c175cddebff2734ee03372db59）。2026-12-15 授权按 M05-A → M05-B → M05-C 推进。M05-A 已合入（9661624846c9cb3493574b8596f2bed2789e8d28）。M05-B 已合入（b8ed899e37f565cae86ac6a8e876205e290718d4）。M05-C 已合入（48e87e6be08536e0c1ad7cfbba4150049109448b，PR #177）。2026-12-16 授权按 M06-A → M06-B → M06-C 推进。本批是 M06-A，待合入。M07～M08 仍待后续授权。不修改 [docs/WAIVERS.md](../../../WAIVERS.md)（无豁免）。DEC-01、02、04、05、06 与 G3 状态不因本批改变。
 
 开发状态只说明这一批做到哪。G0、G1、G2、G3 按 ARCHITECTURE.md「关口」单独填写。文档立档不是业务完成，也不是合入或对外发布。
 
@@ -21,10 +21,11 @@
 | M02-B | P0-10 家长/对外报告与旧分享收口（未批完不报满分、无评语不画伪六维） + P1-11 统计口径字典对齐 | 已合入（PR #167，fd201ec31f91ae79468734cc832210eada492967） | 已开工（学习报告、旧分享、PDF 与班级统计口径） | 未完成 | 已合入 | 未通过 |
 | M03 | PERF-01～08。M03-A 做 PERF-01、PERF-02、PERF-03。M03-B 做 PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 | 已合入。M03-A 已合入（PR #168，e466bd203e027428bcdada95126d0267f718dd0d）。M03-B 已合入（PR #169，449eb09ed6ab67873c7672313a212e8aaa978b4c）。整行 M03 编码批次已收口。 | 已开工（班级统计、学情与纸卷列表）。M03-B 已开工（索引决策、组卷草稿、分段计时与综合回归） | 未完成 | 已合入。M03-A 已合入。M03-B 已合入。 | 未通过 |
 | M04 | M04-A 数据合同、V033 与知识库后端 API。M04-B 左树右编、离线 KaTeX 与七上「有理数」知识包。M04-C OCR/AI 草稿箱与左图右文核验工作台 | M04-A 已合入（8ee2597cd1e592a2cda1ede143f22cb2cf9dd040）。M04-B 已合入（e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70）。M04-C 已合入（52bb20c151c752c175cddebff2734ee03372db59） | 已开工（草稿箱与左图右文核验工作台） | 未完成 | 已合入 | 未通过 |
-| M05 | M05-A 一级错题中心、独立错因与原题订正/新题独立验证。M05-B 个性化组题与共同加个性发卷。M05-C L1–L5 掌握度、新六维能力与固定发布版报告 | M05-A 已合入（9661624846c9cb3493574b8596f2bed2789e8d28），M05-B 已合入（b8ed899e37f565cae86ac6a8e876205e290718d4），M05-C 待合入 | 已开工（掌握度、新六维与固定发布版报告） | 未完成 | 未合入 | 未通过 |
-| M06～M08 | 待后续正式编码授权 | 待后续正式编码授权 | 未记录 | 未完成 | 未合入 | 未通过 |
+| M05 | M05-A 一级错题中心、独立错因与原题订正/新题独立验证。M05-B 个性化组题与共同加个性发卷。M05-C L1–L5 掌握度、新六维能力与固定发布版报告 | M05-A 已合入（9661624846c9cb3493574b8596f2bed2789e8d28），M05-B 已合入（b8ed899e37f565cae86ac6a8e876205e290718d4），M05-C 已合入（48e87e6be08536e0c1ad7cfbba4150049109448b） | 已开工（掌握度、新六维与固定发布版报告） | 未完成 | 已合入 | 未通过 |
+| M06 | M06-A 备课教案、课程小班、课次与课堂练习。M06-B 同窗口课堂内置演示与公开安全投影。M06-C 互动数轴/绝对值组件与临时板书恢复 | M06-A 待合入。M06-B 与 M06-C 已授权、本批不实施 | 已开工（备课教案、课程小班、课次与课堂练习） | 未完成 | 未合入 | 未通过 |
+| M07～M08 | 待后续正式编码授权 | 待后续正式编码授权 | 未记录 | 未完成 | 未合入 | 未通过 |
 
-总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。PR #169 已普通合并入 main `449eb09ed6ab67873c7672313a212e8aaa978b4c`。M03-B 进入 main。M03-A 与 M03-B 均已合入，整行 M03 编码批次已收口。M03-A 与 M03-B 交接正文保留合入前的记录。G1 未完成。G3 未通过。PR #170 已普通合并入 main `647584d2de01a46de3c6850ed462266b967a0f5e`。PR #171 已普通合并入 main `c56fc7578080a99ea461804e750f55be0687e303`。收卷列表补丁进入 main。2026-12-14 授权扩展到 M04。当前批次是 M04-A。M05～M08 仍待后续授权。PR #172 已普通合并入 main `8ee2597cd1e592a2cda1ede143f22cb2cf9dd040`。M04-A 进入 main。M04-A 交接正文保留合入前的记录。当前批次是 M04-B，待合入。M04-C 未开始。PR #173 已普通合并入 main `e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70`。M04-B 进入 main。M04-B 交接正文保留合入前的记录。当前批次是 M04-C，待合入。不启动 M05。PR #174 已普通合并入 main `52bb20c151c752c175cddebff2734ee03372db59`。M04-C 进入 main。M04-C 交接正文保留合入前的记录。2026-12-15 授权开启 M05。当前批次是 M05-A，待合入。M05-B 与 M05-C 已授权、未实施。M06～M08 仍待后续授权。PR #175 已普通合并入 main `9661624846c9cb3493574b8596f2bed2789e8d28`。M05-A 进入 main。M05-A 交接正文保留合入前的记录。当前批次是 M05-B，待合入。M05-C 已授权、未实施。M06～M08 仍待后续授权。PR #176 已普通合并入 main `b8ed899e37f565cae86ac6a8e876205e290718d4`。M05-B 进入 main。M05-B 交接正文保留合入前的记录。当前批次是 M05-C，待合入。M06～M08 仍待后续授权。
+总览表在 PR #161 合入后按 main `2d7b9df103a9b10a20cad90fbad421d62be2584c` 更新。M00-A 交接正文保留合入前的记录。PR #162 已合入 main `9c02f43625f49db49ddb59bedb605d874237ea14`。M00-B 交接正文保留合入前的记录。PR #163 已合入 main `329e413252f6203e633f8d53fd72145163bf8200`。M01-A 交接正文保留合入前的记录。PR #164 已合入 main `f7f7b11a67a108e32a518391d09e09721686178f`。M01-B 交接正文保留合入前的记录。PR #165 已合入 main `3bde591ecf15dc65b92ce6d9675c8627ba23b9d1`。M01-C 交接正文保留合入前的记录。PR #166 已合入 main `460e155b3d6d80a37607f816950ccd7a724f9c38`。M02-A 交接正文保留合入前的记录。M02-B 已合入 main `fd201ec31f91ae79468734cc832210eada492967`（PR #167）。M02-B 交接正文保留合入前的记录。当前批次是 M03-A。PERF-01、PERF-02、PERF-03 已实测，待合入。PERF-04、PERF-05、PERF-06、PERF-07、PERF-08 仍未开始。修复前复现保留在下方。133 项运行台账见 [progress.csv](progress.csv)。PR #168 已普通合并入 main `e466bd203e027428bcdada95126d0267f718dd0d`。M03-A 进入 main。M03-B 已实测 PERF-04 至 PERF-08，待合入。整行 M03 未完成。PR #169 已普通合并入 main `449eb09ed6ab67873c7672313a212e8aaa978b4c`。M03-B 进入 main。M03-A 与 M03-B 均已合入，整行 M03 编码批次已收口。M03-A 与 M03-B 交接正文保留合入前的记录。G1 未完成。G3 未通过。PR #170 已普通合并入 main `647584d2de01a46de3c6850ed462266b967a0f5e`。PR #171 已普通合并入 main `c56fc7578080a99ea461804e750f55be0687e303`。收卷列表补丁进入 main。2026-12-14 授权扩展到 M04。当前批次是 M04-A。M05～M08 仍待后续授权。PR #172 已普通合并入 main `8ee2597cd1e592a2cda1ede143f22cb2cf9dd040`。M04-A 进入 main。M04-A 交接正文保留合入前的记录。当前批次是 M04-B，待合入。M04-C 未开始。PR #173 已普通合并入 main `e5ee63d9ce0889152ef50c3b16dd3a0b0cf6eb70`。M04-B 进入 main。M04-B 交接正文保留合入前的记录。当前批次是 M04-C，待合入。不启动 M05。PR #174 已普通合并入 main `52bb20c151c752c175cddebff2734ee03372db59`。M04-C 进入 main。M04-C 交接正文保留合入前的记录。2026-12-15 授权开启 M05。当前批次是 M05-A，待合入。M05-B 与 M05-C 已授权、未实施。M06～M08 仍待后续授权。PR #175 已普通合并入 main `9661624846c9cb3493574b8596f2bed2789e8d28`。M05-A 进入 main。M05-A 交接正文保留合入前的记录。当前批次是 M05-B，待合入。M05-C 已授权、未实施。M06～M08 仍待后续授权。PR #176 已普通合并入 main `b8ed899e37f565cae86ac6a8e876205e290718d4`。M05-B 进入 main。M05-B 交接正文保留合入前的记录。当前批次是 M05-C，待合入。M06～M08 仍待后续授权。PR #177 已普通合并入 main `48e87e6be08536e0c1ad7cfbba4150049109448b`。M05-C 进入 main。M05-C 交接正文保留合入前的记录。2026-12-16 授权开启 M06。当前批次是 M06-A，待合入。M06-B 与 M06-C 已授权、未实施。M07～M08 仍待后续授权。
 
 ## 交接日志
 
@@ -517,6 +518,33 @@ G3 未通过。
 - 没验证什么：G1 未完成。G2 未合入。G3 未通过。M06～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
 
 G0 已开工（掌握度、新六维与固定发布版报告）。
+G1 未完成。
+G2 未合入。
+G3 未通过。
+
+### M06-A
+
+- 阶段与需求编号：M06-A。备课教案、课程小班、课次记录与课堂练习。对应 `04-teaching.md`「一课如何组织」与「课堂练习」，以及 `06-data.md`、`07-contracts.md`、`10-delivery.md`。不含 M06-B、M06-C 与 M07～M08。不新增 Python 或前端依赖。不改 `docs/WAIVERS.md`、`scripts/check.conf`。不改现有 M04 知识库页面。
+- 实际基线与分支：基线 `48e87e6be08536e0c1ad7cfbba4150049109448b`。分支 `feat/m06a-teaching-plans-courses-and-sessions`。本段写回时提交尚未产生，因此不写本批 SHA。
+- 依赖：按 RULES.md「依赖」。没有新的 Python 包，也没有新的前端包。V036 成对迁移，无外键，不回填，不改写既有表。
+- 复现、预期和证据路径：本批不是缺陷修复。预期是机构模板与个人备课分开。从教案创建课次时深拷贝步骤。改课次不改模板，改模板不改历史课次。跨教师读取或修改他人 `teacher_private` 教案返回 403。临时小班校验逐生授权，不改 `students.class_name`。出勤不生成试卷、老师结论、课堂练习记录或考试成绩。备课预览只读，课次状态保持 `planned`。围观、口头观察或无照片的本人实作提交结论返回 409 `classroom_evidence_required`。课堂练习照片编号以 `cact-` 开头，读取带 `nosniff`。结果来源是 `classroom_practice`，不写入 `student_exam_scores`。越权 403 且零泄露。证据是 `tests/test_m06a_teaching_sessions.py`、`tests/practice/test_v036_pg.py`、`apps/web/tests/m06a_teaching_page.test.jsx` 和本文件。
+- 已改文件及原因：`V036__teaching_plans_and_sessions.sql` 与成对 down 新建六张表。`backend/practice/domain/teaching.py` 放步骤、范围和证据规则。`teaching_desk.py` 与 `teaching_activity.py` 是用例。`memory_teaching.py` 与 `pg_teaching.py` 是对称存储。`routes_teaching.py` 提供教案、小班、课次、出勤、预览和课堂练习路由。`http_gate.py` 对课堂练习照片放行 10 MiB。`PgFiles` 对 `cact-` 与 `kcrop-` 一样按白名单直读。学生清理同时删除该生的出勤和课堂练习记录。`teaching_page.jsx` 是 `/teaching` 工作台。`api.openapi.json` 与 `api.types.ts` 由导出脚本重生。
+- 状态、数据迁移及兼容：开发状态为当前批次，待合入。V036 只建新表。既有知识库页面、学习报告、错题和发卷契约不改。G0 已开工，范围是备课教案、课程小班、课次与课堂练习。G1 未完成。G2 未合入。G3 未通过。
+- 测试命令与退出码：解释器 `G:\BaseWare\Anaconda\envs\k12-qbank\python.exe`。隔离容器 `k12-m06a-pg` 使用本机已有的 `postgres:16-alpine`，只绑定 `127.0.0.1:55433`，库名 `k12_m06a_scratch`，认证为 trust。`python -m unittest discover -s tests -v` 退出码 0，Ran 1087 tests in 217.067s，OK（1087 通过、0 失败、0 跳过）。其中 `tests/practice/test_v036_pg.py` 对 V036 做了两轮 down → up。测完 `docker rm -f k12-m06a-pg`，55433 的 LISTENING 数为 0。`apps/web` 的 `npm test` 退出码 0，48 个文件、225 项通过。`npm run build` 退出码 0，vite 6.4.6，built in 2.63s。dist 被 gitignore，不提交。无头 Edge 在临时内存服务 `127.0.0.1:8788` 上走查 1920×1080 与 1280×800。直接打开与再次打开 `/teaching` 的文档响应均为 HTTP 200。登录后新建教案、新建小班、从教案创建课次、打开备课私有预览、登记出勤，并走课堂练习的无图拒绝与上传照片后保存。两个视口在打开、教案、小班、预览和课堂练习上的 scrollWidth 减 clientWidth 都是 0。业务 console error 为 0，CSP error 为 0，非预期 requestfailed 为 0。未登录时浏览器对会话探测各记了一条 401 资源行，页面随即进入登录，应用代码没有 `console.error`。测完已停 8788 与调试端口 9333，并删除临时脚本与目录。`python scripts/export_openapi.py` 与 `python scripts/check_api_types.py --write` 已在本批执行，无参 `python scripts/check_api_types.py` 输出 `api types match`。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。同一次输出写明 `LINT MUST PASS` 与 `M-04 MUST PASS`。M-01 与 M-08 的 MANUAL 行是既有说明，不是失败。`check.ps1` 自身的发现不带数据库，其中的 PostgreSQL 用例会跳过；0 跳过只记隔离库那一次全量发现。数字写入后再跑 `python scripts/check_boundaries.py`、`python scripts/check_logging.py`、`python scripts/smoke_docs.py`、无参 `python scripts/check_api_types.py` 与 `git diff --check`。
+- 未验证及阻塞：G1 未完成。G2 未合入。G3 未通过。M06-B、M06-C 与 M07～M08 未实施。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
+- 指标对比：无。本批不重跑 M03 采样。
+- 人工复核与批准位置：`docs/approvals.md` 2026-12-16 行记录原话「确认授权开启 M06，按 M06-A → M06-B → M06-C 推进」。该行授权 M06-A、M06-B、M06-C，不含 M07～M08，不替代 DEC-01、02、04、05、06，不构成 G3。`docs/WAIVERS.md` 本批没有修改。
+- 回滚或关闭办法：不合并本分支。需要撤回时执行 V036 down，只删除 `classroom_responses`、`classroom_activities`、`teaching_attendance`、`teaching_sessions`、`teaching_courses` 与 `teaching_plans`。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
+- 下一个最小可执行任务：开 PR 后等四项 CI（check、review-import、postgres、deps-audit）全绿，保持 OPEN，不合入 main。不启动 M06-B。
+
+### 完成说明
+
+- 改了什么：教师可以维护个人备课，并读取机构共享教案模板。课程小班只记录本课学生，不改行政班。课次保存自己的步骤快照、已讲步骤和课后总结。备课预览只读，不记成已经上课。课堂练习要有作答照片才能确认结论。围观和口头观察不能当成评分。
+- 对应 US/AC：对应 `04-teaching.md`「一课如何组织」与「课堂练习」，以及 T07。M06-B、M06-C 与 M07～M08 未实施。
+- 命令和退出码：隔离库 `python -m unittest discover -s tests -v` 退出码 0，1087 通过、0 失败、0 跳过。`apps/web` 的 `npm test` 退出码 0，48 个文件、225 项通过。`npm run build` 退出码 0。无头 Edge 两个视口横向溢出、业务 console error、CSP error、非预期 requestfailed 均为 0。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。
+- 没验证什么：G1 未完成。G2 未合入。G3 未通过。M06-B、M06-C 与 M07～M08 未做。试用三容器、三个 git tag、本地库 k12、试用库 k12_trial、`.env.trial` 和端口 8765 未改。真机 8443 未打开。浏览器未打开试用页。四项 CI 在开 PR 后另记。
+
+G0 已开工（备课教案、课程小班、课次与课堂练习）。
 G1 未完成。
 G2 未合入。
 G3 未通过。

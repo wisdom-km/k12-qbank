@@ -80,6 +80,7 @@ def open_postgres() -> Loop:
         mistakes=_mistakes(pool),
         mastery=_mastery(pool),
         editions=_editions(pool),
+        teaching=_teaching(pool),
     )
 
 
@@ -118,6 +119,12 @@ def _editions(pool: object) -> object:
     from backend.practice.adapters.pg_editions import PgEditions
 
     return PgEditions(pool)
+
+
+def _teaching(pool: object) -> object:
+    from backend.practice.adapters.pg_teaching import PgTeaching
+
+    return PgTeaching(pool)
 
 
 def _mistakes(pool: object) -> object:

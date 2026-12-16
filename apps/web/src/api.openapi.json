@@ -4883,6 +4883,678 @@
         }
       }
     },
+    "/api/practice/teaching/plans": {
+      "get": {
+        "summary": "Plans Get",
+        "operationId": "plans_get_api_practice_teaching_plans_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Plans Post",
+        "operationId": "plans_post_api_practice_teaching_plans_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/plans/{plan_id}": {
+      "put": {
+        "summary": "Plans Put",
+        "operationId": "plans_put_api_practice_teaching_plans__plan_id__put",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/courses": {
+      "get": {
+        "summary": "Courses Get",
+        "operationId": "courses_get_api_practice_teaching_courses_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Courses Post",
+        "operationId": "courses_post_api_practice_teaching_courses_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/courses/{course_id}": {
+      "put": {
+        "summary": "Courses Put",
+        "operationId": "courses_put_api_practice_teaching_courses__course_id__put",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/sessions": {
+      "get": {
+        "summary": "Sessions Get",
+        "operationId": "sessions_get_api_practice_teaching_sessions_get",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Sessions Post",
+        "operationId": "sessions_post_api_practice_teaching_sessions_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/sessions/{session_id}": {
+      "get": {
+        "summary": "Sessions One",
+        "operationId": "sessions_one_api_practice_teaching_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Sessions Put",
+        "operationId": "sessions_put_api_practice_teaching_sessions__session_id__put",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/sessions/{session_id}/attendance": {
+      "put": {
+        "summary": "Attendance Put",
+        "operationId": "attendance_put_api_practice_teaching_sessions__session_id__attendance_put",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/sessions/{session_id}/prep-preview": {
+      "get": {
+        "summary": "Preview Get",
+        "operationId": "preview_get_api_practice_teaching_sessions__session_id__prep_preview_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/sessions/{session_id}/activities": {
+      "post": {
+        "summary": "Activities Post",
+        "operationId": "activities_post_api_practice_teaching_sessions__session_id__activities_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/activities/{activity_id}/evidence-image": {
+      "post": {
+        "summary": "Evidence Post",
+        "operationId": "evidence_post_api_practice_teaching_activities__activity_id__evidence_image_post",
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Activity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/activities/{activity_id}/responses/{student_id}": {
+      "put": {
+        "summary": "Response Put",
+        "operationId": "response_put_api_practice_teaching_activities__activity_id__responses__student_id__put",
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Activity Id"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResponseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/activities/{activity_id}/responses/{student_id}/evidence-image": {
+      "get": {
+        "summary": "Evidence Get",
+        "operationId": "evidence_get_api_practice_teaching_activities__activity_id__responses__student_id__evidence_image_get",
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Activity Id"
+            }
+          },
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/students/{student_id}/mastery": {
       "get": {
         "summary": "Mastery Get",
@@ -6511,6 +7183,34 @@
         ],
         "title": "AccuracyResponse"
       },
+      "ActivityBody": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "delivery_mode": {
+            "type": "string",
+            "title": "Delivery Mode",
+            "default": "common"
+          },
+          "question_version_id": {
+            "type": "string",
+            "title": "Question Version Id",
+            "default": ""
+          },
+          "target_student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Target Student Ids"
+          }
+        },
+        "type": "object",
+        "title": "ActivityBody"
+      },
       "AdoptConfidentBody": {
         "properties": {
           "expected_threshold": {
@@ -6674,6 +7374,40 @@
           "result"
         ],
         "title": "AttachPublicationAssetResponse"
+      },
+      "AttendanceBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "title": "AttendanceBody"
+      },
+      "AttendanceItem": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "title": "Student Id",
+            "default": ""
+          },
+          "attendance_status": {
+            "type": "string",
+            "title": "Attendance Status",
+            "default": "planned"
+          },
+          "observation_note": {
+            "type": "string",
+            "title": "Observation Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "AttendanceItem"
       },
       "BatchIssueBody": {
         "properties": {
@@ -7302,6 +8036,34 @@
         },
         "type": "object",
         "title": "CorrectionBody"
+      },
+      "CourseBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "active"
+          }
+        },
+        "type": "object",
+        "title": "CourseBody"
       },
       "CreateStudentBody": {
         "properties": {
@@ -8297,6 +9059,70 @@
         ],
         "title": "PermissionBody"
       },
+      "PlanBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "plan_kind": {
+            "type": "string",
+            "title": "Plan Kind",
+            "default": "adhoc"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": "teacher_private"
+          },
+          "path_mode": {
+            "type": "string",
+            "title": "Path Mode",
+            "default": "textbook"
+          },
+          "textbook_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Textbook Node Ids"
+          },
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids"
+          },
+          "method_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Method Ids"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepBody"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "active"
+          }
+        },
+        "type": "object",
+        "title": "PlanBody"
+      },
       "PointBody": {
         "properties": {
           "point_id": {
@@ -8673,6 +9499,38 @@
         ],
         "title": "RemovePublicationAssetResponse"
       },
+      "ResponseBody": {
+        "properties": {
+          "participation_kind": {
+            "type": "string",
+            "title": "Participation Kind",
+            "default": ""
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict",
+            "default": ""
+          },
+          "teacher_note": {
+            "type": "string",
+            "title": "Teacher Note",
+            "default": ""
+          },
+          "evidence_file_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence File Id"
+          }
+        },
+        "type": "object",
+        "title": "ResponseBody"
+      },
       "RetirePublicationBody": {
         "properties": {
           "question_version_id": {
@@ -8906,6 +9764,88 @@
         ],
         "title": "SecretBody"
       },
+      "SessionBody": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "title": "Course Id",
+            "default": ""
+          },
+          "source_plan_id": {
+            "type": "string",
+            "title": "Source Plan Id",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "scheduled_on": {
+            "type": "string",
+            "title": "Scheduled On",
+            "default": ""
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "title": "Duration Minutes",
+            "default": 60
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": ""
+          },
+          "planned_steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StepBody"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Steps"
+          },
+          "taught_step_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taught Step Ids"
+          },
+          "homework_paper_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Homework Paper Ids"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "title": "SessionBody"
+      },
       "SourceCounts": {
         "properties": {
           "adopted": {
@@ -8928,6 +9868,57 @@
           "manual"
         ],
         "title": "SourceCounts"
+      },
+      "StepBody": {
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "title": "Step Id",
+            "default": ""
+          },
+          "step_type": {
+            "type": "string",
+            "title": "Step Type",
+            "default": "note"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "card_id": {
+            "type": "string",
+            "title": "Card Id",
+            "default": ""
+          },
+          "card_version_no": {
+            "type": "integer",
+            "title": "Card Version No",
+            "default": 0
+          },
+          "question_version_id": {
+            "type": "string",
+            "title": "Question Version Id",
+            "default": ""
+          },
+          "public_body": {
+            "type": "string",
+            "title": "Public Body",
+            "default": ""
+          },
+          "teacher_note": {
+            "type": "string",
+            "title": "Teacher Note",
+            "default": ""
+          },
+          "reveal_answer": {
+            "type": "boolean",
+            "title": "Reveal Answer",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "StepBody"
       },
       "StudentBody": {
         "properties": {

@@ -76,6 +76,7 @@ _STATUS = {
     "pack_preview_changed": 409,
     "referenced": 409,
     "invalid_role": 409,
+    "classroom_evidence_required": 409,
 }
 _GENERIC = {"invalid_credentials", "unauthenticated"}
 

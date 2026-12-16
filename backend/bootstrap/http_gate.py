@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import secrets
 
 from fastapi import Request
@@ -88,11 +89,18 @@ def _crop_upload(request: Request) -> bool:
     return request.method == "POST" and request.url.path == "/api/knowledge/crop-images"
 
 
+def _evidence_upload(request: Request) -> bool:
+    return request.method == "POST" and _EVIDENCE.fullmatch(request.url.path) is not None
+
+
+_EVIDENCE = re.compile(r"^/api/practice/teaching/activities/[^/]+/evidence-image\Z")
+
+
 def _too_big(request: Request) -> bool:
     if _intake_put(request):
         return False
     raw = request.headers.get("content-length")
-    if _pack_import(request) or _crop_upload(request):
+    if _pack_import(request) or _crop_upload(request) or _evidence_upload(request):
         if raw is None:
             return False
         try:

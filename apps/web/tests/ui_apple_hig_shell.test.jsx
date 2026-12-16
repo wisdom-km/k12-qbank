@@ -196,8 +196,9 @@ describe("apple hig shell", () => {
     expect(primary.some((text) => text.includes("学生学情"))).toBe(true);
     expect(primary.some((text) => text.includes("学习报告"))).toBe(true);
     expect(primary.some((text) => text.includes("知识库"))).toBe(true);
+    expect(primary.some((text) => text.includes("备课与课次"))).toBe(true);
     expect(primary.some((text) => text.includes("错题中心"))).toBe(true);
-    expect(primary).toHaveLength(7);
+    expect(primary).toHaveLength(8);
     expect(document.querySelector('nav[aria-label="主导航"] a[href="/"]').getAttribute("aria-current")).toBe("page");
     expect(document.body.textContent).not.toContain("工作台总览");
     expect(document.body.textContent).not.toContain("拍照或从相册选");
