@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from typing import Any, TypeVar
 
@@ -367,6 +368,36 @@ class PgTeaching:
 
         return _run(self._pool, work)
 
+    def presentation_state(self, session_id: str) -> dict[str, object] | None:
+        def work(conn: Any) -> dict[str, object] | None:
+            row = conn.execute(
+                """
+                SELECT state_json FROM teaching_presentation_states WHERE session_id = %s
+                """,
+                (session_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            return _presentation_dict(row[0])
+
+        return _run(self._pool, work)
+
+    def save_presentation_state(self, session_id: str, state: dict[str, object]) -> dict[str, object]:
+        def work(conn: Any) -> dict[str, object]:
+            conn.execute(
+                """
+                INSERT INTO teaching_presentation_states (session_id, state_json, updated_at)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (session_id) DO UPDATE SET
+                    state_json = EXCLUDED.state_json,
+                    updated_at = EXCLUDED.updated_at
+                """,
+                (session_id, Json(dict(state)), state.get("updated_at")),
+            )
+            return dict(state)
+
+        return _run(self._pool, work)
+
     def drop_student(self, student_id: str) -> None:
         def work(conn: Any) -> None:
             conn.execute("DELETE FROM classroom_responses WHERE student_id = %s", (student_id,))
@@ -379,6 +410,15 @@ def _run(pool: object, work: Callable[[Any], T]) -> T:
     with pool.connection() as conn:  # type: ignore[attr-defined]
         with conn.transaction():
             return work(conn)
+
+
+def _presentation_dict(value: object) -> dict[str, object]:
+    if isinstance(value, str):
+        loaded = json.loads(value)
+        return dict(loaded) if isinstance(loaded, dict) else {}
+    if isinstance(value, dict):
+        return dict(value)
+    return {}
 
 
 def _texts(value: object) -> tuple[str, ...]:

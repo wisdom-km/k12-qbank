@@ -18,6 +18,7 @@ import { MistakesPage } from "./mistakes_page.jsx";
 import { StudentHistoryPage } from "./student_history_page.jsx";
 import { TeacherPage } from "./teacher_page.jsx";
 import { TeachingPage } from "./teaching_page.jsx";
+import { TeachingPresentPage } from "./teaching_present_page.jsx";
 
 export function AppRoutes() {
   const navigate = useNavigate();
@@ -38,7 +39,8 @@ export function AppRoutes() {
       <Route element={<GuardLayout />}>
         <Route path="/" element={<TeacherPage />} />
         <Route path="/knowledge" element={<KnowledgePage />} />
-        <Route path="/teaching" element={<TeachingPage />} />
+        <Route path="/teaching" element={<TeachingRoute />} />
+        <Route path="/teaching/sessions/:sessionId/present" element={<PresentRoute />} />
         <Route path="/intake" element={<IntakePage />} />
         <Route path="/grading" element={<GradingHubRoute />} />
         <Route path="/papers/:paperId/grade" element={<GradeRoute />} />
@@ -58,6 +60,17 @@ export function AppRoutes() {
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
+}
+
+function TeachingRoute() {
+  const navigate = useNavigate();
+  return <TeachingPage navigate={navigate} />;
+}
+
+function PresentRoute() {
+  const { sessionId } = useParams();
+  const navigate = useNavigate();
+  return <TeachingPresentPage sessionId={sessionId || ""} navigate={navigate} />;
 }
 
 function GradeRoute() {
