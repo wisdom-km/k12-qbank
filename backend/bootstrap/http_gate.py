@@ -14,6 +14,12 @@ from backend.identity.application.login import load_session
 from backend.kernel.result import Err, Ok
 
 _WRITE = {"POST", "PUT", "PATCH", "DELETE"}
+_STUDENT_SELF = {
+    ("GET", "/api/session"),
+    ("POST", "/api/logout"),
+    ("POST", "/api/account/password"),
+    ("GET", "/api/account/sessions"),
+}
 _MAX_BODY = 1_048_576
 _WHILE_CHANGING = {
     ("GET", "/api/session"),
@@ -32,8 +38,10 @@ def gate(request: Request) -> JSONResponse | None:
     user, session, failed = _session(request)
     if failed:
         return error_response(request.state.request_id, Err("store_failed", "the store failed"), status=500)
-    if user is None or session is None:
+    if user is None or session is None or _student_closed(request, user):
         return error_response(request.state.request_id, Err("unauthenticated", "sign in"))
+    if _student_forbidden(request, user):
+        return error_response(request.state.request_id, Err("permission_denied", "permission_denied"))
     if _password_blocked(request, user):
         return error_response(request.state.request_id, Err("password_change_required", "password_change_required"))
     if request.method in _WRITE and not _csrf_ok(request, session.csrf_token):
@@ -47,6 +55,34 @@ def gate(request: Request) -> JSONResponse | None:
     )
     request.state.session = session
     return None
+
+
+def _student_closed(request: Request, user: object) -> bool:
+    if str(getattr(user, "role", "")) != "student":
+        return False
+    if str(getattr(user, "status", "")) != "active":
+        return True
+    found: dict[str, object] = {}
+
+    def work(db: object) -> Ok[object] | Err:
+        links = getattr(db, "links", None)
+        found["link"] = None if links is None else links.by_user(user.user_id)  # type: ignore[attr-defined]
+        return Ok(None)
+
+    result = run_use(request, work)
+    if isinstance(result, Err):
+        return True
+    link = found.get("link")
+    return link is None or str(getattr(link, "status", "")) != "active"
+
+
+def _student_forbidden(request: Request, user: object) -> bool:
+    if str(getattr(user, "role", "")) != "student":
+        return False
+    path = request.url.path
+    if path == "/api/student" or path.startswith("/api/student/"):
+        return False
+    return (request.method, path) not in _STUDENT_SELF
 
 
 def _password_blocked(request: Request, user: object) -> bool:

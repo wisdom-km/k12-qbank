@@ -30,7 +30,7 @@ def login(db: object, command: object, deps: Deps, request_id: str) -> Ok[Sessio
         runtime(deps, request_id, mark, "login_failed", blocked)
         return Err(blocked, blocked)
     user = db.users.by_username(username)  # type: ignore[attr-defined]
-    if user is None or user.status != "active" or not deps.hasher.verify(secret, user.password_hash):
+    if user is None or user.status != "active" or not deps.hasher.verify(secret, user.password_hash) or _student_unbound(db, user):
         deps.limiter.hit(user_hash, ip_hash, now, "fail", "invalid_credentials")
         note(deps, request_id, mark, action="login", actor=None, target_kind="user", target_id="", outcome="err", reason_code="invalid_credentials")
         runtime(deps, request_id, mark, "login_failed", "invalid_credentials")
@@ -75,6 +75,16 @@ def load_session(db: object, session_id: str, deps: Deps) -> Session | None:
         return db.sessions.get(session_id)  # type: ignore[attr-defined]
     db.sessions.revoke(session_id, now)  # type: ignore[attr-defined]
     return None
+
+
+def _student_unbound(db: object, user: object) -> bool:
+    if str(getattr(user, "role", "")) != "student":
+        return False
+    links = getattr(db, "links", None)
+    if links is None:
+        return True
+    row = links.by_user(user.user_id)  # type: ignore[attr-defined]
+    return row is None or str(getattr(row, "status", "")) != "active"
 
 
 def _actor(user: object) -> object:

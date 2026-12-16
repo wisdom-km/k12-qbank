@@ -10,6 +10,7 @@ from collections.abc import Iterator
 
 from backend.identity.application.conflict import Conflict
 from backend.identity.adapters.memory_enrollment import MemoryAcademic, MemoryEvents, MemorySubjects
+from backend.identity.adapters.memory_links import MemoryLinks
 from backend.identity.domain.records import AuditRecord, Grant, Session, Student, User
 from backend.kernel.log_event import LogEvent
 
@@ -250,6 +251,7 @@ class MemoryDb:
     def __init__(self) -> None:
         self.users = MemoryUsers()
         self.students = MemoryStudents()
+        self.links = MemoryLinks()
         self.grants = MemoryGrants()
         self.sessions = MemorySessions()
         self.attempts = MemoryAttempts()
