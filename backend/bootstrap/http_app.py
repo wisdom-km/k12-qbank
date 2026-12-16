@@ -156,6 +156,7 @@ def _mount_web(app: FastAPI) -> None:
     for path in (
         "/",
         "/login",
+        "/student",
         "/admin",
         "/knowledge",
         "/teaching",

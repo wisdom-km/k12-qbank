@@ -36,6 +36,12 @@ async function offerPasswordSave(id, password) {
   }
 }
 
+function homeFor(role) {
+  if (role === "student") return "/student";
+  if (role === "admin") return "/admin";
+  return "/";
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -70,7 +76,7 @@ export function LoginPage() {
       const row = await login(trimmed, secret);
       if (remember && trimmed) storeRemembered(trimmed, true);
       await offerPasswordSave(trimmed, secret);
-      navigate(row.role === "admin" ? "/admin" : "/", { replace: true });
+      navigate(homeFor(row.role), { replace: true });
     } catch (reason) {
       setError(reason);
     }

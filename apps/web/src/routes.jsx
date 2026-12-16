@@ -17,6 +17,7 @@ import { RosterPage } from "./roster_page.jsx";
 import { MistakesPage } from "./mistakes_page.jsx";
 import { StudentHistoryPage } from "./student_history_page.jsx";
 import { TeacherPage } from "./teacher_page.jsx";
+import { StudentPortalPage } from "./student_portal_page.jsx";
 import { TeachingPage } from "./teaching_page.jsx";
 import { TeachingPresentPage } from "./teaching_present_page.jsx";
 
@@ -36,6 +37,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/share/:token" element={<ParentSharePage />} />
+      <Route path="/student" element={<StudentPortalPage />} />
       <Route element={<GuardLayout />}>
         <Route path="/" element={<TeacherPage />} />
         <Route path="/knowledge" element={<KnowledgePage />} />
@@ -117,6 +119,7 @@ function GuardLayout() {
       </p>
     );
   }
+  if (session.role === "student") return <Navigate to="/student" replace />;
   return (
     <AppShell>
       <Outlet context={session} />
