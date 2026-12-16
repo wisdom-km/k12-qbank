@@ -43,7 +43,7 @@ const ATTEND = [
   ["late", "迟到"],
 ];
 
-export function TeachingPage({ call = apiCall }) {
+export function TeachingPage({ call = apiCall, navigate = null }) {
   const [view, setView] = useState("plans");
   const [subject, setSubject] = useState("math");
   const [plans, setPlans] = useState([]);
@@ -236,6 +236,20 @@ export function TeachingPage({ call = apiCall }) {
       const body = await call("/api/practice/teaching/sessions/" + session.session_id + "/prep-preview");
       setPreview(body);
       setNotice(body.notice || "只读预览，不记录为实际上课");
+    } catch (reason) {
+      setError(reason.message || "请求被拒绝");
+    }
+  }
+
+  async function startPresent() {
+    if (!session) return;
+    setError("");
+    try {
+      await call("/api/practice/teaching/sessions/" + session.session_id + "/presentation/start", {
+        method: "POST",
+        body: "{}",
+      });
+      if (navigate) navigate("/teaching/sessions/" + session.session_id + "/present");
     } catch (reason) {
       setError(reason.message || "请求被拒绝");
     }
@@ -506,6 +520,7 @@ export function TeachingPage({ call = apiCall }) {
                 <label className={label}>课后总结<textarea id="session-summary" className={field} value={summary} onChange={(event) => setSummary(event.target.value)} /></label>
                 <button type="submit" className={btnPrimary}>保存本节课</button>
                 <button type="button" className={btnOutline} onClick={loadPreview}>备课私有预览</button>
+                <button type="button" id="start-present" className={btnOutline} onClick={startPresent}>开始课堂演示</button>
               </form>
               {preview ? (
                 <div id="preview-panel" className={card}>

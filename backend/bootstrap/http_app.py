@@ -48,6 +48,7 @@ from backend.bootstrap.routes_report_share import register_report_share
 from backend.bootstrap.routes_roster import register_roster
 from backend.bootstrap.routes_session import register_session
 from backend.bootstrap.routes_teaching import register_teaching
+from backend.bootstrap.routes_teaching_presentation import register_teaching_presentation
 from backend.bootstrap.seed import bootstrap_from_env, load_fixture
 from backend.kernel.result import Err
 from backend.kernel.use_log import emit
@@ -97,6 +98,7 @@ def create_app(
     register_governance(app)
     register_practice(app)
     register_teaching(app)
+    register_teaching_presentation(app)
     register_report_editions(app)
     register_personalized(app)
     register_report_share(app)
@@ -153,6 +155,7 @@ def _mount_web(app: FastAPI) -> None:
         "/admin",
         "/knowledge",
         "/teaching",
+        "/teaching/sessions/{session_id}/present",
         "/account",
         "/settings",
         "/analytics",

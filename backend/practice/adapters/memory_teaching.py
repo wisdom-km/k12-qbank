@@ -24,6 +24,7 @@ class MemoryTeaching:
         self._attendance: dict[tuple[str, str], AttendanceRow] = {}
         self._activities: dict[str, ClassroomActivity] = {}
         self._responses: dict[str, ClassroomResponse] = {}
+        self._presentation: dict[str, dict[str, object]] = {}
 
     def save_plan(self, plan: TeachingPlan) -> TeachingPlan:
         stored = _plan_copy(plan)
@@ -149,6 +150,17 @@ class MemoryTeaching:
         with self._lock:
             return len(self._responses)
 
+    def presentation_state(self, session_id: str) -> dict[str, object] | None:
+        with self._lock:
+            found = self._presentation.get(session_id)
+        return None if found is None else _presentation_copy(found)
+
+    def save_presentation_state(self, session_id: str, state: dict[str, object]) -> dict[str, object]:
+        stored = _presentation_copy(state)
+        with self._lock:
+            self._presentation[session_id] = stored
+        return _presentation_copy(stored)
+
     def drop_student(self, student_id: str) -> None:
         with self._lock:
             self._attendance = {
@@ -177,6 +189,23 @@ def _plan_copy(plan: TeachingPlan) -> TeachingPlan:
         created_at=plan.created_at,
         updated_at=plan.updated_at,
     )
+
+
+def _presentation_copy(state: dict[str, object]) -> dict[str, object]:
+    counts = state.get("revealed_substep_counts")
+    copied_counts = dict(counts) if isinstance(counts, dict) else {}
+    ids = state.get("revealed_step_ids")
+    copied_ids = list(ids) if isinstance(ids, list) else []
+    return {
+        "active": state.get("active"),
+        "safe_cover": state.get("safe_cover"),
+        "blank_screen": state.get("blank_screen"),
+        "current_step_index": state.get("current_step_index"),
+        "zoom_percent": state.get("zoom_percent"),
+        "revealed_step_ids": copied_ids,
+        "revealed_substep_counts": copied_counts,
+        "updated_at": state.get("updated_at"),
+    }
 
 
 def _session_copy(session: TeachingSession) -> TeachingSession:
