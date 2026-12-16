@@ -218,6 +218,9 @@ class StudentPortalHttpTest(unittest.TestCase):
         self.assertIn(_ANSWER, shown.text)
         self.assertIn(_IMAGE, shown.text)
         self.assertNotIn("内部观察", shown.text)
+        shown_ids = [row["mistake_id"] for row in shown.json()["mistakes"]]
+        self.assertIn("mis-m07-correct", shown_ids)
+        self.assertNotIn("mis-m07-void", shown_ids)
         closed = self.client.put(
             "/api/practice/students/" + self.student_a + "/portal-grants",
             json={"subject_id": "math", "allow_mistakes": False, "allow_reports": True, "daily_card_limit": 2},
@@ -231,7 +234,13 @@ class StudentPortalHttpTest(unittest.TestCase):
         reports = student.get("/api/student/reports?subject_id=math")
         self.assertEqual(reports.status_code, 200, reports.text)
         self.assertIn("多复习", reports.text)
+        self.assertIn("子项可见", reports.text)
         self.assertNotIn("内部评语不可见", reports.text)
+        self.assertNotIn("列表内笔记不可见", reports.text)
+        self.assertNotIn("列表内观察不可见", reports.text)
+        self.assertNotIn("嵌套笔记不可见", reports.text)
+        self.assertNotIn("teacher_note", reports.text)
+        self.assertNotIn("internal_observation", reports.text)
         self.assertEqual(len(reports.json()["reports"]), 1)
         publication_id = reports.json()["reports"][0]["publication_id"]
         pdf = student.get("/api/student/reports/" + publication_id + "/pdf")
@@ -501,6 +510,7 @@ class StudentPortalHttpTest(unittest.TestCase):
         self.app.state.loop.mistakes.commit(_mistake("mis-m07-correct", self.student_a, "pending_correction"), None, insert=True)
         self.app.state.loop.mistakes.commit(_mistake("mis-m07-verify", self.student_a, "pending_verification"), None, insert=True)
         self.app.state.loop.mistakes.commit(_mistake("mis-m07-other", self.student_b, "pending_correction"), None, insert=True)
+        self.app.state.loop.mistakes.commit(_mistake("mis-m07-void", self.student_a, "invalidated"), None, insert=True)
 
     def _paper(self) -> None:
         if self.app.state.loop.practice.list_papers_for_students([self.student_a]):
@@ -620,6 +630,16 @@ def _edition(publication_id: str, student_id: str, period_key: str, now: datetim
             "family_advice": "多复习",
             "teacher_note": "内部评语不可见",
             "summary": {"confirmed_items": 1, "full_correct_rate": 1},
+            "highlights": [
+                {
+                    "title": "公开要点",
+                    "teacher_note": "列表内笔记不可见",
+                    "internal_observation": "列表内观察不可见",
+                    "children": [
+                        {"label": "子项可见", "teacher_note": "嵌套笔记不可见"},
+                    ],
+                }
+            ],
             "published_at": now.isoformat(),
         },
         pause_reason="",

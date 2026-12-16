@@ -619,6 +619,7 @@ G3 未通过。
 - 人工复核与批准位置：`docs/approvals.md` 2026-12-17 行记录原话「确认授权开启 M07，按 M07-A → M07-B → M07-C 推进」。该行授权 M07-A、M07-B、M07-C，不含 M08，不替代 DEC-01、02、04、05、06，不构成 G3。`docs/WAIVERS.md` 本批没有修改。
 - 回滚或关闭办法：不合并本分支。需要撤回时执行 V039 down，删除四张新表，并在没有学生登录时恢复 `users.role` 只允许 admin 与 teacher。不移动 git tag，不重建试用容器，不改 `.env.trial`，不碰本地库 k12、试用库 k12_trial 与端口 8765。
 - 下一个最小可执行任务：开 PR 后等四项 CI（check、review-import、postgres、deps-audit）全绿，保持 OPEN，不合入 main。不启动 M07-B。
+- 审查修复：`_own_mistakes` 滤掉 `lifecycle_status=invalidated`，`/api/student/mistakes` 与 `/api/student/today` 不再展示已撤销错题。`_strip` 递归清洗 list 及嵌套 list/dict 中的 `_HIDDEN` 键。`python -m unittest tests.test_m07a_student_portal -v` 退出码 0，3 项 OK。隔离容器 `k12-m07a-pg`（PostgreSQL 16，只绑定 127.0.0.1:55433，库 `k12_m07a_scratch`）上 `python -m unittest discover -s tests -v` 退出码 0，Ran 1099 tests in 206.796s，OK（1099 通过、0 失败、0 跳过）。测完 `docker rm -f k12-m07a-pg`，55433 的 LISTENING 数为 0。无 K12_PG_DSN、`K12_CHECK_PORT=8776` 的 `scripts/check.ps1` 退出码 0，`RESULT: PASS`。服务探针原文：`ok ready, smoke passed, process stopped cleaned=True`。
 
 ### 完成说明
 

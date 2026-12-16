@@ -173,7 +173,9 @@ def _own_mistakes(mistakes: object, student_id: str, subject_id: str) -> tuple[o
     return tuple(
         row
         for row in mistakes.all_records()  # type: ignore[attr-defined]
-        if str(row.student_id) == student_id and str(row.subject_id) == subject_id
+        if str(row.student_id) == student_id
+        and str(row.subject_id) == subject_id
+        and str(getattr(row, "lifecycle_status", "")) != "invalidated"
     )
 
 
@@ -278,8 +280,13 @@ def _strip(value: dict[str, object]) -> dict[str, object]:
     for key, item in value.items():
         if key in _HIDDEN:
             continue
-        if isinstance(item, dict):
-            cleaned[key] = _strip(item)
-        else:
-            cleaned[key] = item
+        cleaned[key] = _scrub(item)
     return cleaned
+
+
+def _scrub(item: object) -> object:
+    if isinstance(item, dict):
+        return _strip(item)
+    if isinstance(item, list):
+        return [_scrub(child) for child in item]
+    return item
