@@ -25,6 +25,33 @@ function storeRemembered(username, remember) {
   }
 }
 
+const signedOutMark = "k12_student_signed_out";
+
+export function clearStudentDeviceMemory() {
+  storeRemembered("", false);
+  try {
+    window.sessionStorage.setItem(signedOutMark, "1");
+  } catch {
+    /* Storage can be blocked. Logout still drops the session. */
+  }
+}
+
+export function readStudentSignedOut() {
+  try {
+    return window.sessionStorage.getItem(signedOutMark) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function forgetStudentSignedOut() {
+  try {
+    window.sessionStorage.removeItem(signedOutMark);
+  } catch {
+    /* A missing flag still leaves the student on the fresh session. */
+  }
+}
+
 async function offerPasswordSave(id, password) {
   try {
     if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
@@ -46,6 +73,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const expired = Boolean(location.state && location.state.expired);
+  const studentSignedOut = Boolean(location.state && location.state.studentSignedOut);
   const brand = useSyncExternalStore(subscribeBranding, getBranding, getBranding);
   const remembered = readRemembered();
   const [username, setUsername] = useState(remembered);
@@ -57,10 +85,27 @@ export function LoginPage() {
     loadBranding();
   }, []);
   useEffect(() => {
+    if (studentSignedOut) {
+      clearStudentDeviceMemory();
+      setUsername("");
+      setSecret("");
+      setRemember(false);
+      return;
+    }
     const stored = readRemembered();
     setUsername((current) => current || stored);
     if (stored) setRemember(true);
-  }, [location.key, location.pathname]);
+  }, [location.key, location.pathname, studentSignedOut]);
+  useEffect(() => {
+    if (!studentSignedOut) return undefined;
+    const trap = () => {
+      if (window.location.pathname !== "/login") {
+        navigate("/login", { replace: true, state: { expired: true, studentSignedOut: true } });
+      }
+    };
+    window.addEventListener("popstate", trap);
+    return () => window.removeEventListener("popstate", trap);
+  }, [navigate, studentSignedOut]);
 
   function onRemember(event) {
     const next = event.target.checked;
@@ -74,8 +119,13 @@ export function LoginPage() {
     const trimmed = username.trim();
     try {
       const row = await login(trimmed, secret);
-      if (remember && trimmed) storeRemembered(trimmed, true);
-      await offerPasswordSave(trimmed, secret);
+      if (row.role === "student") {
+        storeRemembered("", false);
+        forgetStudentSignedOut();
+      } else {
+        if (remember && trimmed) storeRemembered(trimmed, true);
+        await offerPasswordSave(trimmed, secret);
+      }
       navigate(homeFor(row.role), { replace: true });
     } catch (reason) {
       setError(reason);
@@ -101,10 +151,10 @@ export function LoginPage() {
               <h1 className="font-headline text-headline-md text-light-on-surface mb-1">{orgName}</h1>
               <p className="font-body text-body-sm text-light-on-surface-variant mb-8">机构账号登录 · 请输入机构分配的账号与密码</p>
               {expired ? <p className="font-body text-body-md text-light-on-surface-variant mb-4" role="status">当前登录已过期或已退出，请重新登录</p> : null}
-              <form className="flex flex-col gap-5" autoComplete="on" method="post" action="/api/login" onSubmit={onSubmit}>
+              <form className="flex flex-col gap-5" autoComplete={studentSignedOut ? "off" : "on"} method="post" action="/api/login" onSubmit={onSubmit}>
                 <label className="font-label text-label-md text-light-on-surface" htmlFor="login-username">
                   账号
-                  <input id="login-username" className={loginField + " mt-2"} name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="请输入机构分配的账号" />
+                  <input id="login-username" className={loginField + " mt-2"} name="username" autoComplete={studentSignedOut ? "off" : "username"} value={username} onChange={(event) => setUsername(event.target.value)} placeholder="请输入机构分配的账号" />
                 </label>
                 <label className="font-label text-label-md text-light-on-surface" htmlFor="login-password">
                   密码

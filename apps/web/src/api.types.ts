@@ -200,7 +200,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Account Read */
+        get: operations["account_read_api_admin_students__student_id__account_get"];
         put?: never;
         /** Account Issue */
         post: operations["account_issue_api_admin_students__student_id__account_post"];
@@ -251,7 +252,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Portal Grant Read */
+        get: operations["portal_grant_read_api_practice_students__student_id__portal_grants_get"];
         /** Portal Grants */
         put: operations["portal_grants_api_practice_students__student_id__portal_grants_put"];
         post?: never;
@@ -4993,6 +4995,37 @@ export interface operations {
             };
         };
     };
+    account_read_api_admin_students__student_id__account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     account_issue_api_admin_students__student_id__account_post: {
         parameters: {
             query?: never;
@@ -5077,6 +5110,39 @@ export interface operations {
                 "application/json": components["schemas"]["StatusBody"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portal_grant_read_api_practice_students__student_id__portal_grants_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+            };
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

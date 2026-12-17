@@ -158,6 +158,20 @@ def submit_feedback(
     return Ok(_feedback_body(stored, idempotent))
 
 
+def read_portal_grant(
+    actor: object,
+    student_id: str,
+    subject_id: str,
+    auth: object,
+    portal: object,
+    students: object,
+) -> Ok[dict[str, object]] | Err:
+    refused = _teacher_or_admin(actor, student_id, subject_id, auth, students)
+    if refused is not None:
+        return refused
+    return Ok(_grant_body(load_grant(portal, student_id, subject_id)))
+
+
 def load_grant(portal: object, student_id: str, subject_id: str) -> PortalGrant:
     found = portal.grant(student_id, subject_id)  # type: ignore[attr-defined]
     if found is None:

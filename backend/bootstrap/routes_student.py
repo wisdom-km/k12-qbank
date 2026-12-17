@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from backend.bootstrap.http_errors import error_response, run_use
 from backend.identity.application.student_accounts import (
     issue_student_account,
+    read_student_account,
     reset_student_password,
     set_student_account_status,
 )
@@ -16,6 +17,7 @@ from backend.kernel.result import Err, Ok
 from backend.practice.adapters.report_pdf import render_edition_pdf
 from backend.practice.application.student_portal_desk import (
     activate_review_card,
+    read_portal_grant,
     save_portal_grant,
     submit_feedback,
 )
@@ -66,6 +68,10 @@ class FeedbackBody(BaseModel):
 
 
 def register_student(app: FastAPI) -> None:
+    @app.get("/api/admin/students/{student_id}/account")
+    def account_read(student_id: str, request: Request) -> JSONResponse:
+        return _account(request, lambda db: read_student_account(db, request.state.actor, student_id))
+
     @app.post("/api/admin/students/{student_id}/account")
     def account_issue(student_id: str, body: AccountBody, request: Request) -> JSONResponse:
         return _account(request, lambda db: issue_student_account(
@@ -83,6 +89,22 @@ def register_student(app: FastAPI) -> None:
         return _account(request, lambda db: set_student_account_status(
             db, request.state.actor, student_id, body.status, request.app.state.deps, request.state.request_id,
         ))
+
+    @app.get("/api/practice/students/{student_id}/portal-grants")
+    def portal_grant_read(student_id: str, request: Request, subject_id: str = Query(default="")) -> JSONResponse:
+        loop = request.app.state.loop
+
+        def work(db: object) -> Ok[object] | Err:
+            return read_portal_grant(
+                request.state.actor,
+                student_id,
+                subject_id,
+                loop.auth,
+                loop.student_portal,
+                db.students,  # type: ignore[attr-defined]
+            )
+
+        return _json(request, run_use(request, work))
 
     @app.put("/api/practice/students/{student_id}/portal-grants")
     def portal_grants(student_id: str, body: GrantBody, request: Request) -> JSONResponse:

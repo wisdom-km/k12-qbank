@@ -388,6 +388,41 @@
       }
     },
     "/api/admin/students/{student_id}/account": {
+      "get": {
+        "summary": "Account Read",
+        "operationId": "account_read_api_admin_students__student_id__account_get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Account Issue",
         "operationId": "account_issue_api_admin_students__student_id__account_post",
@@ -529,6 +564,51 @@
       }
     },
     "/api/practice/students/{student_id}/portal-grants": {
+      "get": {
+        "summary": "Portal Grant Read",
+        "operationId": "portal_grant_read_api_practice_students__student_id__portal_grants_get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "summary": "Portal Grants",
         "operationId": "portal_grants_api_practice_students__student_id__portal_grants_put",
