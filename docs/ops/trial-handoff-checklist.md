@@ -1,6 +1,6 @@
 # 机构试用前总核对清单
 
-交给机构试用前，由 Wisdom 逐项勾选。本页不记录测量结果，不记录口令，不记录真实学生信息。勾完后再录操作视频。录屏分镜见 [trial-recording-script.md](trial-recording-script.md)。空库演练脚本是 `scripts/drill_trial_pack.py`。2026-12-06 的 V001–V030 全链路通过记录在 [trial-pack-drill-v030-2026-12-06.md](../evidence/trial-pack-drill-v030-2026-12-06.md)。同日较早的 28 个迁移记录仍在 [trial-pack-drill-2026-12-06.md](../evidence/trial-pack-drill-2026-12-06.md)。更早的 20 个迁移记录仍留在 2026-11-28 那一页。
+交给机构试用前，由 Wisdom 逐项勾选。本页不记录测量结果，不记录口令，不记录真实学生信息。勾完后再录操作视频。录屏分镜见 [trial-recording-script.md](trial-recording-script.md)。空库演练脚本是 `scripts/drill_trial_pack.py`。2026-12-06 的 V001–V030 全链路通过记录在 [trial-pack-drill-v030-2026-12-06.md](../evidence/trial-pack-drill-v030-2026-12-06.md)。同日较早的 28 个迁移记录仍在 [trial-pack-drill-2026-12-06.md](../evidence/trial-pack-drill-2026-12-06.md)。更早的 20 个迁移记录仍留在 2026-11-28 那一页。2026-12-17 的 V001–V039 空库通过记录在 [trial-pack-drill-v039-2026-12-17.md](../evidence/trial-pack-drill-v039-2026-12-17.md)。真机实操和机构签字表在 [field-acceptance-and-signoff-2026-12-17.md](field-acceptance-and-signoff-2026-12-17.md)。那一页的人工项还没有勾选。
 
 ## 环境与部署
 
