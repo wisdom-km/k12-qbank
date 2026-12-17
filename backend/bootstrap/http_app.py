@@ -241,7 +241,7 @@ def _middleware(app: FastAPI, wired: Loop) -> None:
                 outcome=str(response.status_code),
                 started=started,
             )
-            _headers(response, request_id)
+            _headers(response, request_id, request.url.path)
             return response
         finally:
             _reset_slot_threshold(token)
@@ -282,16 +282,23 @@ _CSP = (
 _PERMISSIONS = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
 
 
-def _headers(response: object, request_id: str) -> None:
+def _headers(response: object, request_id: str, path: str = "") -> None:
     headers = response.headers  # type: ignore[attr-defined]
     headers["X-Request-Id"] = request_id
     headers["X-Content-Type-Options"] = "nosniff"
     headers["X-Frame-Options"] = "DENY"
     headers["Referrer-Policy"] = "no-referrer"
-    headers["Cache-Control"] = "no-store"
+    headers["Cache-Control"] = _cache_control(path)
     if os.environ.get("K12_SECURITY_HEADERS", "1") != "0":
         headers["Content-Security-Policy"] = _CSP
         headers["Permissions-Policy"] = _PERMISSIONS
+
+
+def _cache_control(path: str) -> str:
+    """Student pages and the session must not be replayed from a shared browser cache."""
+    if path == "/api/session" or path == "/api/student" or path.startswith("/api/student/"):
+        return "no-store, private"
+    return "no-store"
 
 
 def _cors(app: FastAPI, origins: tuple[str, ...]) -> None:

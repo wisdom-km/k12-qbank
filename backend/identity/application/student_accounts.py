@@ -139,6 +139,23 @@ def set_student_account_status(
     return Ok(_public(link.user_id, str(user.username), student_id, status))
 
 
+def read_student_account(db: object, actor: object, student_id: str) -> Ok[dict[str, object]] | Err:
+    """Admin reads whether a login exists. The body never carries a password."""
+    refused = admin_only(actor)
+    if refused is not None:
+        return refused
+    student = db.students.by_id(student_id)  # type: ignore[attr-defined]
+    if student is None:
+        return Err("not_found", "not_found")
+    link = db.links.by_student(student_id)  # type: ignore[attr-defined]
+    if link is None:
+        return Ok(_account_view(student_id, False, "", "", ""))
+    user = db.users.by_id(link.user_id)  # type: ignore[attr-defined]
+    if user is None:
+        return Err("not_found", "not_found")
+    return Ok(_account_view(student_id, True, str(user.user_id), str(user.username), str(link.status)))
+
+
 def bound_student_id(db: object, user_id: str) -> str:
     link = db.links.by_user(user_id)  # type: ignore[attr-defined]
     if link is None or link.status != "active":
@@ -151,6 +168,16 @@ def _login_name(login_name: str, external_id: str) -> str | None:
     if not username_ok(chosen):
         return None
     return chosen
+
+
+def _account_view(student_id: str, issued: bool, user_id: str, username: str, status: str) -> dict[str, object]:
+    return {
+        "student_id": student_id,
+        "issued": issued,
+        "user_id": user_id,
+        "username": username,
+        "status": status,
+    }
 
 
 def _public(user_id: str, username: str, student_id: str, status: str) -> dict[str, str]:

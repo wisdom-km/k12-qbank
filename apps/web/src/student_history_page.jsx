@@ -6,6 +6,7 @@ import { formatMathText } from "./math_text.js";
 import { formatBeijingTime } from "./time_format.js";
 import { focusTeacherView } from "./nav_state.js";
 import { studentLabel } from "./student_label.js";
+import { StudentPortalControls } from "./student_portal_controls.jsx";
 import { isAbortError, trackRequest } from "./stale_request.js";
 import { btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
 
@@ -219,6 +220,7 @@ export function StudentHistoryPage() {
                 </button>
               </div>
             </header>
+            <StudentPortalControls studentId={studentId} initialSubjectId={history.student.subject_id || "math"} />
             {notice ? <p className="font-body text-body-md" role="status">{notice}</p> : null}
             {issued ? <IssuedCard paper={issued} busy={busy} onHandout={handout} /> : null}
             {pane === "knowledge" ? (

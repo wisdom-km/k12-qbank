@@ -5,6 +5,7 @@ import { AiAccuracyPanel } from "./ai_accuracy_panel.jsx";
 import { BookImportPanel } from "./book_import_panel.jsx";
 import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
+import { AdminStudentAccountPanel } from "./admin_student_account_panel.jsx";
 import { HandoverPanel } from "./admin_handover.jsx";
 import { TeacherList, tone } from "./admin_people.jsx";
 import { AdminRoster } from "./admin_roster.jsx";
@@ -199,6 +200,10 @@ export function AdminPage() {
           </select>
         </label>
         </div>
+        <AdminStudentAccountPanel
+          studentId={form.studentId}
+          externalId={((rosterActive || students).find((row) => row.student_id === form.studentId) || {}).external_id || ""}
+        />
         <SubjectPicker subjects={subjectRows} value={grantSubjectIds} onChange={setGrantSubjectIds} label="授权学科" showActions />
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <button type="button" className={btnPrimary} onClick={grantSelected}>

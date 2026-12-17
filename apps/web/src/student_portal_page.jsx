@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { dropSession, loadSession, logout } from "./auth.js";
+import { bindUnauthenticated, dropSession, getSession, loadSession, logout } from "./auth.js";
+import { clearStudentDeviceMemory, forgetStudentSignedOut, readStudentSignedOut } from "./login_page.jsx";
 import { getBranding, loadBranding, subscribeBranding } from "./branding.js";
 import { BrandMark } from "./icons.jsx";
 import { StudentGrowthTab } from "./student_growth_tab.jsx";
@@ -26,19 +27,55 @@ export function StudentPortalPage() {
   }, []);
 
   useEffect(() => {
+    bindUnauthenticated(() => {
+      setLeaving(true);
+      setSession(null);
+      clearStudentDeviceMemory();
+      navigate("/login", { replace: true, state: { expired: true, studentSignedOut: true } });
+    });
+  }, [navigate]);
+
+  useEffect(() => {
+    const onShow = (event) => {
+      if (!event.persisted) return;
+      const current = getSession();
+      if (!current || current.role !== "student") {
+        setLeaving(true);
+        setSession(null);
+        clearStudentDeviceMemory();
+        navigate("/login", { replace: true, state: { expired: true, studentSignedOut: true } });
+      }
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [navigate]);
+
+  useEffect(() => {
     let live = true;
     loadSession()
       .then((row) => {
         if (!live) return;
-        if (!row) {
-          navigate("/login", { replace: true, state: { expired: true } });
+        if (!row || row.role !== "student") {
+          if (!row) {
+            setLeaving(true);
+            setSession(null);
+            navigate("/login", { replace: true, state: { expired: true, studentSignedOut: readStudentSignedOut() } });
+            return;
+          }
+          setSession(row);
+          setState("ready");
           return;
         }
+        forgetStudentSignedOut();
         setSession(row);
         setState("ready");
       })
-      .catch((reason) => {
-        if (live) setState(reason);
+      .catch(() => {
+        if (!live) return;
+        setLeaving(true);
+        setSession(null);
+        clearStudentDeviceMemory();
+        navigate("/login", { replace: true, state: { expired: true, studentSignedOut: true } });
       });
     return () => {
       live = false;
@@ -59,15 +96,21 @@ export function StudentPortalPage() {
   async function onLogout() {
     setLeaving(true);
     setSession(null);
+    clearStudentDeviceMemory();
     try {
       await logout();
     } catch {
       dropSession();
     }
-    navigate("/login", { replace: true });
+    clearStudentDeviceMemory();
+    navigate("/login", { replace: true, state: { expired: true, studentSignedOut: true } });
+    navigate("/login", { state: { expired: true, studentSignedOut: true } });
   }
 
   if (leaving) return null;
+  if (readStudentSignedOut() && (!session || session.role !== "student")) {
+    return <Navigate to="/login" replace state={{ expired: true, studentSignedOut: true }} />;
+  }
   if (state === "loading") return <p className="note">正在确认会话</p>;
   if (state !== "ready") {
     return (
