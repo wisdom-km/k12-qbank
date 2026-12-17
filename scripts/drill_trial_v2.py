@@ -28,6 +28,14 @@ _EXTERNAL = re.compile(r"^202407\d{3}$")
 _STORED_URL = "https://8.8.8.8/v1"
 
 
+def _jpeg() -> bytes:
+    """Page image with its own checksum. The pack drill already stored the shared sample."""
+    payload = b"synth-r11-batch"
+    length = len(payload) + 2
+    segment = bytes((0xFF, 0xE0, (length >> 8) & 0xFF, length & 0xFF)) + payload
+    return b"\xff\xd8" + segment + bytes((0xFF, 0xDA, 0x00, 0x02)) + b"batch" + b"\xff\xd9"
+
+
 def _fail(phase: str, code: str) -> None:
     """Raise the DrillFail class the running entrypoint actually catches."""
     import sys
@@ -388,6 +396,14 @@ def _batch(teacher: Any, student_id: str, imported_id: str, question_ids: list[s
     if any(not str(row.get("grade_snapshot") or "") or not str(row.get("term_key") or "") for row in papers):
         _fail("3", "batch_stamp")
     paper = papers[0]
+    uploaded, upload = teacher.request(
+        "PUT",
+        f"/api/practice/papers/{paper['paper_id']}/pages/1/intake?located_by=manual",
+        raw=_jpeg(),
+        content_type="image/jpeg",
+    )
+    if uploaded != 200 or not isinstance(upload, dict) or not str(upload.get("intake_id") or "").startswith("intake-"):
+        _fail("3", "batch_intake")
     decided, decision = teacher.request(
         "PUT",
         f"/api/practice/papers/{paper['paper_id']}/items/1/decision",
