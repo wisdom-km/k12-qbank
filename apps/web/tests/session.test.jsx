@@ -351,13 +351,19 @@ describe("session pages", () => {
     });
     await renderAt("/");
     await settle(() => document.querySelectorAll('.catalog-tree input[type="checkbox"]').length === 2);
-    expect(document.body.textContent).toContain("q-draft");
+    expect(document.querySelector('article[title="q-draft"] input')).toBeNull();
     const boxes = [...document.querySelectorAll('.catalog-tree input[type="checkbox"]')];
     await act(async () => {
       boxes[0].click();
     });
     await act(async () => {
       boxes[1].click();
+    });
+    const issueButton = () => [...document.querySelectorAll("button")].find((item) => item.textContent === "出卷");
+    expect(issueButton().disabled).toBe(true);
+    expect(document.body.textContent).toContain("勾选学生后就能出卷");
+    await act(async () => {
+      document.querySelector('[aria-label="发给谁"] input[type="checkbox"]').click();
     });
     await act(async () => {
       const button = [...document.querySelectorAll("button")].find((item) => item.textContent === "出卷");
@@ -418,15 +424,14 @@ describe("session pages", () => {
     );
     expect(lesson.textContent).toContain("2 道可出卷");
     await act(async () => {
-      [...lesson.querySelectorAll("button")].find((item) => item.textContent.startsWith("展开")).click();
+      [...lesson.querySelectorAll("button")].find((item) => item.getAttribute("aria-expanded") === "false").click();
     });
     await act(async () => {
-      [...lesson.querySelectorAll("button")].find((item) => item.textContent === "全选本课时可出卷题").click();
+      [...lesson.querySelectorAll("button")].find((item) => item.textContent === "全选本课时").click();
     });
     const checked = [...lesson.querySelectorAll('input[type="checkbox"]')].filter((box) => box.checked);
     expect(checked).toHaveLength(2);
-    expect(lesson.textContent).toContain("q-les-bad");
-    const bad = [...lesson.querySelectorAll("li")].find((item) => item.textContent.includes("q-les-bad"));
+    const bad = lesson.querySelector('article[title="q-les-bad"]');
     expect(bad.querySelector('input[type="checkbox"]').checked).toBe(false);
   });
 
@@ -503,6 +508,6 @@ describe("session pages", () => {
     await settle(() => document.body.textContent.includes("当前老师：teacher-synth"));
     const headings = [...document.querySelectorAll("h2")].map((node) => node.textContent);
     expect(headings).toContain("确认");
-    expect(document.body.textContent).toContain("按课时核验并勾选题目");
+    expect(document.body.textContent).toContain("选题，选学生，出卷");
   });
 });

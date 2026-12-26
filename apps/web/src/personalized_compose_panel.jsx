@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getSession } from "./auth.js";
 import { studentLabel } from "./student_label.js";
-import { btnOutline, btnPrimary, field, questionCard, segOff, segOn } from "./ui_tone.js";
+import { btnOutline, btnPrimary, btnText, field, questionCard, segOff, segOn } from "./ui_tone.js";
 
 const MODES = [
   { id: "shared", label: "整班同卷" },
@@ -28,6 +28,7 @@ export function plannedCommonCount(mode, total, commonCount, commonRatio) {
 
 export function PersonalizedComposePanel({
   students,
+  initialPicked = [],
   points,
   subjectId,
   call,
@@ -54,8 +55,8 @@ export function PersonalizedComposePanel({
 
   if (!open) {
     return (
-      <button type="button" className={btnOutline} data-testid="personalized-compose-toggle" onClick={() => setOpen(true)}>
-        个性化组题 / 共同+个性
+      <button type="button" className={btnText + " self-start"} data-testid="personalized-compose-toggle" onClick={() => { setPicked((current) => (current.length ? current : initialPicked.slice())); setOpen(true); }}>
+        让系统给每个学生配不同的题
       </button>
     );
   }
@@ -224,13 +225,13 @@ export function PersonalizedComposePanel({
   return (
     <section className={questionCard} aria-label="个性化组题">
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <h3 className="font-headline text-headline-md">个性化组题 / 共同+个性</h3>
-        <button type="button" className={btnOutline} data-testid="personalized-compose-toggle" onClick={() => setOpen(false)}>收起</button>
+        <h2 className="font-title text-title-lg">给每个学生配不同的题</h2>
+        <button type="button" className={btnText} data-testid="personalized-compose-toggle" onClick={() => setOpen(false)}>收起</button>
       </div>
-      <div className="flex flex-col gap-gutter-sm">
-        <p className="font-body text-body-md">选择学生</p>
+      <fieldset className="m-0 p-0 border-0 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-gutter-sm">
+        <legend className="font-title text-title-sm">选择学生（已选 {picked.length}）</legend>
         {students.map((row) => (
-          <label key={row.student_id} className="font-body text-body-md">
+          <label key={row.student_id} className="flex items-center gap-gutter-xs min-h-11 font-body text-body-md">
             <input
               type="checkbox"
               data-student-id={row.student_id}
@@ -240,8 +241,8 @@ export function PersonalizedComposePanel({
             {" " + studentLabel(row.student_id, students)}
           </label>
         ))}
-      </div>
-      <div role="group" aria-label="组题模式" className="flex flex-wrap gap-gutter-xs">
+      </fieldset>
+      <div role="group" aria-label="组题模式" className="self-start flex flex-wrap gap-gutter-xs bg-light-surface-container-high p-gutter-xs rounded-md">
         {MODES.map((item) => (
           <button
             key={item.id}
@@ -301,7 +302,7 @@ export function PersonalizedComposePanel({
       {note ? <p data-testid="personalized-preview-note">{note}</p> : null}
       {preview && (preview.common_items || []).length ? (
         <div>
-          <h4 className="font-headline text-headline-md">共同题</h4>
+          <h4 className="font-title text-title-md">共同题</h4>
           {(preview.common_items || []).map((item) => (
             <p key={item.question_version_id}>{item.stem || item.question_version_id}</p>
           ))}
@@ -309,21 +310,21 @@ export function PersonalizedComposePanel({
       ) : null}
       {drafts.map((draft) => (
         <article key={draft.student_id} className={questionCard} data-student-id={draft.student_id}>
-          <h4 className="font-headline text-headline-md">{studentLabel(draft.student_id, students)}</h4>
+          <h4 className="font-title text-title-md">{studentLabel(draft.student_id, students)}</h4>
           {gapText(draft) ? <p data-testid="personalized-gap">{gapText(draft)}</p> : null}
           {(draft.items || []).map((item, index) => (
             <div key={item.question_version_id + "-" + index} data-question-id={item.question_version_id}>
               <p>{slotLabel(item.slot_kind)} · {item.reason}</p>
               <p>{item.stem || item.question_version_id}</p>
-              <select aria-label="换题" value={item.question_version_id} onChange={(event) => swapItem(draft.student_id, index, event.target.value)}>
+              <select aria-label="换题" className={field} value={item.question_version_id} onChange={(event) => swapItem(draft.student_id, index, event.target.value)}>
                 {optionsFor(pool, item).map((row) => (
                   <option key={row.id} value={row.id}>{row.stem || row.id}</option>
                 ))}
               </select>
-              <button type="button" aria-pressed={Boolean(item.locked)} onClick={() => toggleLock(draft.student_id, index)}>{item.locked ? "解锁" : "锁定"}</button>
-              <button type="button" onClick={() => removeItem(draft.student_id, index)}>移除</button>
-              <button type="button" onClick={() => moveItem(draft.student_id, index, -1)}>上移</button>
-              <button type="button" onClick={() => moveItem(draft.student_id, index, 1)}>下移</button>
+              <button type="button" className={btnText} aria-pressed={Boolean(item.locked)} onClick={() => toggleLock(draft.student_id, index)}>{item.locked ? "解锁" : "锁定"}</button>
+              <button type="button" className={btnText} onClick={() => removeItem(draft.student_id, index)}>移除</button>
+              <button type="button" className={btnText} onClick={() => moveItem(draft.student_id, index, -1)}>上移</button>
+              <button type="button" className={btnText} onClick={() => moveItem(draft.student_id, index, 1)}>下移</button>
             </div>
           ))}
         </article>

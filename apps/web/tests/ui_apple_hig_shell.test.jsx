@@ -219,7 +219,7 @@ describe("apple hig shell", () => {
     });
     expect(document.querySelectorAll(".catalog-tree input[type=checkbox]").length).toBe(0);
     await act(async () => {
-      [...document.querySelectorAll("button")].find((item) => item.textContent.includes("点击核验")).click();
+      [...document.querySelectorAll("button")].find((item) => item.textContent.includes("去核验")).click();
     });
     expect(document.body.textContent).toContain("核准并发布");
     await act(async () => {

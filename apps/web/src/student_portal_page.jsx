@@ -130,7 +130,7 @@ export function StudentPortalPage() {
         <div className="mx-auto max-w-3xl flex items-center gap-gutter-sm px-gutter-md py-gutter-sm min-w-0">
           <BrandMark src={brand.has_logo ? brand.logo_url : ""} />
           <p className="font-title text-title-md truncate min-w-0 flex-1">{brand.org_name || "番茄教育"}</p>
-          <select id="student-subject" aria-label="学科" className="min-h-11 rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm font-label text-label-lg" value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>
+          <select id="student-subject" aria-label="学科" className="!w-24 shrink-0 min-h-11 rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm font-label text-label-lg" value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>
             {STUDENT_SUBJECTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
           <button type="button" className={btnText + " shrink-0"} aria-current={entry === "me" ? "page" : undefined} onClick={() => chooseEntry("me")}><Icon name="user" />我</button>
