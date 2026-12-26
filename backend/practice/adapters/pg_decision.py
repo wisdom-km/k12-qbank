@@ -98,6 +98,10 @@ class _PgView:
     def __init__(self, conn: Any) -> None:
         self._conn = conn
 
+    def mistakes(self, port: object) -> object:
+        """The mistake rows, read and written inside this same transaction."""
+        return port.on(self._conn)  # type: ignore[attr-defined]
+
     def current(self, paper_id: str, order_no: int) -> TeacherDecision | None:
         return _one(
             self._conn,

@@ -22,7 +22,10 @@ def new_event_id() -> str:
     return "mevt-" + uuid.uuid4().hex
 
 
-def commit_step(mistakes: object, step: Step, event_id: str, now: str) -> MistakeRecord | None:
+def commit_step(
+    mistakes: object, step: Step, event_id: str, now: str, base: MistakeRecord | None = None
+) -> MistakeRecord | None:
+    """None means the row is gone, already there, or no longer the one this step was planned from."""
     event = None
     if step.event_type:
         event = MistakeEvent(
@@ -39,12 +42,8 @@ def commit_step(mistakes: object, step: Step, event_id: str, now: str) -> Mistak
             note=step.note,
             occurred_at=now,
         )
-    saved = mistakes.commit(step.record, event, insert=step.insert)  # type: ignore[attr-defined]
-    if saved:
-        return step.record
-    if step.insert:
-        return mistakes.get_by_source(step.record.source_paper_id, step.record.source_order_no)  # type: ignore[attr-defined]
-    return None
+    saved = mistakes.commit(step.record, event, insert=step.insert, base=base)  # type: ignore[attr-defined]
+    return step.record if saved else None
 
 
 def audit_write(

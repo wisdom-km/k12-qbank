@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, TypeVar
 
 from psycopg.errors import UniqueViolation
 
+from backend.ai.domain.day import STALE_AFTER, day_bounds
 from backend.ai.domain.records import Run, Suggestion
 from backend.kernel.result import StoreFault
 
@@ -18,8 +19,22 @@ class PgRuns:
     def __init__(self, pool: object) -> None:
         self._pool = pool
 
-    def insert(self, run: Run) -> None:
+    def insert(self, run: Run, *, day: str = "", limit: int | None = None) -> None:
+        """Counting and adding share one lock, so two clicks cannot pass the daily limit together."""
+
         def work(conn: Any) -> None:
+            if limit is not None:
+                conn.execute("SELECT pg_advisory_xact_lock(hashtext('k12.ai.daily'))")
+                if _started_on(conn, day) >= limit:
+                    raise StoreFault("ai_daily_limit")
+            conn.execute(
+                """
+                UPDATE ai_run
+                SET status = 'failed', error_code = 'interrupted', finished_at = %s
+                WHERE intake_id = %s AND status IN ('queued', 'running') AND started_at < %s
+                """,
+                (datetime.now(timezone.utc), run.intake_id, _stamp(run.started_at) - STALE_AFTER),
+            )
             try:
                 conn.execute(
                     """
@@ -123,16 +138,7 @@ class PgRuns:
         return _run(self._pool, work)
 
     def count_started_on(self, day: str) -> int:
-        start = datetime.fromisoformat(day + "T00:00:00+00:00")
-        end = start + timedelta(days=1)
-        row = _run(
-            self._pool,
-            lambda conn: conn.execute(
-                "SELECT count(*) FROM ai_run WHERE started_at >= %s AND started_at < %s",
-                (start, end),
-            ).fetchone(),
-        )
-        return int(row[0]) if row is not None else 0
+        return _run(self._pool, lambda conn: _started_on(conn, day))
 
     def mark_running(self, run_id: str) -> bool:
         def work(conn: Any) -> bool:
@@ -160,13 +166,13 @@ class PgRuns:
         suggestions: tuple[Suggestion, ...],
     ) -> None:
         def work(conn: Any) -> None:
-            conn.execute(
+            closed = conn.execute(
                 """
                 UPDATE ai_run
                 SET status = %s, error_code = %s, finished_at = %s,
                     input_tokens = %s, output_tokens = %s,
                     external_match = %s, page_match = %s
-                WHERE run_id = %s
+                WHERE run_id = %s AND status IN ('queued', 'running')
                 """,
                 (
                     status,
@@ -179,6 +185,8 @@ class PgRuns:
                     run_id,
                 ),
             )
+            if closed.rowcount != 1:
+                return  # already finished, or given up on after it went silent
             for item in suggestions:
                 conn.execute(
                     """
@@ -215,6 +223,12 @@ class PgRuns:
             return int(updated.rowcount)
 
         return _run(self._pool, work)
+
+
+def _started_on(conn: Any, day: str) -> int:
+    start, end = day_bounds(day)
+    row = conn.execute("SELECT count(*) FROM ai_run WHERE started_at >= %s AND started_at < %s", (start, end)).fetchone()
+    return int(row[0])
 
 
 def _run(pool: object, work: Callable[[Any], T]) -> T:

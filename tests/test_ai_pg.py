@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
+from backend.ai.domain.day import school_day
 from backend.ai.domain.records import Run, Suggestion
 from backend.kernel.log_event import LogEvent
 from backend.kernel.result import Err, Ok, StoreFault
@@ -151,7 +152,7 @@ class AiPgTest(unittest.TestCase):
         self.assertEqual(saved.external_match, "consistent")
         self.assertEqual(saved.page_match, "unread")
         self.assertEqual(saved.suggestions[0].transcription, "2")
-        self.assertGreaterEqual(runs.count_started_on(datetime.now(timezone.utc).strftime("%Y-%m-%d")), 1)
+        self.assertGreaterEqual(runs.count_started_on(school_day()), 1)
         self.assertNotIn("synth-bait-ext", _ai_text(self.pool, first.run_id))
         third = _run("run-r6-pg-c", intake_id)
         runs.insert(third)

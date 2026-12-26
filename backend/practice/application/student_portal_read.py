@@ -202,10 +202,8 @@ def _student(db: object, actor: object, subject_id: str) -> tuple[str, Err | Non
 def _own_mistakes(mistakes: object, student_id: str, subject_id: str) -> tuple[object, ...]:
     return tuple(
         row
-        for row in mistakes.all_records()  # type: ignore[attr-defined]
-        if str(row.student_id) == student_id
-        and str(row.subject_id) == subject_id
-        and str(getattr(row, "lifecycle_status", "")) != "invalidated"
+        for row in mistakes.records_of([student_id], subject_id)  # type: ignore[attr-defined]
+        if str(getattr(row, "lifecycle_status", "")) != "invalidated"
     )
 
 

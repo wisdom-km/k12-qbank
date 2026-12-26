@@ -1,5 +1,6 @@
 /** Issue, hand-out, and confirm actions shared by the page and the overlap test. */
 
+import { freshKey } from "./operation_key.js";
 import { orderedIssueItems } from "./basket_order.js";
 import {
   acceptLoad,
@@ -391,11 +392,6 @@ export function createPaperActions(io) {
   }
 
   return { load, issue, handOut, handOutAll, choosePaper, selectQuestion, confirm, retry, queryBatch, retryFailed };
-}
-
-function freshKey() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
 }
 
 function unknownResult(reason) {

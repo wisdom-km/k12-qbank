@@ -388,6 +388,7 @@ def _remove_paper(paper_id: str, request: Request) -> JSONResponse:
         loop.decisions,
         loop.logger,
         request.state.request_id,
+        loop.mistakes,
     )
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)

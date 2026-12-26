@@ -4,6 +4,7 @@ import { subjectLabel } from "./academic_subjects.js";
 import { call } from "./auth.js";
 import { MathRichText } from "./math_rich_text.jsx";
 import { formatMathText } from "./math_text.js";
+import { freshKey } from "./operation_key.js";
 import { studentLabel } from "./student_label.js";
 import { formatBeijingTime } from "./time_format.js";
 import { btnOutline, btnPrimary, btnText, chipOff, chipOn, field } from "./ui_tone.js";
@@ -58,6 +59,7 @@ const EVENT = {
   reverted_by_correction: "原判改对撤销",
   source_reconfirmed: "原题再次判错",
   ai_explanation_saved: "写入 AI 解释",
+  paper_withdrawn: "删除未用的卷",
 };
 
 const card = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md min-w-0";
@@ -91,6 +93,7 @@ export function MistakesPage() {
   const [methods, setMethods] = useState([]);
   const [moreOpen, setMoreOpen] = useState(false);
   const pickedNow = useRef("");
+  const issued = useRef({ intent: "", key: "" });
   pickedNow.current = picked;
 
   useEffect(() => {
@@ -201,6 +204,12 @@ export function MistakesPage() {
     }
   }
 
+  // The same click sent twice, or sent again after a lost reply, gets the same paper.
+  function issueKey(intent) {
+    if (issued.current.intent !== intent) issued.current = { intent, key: freshKey() };
+    return issued.current.key;
+  }
+
   async function issue(action, payload) {
     if (!detail || detail.mistake_id !== picked) return;
     const id = detail.mistake_id;
@@ -208,7 +217,8 @@ export function MistakesPage() {
     setError("");
     setNotice("");
     try {
-      const body = await call("/api/practice/mistakes/" + id + action, { method: "POST", body: JSON.stringify(payload) });
+      const body = await call("/api/practice/mistakes/" + id + action, { method: "POST", body: JSON.stringify({ ...payload, operation_key: issueKey(id + action + JSON.stringify(payload)) }) });
+      issued.current = { intent: "", key: "" };
       if (body.mistake) showDetail(id, body.mistake);
       setNotice("已生成「" + (body.paper_title || "新卷") + "」，下方可以打开。打印并发放后再收卷。");
       if (body.mistake && body.mistake.mistake_id) await reload(body.mistake.mistake_id);

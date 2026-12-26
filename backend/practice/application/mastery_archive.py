@@ -460,15 +460,8 @@ def _tag_ids(tagger: object, name: str, question_id: str, attr: str) -> tuple[st
 
 
 def _mistake_rows(mistakes: object, student_id: str, subject: str) -> list[object]:
-    reader = getattr(mistakes, "all_records", None)
-    if reader is None:
-        return []
-    return [
-        row
-        for row in tuple(reader() or ())
-        if str(getattr(row, "student_id", "") or "") == student_id
-        and str(getattr(row, "subject_id", "") or "") == subject
-    ]
+    reader = getattr(mistakes, "records_of", None)
+    return [] if reader is None else list(reader([student_id], subject))
 
 
 def _clean_items(

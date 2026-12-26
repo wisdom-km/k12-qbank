@@ -9,6 +9,7 @@ import os
 import time
 from datetime import datetime, timezone
 
+from backend.ai.domain.day import school_day
 from backend.ai.domain.probe import ProbeFault
 from backend.practice.api import current_review_threshold
 
@@ -92,7 +93,7 @@ def _daily_limit() -> int:
 def _day(moment: datetime) -> str:
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%d")
+    return school_day(moment)
 
 
 def _env(name: str) -> str:

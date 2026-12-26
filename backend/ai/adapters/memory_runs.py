@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timezone
 
+from backend.ai.domain.day import STALE_AFTER, day_bounds
 from backend.ai.domain.records import Run, Suggestion
 from backend.kernel.result import StoreFault
 
@@ -17,8 +19,11 @@ class MemoryRuns:
         self._rows: dict[str, Run] = {}
         self._lock = threading.Lock()
 
-    def insert(self, run: Run) -> None:
+    def insert(self, run: Run, *, day: str = "", limit: int | None = None) -> None:
         with self._lock:
+            if limit is not None and self._started_on(day) >= limit:
+                raise StoreFault("ai_daily_limit")
+            self._interrupt(lambda row: row.intake_id == run.intake_id and _parsed(row.started_at) < _parsed(run.started_at) - STALE_AFTER)
             if any(row.intake_id == run.intake_id and row.status in _OPEN for row in self._rows.values()):
                 raise StoreFault("ai_run_in_progress")
             self._rows[run.run_id] = run
@@ -46,7 +51,11 @@ class MemoryRuns:
 
     def count_started_on(self, day: str) -> int:
         with self._lock:
-            return sum(1 for row in self._rows.values() if row.started_at.startswith(day))
+            return self._started_on(day)
+
+    def _started_on(self, day: str) -> int:
+        start, end = day_bounds(day)
+        return sum(1 for row in self._rows.values() if start <= _parsed(row.started_at) < end)
 
     def mark_running(self, run_id: str) -> bool:
         with self._lock:
@@ -72,6 +81,8 @@ class MemoryRuns:
             current = self._rows.get(run_id)
             if current is None:
                 raise StoreFault("not_found")
+            if current.status not in _OPEN:
+                return
             self._rows[run_id] = replace(
                 current,
                 status=status,
@@ -86,18 +97,16 @@ class MemoryRuns:
 
     def interrupt_open(self) -> int:
         with self._lock:
-            count = 0
-            for run_id, current in list(self._rows.items()):
-                if current.status not in _OPEN:
-                    continue
-                self._rows[run_id] = replace(
-                    current,
-                    status="failed",
-                    error_code="interrupted",
-                    finished_at=_now(),
-                )
-                count += 1
-            return count
+            return self._interrupt(lambda _row: True)
+
+    def _interrupt(self, wanted: Callable[[Run], bool]) -> int:
+        count = 0
+        for run_id, current in list(self._rows.items()):
+            if current.status not in _OPEN or not wanted(current):
+                continue
+            self._rows[run_id] = replace(current, status="failed", error_code="interrupted", finished_at=_now())
+            count += 1
+        return count
 
     def dump_text(self) -> str:
         """Test helper. Joins stored fields. It does not read a model response."""
@@ -133,6 +142,10 @@ class MemoryRuns:
                         )
                     )
             return "\n".join(parts)
+
+
+def _parsed(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
 def _now() -> str:

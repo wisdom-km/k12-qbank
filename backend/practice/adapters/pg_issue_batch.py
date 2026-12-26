@@ -15,7 +15,7 @@ class PgIssueBatches:
     def run(self, teacher_id: str, operation_key: str, work: Callable[[object], T]) -> T:
         """A session lock outlives each small commit. A dropped connection releases it."""
         name = ("k12.issue.batch", teacher_id + "\n" + operation_key)
-        with self._pool.connection() as conn:  # type: ignore[attr-defined]
+        with _own_connection(self._pool) as conn:
             conn.execute("SELECT pg_advisory_lock(hashtext(%s), hashtext(%s))", name)
             conn.commit()
             try:
@@ -121,6 +121,11 @@ class _PgSession:
             ),
         )
         self._conn.commit()
+
+
+def _own_connection(pool: object) -> Any:
+    """Issuing holds this for as long as it draws. Taken from the pool, a few batches could starve every other request."""
+    return pool.connection_class.connect(pool.conninfo, **dict(pool.kwargs or {}))  # type: ignore[attr-defined]
 
 
 def _run(pool: object, work: Callable[[Any], T]) -> T:

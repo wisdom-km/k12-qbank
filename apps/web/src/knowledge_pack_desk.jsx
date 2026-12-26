@@ -1,12 +1,8 @@
+import { freshKey } from "./operation_key.js";
 import { useRef, useState } from "react";
 import { getSession } from "./auth.js";
 import { PACK_KINDS, knowledgeError } from "./knowledge_labels.js";
 import { btnOutline, btnPrimary, card, field } from "./ui_tone.js";
-
-function freshKey() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
-}
 
 export function KnowledgePackDesk({ subjectId, csrfToken, onImported }) {
   const [frozen, setFrozen] = useState(null);

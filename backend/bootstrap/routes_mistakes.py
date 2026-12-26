@@ -6,13 +6,16 @@ import os
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.bootstrap.http_errors import error_response, run_use
 from backend.bootstrap.practice_http import _external_id
 from backend.bootstrap.seed import synthetic_attempt_text
 from backend.identity.application.academic_admin import issue_stamp
+from backend.identity.application.op_digest import digest
 from backend.kernel.result import Err, Ok
+from backend.practice.api import OpenedPaper
+from backend.practice.application.batch_resume import issue_once
 from backend.practice.application.mistake_actions import (
     issue_correction,
     issue_verification,
@@ -33,12 +36,14 @@ class AnalysisBody(BaseModel):
 class CorrectionBody(BaseModel):
     template_id: str | None = None
     paper_title: str = ""
+    operation_key: str = Field(default="", max_length=80)
 
 
 class VerificationBody(BaseModel):
     question_version_id: str
     template_id: str | None = None
     paper_title: str = ""
+    operation_key: str = Field(default="", max_length=80)
 
 
 class MasteryBody(BaseModel):
@@ -87,7 +92,6 @@ def register_mistakes(app: FastAPI) -> None:
                 filters,
                 mistakes=loop.mistakes,
                 decisions=loop.decisions,
-                practice=loop.practice,
                 items=loop.items,
                 intake=loop.intake,
                 approvals=loop.approvals,
@@ -231,13 +235,31 @@ def _issue(request: Request, mistake_id: str, body: CorrectionBody | Verificatio
             attempt_text=_attempt_text(),
             bind_attempt=not _production(),
         )
-        if kind == "correction":
-            return issue_correction(actor, mistake_id, **shared)
-        return issue_verification(
-            actor,
-            mistake_id,
-            question_version_id=getattr(body, "question_version_id", ""),
-            **shared,
+        version_id = str(getattr(body, "question_version_id", "") or "")
+
+        def issue() -> Ok[dict[str, object]] | Err:
+            if kind == "correction":
+                return issue_correction(actor, mistake_id, **shared)
+            return issue_verification(actor, mistake_id, question_version_id=version_id, **shared)
+
+        key = body.operation_key.strip()
+        if not key:
+            return issue()
+        intent = digest({
+            "mistake_id": mistake_id,
+            "kind": kind,
+            "question_version_id": version_id,
+            "template_id": str(shared["template_id"] or ""),
+            "paper_title": body.paper_title.strip(),
+        })
+        return issue_once(
+            loop.issue_batches,
+            actor_id=str(actor.user_id),
+            operation_key=key,
+            intent_digest=intent,
+            student_id=str(found.value["student_id"]),
+            issue=issue,
+            replay=lambda paper_id: _replay(loop, actor, mistake_id, paper_id, request.state.request_id),
         )
 
     result = run_use(request, work)
@@ -255,6 +277,30 @@ def _issue(request: Request, mistake_id: str, body: CorrectionBody | Verificatio
             "mistake": result.value["mistake"],
         }
     )
+
+
+def _replay(loop: object, actor: object, mistake_id: str, paper_id: str, request_id: str) -> Ok[dict[str, object]] | Err:
+    """The second click gets the paper the first one issued."""
+    paper = loop.practice.get_paper(paper_id)  # type: ignore[attr-defined]
+    if paper is None:
+        return Err("not_found", "not_found")
+    found = get_mistake(
+        actor,
+        mistake_id,
+        mistakes=loop.mistakes,  # type: ignore[attr-defined]
+        decisions=loop.decisions,  # type: ignore[attr-defined]
+        items=loop.items,  # type: ignore[attr-defined]
+        intake=loop.intake,  # type: ignore[attr-defined]
+        approvals=loop.approvals,  # type: ignore[attr-defined]
+        auth=loop.auth,  # type: ignore[attr-defined]
+        tagger=loop.knowledge_tagger,  # type: ignore[attr-defined]
+        bank=loop.knowledge_bank,  # type: ignore[attr-defined]
+        logger=loop.logger,  # type: ignore[attr-defined]
+        request_id=request_id,
+    )
+    if isinstance(found, Err):
+        return found
+    return Ok({"paper": OpenedPaper(paper, "", None, ""), "mistake": found.value})
 
 
 def _json(request: Request, result: Ok[object] | Err) -> JSONResponse:

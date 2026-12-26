@@ -1,3 +1,4 @@
+import { freshKey } from "./operation_key.js";
 import { useState } from "react";
 import { getSession } from "./auth.js";
 import { studentLabel } from "./student_label.js";
@@ -399,9 +400,4 @@ function paperIds(result) {
   const fromPapers = ((result && result.papers) || []).map((row) => row.paper_id).filter(Boolean);
   if (fromPapers.length) return fromPapers;
   return ((result && result.results) || []).filter((row) => row.status === "succeeded" && row.paper_id).map((row) => row.paper_id);
-}
-
-function freshKey() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
 }

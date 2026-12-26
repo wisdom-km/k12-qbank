@@ -23,6 +23,7 @@ KnowledgePoints, Methods, and CatalogReader.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Protocol
 
 from backend.knowledge.models import (
@@ -74,6 +75,12 @@ class QuestionTagger(Protocol):
 
     def methods_on(self, question_version_id: str) -> tuple[QuestionMethod, ...]:
         """Links on this version, in the order they were stored."""
+
+    def points_on_many(self, question_version_ids: Sequence[str]) -> dict[str, tuple[QuestionKnowledge, ...]]:
+        """points_on for many versions in one read. A version without links is absent."""
+
+    def methods_on_many(self, question_version_ids: Sequence[str]) -> dict[str, tuple[QuestionMethod, ...]]:
+        """methods_on for many versions in one read. A version without links is absent."""
 
     def versions_for_point(self, knowledge_point_id: str) -> tuple[str, ...]:
         """Approved versions that cite this point. Untagged versions are absent."""

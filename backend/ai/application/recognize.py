@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import time
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timezone
 
+from backend.ai.domain.day import school_day
 from backend.ai.domain.grade import grade_local
 from backend.ai.domain.model import ModelFault, VisionModel
 from backend.ai.domain.payload import judge_document, match_external, match_page, relative_box, transcribe_document
@@ -15,9 +17,11 @@ from backend.ai.domain.records import Context, JudgeAsk, Run, Suggestion, Transc
 from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok, StoreFault
 from backend.kernel.use_log import emit
+from backend.practice.api import may_open_paper
 
 _MODULE = "ai"
 _ROLES = frozenset({"admin", "teacher"})
+_RETRY_PAUSES = (0.2, 1.0)
 
 
 def start_run(
@@ -37,7 +41,7 @@ def start_run(
     if page is None:
         return _refuse(logger, request_id, started, "not_found")
     paper = getattr(stores, "practice").get_paper(page.paper_id)
-    if paper is None or not _allows(stores, actor_role, actor_id, paper):
+    if paper is None or not may_open_paper(stores.auth, actor_role, actor_id, paper):
         return _refuse(logger, request_id, started, "permission_denied")
     if page.archived_at:
         emit(
@@ -50,12 +54,7 @@ def start_run(
             started=started,
         )
         return Err("intake_archived", "收卷照片已到期归档")
-    limit = _daily_limit()
-    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if runs.count_started_on(day) >= limit:
-        return _refuse(logger, request_id, started, "ai_daily_limit")
-    provider = _provider()
-    model_name = "mock" if provider == "mock" else _env("K12_AI_MODEL")
+    provider, model_name = _channel(stores)
     run = Run(
         run_id="run-" + uuid.uuid4().hex,
         intake_id=intake_id,
@@ -66,7 +65,7 @@ def start_run(
         started_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     )
     try:
-        runs.insert(run)
+        runs.insert(run, day=school_day(), limit=_daily_limit())
     except StoreFault as fault:
         return _refuse(logger, request_id, started, fault.code)
     _audit(
@@ -104,7 +103,7 @@ def read_run(
         return _refuse(logger, request_id, started, "not_found")
     page = getattr(stores, "intake").get(run.intake_id)
     paper = None if page is None else getattr(stores, "practice").get_paper(page.paper_id)
-    if paper is None or not _allows(stores, actor_role, actor_id, paper):
+    if paper is None or not may_open_paper(stores.auth, actor_role, actor_id, paper):
         return _refuse(logger, request_id, started, "permission_denied")
     return Ok(run_body(run))
 
@@ -321,7 +320,7 @@ def _save(
     page_match: str,
     suggestions: tuple[Suggestion, ...],
 ) -> None:
-    try:
+    def write() -> None:
         runs.finish(
             context.run_id,
             status=status,
@@ -332,16 +331,8 @@ def _save(
             page_match=page_match,
             suggestions=suggestions,
         )
-    except Exception:
-        emit(
-            logger,
-            level="ERROR",
-            event="use_case_failed",
-            request_id=request_id,
-            module=_MODULE,
-            outcome="store_failed",
-            started=started,
-        )
+
+    if not _finished(write, logger, request_id, started):
         return
     if status == "failed":
         emit(
@@ -369,6 +360,27 @@ def _save(
         output_tokens,
         elapsed,
     )
+
+
+def _finished(write: Callable[[], None], logger: Logger, request_id: str, started: float) -> bool:
+    """A short database hiccup must not throw away a paid answer or leave the run open."""
+    for pause in (*_RETRY_PAUSES, None):
+        try:
+            write()
+            return True
+        except Exception:
+            emit(
+                logger,
+                level="ERROR" if pause is None else "WARN",
+                event="use_case_failed",
+                request_id=request_id,
+                module=_MODULE,
+                outcome="store_failed",
+                started=started,
+            )
+        if pause is not None:
+            time.sleep(pause)
+    return False
 
 
 def _audit(
@@ -417,15 +429,6 @@ def _audit(
     )
 
 
-def _allows(stores: object, actor_role: str, actor_id: str, paper: object) -> bool:
-    if actor_role == "admin":
-        return True
-    if actor_role != "teacher" or str(getattr(paper, "teacher_id", "")) != actor_id:
-        return False
-    auth = getattr(stores, "auth")
-    return bool(auth.allow(actor_id, getattr(paper, "student_id"), getattr(paper, "subject_id")))
-
-
 def _refuse(logger: Logger, request_id: str, started: float, code: str) -> Err:
     emit(
         logger,
@@ -437,6 +440,16 @@ def _refuse(logger: Logger, request_id: str, started: float, code: str) -> Err:
         started=started,
     )
     return Err(code, code)
+
+
+def _channel(stores: object) -> tuple[str, str]:
+    """The provider and model this run will really use. A slot saved by the administrator wins over the environment."""
+    describe = getattr(getattr(stores, "model", None), "describe", None)
+    saved = describe() if callable(describe) else None
+    if saved is not None:
+        return saved
+    provider = _provider()
+    return provider, "mock" if provider == "mock" else _env("K12_AI_MODEL")
 
 
 def _provider() -> str:

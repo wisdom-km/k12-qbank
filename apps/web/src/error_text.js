@@ -56,6 +56,7 @@ const TEXT = {
   suggestion_required: "当前没有 AI 建议，请手评",
   decision_conflict: "这份结论已经更新，请刷新后再改",
   evidence_changed: "原图已更换，请刷新后再复核",
+  mistake_changed: "这道错题刚刚有新的变化，请刷新后再保存",
   batch_intent_conflict: "这次批量操作已经提交过，请刷新后查看结果",
   no_retry_items: "暂无可再练的已确认错题",
   invalid_verdict: "请选择对、错、部分对或空白",

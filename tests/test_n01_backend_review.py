@@ -63,10 +63,10 @@ class BatchRestartTest(unittest.TestCase):
 
 
 class MistakeRetryTest(unittest.TestCase):
-    def test_correction_is_folded_when_the_first_try_failed_after_saving(self) -> None:
+    def test_neither_is_saved_when_the_mistake_write_fails_and_the_retry_saves_both(self) -> None:
         _retry_finishes(self, _app())
 
-    def test_postgres_correction_is_folded_when_the_first_try_failed_after_saving(self) -> None:
+    def test_postgres_neither_is_saved_when_the_mistake_write_fails_and_the_retry_saves_both(self) -> None:
         _dsn(self)
         _retry_finishes(self, _pg_app())
 
@@ -130,7 +130,9 @@ def _retry_finishes(test: unittest.TestCase, app: object) -> None:
         body = {"action": "manual", "verdict": "incorrect", "operation_key": "n01-" + uuid.uuid4().hex[:8]}
         with mock.patch.object(mistake_sync, "commit_step", side_effect=RuntimeError("synthetic stop")):
             first = _decide(client, token, paper_id, 1, body)
-        test.assertEqual(first.status_code, 500, first.text)  # type: ignore[attr-defined]
+        # N02: the conclusion now shares one transaction with its mistake, so a failed try leaves nothing behind.
+        test.assertEqual(first.json()["code"], "store_failed", first.text)  # type: ignore[attr-defined]
+        test.assertIsNone(app.state.loop.decisions.current(paper_id, 1))  # type: ignore[attr-defined]
         for _ in range(2):
             again = _decide(client, token, paper_id, 1, body)
             test.assertEqual(again.status_code, 200, again.text)  # type: ignore[attr-defined]

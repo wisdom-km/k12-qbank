@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.bootstrap.compose import Loop, attach_identity, compose, repo_root
 from backend.bootstrap.ready import ReadyWindow, database_ready
 from backend.ai.application.recognize import recover_open_runs
+from backend.practice.application.mistake_backfill import backfill_mistakes
 from backend.bootstrap.run_mode import (
     choose_persist,
     cors_origins,
@@ -78,6 +79,7 @@ def create_app(
         load_fixture(wired)
     bootstrap_from_env(wired)
     recover_open_runs(wired.ai_runs)
+    backfill_mistakes(wired.mistakes, wired.decisions, wired.practice, wired.items, wired.intake)
     app = _fastapi(_openapi_on(openapi))
     app.state.loop = wired
     app.state.opener = wired.opener

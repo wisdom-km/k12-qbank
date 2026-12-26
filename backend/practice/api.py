@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from backend.practice.application.paper_access import may_open_paper
 from backend.practice.domain.confirm import Confirmation, OperationKey
 from backend.practice.domain.decision import review_threshold
 from backend.practice.domain.formula import plain_has_command, unsupported_commands
@@ -17,6 +18,7 @@ from backend.practice.domain.layout_params import LayoutError, load_layout
 from backend.practice.domain.paper import Paper
 
 __all__ = [
+    "may_open_paper",
     "AttemptView",
     "ConfirmCommand",
     "Confirmation",

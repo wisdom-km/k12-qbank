@@ -37,6 +37,13 @@ class SlotVision:
             return "web_slot"
         return "env"
 
+    def describe(self) -> tuple[str, str] | None:
+        """Provider and model of the saved slot. None when the environment decides."""
+        resolved = resolve(self._slots, self._cipher, "vision_grading")
+        if resolved is None or resolved.source != "db":
+            return None
+        return str(resolved.provider), str(resolved.model_name)
+
     def _pick(self) -> object:
         resolved = resolve(self._slots, self._cipher, "vision_grading")
         if resolved is None or resolved.source != "db":
