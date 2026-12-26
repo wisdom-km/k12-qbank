@@ -19,9 +19,12 @@ def resume_batch(
     student_ids: Sequence[str],
     open_student: Callable[[str, str], Ok[object] | Err],
     load_opened: Callable[[str], object | None],
+    find_issued: Callable[[str, str], str] | None = None,
 ) -> Ok[dict[str, object]] | Err:
+    """find_issued names the paper this batch already gave a student when a stop came before the note of it."""
     def work(session: object) -> Ok[dict[str, object]] | Err:
         header = session.header()  # type: ignore[attr-defined]
+        resumed = header is not None
         if header is None:
             batch_id = uuid.uuid4().hex
             session.save_header(intent_digest, batch_id, "pending")  # type: ignore[attr-defined]
@@ -38,6 +41,12 @@ def resume_batch(
                 if opened is not None:
                     results.append(_kept(student_id, str(row["paper_id"]), opened))
                     continue
+            issued = find_issued(student_id, batch_id) if resumed and find_issued is not None else ""
+            opened = load_opened(issued) if issued else None
+            if opened is not None:
+                session.save_item(student_id, _KEPT, issued, "", "")  # type: ignore[attr-defined]
+                results.append(_kept(student_id, issued, opened))
+                continue
             outcome = _open(open_student, student_id, batch_id)
             if isinstance(outcome, Err):
                 code, message = _safe(outcome.code, outcome.message, student_id)

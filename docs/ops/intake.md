@@ -58,10 +58,10 @@ python -m uvicorn backend.bootstrap.http_app:app --host $env:K12_HTTP_HOST --por
 
 收卷照片在下面两种情况满 `K12_INTAKE_RETENTION_DAYS` 天后归档。这个值未设或不是正整数时按 30 天。
 
-- 整张卷的题目都已由老师确认，并且最晚一条未作废结论已满 N 天。
+- 整张卷的题目都已由老师确认，并且最晚一条未作废结论已满 N 天。照片本身的上传时间也要满 N 天。
 - 被替换的旧照片，作废时间已满 N 天。
 
-未批完的卷不归档，哪怕照片上传已超过 N 天。出卷 PDF（`files.purpose` 为 `page`）不归档。老师结论、识别建议和出卷记录都不删。
+未批完的卷不归档，哪怕照片上传已超过 N 天。换过照片、还有题待复核的卷也不归档。出卷 PDF（`files.purpose` 为 `page`）不归档。老师结论、识别建议和出卷记录都不删。
 
 归档命令是 `scripts/archive_intake.py`，不走 `scripts/retention_sweep.py`。先加密打包并核对 SHA-256，通过后才标记 `archived_at` 并删除在线照片字节。没有口令时不写、不删。库名是 `k12` 时拒绝执行。步骤见 [trial-deploy.md](trial-deploy.md) 第 9 节。
 

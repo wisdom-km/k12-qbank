@@ -108,6 +108,7 @@ def respond_batch(body: object, request: Request) -> JSONResponse:
             student_ids=students,
             open_student=open_student,
             load_opened=lambda paper_id: _load(loop.practice, paper_id),
+            find_issued=lambda student_id, batch_id: _issued(loop.practice, student_id, batch_id),
         )
 
     result = run_use(request, work)
@@ -205,6 +206,7 @@ def _respond_varied(body: object, request: Request, actor: str, operation_key: s
             student_ids=students,
             open_student=open_student,
             load_opened=lambda paper_id: _load(loop.practice, paper_id),
+            find_issued=lambda student_id, batch_id: _issued(loop.practice, student_id, batch_id),
         )
 
     result = run_use(request, work)
@@ -236,6 +238,13 @@ def respond_batch_lookup(operation_key: str, request: Request) -> JSONResponse:
     if found is None:
         return error_response(request.state.request_id, Err("not_found", "not_found"), status=404)
     return JSONResponse(_public(found, request))
+
+
+def _issued(practice: object, student_id: str, batch_id: str) -> str:
+    for paper in practice.list_papers_for_students([student_id]):  # type: ignore[attr-defined]
+        if str(paper.student_id) == student_id and str(paper.batch_id) == batch_id:
+            return str(paper.paper_id)
+    return ""
 
 
 def _load(practice: object, paper_id: str) -> OpenedPaper | None:

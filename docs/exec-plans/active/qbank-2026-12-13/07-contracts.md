@@ -24,7 +24,9 @@ N01（2026-12-27）补充：
 
 - `GET /api/practice/teaching/agenda?from=&to=` 返回老师自己的课次日程，最多 31 天，超出时拒绝。
 - `GET /api/practice/teaching/sessions/{id}` 多返回 `attendance`。
-- 改密时旧密码输错返回 400 `current_password_wrong`，会话保留。401 只表示未登录或会话失效。
+- 改密时旧密码输错返回 400 `current_password_wrong`，会话保留。401 只表示未登录或会话失效。改密成功后撤销该账号的其他会话，只保留当前会话。
+- 批量出卷逐人保存进度。中途中断后用同一 `operation_key` 重试，已出的卷沿用，不再出一张。
+- 判定已保存但错题没更新时，用同一 `operation_key` 重试会补上，且不重复计数。
 - 查看照片、批改、采纳和发起识别，每次都查当前授权。撤销后返回拒绝，不因为是出卷老师而放行。
 - 待批角标和 `intake_filter=to_grade` 用同一口径：收到照片且还有题没确认。
 

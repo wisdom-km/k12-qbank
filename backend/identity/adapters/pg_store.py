@@ -260,6 +260,12 @@ class PgSessions:
             (at, user_id),
         )
 
+    def revoke_others(self, user_id: str, keep_session_id: str, at: datetime) -> None:
+        self._conn.execute(
+            "UPDATE sessions SET revoked_at = %s WHERE user_id = %s AND session_id <> %s AND revoked_at IS NULL",
+            (at, user_id, keep_session_id),
+        )
+
     def revoke_unexpired(self, user_id: str, at: datetime) -> int:
         cursor = self._conn.execute(
             """

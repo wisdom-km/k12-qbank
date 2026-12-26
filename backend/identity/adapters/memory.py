@@ -170,6 +170,11 @@ class MemorySessions:
     def drop_user(self, user_id: str) -> None:
         self._rows = {key: row for key, row in self._rows.items() if row.user_id != user_id}
 
+    def revoke_others(self, user_id: str, keep_session_id: str, at: datetime) -> None:
+        for session_id, session in list(self._rows.items()):
+            if session.user_id == user_id and session_id != keep_session_id and session.revoked_at is None:
+                self._rows[session_id] = replace(session, revoked_at=at)
+
     def revoke_unexpired(self, user_id: str, at: datetime) -> int:
         count = 0
         for session_id, session in list(self._rows.items()):

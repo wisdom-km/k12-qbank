@@ -29,6 +29,7 @@ class PageView:
     purpose: str
     superseded_at: datetime | None
     archived_at: datetime | None
+    uploaded_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,7 @@ class PaperClock:
     item_count: int
     open_decisions: int
     latest: datetime | None
+    rechecks: int = 0
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,9 @@ def select_eligible(
             continue
         if clock.latest is None or clock.latest.astimezone(timezone.utc) > limit:
             continue
+        # A replaced photo keeps the old conclusion until the teacher looks again. It is still needed.
+        if clock.rechecks or (page.uploaded_at is not None and page.uploaded_at > limit):
+            continue
         chosen.append(_item(page, "confirmed"))
     chosen.sort(key=lambda row: (row.paper_id, row.page_no, row.intake_id))
     return tuple(chosen)
@@ -115,6 +120,7 @@ def clocks_for(pages: tuple[PageView, ...] | list[PageView], items: object, deci
             item_count=len(items.items_of(page.paper_id)),  # type: ignore[attr-defined]
             open_decisions=len(current),
             latest=latest,
+            rechecks=sum(1 for row in current if bool(getattr(row, "needs_recheck", False))),
         )
     return found
 
@@ -133,6 +139,7 @@ def views_of(intake: object, files: object) -> tuple[PageView, ...]:
                 purpose="" if purpose is None else str(purpose),
                 superseded_at=parse_stamp(page.superseded_at),
                 archived_at=parse_stamp(page.archived_at),
+                uploaded_at=parse_stamp(page.uploaded_at),
             )
         )
     return tuple(rows)
