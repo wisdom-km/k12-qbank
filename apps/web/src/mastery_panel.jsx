@@ -1,14 +1,6 @@
 import { useEffect, useState } from "react";
+import { MASTERY_LEVELS as LEVELS } from "./mastery_levels.js";
 import { btnOutline, btnPrimary, card, field } from "./ui_tone.js";
-
-const LEVELS = [
-  ["L1", "L1 尚未掌握"],
-  ["L2", "L2 初步理解"],
-  ["L3", "L3 基本掌握"],
-  ["L4", "L4 熟练掌握"],
-  ["L5", "L5 灵活运用"],
-  ["insufficient_evidence", "证据不足"],
-];
 
 function levelLabel(value) {
   const found = LEVELS.find((row) => row[0] === value);

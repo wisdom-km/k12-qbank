@@ -230,9 +230,8 @@ describe("apple hig shell", () => {
     await act(async () => {
       document.querySelector('a[href="/intake"]').click();
     });
-    await settle(() => document.body.textContent.includes("收卷与缺页追踪"));
+    await settle(() => document.body.textContent.includes("张照片"));
     expect(document.querySelector('a[href="/intake"]').getAttribute("aria-current")).toBe("page");
-    expect(document.body.textContent).toContain("已收照片数");
     expect(document.querySelector("input[name=catalog-query]")).toBeNull();
   });
 

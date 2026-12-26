@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { studentCall, subjectQuery } from "./student_portal_shared.js";
+import { MASTERY_LEVELS } from "./mastery_levels.js";
 import { card } from "./ui_tone.js";
+
+/** The wording teachers see in the mastery panel, without the code. */
+const LEVELS = Object.fromEntries(MASTERY_LEVELS.map(([code, label]) => [code, label.replace(code, "").trim()]));
 
 const PERIODS = {
   weekly: "周",
@@ -33,10 +37,11 @@ export function StudentGrowthTab({ subjectId }) {
 
   return (
     <section className="flex flex-col gap-gutter-md min-w-0" aria-label="我的成长">
+      <h1 className="font-headline text-headline-lg">我的成长</h1>
       {error ? <p className="font-body text-body-md text-light-error">{error}</p> : null}
       {!shown ? <p className="note">正在读取成长报告</p> : null}
-      {shown && shown.open === false ? <p className="font-body text-body-md">教师暂未开放本学科报告查看</p> : null}
-      {shown && shown.open !== false && rows.length === 0 ? <p className="font-body text-body-md">本学科还没有已发布的正式报告</p> : null}
+      {shown && shown.open === false ? <p className="font-body text-body-md">老师还没有开放这一科的报告</p> : null}
+      {shown && shown.open !== false && rows.length === 0 ? <p className="font-body text-body-md">这一科还没有发布的报告</p> : null}
       {shown && shown.open !== false ? rows.map((row) => <ReportRow key={row.publication_id} row={row} />) : null}
     </section>
   );
@@ -52,13 +57,12 @@ function ReportRow({ row }) {
   const href = "/api/student/reports/" + encodeURIComponent(row.publication_id) + "/pdf";
   return (
     <article className={card}>
-      <h2 className="font-title text-title-md">正式报告 {edition}</h2>
-      <p className="font-body text-body-md">期间：{period || "未标明"}</p>
-      <p className="font-body text-body-md">确认掌握条目：{Number(summary.confirmed_items) || 0}</p>
+      <h2 className="font-title text-title-lg">{period || "学习"}报告</h2>
+      <p className="font-body text-body-md text-light-on-surface-variant">第 {String(row.edition_no)} 版 · 老师确认掌握 {Number(summary.confirmed_items) || 0} 项</p>
       {mastered.length > 0 ? (
         <ul className="m-0 pl-5 list-disc">
           {mastered.map((item, index) => (
-            <li key={index}>{String(item.target_name || "已确认条目")} · {String(item.confirmed_level || "")}</li>
+            <li key={index}>{String(item.target_name || "已确认条目")} · {LEVELS[item.confirmed_level] || String(item.confirmed_level || "")}</li>
           ))}
         </ul>
       ) : null}
@@ -68,12 +72,10 @@ function ReportRow({ row }) {
             <li key={item.key || item.label}>{String(item.label || item.key)}：{item.score === null || item.score === undefined ? "证据不足" : String(item.score)}</li>
           ))}
         </ul>
-      ) : (
-        <p className="font-body text-body-md">这份报告没有另附能力分数</p>
-      )}
-      {typeof snapshot.strengths === "string" && snapshot.strengths.trim() ? <p className="font-body text-body-md">教师公开评语：{snapshot.strengths}</p> : null}
-      {typeof snapshot.family_advice === "string" && snapshot.family_advice.trim() ? <p className="font-body text-body-md">家庭建议：{snapshot.family_advice}</p> : null}
-      <a className="font-label text-label-lg text-light-primary underline" href={href}>查看或下载 {edition} PDF</a>
+      ) : null}
+      {typeof snapshot.strengths === "string" && snapshot.strengths.trim() ? <p className="font-body text-body-md">老师说：{snapshot.strengths}</p> : null}
+      {typeof snapshot.family_advice === "string" && snapshot.family_advice.trim() ? <p className="font-body text-body-md">在家可以：{snapshot.family_advice}</p> : null}
+      <a className="font-label text-label-lg text-light-primary underline" href={href}>打开 PDF（{edition}）</a>
     </article>
   );
 }

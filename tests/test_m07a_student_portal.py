@@ -128,6 +128,31 @@ class StudentPortalHttpTest(unittest.TestCase):
         )
         self.assertEqual(refused.status_code, 403, refused.text)
 
+    def test_student_changes_own_password_and_keeps_only_this_session(self) -> None:
+        here = self._as_student("stu-m07-a")
+        elsewhere = self._as_student("stu-m07-a")
+        token = here.get("/api/session").json()["csrf_token"]
+        wrong = here.post("/api/account/password", json={"old_secret": _RESET, "new_secret": _RESET}, headers=self._csrf(token))
+        self.assertEqual((wrong.status_code, wrong.json()["code"]), (400, "current_password_wrong"))
+        weak = here.post("/api/account/password", json={"old_secret": _SECRET, "new_secret": "short"}, headers=self._csrf(token))
+        self.assertEqual((weak.status_code, weak.json()["code"]), (400, "weak_password"))
+        changed = here.post("/api/account/password", json={"old_secret": _SECRET, "new_secret": _RESET}, headers=self._csrf(token))
+        self.assertEqual(changed.status_code, 200, changed.text)
+        self.assertEqual(here.get("/api/session").status_code, 200)
+        self.assertEqual(elsewhere.get("/api/session").status_code, 401)
+        self.client.cookies.clear()
+        old = self.client.post("/api/login", json={"username": "stu-m07-a", "secret": _SECRET})
+        self.assertEqual(old.status_code, 401)
+        self.assertEqual(self._as_student("stu-m07-a", _RESET).get("/api/session").status_code, 200)
+        self.assertEqual(self._as_student("stu-m07-b").get("/api/session").status_code, 200)
+
+    def test_student_session_carries_the_roster_name(self) -> None:
+        body = self._as_student("stu-m07-a").get("/api/session").json()
+        self.assertIn("student_name", body)
+        self.client.cookies.clear()
+        self._login(ACTOR_TEACHER_ID)
+        self.assertNotIn("student_name", self.client.get("/api/session").json())
+
     def test_grants_knowledge_mistakes_and_reports_stay_isolated(self) -> None:
         other = self.client.post(
             "/api/admin/teachers",

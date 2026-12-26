@@ -10,6 +10,7 @@ const student = {
   role: "student",
   display_name: "stu-m07b",
   user_id: "stu-m07b",
+  student_name: "合成学生",
   csrf_token: "csrf-m07b",
   student_id: "student-m07b",
   student_ids: [],
@@ -263,21 +264,21 @@ describe("m07b student portal", () => {
       setValue(document.querySelector("#login-password"), "Studypass01");
       document.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
-    await settle(() => document.body.textContent.includes("当前账号 stu-m07b"));
-    expect(document.body.textContent).toContain("今日学习");
+    await settle(() => document.body.textContent.includes("合成学生，你好"));
+    expect([...document.querySelectorAll('nav[aria-label="学生学习"] button')].map((item) => item.textContent)).toEqual(["今天", "错题", "知识", "成长"]);
     expect(document.body.textContent).not.toContain("主导航");
     expect(document.body.textContent).not.toContain("题库与组卷");
   });
 
   it("sends a student away from teacher and admin routes without teacher calls", async () => {
     await renderAt("/");
-    await settle(() => document.body.textContent.includes("当前账号 stu-m07b"));
+    await settle(() => document.body.textContent.includes("合成学生，你好"));
     expect(document.body.textContent).not.toContain("主导航");
     expect(teacherUrls()).toEqual([]);
     cleanup();
     calls = [];
     await renderAt("/admin");
-    await settle(() => document.body.textContent.includes("当前账号 stu-m07b"));
+    await settle(() => document.body.textContent.includes("合成学生，你好"));
     expect(document.body.textContent).not.toContain("机构管理中心");
     expect(document.body.textContent).not.toContain("题库与组卷");
     expect(teacherUrls()).toEqual([]);
@@ -287,24 +288,24 @@ describe("m07b student portal", () => {
     sessionMode = "teacher";
     await renderAt("/student");
     await settle(() => document.body.textContent.includes("题库与组卷"));
-    expect(document.body.textContent).not.toContain("当前账号 stu-m07b");
-    expect(document.body.textContent).not.toContain("先回忆这张卡");
+    expect(document.body.textContent).not.toContain("合成学生，你好");
+    expect(document.body.textContent).not.toContain("先在心里想一遍");
     cleanup();
     sessionMode = "admin";
     await renderAt("/student");
     await settle(() => document.body.textContent.includes("机构管理中心"));
-    expect(document.body.textContent).not.toContain("先回忆这张卡");
+    expect(document.body.textContent).not.toContain("先在心里想一遍");
   });
 
-  it("walks the five entries, reveal, feedback, and a 409 refresh", async () => {
+  it("walks the four entries, reveal, feedback, and a 409 refresh", async () => {
     await renderAt("/student");
-    await settle(() => document.body.textContent.includes("每日卡片上限"));
-    expect(document.body.textContent).toContain("教师指派任务");
-    expect(document.body.textContent).toContain("回忆自评仅调整复习计划，不直接升级正式掌握");
+    await settle(() => document.body.textContent.includes("先复习 1 张卡片"));
+    expect(document.body.textContent).toContain("老师发了 2 份纸卷");
     expect(document.body.textContent).not.toContain("绝对值");
-    clickText("显示卡片内容");
+    clickText("想好了，看内容");
     await settle(() => document.querySelector(".katex"));
-    clickText("记住");
+    expect(document.body.textContent).toContain("不算成绩");
+    clickText("记得");
     await settle(() => calls.some((row) => row.url.includes("/feedback")));
     const posted = calls.filter((row) => row.url.includes("/feedback")).pop();
     const body = JSON.parse(posted.options.body);
@@ -312,22 +313,21 @@ describe("m07b student portal", () => {
     expect(body.expected_revision).toBe(4);
     expect(body.operation_key).toContain("recall-rec-m07b-");
     feedbackMode = "conflict";
-    await settle(() => document.body.textContent.includes("今天没有到期的复习卡") || document.body.textContent.includes("显示卡片内容"));
-    if (document.body.textContent.includes("显示卡片内容")) clickText("显示卡片内容");
-    await settle(() => [...document.querySelectorAll("button")].some((item) => item.textContent === "忘记"));
-    clickText("忘记");
-    await settle(() => document.body.textContent.includes("这张卡片刚刚更新了，已重新拉取今日队列"));
-    clickText("知识学习");
+    await settle(() => document.body.textContent.includes("想好了，看内容"));
+    clickText("想好了，看内容");
+    await settle(() => [...document.querySelectorAll("button")].some((item) => item.textContent === "忘了"));
+    clickText("忘了");
+    await settle(() => document.body.textContent.includes("这张卡片刚刚更新过，已经换成最新的"));
+    clickText("知识");
     await settle(() => document.body.textContent.includes("数学甲"));
-    clickText("我的练习");
-    await settle(() => document.body.textContent.includes("待练复习卡"));
-    expect(document.body.textContent).toContain("纸卷重印仅记重印不重复计分；复杂解答以纸卷为主");
-    clickText("去我的错题");
-    await settle(() => document.body.textContent.includes("答案由教师按时机开放"));
-    expect(document.body.textContent).toContain("待订正");
+    clickText("今天");
+    await settle(() => document.body.textContent.includes("去看错题"));
+    clickText("去看错题");
+    await settle(() => document.body.textContent.includes("先自己订正，答案由老师开放"));
+    expect(document.body.textContent).toContain("要订正");
     expect(document.body.textContent).not.toContain("同伴甲不可见");
-    clickText("我的成长");
-    await settle(() => document.body.textContent.includes("正式报告 v2"));
+    clickText("成长");
+    await settle(() => document.body.textContent.includes("第 2 版"));
     const link = [...document.querySelectorAll("a")].find((item) => item.getAttribute("href") === "/api/student/reports/pub-m07b/pdf");
     expect(link).toBeTruthy();
     expect(link.textContent).toContain("v2");
@@ -340,14 +340,14 @@ describe("m07b student portal", () => {
 
   it("keeps a closed subject quiet and drops the previous subject before the next one arrives", async () => {
     await renderAt("/student?entry=mistakes");
-    await settle(() => document.body.textContent.includes("答案由教师按时机开放"));
+    await settle(() => document.body.textContent.includes("先自己订正，答案由老师开放"));
     const select = document.querySelector("#student-subject");
     const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
     await act(async () => {
       setter.call(select, "chinese");
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await settle(() => document.body.textContent.includes("教师暂未开放本学科错题查看"));
+    await settle(() => document.body.textContent.includes("老师还没有开放这一科的错题"));
     expect(document.body.textContent).not.toContain("题干");
     cleanup();
     await renderAt("/student?entry=knowledge");
@@ -369,6 +369,8 @@ describe("m07b student portal", () => {
   it("clears the page and returns to login on logout", async () => {
     await renderAt("/student?entry=growth");
     await settle(() => document.body.textContent.includes("公开评语可见"));
+    clickText("我");
+    expect(document.querySelector('input[name="new_secret"]')).toBeTruthy();
     clickText("退出登录");
     await settle(() => document.querySelector("#login-username"));
     expect(calls.some((row) => row.url === "/api/logout" && row.options.method === "POST")).toBe(true);

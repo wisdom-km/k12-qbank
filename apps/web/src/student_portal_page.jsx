@@ -3,14 +3,14 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { bindUnauthenticated, dropSession, getSession, loadSession, logout } from "./auth.js";
 import { clearStudentDeviceMemory, forgetStudentSignedOut, readStudentSignedOut } from "./login_page.jsx";
 import { getBranding, loadBranding, subscribeBranding } from "./branding.js";
-import { BrandMark } from "./icons.jsx";
+import { PasswordForm } from "./account_page.jsx";
+import { BrandMark, Icon } from "./icons.jsx";
 import { StudentGrowthTab } from "./student_growth_tab.jsx";
 import { StudentKnowledgeTab } from "./student_knowledge_tab.jsx";
 import { StudentMistakesTab } from "./student_mistakes_tab.jsx";
-import { StudentPracticeTab } from "./student_practice_tab.jsx";
 import { STUDENT_ENTRIES, STUDENT_SUBJECTS } from "./student_portal_shared.js";
 import { StudentTodayTab } from "./student_today_tab.jsx";
-import { btnOutline, chipOn, navOff } from "./ui_tone.js";
+import { btnText, btnTextDanger, card, tabOff, tabOn } from "./ui_tone.js";
 import { ErrorNote } from "./page_states.jsx";
 
 export function StudentPortalPage() {
@@ -122,42 +122,63 @@ export function StudentPortalPage() {
     return <Navigate to={session && session.role === "admin" ? "/admin" : "/"} replace />;
   }
 
-  const account = session.display_name || session.user_id || "";
+  const account = session.student_name || session.display_name || session.user_id || "";
 
   return (
-    <main className="min-h-screen bg-light-surface text-light-on-surface font-body min-w-0 overflow-x-hidden">
-      <header className="flex flex-wrap items-center gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-lowest">
-        <BrandMark src={brand.has_logo ? brand.logo_url : ""} />
-        <p className="font-title text-title-md truncate">{brand.org_name || "番茄教育"}</p>
-        <p className="font-body text-body-md truncate">当前账号 {account}</p>
-        <label className="font-label text-label-md" htmlFor="student-subject">
-          学科
-          <select id="student-subject" className="ml-2 min-h-11 rounded border border-light-outline-variant bg-light-surface-container-lowest px-2" value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>
+    <main className="min-h-screen bg-light-surface text-light-on-surface font-body min-w-0 overflow-x-hidden max-lg:pb-24">
+      <header className="sticky top-0 z-20 border-b border-light-outline-variant bg-light-surface-container-lowest">
+        <div className="mx-auto max-w-3xl flex items-center gap-gutter-sm px-gutter-md py-gutter-sm min-w-0">
+          <BrandMark src={brand.has_logo ? brand.logo_url : ""} />
+          <p className="font-title text-title-md truncate min-w-0 flex-1">{brand.org_name || "番茄教育"}</p>
+          <select id="student-subject" aria-label="学科" className="min-h-11 rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm font-label text-label-lg" value={subjectId} onChange={(event) => chooseSubject(event.target.value)}>
             {STUDENT_SUBJECTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
-        </label>
-        <button type="button" className={btnOutline + " ml-auto"} onClick={onLogout}>退出登录</button>
+          <button type="button" className={btnText + " shrink-0"} aria-current={entry === "me" ? "page" : undefined} onClick={() => chooseEntry("me")}><Icon name="user" />我</button>
+          <button type="button" className={btnText + " shrink-0 max-lg:hidden"} onClick={onLogout}>退出登录</button>
+        </div>
       </header>
-      <nav className="flex flex-wrap gap-gutter-xs px-gutter-md py-gutter-sm" aria-label="学生学习">
-        {STUDENT_ENTRIES.map(([id, label]) => (
-          <button key={id} type="button" className={id === entry ? chipOn : navOff} aria-current={id === entry ? "page" : undefined} onClick={() => chooseEntry(id)}>{label}</button>
-        ))}
+      <nav className="fixed bottom-0 inset-x-0 z-20 border-t border-light-outline-variant bg-light-surface-container-lowest lg:static lg:border-0 lg:bg-transparent" aria-label="学生学习">
+        <div className="mx-auto max-w-3xl grid grid-cols-4 lg:flex lg:gap-gutter-xs lg:px-gutter-md lg:pt-gutter-md">
+          {STUDENT_ENTRIES.map(([id, label, icon]) => (
+            <button key={id} type="button" className={(id === entry ? tabOn : tabOff) + " lg:flex-row lg:min-h-11 lg:px-gutter-md lg:rounded"} aria-current={id === entry ? "page" : undefined} onClick={() => chooseEntry(id)}>
+              <Icon name={icon} /><span>{label}</span>
+            </button>
+          ))}
+        </div>
       </nav>
-      <div className="px-gutter-md py-gutter-md min-w-0 max-w-full">
-        <StudentEntry entry={entry} subjectId={subjectId} onOpen={chooseEntry} />
+      <div className="mx-auto max-w-3xl px-gutter-md py-gutter-lg min-w-0">
+        {entry === "me" ? <StudentMe account={account} username={session.display_name || ""} onLogout={onLogout} /> : <StudentEntry entry={entry} subjectId={subjectId} name={account} onOpen={chooseEntry} />}
       </div>
     </main>
   );
 }
 
-function StudentEntry({ entry, subjectId, onOpen }) {
+function StudentEntry({ entry, subjectId, name, onOpen }) {
   if (entry === "knowledge") return <StudentKnowledgeTab key={subjectId} subjectId={subjectId} />;
-  if (entry === "practice") return <StudentPracticeTab key={subjectId} subjectId={subjectId} onOpen={onOpen} />;
   if (entry === "mistakes") return <StudentMistakesTab key={subjectId} subjectId={subjectId} />;
   if (entry === "growth") return <StudentGrowthTab key={subjectId} subjectId={subjectId} />;
-  return <StudentTodayTab key={subjectId} subjectId={subjectId} />;
+  return <StudentTodayTab key={subjectId} subjectId={subjectId} name={name} onOpen={onOpen} />;
+}
+
+function StudentMe({ account, username, onLogout }) {
+  return (
+    <section className="flex flex-col gap-gutter-lg min-w-0" aria-label="我">
+      <div>
+        <h1 className="font-headline text-headline-lg">{account}</h1>
+        <p className="font-body text-body-md text-light-on-surface-variant">登录账号 {username}</p>
+      </div>
+      <div className={card}>
+        <h2 className="font-title text-title-md">修改密码</h2>
+        <PasswordForm />
+      </div>
+      <div className={card}>
+        <h2 className="font-title text-title-md">用完公用电脑，记得退出</h2>
+        <button type="button" className={btnTextDanger + " self-start"} onClick={onLogout}><Icon name="logout" />退出登录</button>
+      </div>
+    </section>
+  );
 }
 
 function knownEntry(value) {
-  return STUDENT_ENTRIES.some(([id]) => id === value) ? value : "today";
+  return value === "me" || STUDENT_ENTRIES.some(([id]) => id === value) ? value : "today";
 }
