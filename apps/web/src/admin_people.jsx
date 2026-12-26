@@ -39,7 +39,8 @@ function TeacherRow({ row, onDisable, onEnable, onReset, onKick, onPermissions }
       setFault("密码至少 10 位，并同时包含字母和数字");
       return;
     }
-    await onReset(id, secret);
+    const saved = await onReset(id, secret);
+    if (saved === false) return;
     setSecret("");
     setOpen(false);
   }
@@ -70,7 +71,7 @@ function TeacherRow({ row, onDisable, onEnable, onReset, onKick, onPermissions }
           {row.status === "disabled" ? (
             <button type="button" className={rowBtn} onClick={() => onEnable(id)}>启用</button>
           ) : (
-            <button type="button" className={rowDanger} onClick={() => onDisable(id)}>停用</button>
+            <button type="button" className={rowDanger} onClick={() => window.confirm("停用后，" + row.username + " 会立即下线并且不能登录。确定停用？") && onDisable(id)}>停用</button>
           )}
           <button type="button" className={rowBtn} onClick={() => setOpen((value) => !value)}>重置密码</button>
           <button type="button" className={rowDanger} onClick={kick}>强制下线</button>
@@ -137,7 +138,7 @@ function StudentRow({ row, archived, onArchive, onSave, onReactivate, onEvents }
         </span>
         <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
           {archived ? null : <button type="button" className={btnOutline} onClick={() => { setDraft(draftOf(row)); setOpen((value) => !value); }}>编辑</button>}
-          {archived ? <button type="button" className={btnPrimary} onClick={() => onReactivate && onReactivate(row.student_id)}>一键复学</button> : <button type="button" className={btnDangerOutline} onClick={() => onArchive(row.student_id)}>归档</button>}
+          {archived ? <button type="button" className={btnPrimary} onClick={() => onReactivate && onReactivate(row.student_id)}>一键复学</button> : <button type="button" className={btnDangerOutline} onClick={() => window.confirm("归档「" + studentBits(row, grade) + "」？会撤销老师授权，并停用学生账号。") && onArchive(row.student_id)}>归档</button>}
           <button type="button" className={btnOutline} onClick={toggleEvents}>学籍流水</button>
         </span>
       </div>

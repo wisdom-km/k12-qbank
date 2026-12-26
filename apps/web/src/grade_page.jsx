@@ -221,6 +221,21 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
     setPageNo((current) => pageForMismatch(current, normalizeMismatch(body)));
   }
 
+  /** New suggestions appear on the cards. An open edit stays open. */
+  function showSuggestions() {
+    const targetPaperId = paperId;
+    const reqGen = genRef.current;
+    call("/api/practice/papers/" + targetPaperId + "/review")
+      .then((body) => {
+        if (!body || !sameGen(targetPaperId, reqGen)) return;
+        if (body.paper_id && body.paper_id !== targetPaperId) return;
+        applyReview(body, { preserveNote: true, savedOrder: -1 });
+      })
+      .catch(() => {
+        if (sameGen(targetPaperId, reqGen)) setNote("识别完成，但建议没有载入，请刷新页面");
+      });
+  }
+
   function settleConflict(targetPaperId, reqGen, reason) {
     const message = reason && reason.code === "batch_preview_changed" ? differenceNote(reason) : label(reason);
     setEditing(null);
@@ -693,7 +708,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
           </div>
         </div>
       ) : null}
-      {ready && shownLive.intakeId ? <AiPanel key={shownLive.intakeId} intakeId={shownLive.intakeId} call={call} paperId={paperId} pageNo={shownLive.pageNo} /> : null}
+      {ready && shownLive.intakeId ? <AiPanel key={shownLive.intakeId} intakeId={shownLive.intakeId} call={call} paperId={paperId} pageNo={shownLive.pageNo} onFinished={showSuggestions} /> : null}
       </div>
       {ready ? (
       <ol className="flex flex-col gap-gutter-sm list-none p-0 m-0">

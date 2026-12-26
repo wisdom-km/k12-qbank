@@ -29,11 +29,11 @@ function pair(index, radius) {
   return x.toFixed(1) + "," + y.toFixed(1);
 }
 
-export function ScoreTrend({ points }) {
+export function ScoreTrend({ points, empty = "暂未录入该学科成绩，点击上方『录入阶段/学校成绩』即可生成趋势图" }) {
   if (!points.length) {
     return (
       <p className="font-body text-body-md text-light-on-surface-variant">
-        暂未录入该学科成绩，点击上方『录入阶段/学校成绩』即可生成趋势图
+        {empty}
       </p>
     );
   }

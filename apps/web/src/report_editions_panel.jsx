@@ -56,6 +56,7 @@ export function ReportEditionsPanel({ studentId, subjectId, call, downloadPdf })
   const [view, setView] = useState(null);
   const [message, setMessage] = useState("");
   const [tick, setTick] = useState(0);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -65,7 +66,10 @@ export function ReportEditionsPanel({ studentId, subjectId, call, downloadPdf })
         if (!live) return;
         setPublications(Array.isArray(body && body.publications) ? body.publications : []);
       } catch {
-        if (live) setPublications([]);
+        if (live) {
+          setPublications([]);
+          setMessage("已发布的版本没有载入，请刷新后再发布");
+        }
       }
     })();
     return () => {
@@ -74,6 +78,8 @@ export function ReportEditionsPanel({ studentId, subjectId, call, downloadPdf })
   }, [studentId, subjectId, call, tick]);
 
   async function publish() {
+    if (busy || !window.confirm("发布后，已开通的学生可以看到这份正式报告。确定发布？")) return;
+    setBusy(true);
     setMessage("");
     const abilityBody = {};
     ABILITIES.forEach((row) => {
@@ -108,6 +114,8 @@ export function ReportEditionsPanel({ studentId, subjectId, call, downloadPdf })
         return;
       }
       setMessage((error && error.message) || "发布没有完成");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -192,7 +200,7 @@ export function ReportEditionsPanel({ studentId, subjectId, call, downloadPdf })
       <label className="font-label text-label-md">下阶段安排
         <textarea name="next-plan" className={field} value={nextPlan} onChange={(event) => setNextPlan(event.target.value)} />
       </label>
-      <button type="button" className={btnPrimary} onClick={publish}>确认并发布正式版</button>
+      <button type="button" className={btnPrimary} disabled={busy} onClick={publish}>{busy ? "正在发布" : "确认并发布正式版"}</button>
       {message ? <p className="font-body text-body-md">{message}</p> : null}
       <div className="flex flex-col gap-gutter-sm min-w-0">
         {publications.map((row) => (

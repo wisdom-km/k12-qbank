@@ -37,17 +37,25 @@ export function ParentSharePage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let live = true;
     readPublic("/api/public/shares/" + encodeURIComponent(token) + "/meta").then((result) => {
       if (!live) return;
+      if (result.status >= 500) {
+        setOffline(true);
+        return;
+      }
       setMeta(result.body || { status: "not_found", needs_passcode: false });
+    }).catch(() => {
+      if (live) setOffline(true);
     });
     return () => {
       live = false;
     };
-  }, [token]);
+  }, [token, tick]);
 
   async function unlock(event) {
     event.preventDefault();
@@ -70,6 +78,8 @@ export function ParentSharePage() {
         return;
       }
       setReport(result.body);
+    } catch {
+      setError("网络不通，请稍后再试");
     } finally {
       setBusy(false);
     }
@@ -91,7 +101,12 @@ export function ParentSharePage() {
         {report ? <ReportCard report={report} /> : (
           <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col items-center gap-gutter-md text-center shadow-sm">
             <h1 className="font-headline text-headline-lg">家长成长报告查看</h1>
-            {!meta ? (
+            {!meta && offline ? (
+              <div role="alert" className="flex flex-col items-center gap-gutter-md">
+                <p className="font-body text-body-md">报告没有打开，请检查网络</p>
+                <button type="button" className={btnPrimary} onClick={() => { setOffline(false); setTick((value) => value + 1); }}>重新打开</button>
+              </div>
+            ) : !meta ? (
               <p role="status" className="font-body text-body-md">正在打开</p>
             ) : status !== "valid" ? (
               <p role="status" className="w-full flex items-start gap-gutter-sm text-left rounded-lg border-l-4 border-light-error bg-light-error-container p-gutter-md font-body text-body-md">
@@ -109,11 +124,11 @@ export function ParentSharePage() {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       maxLength={4}
-                      className="absolute inset-0 w-full opacity-0"
+                      className="peer absolute inset-0 w-full opacity-0"
                       value={code}
                       onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 4))}
                     />
-                    <div className="grid grid-cols-4 gap-gutter-sm pointer-events-none" aria-hidden="true">
+                    <div className="grid grid-cols-4 gap-gutter-sm pointer-events-none rounded-lg peer-focus:outline peer-focus:outline-2 peer-focus:outline-offset-4 peer-focus:outline-light-primary" aria-hidden="true">
                       {[0, 1, 2, 3].map((index) => (
                         <span key={index} className="h-14 rounded-lg border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center font-mono text-title-lg tabular-nums">{code[index] || ""}</span>
                       ))}
@@ -157,7 +172,7 @@ function ReportCard({ report }) {
       </section>
       {report.recheck_notice ? <p className="font-body text-body-md text-light-on-surface" role="status">{report.recheck_notice}</p> : null}
       <section className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-lg p-gutter-md">
-        <ScoreTrend points={report.trajectory || []} />
+        <ScoreTrend points={report.trajectory || []} empty="老师还没有录入成绩" />
         {(report.trajectory || []).some((row) => row.source === "paper") ? null : <p className="font-body text-body-md text-light-on-surface-variant">暂无已批完纸卷成绩</p>}
       </section>
       <section className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-lg p-gutter-md flex items-center justify-center">

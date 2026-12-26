@@ -193,6 +193,7 @@ function RosterRow({ row, subjects, maxGrade, canWrite, archived, onChanged, onN
   }
 
   async function archive() {
+    if (!window.confirm("归档「" + [row.external_id, row.name].filter(Boolean).join(" · ") + "」？会撤销老师授权，并停用学生账号。")) return;
     onError("");
     try {
       await call("/api/students/" + row.student_id + "/archive", { method: "POST", body: "{}" });

@@ -72,7 +72,7 @@ function SlotCard({ slot, onSaved }) {
     setDraft(fromSlot(slot));
     setSecret("");
     setClearKey(false);
-  }, [slot]);
+  }, [JSON.stringify(slot)]);
 
   function setField(key) {
     return (event) => setDraft((current) => ({ ...current, [key]: event.target.value }));

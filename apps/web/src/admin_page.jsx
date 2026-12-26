@@ -122,7 +122,7 @@ export function AdminPage() {
       const granted = result.body && Array.isArray(result.body.granted) ? result.body.granted.length : null;
       const skipped = result.body && Array.isArray(result.body.skipped) ? result.body.skipped.length : null;
       if (granted !== null || skipped !== null) setNotice("已授权 " + (granted || 0) + " 科，已有授权跳过 " + (skipped || 0) + " 科");
-      else setNotice("request_id " + (result.requestId || ""));
+      else setNotice("已保存 · request_id " + (result.requestId || ""));
       if (clear) setForm((current) => ({ ...current, ...clear }));
       await reload();
       return true;
@@ -223,7 +223,7 @@ export function AdminPage() {
                   <span className="sr-only">{row.teacher_id} {row.student_id}</span>
                 </span>
                 {!row.revoked && (
-                  <button type="button" className={btnDangerOutline} onClick={() => write("/api/admin/grants/revoke", { teacher_id: row.teacher_id, student_id: row.student_id, subject_id: row.subject_id })}>
+                  <button type="button" className={btnDangerOutline} onClick={() => window.confirm("撤销后，" + teacherName + " 不能再打开这名学生的卷。没批完的卷只能由管理员批。确定撤销？") && write("/api/admin/grants/revoke", { teacher_id: row.teacher_id, student_id: row.student_id, subject_id: row.subject_id })}>
                     撤销
                   </button>
                 )}
@@ -240,7 +240,7 @@ export function AdminPage() {
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <h2 className="font-headline text-headline-md">活跃会话</h2>
-          <button type="button" className={btnDangerOutline} onClick={() => userId && write("/api/admin/users/" + userId + "/sessions/revoke", {})}>
+          <button type="button" className={btnDangerOutline} onClick={() => userId && window.confirm("你在所有设备上的登录都会失效，包括这一台。确定吊销？") && write("/api/admin/users/" + userId + "/sessions/revoke", {})}>
             一键吊销
           </button>
         </div>
