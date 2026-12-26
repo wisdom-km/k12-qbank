@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from typing import Any, TypeVar
 
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
@@ -40,6 +41,10 @@ class PgPractice:
     def __init__(self, pool: object) -> None:
         self._pool = pool
 
+    def on(self, conn: Any) -> PgPractice:
+        """The same rows inside a transaction that is already open."""
+        return PgPractice(_Held(conn))
+
     def add_paper(self, paper: Paper) -> None:
         _run(self._pool, lambda conn: _save_paper(conn, paper))
 
@@ -74,6 +79,23 @@ class PgPractice:
             return ()
         statement = f"SELECT {_PAPER} FROM papers WHERE student_id = ANY(%s) ORDER BY paper_id"
         return _run(self._pool, lambda conn: _paper_rows(conn, statement, (ids,)))
+
+    def reassign(self, paper_ids: Sequence[str], from_teacher_id: str, to_teacher_id: str) -> tuple[str, ...]:
+        """Give these papers to another teacher. Saving a paper never changes its teacher, only this does."""
+
+        def work(conn: Any) -> tuple[str, ...]:
+            rows = conn.execute(
+                """
+                UPDATE papers
+                SET issued_by = CASE WHEN issued_by = '' THEN teacher_id ELSE issued_by END, teacher_id = %s
+                WHERE paper_id = ANY(%s) AND teacher_id = %s
+                RETURNING paper_id
+                """,
+                (to_teacher_id, list(paper_ids), from_teacher_id),
+            ).fetchall()
+            return tuple(sorted(str(row[0]) for row in rows))
+
+        return _run(self._pool, work)
 
     def find_paper_by_file(self, file_id: str) -> Paper | None:
         statement = f"SELECT {_PAPER} FROM papers WHERE file_id = %s LIMIT 1"
@@ -181,6 +203,17 @@ class PgPractice:
         _run(self._pool, work)
 
 
+class _Held:
+    """Lends out one connection that somebody else opened and will close."""
+
+    def __init__(self, conn: Any) -> None:
+        self._conn = conn
+
+    @contextmanager
+    def connection(self) -> Iterator[Any]:
+        yield self._conn
+
+
 def _paper_blocked(conn: Any, paper_id: str) -> bool:
     for statement in (
         "SELECT 1 FROM confirmations WHERE paper_id = %s LIMIT 1",
@@ -240,7 +273,6 @@ def _save_paper(conn: Any, paper: Paper) -> None:
         INSERT INTO papers ({_PAPER})
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NULLIF(%s, '')::date, NULLIF(%s, ''), %s, %s, %s, %s, %s)
         ON CONFLICT (paper_id) DO UPDATE SET
-            teacher_id = EXCLUDED.teacher_id,
             student_id = EXCLUDED.student_id,
             subject_id = EXCLUDED.subject_id,
             question_version_id = EXCLUDED.question_version_id,

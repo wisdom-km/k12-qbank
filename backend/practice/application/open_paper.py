@@ -147,6 +147,8 @@ def open_paper(
             started,
         )
         if isinstance(stored_item, Err):
+            # A paper without its question can be neither printed nor graded.
+            read_store(lambda: store.remove_unused(paper.paper_id), logger, request_id, "practice.issue", started)
             return stored_item
     emit(
         logger,

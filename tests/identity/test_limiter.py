@@ -1,4 +1,4 @@
-"""Account lock is five failures. The IP window is twenty attempts."""
+"""Account lock is five failures. The IP window is twenty wrong passwords."""
 
 from __future__ import annotations
 
@@ -25,6 +25,11 @@ class WindowLimiterTest(unittest.TestCase):
         for index in range(20):
             self.limiter.hit(f"user-{index}", "ip-same", self.now, "fail", "invalid_credentials")
         self.assertEqual(self.limiter.check("user-new", "ip-same", self.now), "ip_throttled")
+
+    def test_a_whole_class_signs_in_when_everyone_shares_one_address(self) -> None:
+        for index in range(60):
+            self.assertIsNone(self.limiter.check(f"student-{index}", "ip-school", self.now))
+            self.limiter.hit(f"student-{index}", "ip-school", self.now, "ok", "")
 
     def test_old_failures_leave_the_window(self) -> None:
         self.limiter.hit("user", "ip-a", self.now, "fail", "invalid_credentials")

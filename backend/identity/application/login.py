@@ -25,7 +25,7 @@ def login(db: object, command: object, deps: Deps, request_id: str) -> Ok[Sessio
     now = deps.clock.now()
     blocked = deps.limiter.check(user_hash, ip_hash, now)
     if blocked:
-        deps.limiter.hit(user_hash, ip_hash, now, "fail", blocked)
+        # No password was checked, so this try is not counted. Counting it would keep the door shut for good.
         note(deps, request_id, mark, action="login", actor=None, target_kind="user", target_id="", outcome="err", reason_code=blocked)
         runtime(deps, request_id, mark, "login_failed", blocked)
         return Err(blocked, blocked)
