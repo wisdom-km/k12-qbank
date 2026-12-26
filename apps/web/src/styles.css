@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --k12-primary: #004e9f;
+  --k12-primary: #0066cc;
   --k12-on-primary: #ffffff;
-  --k12-primary-container: #0066cc;
-  --k12-on-primary-container: #dfe8ff;
+  --k12-primary-container: #0057ae;
+  --k12-on-primary-container: #e8f1fc;
   --gutter-xs: 4px;
   --gutter-sm: 8px;
   --gutter-md: 16px;
@@ -52,8 +52,9 @@ body {
 
 body {
   margin: 0;
-  background: #f9f9ff;
-  color: #191c22;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  -webkit-font-smoothing: antialiased;
   font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
 }
 
@@ -81,11 +82,41 @@ body {
 
   fieldset,
   details.advanced-params {
-    border: 1px solid #c1c6d5;
+    border: 1px solid #d8d8de;
     border-radius: 12px;
     margin-top: 0.75rem;
     min-width: 0;
     padding: 0.5rem 0.75rem;
+  }
+}
+
+/* Every control shows where the keyboard is, and answers the finger at once. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--k12-primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+button:not(:disabled):active {
+  opacity: 0.75;
+}
+
+summary {
+  cursor: pointer;
+}
+
+@keyframes k12-arrive {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.arrive {
+  animation: k12-arrive 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -148,18 +179,18 @@ input[type="range"] {
 
 .report-scroll th,
 .report-scroll td {
-  border-bottom: 1px solid #c1c6d5;
+  border-bottom: 1px solid #e5e5ea;
   padding: 0.35rem 0.6rem;
   text-align: left;
   white-space: nowrap;
 }
 
 .report-scroll th {
-  background: #eceef3;
+  background: #f2f2f5;
 }
 
 .note {
-  color: #414753;
+  color: #5b5b62;
   font-size: 14px;
   line-height: 1.6;
 }

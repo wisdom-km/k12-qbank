@@ -136,15 +136,17 @@ export function AppShell({ children }) {
             </>
           ) : (
             <>
-              <p className="font-label text-label-sm text-light-on-surface-variant">教学闭环</p>
-              <nav className="flex flex-col gap-gutter-xs" aria-label="主导航">
+              <nav className="flex flex-col gap-0.5" aria-label="主导航">
                 <NavLink to="/today" on={onToday} icon="home" label="今日待办" onClick={close} />
+                <NavGroup text="备课" />
                 <NavLink to="/" on={onCompose} icon="book" label="题库与组卷" onClick={close} />
-                <NavLink to="/knowledge" on={onKnowledge} icon="database" label="知识库" onClick={close} />
                 <NavLink to="/teaching" on={onTeaching} icon="timeline" label="备课与课次" onClick={close} />
+                <NavLink to="/knowledge" on={onKnowledge} icon="database" label="知识库" onClick={close} />
+                <NavGroup text="批改" />
                 <NavLink to="/intake" on={onIntake} icon="inbox" label="收卷与缺页" badge={intakeBadge} onClick={close} />
                 <NavLink to="/grading" on={onGrade} icon="grade" label="AI 批改台" badge={gradingBadge} onClick={close} />
                 <NavLink to="/mistakes" on={onMistakes} icon="alert" label="错题中心" onClick={close} />
+                <NavGroup text="学生" />
                 <NavLink to="/analytics" on={onStudents} icon="students" label="学生学情" onClick={close} />
                 <NavLink to="/reports" on={onReports} icon="report" label="学习报告" onClick={close} />
                 {showRoster ? <NavLink to="/roster" on={onRoster} icon="roster" label="学生名册" onClick={close} /> : null}
@@ -177,11 +179,16 @@ export function AppShell({ children }) {
   );
 }
 
+/** Work comes in three steps: prepare, grade, look at the student. */
+function NavGroup({ text }) {
+  return <p className="px-gutter-sm pt-gutter-md pb-gutter-xs font-label text-label-md text-light-on-surface-variant">{text}</p>;
+}
+
 function NavLink({ to, on, icon, label, badge = 0, onClick }) {
   return (
     <Link to={to} className={on ? navOn : navOff} aria-current={on ? "page" : undefined} onClick={onClick}>
       <span className="inline-flex items-center gap-gutter-sm"><Icon name={icon} />{label}</span>
-      {badge > 0 ? <span className="min-w-5 px-gutter-xs rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums text-center">{badge}</span> : null}
+      {badge > 0 ? <span className="font-label text-label-md text-light-on-surface-variant tabular-nums">{badge}</span> : null}
     </Link>
   );
 }
@@ -193,7 +200,7 @@ function Tab({ to, on, icon, label, badge = 0, onClick }) {
         <Icon name={icon} />
         {label}
       </Link>
-      {badge > 0 ? <span className="pointer-events-none absolute top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm tabular-nums text-center leading-5">{badge}</span> : null}
+      {badge > 0 ? <span className="pointer-events-none absolute top-1 left-1/2 ml-2 min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm tabular-nums text-center leading-5">{badge}</span> : null}
     </span>
   );
 }

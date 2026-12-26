@@ -161,9 +161,9 @@ describe("P0-01 grade paper switch", () => {
     expect(view.host.textContent).toContain(STEM_A);
     await showPaper(view, "B", call);
     expect(view.host.textContent).not.toContain(STEM_A);
-    expect([...view.host.querySelectorAll("button")].some((button) => button.textContent === "确认采纳")).toBe(false);
+    expect([...view.host.querySelectorAll("button")].some((button) => button.textContent === "对采纳建议")).toBe(false);
     expect(view.host.textContent).toContain("正在载入纸卷批改内容");
-    const adopt = [...view.host.querySelectorAll("button")].find((button) => button.textContent === "确认采纳");
+    const adopt = [...view.host.querySelectorAll("button")].find((button) => button.textContent === "对采纳建议");
     if (adopt) {
       await act(async () => {
         adopt.click();
@@ -190,7 +190,7 @@ describe("P0-01 grade paper switch", () => {
     expect(view.host.textContent).not.toContain("Failed to fetch");
     expect(view.host.textContent).toContain("无法连接到服务，请检查网络后重试");
     expect([...view.host.querySelectorAll("button")].some((button) => button.textContent === "重试")).toBe(true);
-    expect([...view.host.querySelectorAll("button")].some((button) => button.textContent === "确认采纳")).toBe(false);
+    expect([...view.host.querySelectorAll("button")].some((button) => button.textContent === "对采纳建议")).toBe(false);
     expect(writesTo(log, "B")).toEqual([]);
   });
 
@@ -207,7 +207,7 @@ describe("P0-01 grade paper switch", () => {
     });
     const view = await renderGrade("A", call);
     await flush();
-    const adopt = [...view.host.querySelectorAll("button")].find((button) => button.textContent === "确认采纳");
+    const adopt = [...view.host.querySelectorAll("button")].find((button) => button.textContent === "对采纳建议");
     await act(async () => {
       adopt.click();
     });
@@ -243,7 +243,7 @@ describe("P0-01 grade paper switch", () => {
     const call = deskCall(log, (paperId) => (paperId === "B" ? held.B.promise : review("A", STEM_A)));
     const view = await renderGrade("A", call);
     await flush();
-    const open = [...view.host.querySelectorAll("button")].find((button) => button.textContent.startsWith("采用全部高把握"));
+    const open = [...view.host.querySelectorAll("button")].find((button) => button.textContent.startsWith("一次采用"));
     await act(async () => {
       open.click();
     });
@@ -262,7 +262,7 @@ describe("P0-01 grade paper switch", () => {
     const call = deskCall(log, (paperId) => (paperId === "B" ? held.B.promise : review("A", STEM_A)));
     const view = await renderGrade("A", call);
     await flush();
-    const revise = [...view.host.querySelectorAll("button")].find((button) => button.textContent === "改判");
+    const revise = [...view.host.querySelectorAll("button")].find((button) => button.textContent === "写评语");
     await act(async () => {
       revise.click();
     });

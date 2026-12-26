@@ -279,8 +279,8 @@ describe("grading", () => {
       return { papers: [], students: [], pages: [] };
     };
     await render(<MemoryRouter><GradePage paperId="p-1" call={call} /></MemoryRouter>);
-    await settle(() => document.body.textContent.includes("确认采纳"));
-    const adopt = button("确认采纳");
+    await settle(() => document.body.textContent.includes("对采纳建议"));
+    const adopt = button("对采纳建议");
     await click(adopt);
     expect(adopt.disabled).toBe(true);
     await click(adopt);
@@ -317,22 +317,27 @@ describe("grading keys", () => {
     return puts;
   }
 
-  it("adopts, moves on, and saves a different verdict only after Enter", async () => {
+  it("saves with one key, moves on, and lets the teacher change the verdict with one more", async () => {
     const puts = await open([row(1), row(2)]);
     await press("a");
     await settle(() => document.querySelector('#grade-card-2[data-tone="selected"], #grade-card-2.border-2'));
     expect(puts).toEqual([[1, "adopt", ""]]);
     await press("2");
-    expect(document.querySelector('[aria-label="结论"]').value).toBe("incorrect");
-    expect(puts).toHaveLength(1);
-    await press("Enter");
-    await settle(() => puts.length === 2);
+    await settle(() => document.body.textContent.includes("第 2 题已记为「错」"));
     expect(puts[1]).toEqual([2, "revise", "incorrect"]);
+    await click(button("改这一题"));
+    expect(document.querySelector('#grade-card-2 [data-verdict="incorrect"]').getAttribute("aria-pressed")).toBe("true");
+    await press("2");
+    expect(puts).toHaveLength(2);
+    await press("3");
+    await settle(() => puts.length === 3);
+    expect(puts[2]).toEqual([2, "revise", "partial"]);
   });
 
   it("does nothing while the teacher is typing or when the photo is missing", async () => {
     const puts = await open([row(1), row(2, { intake_status: "missing" })]);
-    await press("1");
+    await click(button("写评语"));
+    await press("1", document.querySelector('[aria-label="评语"]'));
     await press("a", document.querySelector('[aria-label="评语"]'));
     expect(puts).toEqual([]);
     await press("Escape");
@@ -340,7 +345,6 @@ describe("grading keys", () => {
     await press("j");
     await press("a");
     await press("1");
-    expect(document.querySelector('[aria-label="结论"]')).toBeNull();
     expect(puts).toEqual([]);
   });
 });

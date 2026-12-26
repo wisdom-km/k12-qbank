@@ -120,7 +120,7 @@ describe("grade box linking", () => {
     const card2 = host.querySelector("#grade-card-2");
     expect(card2.textContent).not.toContain("作答区域特写");
     await act(async () => {
-      [...card2.querySelectorAll("button")].find((node) => node.textContent === "定位到原图").click();
+      card2.click();
     });
     await act(async () => {
       await Promise.resolve();
@@ -134,7 +134,6 @@ describe("grade box linking", () => {
     expect(box.className).toContain("border-2");
     expect(box.className).toContain("border-light-primary");
     expect(host.querySelector("#grade-card-1").textContent).not.toContain("作答区域特写");
-    expect(host.querySelector("#grade-card-1").textContent).not.toContain("定位到原图");
     await act(async () => {
       [...host.querySelectorAll('[role="tab"]')].find((node) => node.textContent.includes("第 2 页")).click();
     });

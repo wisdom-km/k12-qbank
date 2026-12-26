@@ -121,10 +121,10 @@ describe("grade concurrency and recheck", () => {
       if (String(url).endsWith("/review")) return opened;
       return { papers: [], students: [], pages: [] };
     });
-    const bulk = buttonNamed(host, "采用全部高把握本机判结果 (1 题)");
+    const bulk = buttonNamed(host, "一次采用 AI 有把握的 1 题");
     expect(bulk).toBeTruthy();
-    expect(buttonNamed(host, "采用全部高把握本机判结果 (2 题)")).toBeFalsy();
-    expect(buttonNamed(host, "采用全部高把握本机判结果 (3 题)")).toBeFalsy();
+    expect(buttonNamed(host, "一次采用 AI 有把握的 2 题")).toBeFalsy();
+    expect(buttonNamed(host, "一次采用 AI 有把握的 3 题")).toBeFalsy();
     const now = 1700000000000;
     const randoms = [];
     const originalNow = Date.now;
@@ -144,7 +144,6 @@ describe("grade concurrency and recheck", () => {
       expect(dialog.textContent).toContain("第 1 题 · 对");
       expect(dialog.textContent).not.toContain("第 2 题");
       expect(dialog.textContent).not.toContain("第 3 题");
-      expect(host.textContent).toContain("采用全部高把握本机判结果 (1 题)");
       opened.items.push(item(4, { suggestion: suggestion({ verdict: "incorrect", confidence: 0.99 }) }));
       opened.items[0].suggestion = suggestion({ verdict: "incorrect", confidence: 0.99 });
       const confirm = buttonNamed(dialog, "确认采用");
@@ -178,7 +177,7 @@ describe("grade concurrency and recheck", () => {
       return { papers: [], students: [], pages: [] };
     });
     await act(async () => {
-      buttonNamed(host, "采用全部高把握本机判结果 (1 题)").click();
+      buttonNamed(host, "一次采用 AI 有把握的 1 题").click();
     });
     const confirm = buttonNamed(host, "确认采用");
     await act(async () => {
@@ -219,7 +218,7 @@ describe("grade concurrency and recheck", () => {
       return { papers: [], students: [], pages: [] };
     });
     await act(async () => {
-      buttonNamed(host, "采用全部高把握本机判结果 (2 题)").click();
+      buttonNamed(host, "一次采用 AI 有把握的 2 题").click();
     });
     expect(host.querySelector('[role="dialog"]')).toBeTruthy();
     await act(async () => {
@@ -265,7 +264,7 @@ describe("grade concurrency and recheck", () => {
       return { papers: [], students: [], pages: [] };
     });
     await act(async () => {
-      buttonNamed(host, "确认采纳").click();
+      buttonNamed(host, "对采纳建议").click();
       await Promise.resolve();
       await Promise.resolve();
       await Promise.resolve();
@@ -299,21 +298,16 @@ describe("grade concurrency and recheck", () => {
       return { papers: [], students: [], pages: [] };
     });
     await act(async () => {
-      buttonNamed(host, "改判").click();
+      buttonNamed(host, "写评语").click();
     });
-    expect(host.querySelector('[aria-label="结论"]')).toBeTruthy();
+    expect(host.querySelector('[aria-label="评语"]')).toBeTruthy();
     await act(async () => {
-      const select = host.querySelector('[aria-label="结论"]');
-      select.value = "incorrect";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await act(async () => {
-      buttonNamed(host, "保存改判").click();
+      host.querySelector('[data-verdict="incorrect"]').click();
       await Promise.resolve();
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(host.querySelector('[aria-label="结论"]')).toBeNull();
+    expect(host.querySelector('[aria-label="评语"]')).toBeNull();
     expect(host.textContent).toContain("原图已更换，请刷新后再复核");
     expect(host.textContent).toContain("改判后题干");
     expect(reads).toBeGreaterThanOrEqual(2);
@@ -340,26 +334,28 @@ describe("grade concurrency and recheck", () => {
     expect(warned.textContent).toContain("依据已换 · 待复核（原判：错）");
     expect(warned.textContent).not.toContain("老师已确认");
     expect(host.textContent).not.toContain("已批完");
-    expect(buttonNamed(warned, "重新采纳")).toBeTruthy();
-    expect(buttonNamed(warned, "复核/改判")).toBeTruthy();
-    expect(buttonNamed(manual, "复核确认/修改")).toBeTruthy();
+    expect(warned.querySelector('[data-verdict="incorrect"]').textContent).toBe("错采纳建议");
+    expect(warned.querySelector('[aria-pressed="true"]')).toBeNull();
+    expect(manual.querySelector("[data-verdict]")).toBeNull();
     expect(host.querySelector('[aria-label="再练题 2"]')).toBeNull();
     expect(host.querySelector('[aria-label="再练题 3"]')).toBeNull();
     expect(host.querySelector('[aria-label="再练题 1"]')).toBeTruthy();
     expect(host.textContent).toContain("待复核题目暂不计入再练");
     await act(async () => {
-      buttonNamed(warned, "复核/改判").click();
+      buttonNamed(warned, "改评语").click();
     });
-    expect(host.querySelector('[aria-label="结论"]').value).toBe("incorrect");
     expect(host.querySelector('[aria-label="修正转写"]').value).toBe("5");
     expect(host.querySelector('[aria-label="评语"]').value).toBe("看错符号");
     await act(async () => {
       buttonNamed(host, "取消").click();
     });
     await act(async () => {
-      buttonNamed(manual, "复核确认/修改").click();
+      manual.click();
     });
-    expect(host.querySelector('[aria-label="结论"]').value).toBe("correct");
+    expect(manual.querySelector('[aria-pressed="true"]')).toBeNull();
+    await act(async () => {
+      buttonNamed(manual, "改评语").click();
+    });
     expect(host.querySelector('[aria-label="修正转写"]').value).toBe("2");
     expect(host.querySelector('[aria-label="评语"]').value).toBe("维持");
   });

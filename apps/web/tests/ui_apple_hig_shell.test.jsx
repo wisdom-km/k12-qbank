@@ -371,7 +371,7 @@ describe("grade photo column", () => {
       return reviewBody();
     });
     await settle(() => empty.textContent.includes("这张卷还没有收卷照片，请先收卷拍照后再批改。"));
-    expect([...empty.querySelectorAll("button")].some((item) => item.textContent === "确认采纳")).toBe(true);
+    expect([...empty.querySelectorAll("button")].some((item) => item.textContent === "对采纳建议")).toBe(true);
     cleanup();
     const archived = await renderGrade(async (path) => {
       if (String(path).endsWith("/intake")) {
@@ -382,7 +382,7 @@ describe("grade photo column", () => {
       return reviewBody();
     });
     await settle(() => archived.textContent.includes("收卷原图已归档，仍可手评。"));
-    expect([...archived.querySelectorAll("button")].some((item) => item.textContent === "确认采纳")).toBe(true);
+    expect([...archived.querySelectorAll("button")].some((item) => item.textContent === "对采纳建议")).toBe(true);
   });
 
   it("names the student from the paper list when review omits student id", async () => {
@@ -404,7 +404,7 @@ describe("grade photo column", () => {
     await settle(() => host.textContent.includes("u1-01 · 合成甲"));
     expect(host.textContent).not.toContain("student-u1-a");
     expect(calls.filter((url) => url === "/api/students")).toHaveLength(1);
-    const adopt = [...host.querySelectorAll("button")].find((item) => item.textContent === "确认采纳");
+    const adopt = [...host.querySelectorAll("button")].find((item) => item.textContent === "对采纳建议");
     await act(async () => {
       adopt.click();
     });
@@ -510,11 +510,11 @@ describe("u3 stitch parity", () => {
     expect(pending.className).toContain("needs-review");
     expect(pending.querySelector("article").className).toContain("border-2");
     const confirmed = [...document.querySelectorAll("ol li")].find((item) => item.textContent.includes("第 1 题"));
-    expect([...confirmed.querySelectorAll("button")].some((item) => item.textContent === "确认采纳")).toBe(false);
+    expect([...confirmed.querySelectorAll("button")].some((item) => item.textContent === "对采纳建议")).toBe(false);
     await act(async () => {
-      [...confirmed.querySelectorAll("button")].find((item) => item.textContent === "修改").click();
+      confirmed.querySelector("article").click();
     });
-    expect(confirmed.querySelector('[aria-label="结论"]')).toBeTruthy();
+    expect(confirmed.querySelector('[data-verdict="correct"]').getAttribute("aria-pressed")).toBe("true");
     const picker = document.querySelector('[aria-label="切换纸卷"]');
     expect(picker).toBeTruthy();
     const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;

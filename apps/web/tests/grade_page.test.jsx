@@ -117,10 +117,17 @@ describe("grade page", () => {
     expect(rows[1].className).toContain("needs-review");
     expect(rows[2].className).not.toContain("needs-review");
     expect(rows[0].textContent).toContain("需要老师看");
-    expect(rows[2].textContent).toContain("模型判");
     expect(rows[2].textContent).not.toContain("需要老师看");
-    expect([...rows[1].querySelectorAll("button")].some((button) => button.textContent === "确认采纳")).toBe(false);
-    expect([...rows[1].querySelectorAll("button")].some((button) => button.textContent === "手评批注")).toBe(true);
+    expect(rows[1].querySelector("[data-verdict]")).toBeNull();
+    await act(async () => {
+      rows[1].querySelector("article").click();
+    });
+    expect([...rows[1].querySelectorAll("[data-verdict]")].map((button) => button.textContent)).toEqual(["对", "错", "部分对", "空白"]);
+    expect(rows[0].querySelector("[data-verdict]")).toBeNull();
+    await act(async () => {
+      rows[2].querySelector("article").click();
+    });
+    expect(rows[2].textContent).toContain("模型判");
     expect(host.textContent).toContain(DISCLAIMER);
     expect(host.textContent).not.toContain(HIDDEN);
   });
@@ -142,7 +149,7 @@ describe("grade page", () => {
       }
       return { papers: [], students: [], pages: [] };
     });
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "确认采纳");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "对采纳建议");
     await act(async () => {
       button.click();
     });
@@ -162,21 +169,18 @@ describe("grade page", () => {
       calls.push({ url: String(url), body: options && options.body });
       return review([item(1)]);
     });
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "改判");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "写评语");
     await act(async () => {
       button.click();
     });
-    const verdict = host.querySelector('[aria-label="结论"]');
     const transcript = host.querySelector('[aria-label="修正转写"]');
     const comment = host.querySelector('[aria-label="评语"]');
     await act(async () => {
-      setControl(verdict, "incorrect");
       setControl(transcript, "5");
       setControl(comment, "符号看错");
     });
-    const save = [...host.querySelectorAll("button")].find((item) => item.textContent === "保存改判");
     await act(async () => {
-      save.click();
+      host.querySelector('[data-verdict="incorrect"]').click();
     });
     const sent = calls.map((call) => call.body).find((body) => body && body.includes("revise"));
     const parsed = JSON.parse(sent);
@@ -192,7 +196,7 @@ describe("grade page", () => {
   it("grades by hand when there is no suggestion", async () => {
     const calls = [];
     const host = await renderGrade(
-      review([item(1, { suggestion: null, intake_status: "missing" })]),
+      review([item(1, { suggestion: null })]),
       async (url, options) => {
         calls.push(options && options.body);
         return review([item(1, { suggestion: null })]);
@@ -200,23 +204,17 @@ describe("grade page", () => {
     );
     expect(host.textContent).toContain("没有 AI 建议");
     expect([...host.querySelectorAll("button")].some((button) => button.textContent === "采用")).toBe(false);
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "手评批注");
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent === "写评语");
     await act(async () => {
       button.click();
     });
-    const save = [...host.querySelectorAll("button")].find((item) => item.textContent === "保存手评");
     await act(async () => {
-      save.click();
+      host.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
-    expect(host.textContent).toContain("请先选一个结论再保存");
+    expect(host.textContent).toContain("请点一个结论，评语会一起保存");
     expect(calls.some((body) => body && body.includes("manual"))).toBe(false);
     await act(async () => {
-      const select = host.querySelector('[aria-label="结论"]');
-      select.value = "correct";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await act(async () => {
-      save.click();
+      host.querySelector('[data-verdict="correct"]').click();
     });
     const sent = calls.find((body) => body && body.includes("manual"));
     expect(JSON.parse(sent).action).toBe("manual");
@@ -236,7 +234,7 @@ describe("grade page", () => {
       calls.push({ url: String(url), method: options && options.method, body: options && options.body });
       return body;
     });
-    const button = [...host.querySelectorAll("button")].find((item) => item.textContent.startsWith("采用全部高把握本机判结果"));
+    const button = [...host.querySelectorAll("button")].find((item) => item.textContent.startsWith("一次采用"));
     await act(async () => {
       button.click();
     });
