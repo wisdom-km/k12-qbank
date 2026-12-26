@@ -303,6 +303,11 @@ describe("grade concurrency and recheck", () => {
     });
     expect(host.querySelector('[aria-label="结论"]')).toBeTruthy();
     await act(async () => {
+      const select = host.querySelector('[aria-label="结论"]');
+      select.value = "incorrect";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
       buttonNamed(host, "保存改判").click();
       await Promise.resolve();
       await Promise.resolve();

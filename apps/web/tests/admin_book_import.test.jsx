@@ -432,7 +432,7 @@ describe("admin book import", () => {
     });
     await settle(() => document.body.textContent.includes("req-403"));
     expect(document.body.textContent).toContain("permission_denied");
-    expect(document.body.textContent).toContain("not an admin");
+    expect(document.body.textContent).toContain("没有权限做这件事");
     expect(button("确认写入").disabled).toBe(true);
 
     denied = false;
@@ -443,7 +443,7 @@ describe("admin book import", () => {
     });
     await settle(() => document.body.textContent.includes("req-409"));
     expect(document.body.textContent).toContain("conflict");
-    expect(document.body.textContent).toContain("book conflict");
+    expect(document.body.textContent).toContain("内容已被更新，请刷新后再试");
     expect(button("确认写入").disabled).toBe(true);
   });
 

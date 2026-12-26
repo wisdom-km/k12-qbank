@@ -58,6 +58,7 @@ export function HandoverPanel({ teachers, students, grants, subjects, onDone }) 
   return (
     <details className="border border-light-outline-variant rounded-lg p-gutter-md">
       <summary className="font-title text-title-md text-light-on-surface cursor-pointer inline-flex items-center gap-2"><Icon name="handover" />批量移交学生</summary>
+      <p className="font-body text-body-sm text-light-on-surface-variant mt-gutter-sm mb-0">移交后，源老师立即不能再打开这些学生的卷和照片，目标老师也看不到源老师发过的卷。请先批完手上的卷；没批完的由管理员批。</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm mt-gutter-sm">
         <label className="font-label text-label-md">源老师
           <select className={field} aria-label="源老师" value={fromId} onChange={(event) => setFromId(event.target.value)}>

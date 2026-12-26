@@ -158,6 +158,12 @@ input[type="range"] {
   background: #eceef3;
 }
 
+.note {
+  color: #414753;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 .hint {
   color: #ba1a1a;
   font-weight: 600;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { call } from "./auth.js";
 import { btnWide, field } from "./ui_tone.js";
+import { ErrorNote } from "./page_states.jsx";
 
 export function AccountPage() {
   const [oldSecret, setOldSecret] = useState("");
@@ -54,9 +55,7 @@ export function AccountPage() {
       </form>
       {notice && <p className="font-body text-body-md text-success">{notice}</p>}
       {error && (
-        <p className="font-body text-body-md text-light-error">
-          {error.code}：{error.message}
-        </p>
+        <ErrorNote error={error} />
       )}
       </section>
     </main>

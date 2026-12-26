@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { call, callWithId } from "./auth.js";
+import { ErrorNote } from "./page_states.jsx";
 import { loadEnabledSubjects } from "./academic_subjects.js";
 import { AiAccuracyPanel } from "./ai_accuracy_panel.jsx";
 import { BookImportPanel } from "./book_import_panel.jsx";
@@ -148,10 +149,7 @@ export function AdminPage() {
       </ShellNav>
       {notice && <p className="note">{notice}</p>}
       {error && (
-        <p className="error">
-          {error.code}：{error.message}
-          {error.request_id ? " " + error.request_id : ""}
-        </p>
+        <ErrorNote error={error} />
       )}
       {current === "brand" && <BrandWorkspace />}
       {current === "ai" && <AiWorkspace />}

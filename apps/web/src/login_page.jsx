@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { login } from "./auth.js";
+import { accountKey, login } from "./auth.js";
 import { getBranding, loadBranding, subscribeBranding } from "./branding.js";
+import { reasonText } from "./error_text.js";
 import { BrandMark, Icon } from "./icons.jsx";
 import { btnWide } from "./ui_tone.js";
 
@@ -66,13 +67,26 @@ async function offerPasswordSave(id, password) {
 function homeFor(role) {
   if (role === "student") return "/student";
   if (role === "admin") return "/admin";
-  return "/";
+  return "/today";
+}
+
+/** A different account, or a page this role cannot open, starts from its own home. */
+function landing(row, state) {
+  const from = String((state && state.from) || "");
+  const user = String((state && state.user) || "");
+  const home = homeFor(row.role);
+  if (row.role === "student" || !from.startsWith("/") || from.startsWith("/login")) return home;
+  if (user && user !== accountKey(row)) return home;
+  if (from === "/" && !user) return home;
+  if (from.startsWith("/admin") && row.role !== "admin") return home;
+  return from;
 }
 
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const expired = Boolean(location.state && location.state.expired);
+  const asked = Boolean(!expired && location.state && location.state.from && location.state.from !== "/");
   const studentSignedOut = Boolean(location.state && location.state.studentSignedOut);
   const brand = useSyncExternalStore(subscribeBranding, getBranding, getBranding);
   const remembered = readRemembered();
@@ -126,7 +140,7 @@ export function LoginPage() {
         if (remember && trimmed) storeRemembered(trimmed, true);
         await offerPasswordSave(trimmed, secret);
       }
-      navigate(homeFor(row.role), { replace: true });
+      navigate(landing(row, location.state), { replace: true });
     } catch (reason) {
       setError(reason);
     }
@@ -151,6 +165,7 @@ export function LoginPage() {
               <h1 className="font-headline text-headline-md text-light-on-surface mb-1">{orgName}</h1>
               <p className="font-body text-body-sm text-light-on-surface-variant mb-8">机构账号登录 · 请输入机构分配的账号与密码</p>
               {expired ? <p className="font-body text-body-md text-light-on-surface-variant mb-4" role="status">当前登录已过期或已退出，请重新登录</p> : null}
+              {asked ? <p className="font-body text-body-md text-light-on-surface-variant mb-4" role="status">请先登录，登录后会打开您要去的页面</p> : null}
               <form className="flex flex-col gap-5" autoComplete={studentSignedOut ? "off" : "on"} method="post" action="/api/login" onSubmit={onSubmit}>
                 <label className="font-label text-label-md text-light-on-surface" htmlFor="login-username">
                   账号
@@ -172,8 +187,8 @@ export function LoginPage() {
                 <button type="submit" className={btnWide}>登录进入工作台</button>
               </form>
               {error && (
-                <p className="font-body text-body-md text-light-error mt-4">
-                  {error.code}：{error.message}
+                <p className="font-body text-body-md text-light-error mt-4" role="alert">
+                  {error.code === "unauthenticated" ? "账号或密码不正确" : reasonText(error, "登录没有完成，请稍后再试")}
                 </p>
               )}
             </div>

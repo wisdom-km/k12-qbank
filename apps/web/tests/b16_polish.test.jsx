@@ -131,7 +131,7 @@ describe("b16 polish", () => {
     await act(async () => {
       form.requestSubmit();
     });
-    await settle(() => document.body.textContent.includes("invalid_credentials"));
+    await settle(() => document.body.textContent.includes("账号或密码不正确"));
     const stored = JSON.stringify(window.localStorage) + JSON.stringify(window.sessionStorage) + document.cookie;
     expect(stored).not.toContain("b16-pass1");
     expect(window.localStorage.getItem("k12_remembered_username")).toBeNull();

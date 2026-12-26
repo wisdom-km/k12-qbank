@@ -11,6 +11,7 @@ import { StudentPracticeTab } from "./student_practice_tab.jsx";
 import { STUDENT_ENTRIES, STUDENT_SUBJECTS } from "./student_portal_shared.js";
 import { StudentTodayTab } from "./student_today_tab.jsx";
 import { btnOutline, chipOn, navOff } from "./ui_tone.js";
+import { ErrorNote } from "./page_states.jsx";
 
 export function StudentPortalPage() {
   const navigate = useNavigate();
@@ -114,9 +115,7 @@ export function StudentPortalPage() {
   if (state === "loading") return <p className="note">正在确认会话</p>;
   if (state !== "ready") {
     return (
-      <p className="error">
-        {state.code}：{state.message}
-      </p>
+      <ErrorNote error={state} />
     );
   }
   if (!session || session.role !== "student") {

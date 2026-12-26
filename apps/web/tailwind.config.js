@@ -3,6 +3,14 @@ import forms from "@tailwindcss/forms";
 const sans = ["PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "system-ui", "-apple-system", "sans-serif"];
 const mono = ["ui-monospace", "Cascadia Mono", "Segoe UI Mono", "monospace"];
 
+/** A bare var() has no alpha channel, so Tailwind drops every /NN class on it. Mix the alpha in instead. */
+function themed(name) {
+  return ({ opacityValue }) => {
+    if (opacityValue === undefined || String(opacityValue).startsWith("var(")) return `var(${name})`;
+    return `color-mix(in srgb, var(${name}) ${Number(opacityValue) * 100}%, transparent)`;
+  };
+}
+
 /** Local build-time tokens copied from the Stitch export. No CDN, no webfonts. */
 export default {
   darkMode: "class",
@@ -18,10 +26,10 @@ export default {
         "on-warning": "#FFFFFF",
         "warning-container": "#FFF3D6",
         "on-warning-container": "#5C3600",
-        "light-primary": "var(--k12-primary)",
-        "light-on-primary": "var(--k12-on-primary)",
-        "light-primary-container": "var(--k12-primary-container)",
-        "light-on-primary-container": "var(--k12-on-primary-container)",
+        "light-primary": themed("--k12-primary"),
+        "light-on-primary": themed("--k12-on-primary"),
+        "light-primary-container": themed("--k12-primary-container"),
+        "light-on-primary-container": themed("--k12-on-primary-container"),
         "light-secondary": "#495F87",
         "light-on-secondary": "#FFFFFF",
         "light-secondary-container": "#B9CFFD",
@@ -121,10 +129,12 @@ export default {
         "display-lg-mobile": ["28px", { lineHeight: "34px", letterSpacing: "-0.25px", fontWeight: "600" }],
         "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.25px", fontWeight: "600" }],
         "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.15px", fontWeight: "600" }],
+        "headline-sm": ["18px", { lineHeight: "26px", letterSpacing: "-0.1px", fontWeight: "600" }],
         "title-lg": ["17px", { lineHeight: "24px", letterSpacing: "-0.1px", fontWeight: "600" }],
         "title-md": ["15px", { lineHeight: "22px", letterSpacing: "0px", fontWeight: "600" }],
         "body-lg": ["16px", { lineHeight: "24px", letterSpacing: "0px", fontWeight: "400" }],
         "body-md": ["14px", { lineHeight: "1.6", letterSpacing: "0px", fontWeight: "400" }],
+        "body-sm": ["13px", { lineHeight: "1.55", letterSpacing: "0px", fontWeight: "400" }],
         "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0px", fontWeight: "600" }],
         "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.1px", fontWeight: "500" }],
         "label-sm": ["12px", { lineHeight: "1.4", letterSpacing: "0.2px", fontWeight: "500" }],

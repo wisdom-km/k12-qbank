@@ -107,6 +107,16 @@ describe("b12 polish", () => {
     await settle(() => document.body.textContent.includes("当前登录已过期或已退出，请重新登录"));
   });
 
+  it("asks for a login without claiming it expired when nobody was signed in", async () => {
+    installFetch((path) => {
+      if (path === "/api/branding") return jsonResponse(200, brand);
+      return jsonResponse(404, { code: "not_found", message: "not_found" });
+    });
+    await renderAt("/login", { expired: false, from: "/mistakes", user: "" });
+    await settle(() => document.body.textContent.includes("请先登录，登录后会打开您要去的页面"));
+    expect(document.body.textContent).not.toContain("当前登录已过期或已退出");
+  });
+
   it("keeps one session fetch when the shared shell changes page", async () => {
     installFetch((path) => {
       if (path === "/api/session") return jsonResponse(200, session);

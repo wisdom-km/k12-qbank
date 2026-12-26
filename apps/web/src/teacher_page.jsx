@@ -10,6 +10,7 @@ import {
   visibleDraftStudents,
 } from "./compose_draft.js";
 import { attemptBlock, canHandOut, confirmReady, showConflictReload } from "./confirm_gate.js";
+import { errorText, reasonText } from "./error_text.js";
 import { BasketQueue } from "./basket_queue.jsx";
 import { CatalogFilterBar, QuestionMarks } from "./catalog_filter_bar.jsx";
 import { catalogQuery, chapterOptions, filtersActive } from "./catalog_search.js";
@@ -24,6 +25,8 @@ import { filterItems, studentLabel } from "./student_label.js";
 import { btnOutline, btnPrimary, btnSoft, btnWide, field, questionCard, questionCardOn, segOff, segOn } from "./ui_tone.js";
 
 const REVIEW_VERSION_ID = "rev-1";
+
+const RECENT_PAPERS = 12;
 
 export function TeacherPage() {
   const [state, dispatch] = useReducer(paperReducer, initialPaperState);
@@ -161,7 +164,7 @@ export function TeacherPage() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [reloadTick]);
 
   async function run(action) {
     setError("");
@@ -171,7 +174,7 @@ export function TeacherPage() {
       await action();
     } catch (reason) {
       setErrorCode(reason.code || "");
-      setError(reason.code ? reason.code + "：" + reason.message : reason.message);
+      setError(reasonText(reason));
     }
   }
 
@@ -238,6 +241,8 @@ export function TeacherPage() {
   const [openLessons, setOpenLessons] = useState(() => new Set(["loose"]));
   const [templates, setTemplates] = useState([]);
   const [templateNote, setTemplateNote] = useState("");
+  const [studentQuery, setStudentQuery] = useState("");
+  const [allPapers, setAllPapers] = useState(false);
   const [studentRows, setStudentRows] = useState([]);
   const [studentsReady, setStudentsReady] = useState(false);
   const [query, setQuery] = useState("");
@@ -364,6 +369,12 @@ export function TeacherPage() {
   const pendingCount = filterItems(items, "", "pending", "").length;
   const showLegacy = Boolean(session && session.legacy_confirm_enabled !== false);
   const writesLocked = loadPhase !== "ready";
+  const needle = studentQuery.trim();
+  const shownStudentIds = (session ? session.student_ids : []).filter((id) => {
+    if (!needle) return true;
+    const row = studentRows.find((item) => item && item.student_id === id);
+    return (studentLabel(id, studentRows) + " " + ((row && row.class_name) || "")).includes(needle);
+  });
 
   function openQuestion(row) {
     loop.selectQuestion(row.question_version_id);
@@ -377,7 +388,7 @@ export function TeacherPage() {
       <section className="min-w-0 p-gutter-lg flex flex-col gap-gutter-md">
         <header className="flex flex-col gap-gutter-sm sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-headline text-headline-lg">有理数出卷</h1>
+            <h1 className="font-headline text-headline-lg">题库与组卷</h1>
             <p className="font-body text-body-md text-light-on-surface-variant">按课时核验并勾选题目，可为一名或多名学生生成独立纸卷。</p>
           </div>
           {session && <p className="sr-only">当前老师：{session.actor_teacher_id}</p>}
@@ -565,10 +576,13 @@ export function TeacherPage() {
         </label>
         <div className="flex flex-col gap-gutter-sm">
           <div className="flex flex-wrap items-center gap-gutter-sm">
+            {(session ? session.student_ids : []).length > 8 ? (
+              <input type="search" className={field} aria-label="搜索学生" placeholder="搜学号、姓名或班级" value={studentQuery} onChange={(event) => setStudentQuery(event.target.value)} />
+            ) : null}
             <button
               type="button"
               className={btnOutline}
-              onClick={() => setSelectedStudentIds(session ? session.student_ids.slice() : [])}
+              onClick={() => setSelectedStudentIds(Array.from(new Set([...(studentQuery.trim() ? selectedStudentIds : []), ...shownStudentIds])))}
             >
               全选
             </button>
@@ -577,8 +591,8 @@ export function TeacherPage() {
             </button>
             <span>已选 {selectedStudentIds.length} 名学生</span>
           </div>
-          <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
-            {(session ? session.student_ids : []).map((value) => (
+          <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0 max-h-80 overflow-y-auto">
+            {shownStudentIds.map((value) => (
               <li key={value}>
                 <label>
                   <input
@@ -596,9 +610,10 @@ export function TeacherPage() {
           纸卷名称
           <input className={field} aria-label="纸卷名称" value={paperTitle || ""} onChange={(event) => set("paperTitle")(event.target.value)} />
         </label>
-        <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={writesLocked || !(approved || chosen.length >= 2)}>
-          {selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
+        <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={writesLocked || issuing || !(approved || chosen.length >= 1)}>
+          {issuing ? "正在出卷" : selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
         </button>
+        {chosen.length === 0 && approved && !issuing ? <p className="font-body text-body-sm text-light-on-surface-variant">组卷篮是空的，会用当前打开的这一道题出卷。</p> : null}
         {(batchPhase === "partial" || batchPhase === "unknown" || batchPapers.length > 0) && (
           <div className="batch-result flex flex-col gap-gutter-sm">
             <div className="batch-actions flex flex-wrap items-center gap-gutter-sm">
@@ -676,20 +691,21 @@ export function TeacherPage() {
         )}
         {papers.length > 0 && (
           <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
-            {papers.map((row) => (
+            {(allPapers ? papers : papers.slice(0, RECENT_PAPERS)).map((row) => (
               <li key={row.paper_id}>
                 <button type="button" className="w-full text-left flex flex-col gap-1 p-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container" onClick={() => loop.choosePaper(row)}>
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate">{studentLabel(row.student_id, studentRows, row.printed_external_id)}</span>
                     <span className={paperStatusClass(row.status)}>{row.status}</span>
                   </span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-variant">#{String(row.paper_id || "").slice(0, 8)}{row.source_paper_id ? " · 再练自 " + row.source_paper_id : ""}</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant">#{String(row.paper_id || "").slice(0, 8)}{row.source_paper_id ? " · 再练自 #" + String(row.source_paper_id).slice(0, 8) : ""}</span>
                   <span className="sr-only">{row.paper_id}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
+          {papers.length > RECENT_PAPERS ? <button type="button" className={btnOutline} onClick={() => setAllPapers((value) => !value)}>{allPapers ? "只看最近 " + RECENT_PAPERS + " 份" : "显示全部 " + papers.length + " 份"}</button> : null}
         <p className="font-label text-label-sm text-light-on-surface-variant">仅印学号 · 不印姓名 / 100% 实际大小打印</p>
         {batchPapers.length === 0 ? (
           <p className="font-label text-label-sm text-light-on-surface-variant">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
@@ -849,7 +865,7 @@ function releaseBundle(bundleUrlRef) {
 
 function teacherFacingError(reason, fallback) {
   const raw = reason && reason.message ? String(reason.message) : "";
-  if (!raw || /failed to fetch|load failed|networkerror/i.test(raw)) return fallback;
+  if (!raw || (reason && reason.code === "network") || /failed to fetch|load failed|networkerror/i.test(raw)) return fallback;
   return raw;
 }
 
@@ -858,7 +874,7 @@ function readBundleError(text) {
   try {
     const parsed = JSON.parse(text);
     if (parsed && parsed.message) {
-      return parsed.code ? parsed.code + "：" + parsed.message : parsed.message;
+      return errorText(parsed.code, parsed.message, 0);
     }
   } catch (reason) {
     void reason;

@@ -3,6 +3,7 @@ import { call, getSession } from "./auth.js";
 import { LayoutCanvas } from "./layout_canvas.jsx";
 import { LAYOUT_PRESETS, clampDragPatch, computePageGeometry, detectLayoutIssues, formatPtCm } from "./layout_canvas_math.js";
 import { btnDangerOutline, btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
+import { ErrorNote } from "./page_states.jsx";
 
 function pdfFrameSrc(url) {
   if (!url) return "";
@@ -315,9 +316,7 @@ export function LayoutTemplatePanel() {
       <h2>卷面模板</h2>
       {notice && <p className="note">{notice}</p>}
       {error && (
-        <p className="error">
-          {error.code}：{error.message}
-        </p>
+        <ErrorNote error={error} />
       )}
       <ul className="flex flex-wrap gap-gutter-sm list-none p-0 m-0">
         {rows.map((row) => (

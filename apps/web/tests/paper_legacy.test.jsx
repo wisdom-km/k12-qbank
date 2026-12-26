@@ -141,7 +141,7 @@ describe("legacy confirm off", () => {
     await act(async () => {
       button.click();
     });
-    await settle(() => document.body.textContent.includes("attempt_not_current"));
+    await settle(() => document.body.textContent.includes("这一版复核还没有作答"));
     expect(fetch.mock.calls.some((call) => String(call[0]).endsWith("/attempt"))).toBe(true);
   });
 });

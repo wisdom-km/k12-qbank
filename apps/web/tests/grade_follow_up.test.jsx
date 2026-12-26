@@ -228,7 +228,7 @@ describe("teacher paper list", () => {
       act(() => root.unmount());
       host.remove();
     };
-    expect(host.textContent).toContain("再练自 paper-synth-r8");
-    expect(host.textContent).not.toContain("再练自 paper-synth-r8-new");
+    expect(host.textContent.split("再练自 #paper-sy")).toHaveLength(2);
+    expect(host.textContent).not.toContain("再练自 paper-synth-r8");
   });
 });

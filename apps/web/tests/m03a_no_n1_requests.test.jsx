@@ -154,6 +154,7 @@ describe("m03a paper screens do not fan out intake", () => {
     );
     expect(seen.filter((url) => url.startsWith("/api/practice/papers?"))).toEqual([
       "/api/practice/papers?limit=30&offset=0",
+      "/api/practice/papers?limit=30&offset=0&intake_filter=to_grade",
     ]);
     expect(intakePaths(seen)).toEqual(["/api/practice/papers/p0000/intake"]);
   });
