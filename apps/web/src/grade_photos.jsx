@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { boxClass } from "./grade_boxes.js";
 import { Icon } from "./icons.jsx";
+import { studentLabel } from "./student_label.js";
 
 const STOPS = [50, 75, 100, 125, 150, 200, 250, 300];
 
@@ -30,7 +31,7 @@ const pageTabOff = "h-10 min-h-10 px-gutter-sm inline-flex items-center justify-
 const zoomIcon = "w-6 h-6 inline-flex items-center justify-center rounded text-light-on-surface-variant hover:bg-light-surface-container-low";
 const zoomText = "h-8 px-2.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface-variant";
 
-export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitch, onLoadMore = null, confirmed = null, total = null, boxes = [], selectedOrder = 0, onSelectOrder, focusPage = 0, focusTick = 0, onPage }) {
+export function GradePhotos({ paperId, call, identity = "", papers = [], roster = [], onSwitch, onLoadMore = null, confirmed = null, total = null, boxes = [], selectedOrder = 0, onSelectOrder, focusPage = 0, focusTick = 0, onPage }) {
   const [pages, setPages] = useState([]);
   const [current, setCurrent] = useState("");
   const [url, setUrl] = useState("");
@@ -306,7 +307,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
               <span className="sr-only">切换纸卷</span>
               <select className="max-w-full min-w-0 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md" aria-label="切换纸卷" value={paperId} onChange={(event) => onSwitch && onSwitch(event.target.value)}>
                 {papers.map((row) => (
-                  <option key={row.paper_id} value={row.paper_id}>{paperSwitchLabel(row)}</option>
+                  <option key={row.paper_id} value={row.paper_id}>{paperSwitchLabel(row, roster)}</option>
                 ))}
               </select>
             </label>
@@ -428,8 +429,8 @@ function startPan(event, onSelectOrder) {
   window.addEventListener("mouseup", up);
 }
 
-function paperSwitchLabel(row) {
-  const who = row.printed_external_id || row.student_id || "";
+function paperSwitchLabel(row, roster) {
+  const who = studentLabel(row.student_id, roster, row.printed_external_id);
   const title = row.paper_title || "纸卷";
   const short = "#" + String(row.paper_id || "").slice(0, 8);
   return who + " · " + title + "（" + short + "）";

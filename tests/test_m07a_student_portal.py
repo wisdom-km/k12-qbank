@@ -245,6 +245,9 @@ class StudentPortalHttpTest(unittest.TestCase):
         photos = {row["mistake_id"]: row.get("image_file_id") for row in shown.json()["mistakes"]}
         self.assertEqual((photos["mis-m07-correct"], photos["mis-m07-verify"]), (_IMAGE, None))
         self.assertNotIn("内部观察", shown.text)
+        by_id = {row["mistake_id"]: row for row in shown.json()["mistakes"]}
+        self.assertEqual(by_id["mis-m07-correct"]["options"], ["A. 3", "B. 5"])
+        self._check_own_photo(student)
         shown_ids = [row["mistake_id"] for row in shown.json()["mistakes"]]
         self.assertIn("mis-m07-correct", shown_ids)
         self.assertNotIn("mis-m07-void", shown_ids)
@@ -258,6 +261,7 @@ class StudentPortalHttpTest(unittest.TestCase):
         self.assertEqual(shut.json()["open"], False)
         self.assertEqual(shut.json()["mistakes"], [])
         self.assertNotIn(_ANSWER, shut.text)
+        self.assertEqual(student.get("/api/student/mistakes/mis-m07-correct/image").status_code, 404)
         reports = student.get("/api/student/reports?subject_id=math")
         self.assertEqual(reports.status_code, 200, reports.text)
         self.assertIn("多复习", reports.text)
@@ -510,6 +514,15 @@ class StudentPortalHttpTest(unittest.TestCase):
             self.assertEqual(private.status_code, 400, private.text)
         return created.json()
 
+    def _check_own_photo(self, student: TestClient) -> None:
+        photo = b"\xff\xd8\xff\xe0" + b"0" * 32
+        self.app.state.loop.files.store_bytes(_IMAGE, photo)
+        own = student.get("/api/student/mistakes/mis-m07-correct/image")
+        self.assertEqual((own.status_code, own.headers["content-type"], own.content), (200, "image/jpeg", photo))
+        for hidden in ("mis-m07-other", "mis-m07-void", "mis-m07-verify", "mis-none"):
+            refused = student.get("/api/student/mistakes/" + hidden + "/image")
+            self.assertEqual((refused.status_code, refused.json()["code"]), (404, "not_found"), hidden)
+
     def _plant_mistake(self) -> None:
         self.app.state.loop.approvals.put(ApprovalSnapshot(
             question_version_id="q-m07",
@@ -522,6 +535,7 @@ class StudentPortalHttpTest(unittest.TestCase):
             subject_id="math",
             stem="题干",
             answer_text=_ANSWER,
+            options=("A. 3", "B. 5"),
         ))
         self.app.state.loop.practice.add_paper(_paper("paper-m07-issued", self.student_a, "已发放"))
         # The first question sits on page 2, so a photo of page 1 is the wrong evidence.

@@ -151,6 +151,8 @@ function mistakesBody(subjectId) {
       mistake_id: "mis-m07b",
       lifecycle_status: "pending_correction",
       stem: "题干 $|x|$",
+      options: ["A. 3", "B. 5"],
+      image_file_id: "file-own",
       answer_text: "",
       classmate: "同伴甲不可见",
     }],
@@ -341,6 +343,11 @@ describe("m07b student portal", () => {
   it("keeps a closed subject quiet and drops the previous subject before the next one arrives", async () => {
     await renderAt("/student?entry=mistakes");
     await settle(() => document.body.textContent.includes("先自己订正，答案由老师开放"));
+    expect([...document.querySelectorAll('[aria-label="选项"] li')].map((item) => item.textContent.trim())).toEqual(["A. 3", "B. 5"]);
+    expect(document.querySelector('img[alt="我当时的作答照片"]')).toBeNull();
+    const look = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "看我当时写的");
+    await act(async () => look.click());
+    expect(document.querySelector('img[alt="我当时的作答照片"]').getAttribute("src")).toBe("/api/student/mistakes/mis-m07b/image");
     const select = document.querySelector("#student-subject");
     const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
     await act(async () => {

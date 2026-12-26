@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MathRichText } from "./math_rich_text.jsx";
 import { studentCall, subjectQuery } from "./student_portal_shared.js";
-import { card } from "./ui_tone.js";
+import { btnText, card } from "./ui_tone.js";
 
 const STATUS = {
   pending_correction: "要订正",
@@ -44,12 +44,30 @@ export function StudentMistakesTab({ subjectId }) {
 }
 
 function MistakeRow({ row }) {
+  const [photo, setPhoto] = useState("closed");
   const answer = String(row.answer_text || "").trim();
+  const options = Array.isArray(row.options) ? row.options.filter((line) => String(line || "").trim()) : [];
   const status = STATUS[row.lifecycle_status] || "处理中";
   return (
     <article className={card}>
       <p className="self-start px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-md">{status}</p>
       {row.stem ? <MathRichText text={String(row.stem)} /> : <p className="font-body text-body-md">这道题暂无题干</p>}
+      {options.length ? (
+        <ul aria-label="选项" className="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
+          {options.map((line, index) => (
+            <li key={index} className="min-w-0"><MathRichText text={String(line)} /></li>
+          ))}
+        </ul>
+      ) : null}
+      {row.image_file_id ? (
+        <div className="min-w-0 flex flex-col gap-gutter-xs">
+          <button type="button" className={btnText + " self-start"} aria-expanded={photo !== "closed"} onClick={() => setPhoto(photo === "closed" ? "open" : "closed")}>
+            {photo === "closed" ? "看我当时写的" : "收起照片"}
+          </button>
+          {photo === "open" ? <img className="w-full max-h-[70vh] object-contain rounded-lg border border-light-outline-variant" src={"/api/student/mistakes/" + encodeURIComponent(row.mistake_id) + "/image"} alt="我当时的作答照片" onError={() => setPhoto("failed")} /> : null}
+          {photo === "failed" ? <p className="font-body text-body-sm text-light-on-surface-variant">照片暂时打不开，稍后再试</p> : null}
+        </div>
+      ) : null}
       {answer ? (
         <div className="min-w-0">
           <p className="font-label text-label-md text-light-on-surface-variant">参考答案</p>

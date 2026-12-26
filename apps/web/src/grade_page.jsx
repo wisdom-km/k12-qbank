@@ -625,7 +625,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
 
   return (
     <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] min-h-screen bg-light-surface min-w-0">
-      <GradePhotos key={paperId} paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} onLoadMore={onLoadMore} confirmed={shownReview ? shownReview.confirmed : null} total={shownReview ? shownReview.total : null} boxes={overlayBoxes(items, openOrder)} selectedOrder={openOrder} onSelectOrder={selectFromPhoto} focusPage={shownFocus} focusTick={focusTick} onPage={rememberPage} />
+      <GradePhotos key={paperId} paperId={paperId} call={call} identity={identity} papers={switchPapers} roster={shownRoster.rows} onSwitch={switchPaper} onLoadMore={onLoadMore} confirmed={shownReview ? shownReview.confirmed : null} total={shownReview ? shownReview.total : null} boxes={overlayBoxes(items, openOrder)} selectedOrder={openOrder} onSelectOrder={selectFromPhoto} focusPage={shownFocus} focusTick={focusTick} onPage={rememberPage} />
       <aside className="min-w-0 overflow-x-hidden break-words bg-light-surface lg:border-l border-light-outline-variant p-gutter-md lg:p-gutter-lg max-lg:pb-24 flex flex-col gap-gutter-md lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
       <div className="flex flex-col gap-gutter-md">
       <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
