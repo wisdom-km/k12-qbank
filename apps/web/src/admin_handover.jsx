@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { call } from "./auth.js";
 import { Icon } from "./icons.jsx";
 import { SUBJECTS, studentOption } from "./admin_labels.js";
-import { btnOutline, btnPrimary, field } from "./ui_tone.js";
+import { btnPrimary, btnText, field } from "./ui_tone.js";
 
 export function HandoverPanel({ teachers, students, grants, subjects, onDone }) {
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [checked, setChecked] = useState([]);
+  const [waiting, setWaiting] = useState(null);
+  const [move, setMove] = useState(true);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,6 +20,22 @@ export function HandoverPanel({ teachers, students, grants, subjects, onDone }) 
   useEffect(() => {
     setChecked(matchedIds(grants, fromId, subjectId));
   }, [fromId, subjectId, grants]);
+
+  const picked = checked.join("\n");
+  useEffect(() => {
+    let live = true;
+    setWaiting(null);
+    if (!fromId || !subjectId || !picked) return undefined;
+    call("/api/admin/grants/handover/preview", {
+      method: "POST",
+      body: JSON.stringify({ from_teacher_id: fromId, subject_id: subjectId, student_ids: picked.split("\n") }),
+    })
+      .then((body) => live && setWaiting(Number(body && body.open_papers) || 0))
+      .catch((reason) => live && setError(reason && reason.message ? reason.message : "没批完的卷数没有读到"));
+    return () => {
+      live = false;
+    };
+  }, [fromId, subjectId, picked]);
 
   function toggle(id) {
     setChecked((current) => (current.includes(id) ? current.filter((item) => item !== id) : current.concat(id)));
@@ -44,9 +62,10 @@ export function HandoverPanel({ teachers, students, grants, subjects, onDone }) 
           to_teacher_id: toId,
           subject_id: subjectId,
           student_ids: checked,
+          move_open_papers: move,
         }),
       });
-      setNote("已移交 " + Number(body && body.count ? body.count : 0) + " 名学生");
+      setNote("已移交 " + Number(body && body.count ? body.count : 0) + " 名学生" + (Number(body && body.papers_moved) ? "，" + body.papers_moved + " 份没批完的卷已交给目标老师" : ""));
       if (onDone) await onDone();
     } catch (reason) {
       setError(reason && reason.message ? reason.message : "移交失败");
@@ -58,7 +77,7 @@ export function HandoverPanel({ teachers, students, grants, subjects, onDone }) 
   return (
     <details className="border border-light-outline-variant rounded-lg p-gutter-md">
       <summary className="font-title text-title-md text-light-on-surface cursor-pointer inline-flex items-center gap-2"><Icon name="handover" />批量移交学生</summary>
-      <p className="font-body text-body-sm text-light-on-surface-variant mt-gutter-sm mb-0">移交后，源老师立即不能再打开这些学生的卷和照片，目标老师也看不到源老师发过的卷。请先批完手上的卷；没批完的由管理员批。</p>
+      <p className="font-body text-body-sm text-light-on-surface-variant mt-gutter-sm mb-0">移交后，源老师立即不能再打开这些学生的卷和照片。没批完的卷会一起交给目标老师，已批完的卷仍记在源老师名下。</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm mt-gutter-sm">
         <label className="font-label text-label-md">源老师
           <select className={field} aria-label="源老师" value={fromId} onChange={(event) => setFromId(event.target.value)}>
@@ -89,9 +108,16 @@ export function HandoverPanel({ teachers, students, grants, subjects, onDone }) 
           </li>
         ))}
       </ul>
-      <div className="mt-gutter-sm flex flex-wrap gap-gutter-sm">
-        <button type="button" className={btnOutline} onClick={() => setChecked(matched.slice())}>全选</button>
-        <button type="button" className={btnPrimary} disabled={busy} onClick={handover}><Icon name="handover" />一键移交</button>
+      {waiting ? (
+        <label className="mt-gutter-sm flex items-center gap-gutter-xs font-body text-body-md">
+          <input type="checkbox" checked={move} onChange={(event) => setMove(event.target.checked)} />
+          把 {waiting} 份没批完的卷一起交给目标老师
+        </label>
+      ) : null}
+      {waiting && !move ? <p className="font-body text-body-sm text-light-error m-0" role="status">不一起移交的话，这 {waiting} 份卷只有管理员能批。</p> : null}
+      <div className="mt-gutter-sm flex flex-wrap items-center gap-gutter-sm">
+        <button type="button" className={btnPrimary} disabled={busy} onClick={handover}><Icon name="handover" />{checked.length ? "移交 " + checked.length + " 名学生" : "移交"}</button>
+        {matched.length > checked.length ? <button type="button" className={btnText} onClick={() => setChecked(matched.slice())}>全选</button> : null}
       </div>
       {note ? <p className="font-body text-body-md text-success" role="status">{note}</p> : null}
       {error ? <p className="font-body text-body-md text-light-error" role="status">{error}</p> : null}

@@ -536,6 +536,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/grants/handover/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grants Handover Preview */
+        post: operations["grants_handover_preview_api_admin_grants_handover_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/teachers": {
         parameters: {
             query?: never;
@@ -3604,6 +3621,20 @@ export interface components {
             subject_id: string;
             /** Student Ids */
             student_ids?: string[] | null;
+            /**
+             * Move Open Papers
+             * @default true
+             */
+            move_open_papers: boolean;
+        };
+        /** HandoverPreviewBody */
+        HandoverPreviewBody: {
+            /** From Teacher Id */
+            from_teacher_id: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Student Ids */
+            student_ids: string[];
         };
         /** IssueBody */
         IssueBody: {
@@ -5745,6 +5776,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["HandoverBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grants_handover_preview_api_admin_grants_handover_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverPreviewBody"];
             };
         };
         responses: {

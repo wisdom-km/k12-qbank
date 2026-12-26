@@ -1283,6 +1283,42 @@
         }
       }
     },
+    "/api/admin/grants/handover/preview": {
+      "post": {
+        "summary": "Grants Handover Preview",
+        "operationId": "grants_handover_preview_api_admin_grants_handover_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverPreviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/teachers": {
       "get": {
         "summary": "Teachers List",
@@ -9316,6 +9352,11 @@
               }
             ],
             "title": "Student Ids"
+          },
+          "move_open_papers": {
+            "type": "boolean",
+            "title": "Move Open Papers",
+            "default": true
           }
         },
         "type": "object",
@@ -9325,6 +9366,32 @@
           "subject_id"
         ],
         "title": "HandoverBody"
+      },
+      "HandoverPreviewBody": {
+        "properties": {
+          "from_teacher_id": {
+            "type": "string",
+            "title": "From Teacher Id"
+          },
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_teacher_id",
+          "subject_id",
+          "student_ids"
+        ],
+        "title": "HandoverPreviewBody"
       },
       "IssueBody": {
         "properties": {

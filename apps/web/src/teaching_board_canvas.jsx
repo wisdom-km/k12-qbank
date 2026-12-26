@@ -198,10 +198,14 @@ export function TeachingBoardTools({ board }) {
   return (
     <>
       <button type="button" id="present-pen" className={penOn ? btnPrimary : btnOutline} onClick={board.usePen}>画笔</button>
-      <button type="button" id="present-eraser" className={eraserOn ? btnPrimary : btnOutline} onClick={board.useEraser}>橡皮</button>
       <button type="button" id="present-whiteboard" className={board.surface === "board" ? btnPrimary : btnOutline} onClick={board.toggleBoard}>临时白板</button>
-      <button type="button" id="present-board-save" className={btnOutline} onClick={board.save}>暂存板书</button>
-      <button type="button" id="present-board-clear" className={btnOutline} onClick={board.clear}>清空白板</button>
+      {board.surface !== "off" ? (
+        <>
+          <button type="button" id="present-eraser" className={eraserOn ? btnPrimary : btnOutline} onClick={board.useEraser}>橡皮</button>
+          <button type="button" id="present-board-save" className={btnOutline} onClick={board.save}>暂存板书</button>
+          <button type="button" id="present-board-clear" className={btnOutline} onClick={board.clear}>清空白板</button>
+        </>
+      ) : null}
       {board.problem ? <p id="board-problem" className="font-body text-body-md m-0">{board.problem}</p> : null}
     </>
   );
