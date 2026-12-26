@@ -205,6 +205,9 @@ def _lifecycle(test: unittest.TestCase, app: object, client: TestClient) -> None
     test.assertIn("repeat_error", kinds)
     counted = client.get("/api/practice/mistakes", params={"student_id": world["student_id"]})
     test.assertEqual(counted.json()["summary"]["total_mistakes"], 1)
+    other = client.get("/api/practice/mistakes", params={"student_id": world["student_id"], "status": "mastered"}).json()
+    test.assertEqual(other["total"], 0)
+    test.assertEqual(other["status_counts"]["reopened"], 1)
     _assert_audit_ids(test, app)
 
 

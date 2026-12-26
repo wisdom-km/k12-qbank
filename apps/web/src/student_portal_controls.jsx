@@ -4,11 +4,11 @@ import { STUDENT_SUBJECTS } from "./student_portal_shared.js";
 import { btnOutline, btnPrimary, card, field } from "./ui_tone.js";
 
 const SWITCHES = [
-  ["allow_mistakes", "允许看错题", "portal-allow-mistakes"],
-  ["allow_mistake_answers", "允许看错题答案", "portal-allow-mistake-answers"],
-  ["allow_mistake_images", "允许看错题原图", "portal-allow-mistake-images"],
-  ["allow_reports", "允许看正式报告", "portal-allow-reports"],
-  ["allow_boards", "允许看课堂板书", "portal-allow-boards"],
+  ["allow_mistakes", "错题", "portal-allow-mistakes"],
+  ["allow_mistake_answers", "错题的答案", "portal-allow-mistake-answers"],
+  ["allow_mistake_images", "错题的原图", "portal-allow-mistake-images"],
+  ["allow_reports", "正式报告", "portal-allow-reports"],
+  ["allow_boards", "课堂板书", "portal-allow-boards"],
 ];
 
 export function StudentPortalControls({ studentId, initialSubjectId }) {
@@ -87,7 +87,7 @@ export function StudentPortalControls({ studentId, initialSubjectId }) {
         }),
       });
       setGrant(grantOf(body));
-      setNotice("已保存门户设置");
+      setNotice("已保存学生端设置");
     } catch (reason) {
       setError(reason && reason.message ? reason.message : "门户设置没有保存");
     } finally {
@@ -105,9 +105,9 @@ export function StudentPortalControls({ studentId, initialSubjectId }) {
         method: "POST",
         body: JSON.stringify({ subject_id: subjectId, card_id: cardId, source_kind: "teacher_task" }),
       });
-      setNotice("已激活到学生今日队列");
+      setNotice("已加到学生今天的任务");
     } catch (reason) {
-      if (reason && reason.code === "validation_failed") setNotice("这张标准卡已经激活");
+      if (reason && reason.code === "validation_failed") setNotice("这张卡已经加过了");
       else setError(reason && reason.message ? reason.message : "没有激活");
     } finally {
       setBusy(false);
@@ -115,8 +115,9 @@ export function StudentPortalControls({ studentId, initialSubjectId }) {
   }
 
   return (
-    <section className={card} aria-label="学生门户开关">
-      <h2 className="font-headline text-headline-md">学生门户开关</h2>
+    <details className={card.replace("flex flex-col gap-gutter-md", "")} aria-label="学生端设置">
+      <summary className="cursor-pointer font-title text-title-lg">学生端设置：这名学生能看到什么</summary>
+      <div className="flex flex-col gap-gutter-md pt-gutter-md">
       <label className="font-label text-label-md" htmlFor="portal-subject">
         学科
         <select id="portal-subject" className={field + " mt-2"} value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
@@ -125,7 +126,7 @@ export function StudentPortalControls({ studentId, initialSubjectId }) {
       </label>
       {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
       {notice ? <p className="font-body text-body-md" role="status">{notice}</p> : null}
-      {!grant && !error ? <p className="note">正在读取门户设置</p> : null}
+      {!grant && !error ? <p className="note">正在读取学生端设置</p> : null}
       {grant ? (
         <div className="flex flex-col gap-gutter-sm">
           {SWITCHES.map(([key, label, id]) => (
@@ -142,11 +143,11 @@ export function StudentPortalControls({ studentId, initialSubjectId }) {
             每日预计分钟数
             <input id="portal-daily-minutes" className={field + " mt-2"} type="number" min="5" max="180" value={grant.daily_minutes_target} onChange={(event) => setGrant({ ...grant, daily_minutes_target: event.target.value })} />
           </label>
-          <button id="portal-save" type="button" className={btnPrimary} disabled={busy} onClick={save}>保存门户设置</button>
+          <button id="portal-save" type="button" className={btnPrimary} disabled={busy} onClick={save}>保存学生端设置</button>
         </div>
       ) : null}
       <div className="flex flex-col gap-gutter-sm">
-        <h3 className="font-title text-title-md">激活复习标准卡</h3>
+        <h3 className="font-title text-title-md">给学生加一张复习卡</h3>
         <label className="font-label text-label-md" htmlFor="portal-card">
           机构标准卡
           <select id="portal-card" className={field + " mt-2"} value={cardId} onChange={(event) => setCardId(event.target.value)}>
@@ -154,9 +155,10 @@ export function StudentPortalControls({ studentId, initialSubjectId }) {
             {cards.map((row) => <option key={row.card_id} value={row.card_id}>{row.title || row.card_id}</option>)}
           </select>
         </label>
-        <button id="portal-activate" type="button" className={btnOutline} disabled={busy || !cardId} onClick={activate}>激活到学生今日队列</button>
+        <button id="portal-activate" type="button" className={btnOutline} disabled={busy || !cardId} onClick={activate}>加到学生今天的任务</button>
       </div>
-    </section>
+      </div>
+    </details>
   );
 }
 

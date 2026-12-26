@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { call } from "./auth.js";
 import { isAbortError, trackRequest } from "./stale_request.js";
-import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
+import { AnalyticsTabs } from "./analytics_switch.jsx";
 import { focusTeacherView } from "./nav_state.js";
 import { studentLabel } from "./student_label.js";
+import { btnOutline, btnText } from "./ui_tone.js";
 
 const BINS = ["<60", "60-70", "70-80", "80-90", "90-95", "≥95"];
 const BAR = {
@@ -16,8 +17,8 @@ const BAR = {
   "≥95": "w-full max-w-10 rounded-t bg-light-primary/75",
 };
 const RING = 2 * Math.PI * 46;
-const selectClass = "px-gutter-sm py-gutter-xs pr-8 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface min-w-[132px] max-w-full";
-const selectMobile = "w-full min-w-0 max-w-full px-gutter-sm py-gutter-xs pr-8 rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface";
+const selectClass = "w-full min-h-11 px-gutter-sm pr-8 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface min-w-0";
+const panel = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md min-w-0";
 
 export function ClassAnalyticsPage() {
   const navigate = useNavigate();
@@ -81,57 +82,74 @@ export function ClassAnalyticsPage() {
 
   return (
     <main className="w-full min-h-screen p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg bg-light-surface min-w-0">
-      <header className="hidden lg:flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-sm">
-        <AnalyticsTabs current={knowledgeFocus ? "knowledge" : "class"} />
+      <AnalyticsTabs current={knowledgeFocus ? "knowledge" : "class"} />
+      <header className="flex flex-col gap-gutter-sm min-w-0 lg:flex-row lg:items-end lg:justify-between">
+        <h1 className="font-headline text-headline-lg">{knowledgeFocus ? "班级知识点掌握" : "班级学情"}</h1>
         <Filters group={group} groups={groups} issuedOn={issuedOn} dates={dateOptions} batchId={batchId} batches={batches} view={view} onGroup={setGroup} onDate={setIssuedOn} onBatch={setBatchId} onView={setView} />
-      </header>
-      <header className="lg:hidden sticky top-0 z-10 bg-light-surface border-b border-light-outline-variant px-gutter-md pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <h1 className="font-headline text-display-lg-mobile text-light-on-surface truncate">班级学情</h1>
-          <select aria-label="选择年级班级" className={selectMobile + " shrink max-w-[46%]"} value={group} onChange={(event) => setGroup(event.target.value)}>
-            {groups.map((row) => (
-              <option key={row.key} value={row.key}>{row.label} ({row.student_count}人)</option>
-            ))}
-          </select>
-        </div>
-        <AnalyticsSegments current="class" />
-        <select aria-label="选择发放日期" className={selectMobile} value={issuedOn} onChange={(event) => setIssuedOn(event.target.value)}>
-          <option value="">全部批次</option>
-          {dateOptions.map((date) => <option key={date} value={date}>{date}</option>)}
-        </select>
-        <select aria-label="按测验批次筛选" className={selectMobile} value={batchId} onChange={(event) => setBatchId(event.target.value)}>
-          <option value="">全部测验</option>
-          {batches.map((row) => <option key={row.batch_id} value={row.batch_id}>{batchLabel(row)}</option>)}
-        </select>
-        <ViewSelect view={view} onView={setView} className={selectMobile} />
       </header>
       {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
       {!data && !error ? <p className="font-body text-body-md">正在读取班级学情</p> : null}
       {data ? (
         <>
           {knowledgeFocus ? null : (
-          <>
-          <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md" aria-label="班级指标">
-            <div className="rounded-xl bg-light-primary text-light-on-primary p-gutter-md flex flex-col gap-gutter-xs min-w-0">
-              <span className="font-label text-label-md opacity-90">班级平均完全正确率</span>
-              <span className="font-headline text-headline-lg lg:text-display-lg tabular-nums">{scoreText(classAverage(summary))}</span>
-              {summary.score_note ? <span className="font-label text-label-sm opacity-90">{summary.score_note}</span> : null}
-              <span className="font-label text-label-sm opacity-90 tabular-nums">已确认 {summary.confirmed_items || 0} 题 · {summary.active_students || 0} 名学生</span>
-            </div>
-            <WhiteKpi label="总体作答完全正确率" value={scoreText(namedRate(summary, "overall_correct_rate"))} />
-            <WhiteKpi label="最高正确率" value={scoreText(summary.max_score)} />
-            <WhiteKpi label="最低正确率" value={scoreText(summary.min_score)} />
-            <WhiteKpi label="达标率 (≥60%)" value={scoreText(summary.pass_rate)} />
-            <WhiteKpi label="批改完成率" value={scoreText(namedRate(summary, "grading_completion_rate"))} />
-            <WhiteKpi label="收卷进度" value={scoreText(namedRate(summary, "received_rate"))} />
-            <WhiteKpi label="未参加人数" value={countText(summary.unparticipated_students)} />
-            <WhiteKpi label="需改进率" value={scoreText(namedRate(summary, "needs_improvement_rate"))} />
-            <WhiteKpi label="部分对率" value={scoreText(namedRate(summary, "partial_rate"))} />
-            <WhiteKpi label="错题率" value={scoreText(namedRate(summary, "incorrect_rate"))} />
-            <WhiteKpi label="空白率" value={scoreText(namedRate(summary, "blank_rate"))} />
+            <section className={panel} aria-label="班级指标">
+              <dl className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md m-0">
+                <Fact label="班级平均完全正确率" value={scoreText(classAverage(summary))} strong />
+                <Fact label="批改完成率" value={scoreText(namedRate(summary, "grading_completion_rate"))} />
+                <Fact label="收卷进度" value={scoreText(namedRate(summary, "received_rate"))} />
+                <Fact label="未参加人数" value={countText(summary.unparticipated_students)} />
+              </dl>
+              <p className="font-label text-label-sm text-light-on-surface-variant tabular-nums">已确认 {summary.confirmed_items || 0} 题 · {summary.active_students || 0} 名学生{summary.score_note ? "。" + summary.score_note : ""}</p>
+              <details>
+                <summary className="cursor-pointer font-label text-label-lg text-light-primary">全部指标</summary>
+                <dl className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md m-0 pt-gutter-sm">
+                  <Fact label="总体作答完全正确率" value={scoreText(namedRate(summary, "overall_correct_rate"))} />
+                  <Fact label="最高正确率" value={scoreText(summary.max_score)} />
+                  <Fact label="最低正确率" value={scoreText(summary.min_score)} />
+                  <Fact label="达标率 (≥60%)" value={scoreText(summary.pass_rate)} />
+                  <Fact label="需改进率" value={scoreText(namedRate(summary, "needs_improvement_rate"))} />
+                  <Fact label="部分对率" value={scoreText(namedRate(summary, "partial_rate"))} />
+                  <Fact label="错题率" value={scoreText(namedRate(summary, "incorrect_rate"))} />
+                  <Fact label="空白率" value={scoreText(namedRate(summary, "blank_rate"))} />
+                </dl>
+              </details>
+            </section>
+          )}
+          <section id="knowledge-mastery" className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md min-w-0">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h2 className="font-title text-title-lg text-light-on-surface">{knowledgeFocus ? "班级课时与知识点掌握" : "课时掌握度"}</h2>
+                <button type="button" className={btnText + " whitespace-nowrap"} onClick={compose}>针对薄弱项组卷</button>
+              </div>
+              {lessons.length === 0 ? <EmptyHint onCompose={compose} /> : (
+                <div className="flex flex-col gap-gutter-sm">
+                  {lessons.map((row) => <LessonBar key={row.group_key} row={row} />)}
+                </div>
+              )}
+            </article>
+            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md min-w-0">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h2 className="font-title text-title-lg text-light-on-surface">先关注这几名学生</h2>
+                <Link to="/students" className={btnText + " whitespace-nowrap"}>全部学生</Link>
+              </div>
+              {focus.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">还没有已确认作答的学生。确认几份卷之后，薄弱的学生会出现在这里。</p> : (
+                <ul className="flex flex-col divide-y divide-light-outline-variant">
+                  {focus.map((row) => (
+                    <li key={row.student_id} className="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-title text-title-md text-light-on-surface truncate">{studentLabel(row.student_id, [row])}</span>
+                        <span className="font-label text-label-md text-light-on-surface-variant">薄弱：{row.top_weak_lesson || "未归类"} ({scoreText(row.top_weak_rate)}) · 当前正确率 {scoreText(row.score)}</span>
+                      </div>
+                      <Link to={"/students/" + row.student_id} className={btnText + " whitespace-nowrap"}>个人详情</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
           </section>
+          {knowledgeFocus ? null : (
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
-            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md min-w-0">
+            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md min-w-0">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <h2 className="font-title text-title-lg text-light-on-surface">正确率分布（人数）</h2>
                 <span className="font-label text-label-sm text-light-on-surface-variant">共 {summary.active_students || 0} 名学生</span>
@@ -154,45 +172,12 @@ export function ClassAnalyticsPage() {
                 </>
               )}
             </article>
-            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md min-w-0">
+            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md min-w-0">
               <h2 className="font-title text-title-lg text-light-on-surface">课时掌握情况</h2>
               {empty ? <EmptyHint onCompose={compose} /> : <Donut overview={overview} />}
             </article>
           </section>
-          </>
           )}
-          <section id="knowledge-mastery" className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
-            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md min-w-0">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <h2 className="font-title text-title-lg text-light-on-surface">{knowledgeFocus ? "班级课时与知识点掌握" : "课时掌握度（前6项）"}</h2>
-                <button type="button" className="px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap" onClick={compose}>针对薄弱项组卷</button>
-              </div>
-              {lessons.length === 0 ? <EmptyHint onCompose={compose} /> : (
-                <div className="flex flex-col gap-gutter-sm">
-                  {lessons.map((row) => <LessonBar key={row.group_key} row={row} />)}
-                </div>
-              )}
-            </article>
-            <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md flex flex-col gap-gutter-md min-w-0">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <h2 className="font-title text-title-lg text-light-on-surface">学生个人视图入口（重点关注）</h2>
-                <Link to="/students" className="font-label text-label-md text-light-primary whitespace-nowrap">查看全部学生 →</Link>
-              </div>
-              {focus.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">还没有已确认作答的学生。确认几份卷之后，薄弱的学生会出现在这里。</p> : (
-                <ul className="flex flex-col divide-y divide-light-outline-variant">
-                  {focus.map((row) => (
-                    <li key={row.student_id} className="py-gutter-sm flex items-center justify-between gap-gutter-sm">
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-title text-title-md text-light-on-surface truncate">{studentLabel(row.student_id, [row])}</span>
-                        <span className="font-label text-label-sm text-light-tertiary">薄弱：{row.top_weak_lesson || "未归类"} ({scoreText(row.top_weak_rate)}) · 当前正确率 {scoreText(row.score)}</span>
-                      </div>
-                      <Link to={"/students/" + row.student_id} className="px-gutter-sm py-gutter-xs rounded bg-light-surface-container text-light-primary font-label text-label-md whitespace-nowrap">个人详情</Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </article>
-          </section>
         </>
       ) : null}
     </main>
@@ -200,44 +185,29 @@ export function ClassAnalyticsPage() {
 }
 
 function Filters({ group, groups, issuedOn, dates, batchId, batches, view, onGroup, onDate, onBatch, onView }) {
+  const [more, setMore] = useState(false);
+  const changed = (issuedOn ? 1 : 0) + (view !== "current" ? 1 : 0);
   return (
-    <div className="flex flex-wrap items-center gap-gutter-sm min-w-0">
-      <label className="flex items-center gap-gutter-xs">
-        <span className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap">年级班级</span>
-        <select aria-label="选择年级班级" className={selectClass} value={group} onChange={(event) => onGroup(event.target.value)}>
-          {groups.map((row) => (
-            <option key={row.key} value={row.key}>{row.label} ({row.student_count}人)</option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-gutter-xs">
-        <span className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap">发放日期/批次</span>
-        <select aria-label="选择发放日期" className={selectClass} value={issuedOn} onChange={(event) => onDate(event.target.value)}>
-          <option value="">全部批次</option>
+    <div className="grid grid-cols-2 lg:flex lg:flex-wrap lg:justify-end items-center gap-gutter-sm min-w-0">
+      <select aria-label="选择年级班级" className={selectClass + " lg:w-48"} value={group} onChange={(event) => onGroup(event.target.value)}>
+        {groups.map((row) => <option key={row.key} value={row.key}>{row.label} ({row.student_count}人)</option>)}
+      </select>
+      <select aria-label="按测验批次筛选" className={selectClass + " lg:w-48"} value={batchId} onChange={(event) => onBatch(event.target.value)}>
+        <option value="">全部测验</option>
+        {batches.map((row) => <option key={row.batch_id} value={row.batch_id}>{batchLabel(row)}</option>)}
+      </select>
+      <div className={more ? "contents" : "hidden"}>
+        <select aria-label="选择发放日期" className={selectClass + " lg:w-40"} value={issuedOn} onChange={(event) => onDate(event.target.value)}>
+          <option value="">全部发放日期</option>
           {dates.map((date) => <option key={date} value={date}>{date}</option>)}
         </select>
-      </label>
-      <label className="flex items-center gap-gutter-xs min-w-0">
-        <span className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap">测验批次</span>
-        <select aria-label="按测验批次筛选" className={selectClass} value={batchId} onChange={(event) => onBatch(event.target.value)}>
-          <option value="">全部测验</option>
-          {batches.map((row) => <option key={row.batch_id} value={row.batch_id}>{batchLabel(row)}</option>)}
+        <select aria-label="统计视角" title="学生换过班时，按现在的班级还是考试时的班级统计" className={selectClass + " lg:w-40"} value={view} onChange={(event) => onView(event.target.value)}>
+          <option value="current">按当前班级</option>
+          <option value="snapshot">按历史当时班级</option>
         </select>
-      </label>
-      <ViewSelect view={view} onView={onView} className={selectClass} />
+      </div>
+      <button type="button" className={btnText + " justify-self-start"} aria-expanded={more} onClick={() => setMore((open) => !open)}>{more ? "收起" : "更多筛选"}{changed ? "（已用 " + changed + "）" : ""}</button>
     </div>
-  );
-}
-
-function ViewSelect({ view, onView, className }) {
-  return (
-    <label className="flex items-center gap-gutter-xs min-w-0">
-      <span className="font-label text-label-md text-light-on-surface-variant whitespace-nowrap">统计视角</span>
-      <select aria-label="统计视角" className={className} value={view} onChange={(event) => onView(event.target.value)}>
-        <option value="snapshot">历史当时班级</option>
-        <option value="current">当前班级</option>
-      </select>
-    </label>
   );
 }
 
@@ -252,11 +222,11 @@ function batchLabel(row) {
   return [row.paper_title, row.issued_on, row.student_count].filter((part) => part !== undefined && part !== null && part !== "").join(" ");
 }
 
-function WhiteKpi({ label, value }) {
+function Fact({ label, value, strong = false }) {
   return (
-    <div className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs min-w-0">
-      <span className="font-label text-label-md text-light-on-surface-variant">{label}</span>
-      <span className="font-headline text-headline-lg text-light-on-surface tabular-nums">{value}</span>
+    <div className="min-w-0">
+      <dt className="font-label text-label-md text-light-on-surface-variant">{label}</dt>
+      <dd className={"m-0 tabular-nums break-words " + (strong ? "font-headline text-headline-lg" : "font-title text-title-lg")}>{value}</dd>
     </div>
   );
 }
@@ -319,7 +289,7 @@ function EmptyHint({ onCompose }) {
   return (
     <div className="flex flex-col gap-gutter-sm">
       <p className="font-body text-body-md text-light-on-surface-variant">这个范围还没有已确认的作答。未确认的建议不会计入班级正确率。</p>
-      <button type="button" className="self-start px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md" onClick={onCompose}>去题库与组卷</button>
+      <button type="button" className={btnOutline + " self-start"} onClick={onCompose}>去题库与组卷</button>
     </div>
   );
 }

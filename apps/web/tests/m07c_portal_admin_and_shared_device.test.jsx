@@ -279,14 +279,14 @@ describe("m07c portal admin and shared device", () => {
       document.getElementById("portal-allow-mistake-answers").click();
     });
     clickId("portal-save");
-    await settle(() => document.body.textContent.includes("已保存门户设置"));
+    await settle(() => document.body.textContent.includes("已保存学生端设置"));
     const saved = fetch.mock.calls.find((item) => String(item[0]).indexOf("/portal-grants") >= 0 && item[1] && item[1].method === "PUT");
     expect(JSON.parse(saved[1].body).allow_mistake_answers).toBe(true);
     await act(async () => {
       setValue(document.getElementById("portal-card"), "card-ok");
     });
     clickId("portal-activate");
-    await settle(() => document.body.textContent.includes("已激活到学生今日队列"));
+    await settle(() => document.body.textContent.includes("已加到学生今天的任务"));
     const activated = fetch.mock.calls.find((item) => String(item[0]).indexOf("/review-cards") >= 0 && item[1] && item[1].method === "POST");
     expect(JSON.parse(activated[1].body).card_id).toBe("card-ok");
   });

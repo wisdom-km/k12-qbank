@@ -63,7 +63,8 @@ def list_mistakes(
     paused = {row.mistake_id: _source_paused(decisions, row) for row in scoped}
     visible = [row for row in scoped if not paused[row.mistake_id]]
     cache = _Cache(approvals, items, tagger)
-    faceted = [row for row in visible if _facet_keep(row, cache, parsed)]
+    any_status = [row for row in visible if _facet_keep(row, cache, {**parsed, "status": ""})]
+    faceted = [row for row in any_status if not parsed["status"] or row.lifecycle_status == parsed["status"]]
     if not parsed["status"]:
         faceted = [row for row in faceted if row.lifecycle_status != "invalidated"]
     summary_rows = [row for row in faceted if row.lifecycle_status != "invalidated"]
@@ -73,6 +74,7 @@ def list_mistakes(
             "items": [_item(row, cache, bank, decisions, intake, paused[row.mistake_id], with_events=None) for row in page],
             "total": len(faceted),
             "summary": summary(summary_rows),
+            "status_counts": summary([row for row in any_status if row.lifecycle_status != "invalidated"]),
             "facets": _facets(visible, cache),
         }
     )
