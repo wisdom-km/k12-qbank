@@ -81,6 +81,9 @@ def _revise(question_version_id: str, body: MaintainBody, request: Request) -> J
         if isinstance(built, Err):
             return error_response(request.state.request_id, built)
         option_parts = built.value
+    unknown = _points_problem(loop, body.point_ids, snapshot.subject_id)
+    if unknown is not None:
+        return error_response(request.state.request_id, unknown)
     result = revise_text(
         question_version_id,
         snapshot.stem if body.stem is None else body.stem,
@@ -105,6 +108,20 @@ def _revise(question_version_id: str, body: MaintainBody, request: Request) -> J
     return JSONResponse(_detail(loop, saved))
 
 
+def _points_problem(loop: object, point_ids: list[str] | None, subject_id: str) -> Err | None:
+    """Checked before the new version is stored, so a bad tag cannot leave a half-made version behind."""
+    store = loop.knowledge_points  # type: ignore[attr-defined]
+    if not point_ids or store is None or loop.knowledge_tagger is None:  # type: ignore[attr-defined]
+        return None
+    for point_id in point_ids:
+        point = store.by_id(point_id)
+        if point is None:
+            return Err("not_found", "not_found")
+        if subject_id and point.subject_id != subject_id:
+            return Err("subject_mismatch", "subject_mismatch")
+    return None
+
+
 def _restore(question_version_id: str, request: Request) -> JSONResponse:
     refused = signed_in(request.state.actor)
     if refused is not None:
@@ -117,8 +134,8 @@ def _restore(question_version_id: str, request: Request) -> JSONResponse:
     return JSONResponse(_detail(loop, result.value))
 
 
-def audit_retired(request: Request, question_version_id: str) -> None:
-    _audit(request, "question_retired", question_version_id)
+def audit_question(request: Request, action: str, question_version_id: str) -> None:
+    _audit(request, action, question_version_id)
 
 
 def _image(question_version_id: str, request: Request) -> Response:

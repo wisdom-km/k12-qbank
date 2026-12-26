@@ -6,6 +6,7 @@ import hashlib
 import json
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
@@ -45,9 +46,11 @@ def attach_knowledge_review(app: FastAPI) -> None:
         payload, failed = await _crop_bytes(request)
         if failed is not None:
             return error_response(request.state.request_id, failed)
-        kind = _image_kind(payload)
-        if not kind:
+        if not _image_kind(payload):
             return error_response(request.state.request_id, Err("not_image", "not_image"))
+        return await run_in_threadpool(keep_crop, payload, request)
+
+    def keep_crop(payload: bytes, request: Request) -> JSONResponse:
         files = getattr(request.app.state.loop, "files", None)
         store = getattr(files, "store_bytes", None)
         if store is None:
@@ -129,7 +132,8 @@ def attach_knowledge_review(app: FastAPI) -> None:
         if failed is not None:
             return error_response(request.state.request_id, failed)
         role, user_id = _who(request)
-        return _call(
+        return await run_in_threadpool(
+            _call,
             request,
             "knowledge_card",
             card_id,

@@ -7,9 +7,11 @@ import re
 import time
 import uuid
 from collections.abc import Callable
+from functools import cache
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.bootstrap.compose import Loop, attach_identity, compose, repo_root
@@ -25,7 +27,7 @@ from backend.bootstrap.run_mode import (
 )
 from backend.bootstrap.stdout_log import StdoutLogger
 from backend.bootstrap.http_errors import error_response
-from backend.bootstrap.http_gate import gate
+from backend.bootstrap.http_gate import gate, unsized_body
 from backend.bootstrap.routes_admin import register_admin
 from backend.bootstrap.routes_layout import register_layout
 from backend.bootstrap.routes_layout_templates import register_layout_templates
@@ -217,10 +219,10 @@ def _middleware(app: FastAPI, wired: Loop) -> None:
         request_id = _request_id(request.headers.get("x-request-id"))
         request.state.request_id = request_id
         started = time.perf_counter()
-        token = _slot_threshold(wired, request.url.path, request_id)
+        token = _slot_threshold(wired, request_id)
         try:
             try:
-                blocked = gate(request)
+                blocked = await run_in_threadpool(gate, request) or await unsized_body(request)
                 response = blocked if blocked is not None else await call_next(request)
             except Exception:
                 emit(
@@ -250,14 +252,17 @@ def _middleware(app: FastAPI, wired: Loop) -> None:
             _reset_slot_threshold(token)
 
 
-def _slot_threshold(wired: Loop, path: str, request_id: str) -> object:
-    """Only API calls judge an answer. A page or a script must not wait for the database."""
+def _slot_threshold(wired: Loop, request_id: str) -> object:
+    """The cutoff is read when an answer is judged. A request that judges nothing never asks the database."""
     from backend.ai.api import push_slot_threshold
+
+    return push_slot_threshold(cache(lambda: _read_threshold(wired, request_id)))
+
+
+def _read_threshold(wired: Loop, request_id: str) -> float | None:
     from backend.ai.application.slots import active_confidence
 
     value = None
-    if not path.startswith("/api/"):
-        return push_slot_threshold(value)
     started = time.perf_counter()
     try:
         slots = getattr(wired, "ai_slots", None)
@@ -275,7 +280,7 @@ def _slot_threshold(wired: Loop, path: str, request_id: str) -> object:
             outcome="slot_threshold_default",
             started=started,
         )
-    return push_slot_threshold(value)
+    return value
 
 
 def _reset_slot_threshold(token: object) -> None:

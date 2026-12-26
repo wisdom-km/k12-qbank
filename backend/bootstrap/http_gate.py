@@ -133,30 +133,39 @@ _EVIDENCE = re.compile(r"^/api/practice/teaching/activities/[^/]+/evidence-image
 
 
 def _too_big(request: Request) -> bool:
-    if _intake_put(request):
-        return False
+    limit = _body_limit(request)
     raw = request.headers.get("content-length")
-    if _pack_import(request) or _crop_upload(request) or _evidence_upload(request):
-        if raw is None:
-            return False
-        try:
-            return int(raw) > 10 * 1024 * 1024 + 65536
-        except ValueError:
-            return True
-    if _roster_import(request):
-        if raw is None:
-            return False
-        try:
-            return int(raw) > 2_200_000
-        except ValueError:
-            return True
-    if raw is None:
+    if limit is None or raw is None:
         return False
     try:
-        size = int(raw)
+        return int(raw) > limit
     except ValueError:
         return True
-    return size > _MAX_BODY
+
+
+def _body_limit(request: Request) -> int | None:
+    """None means the route counts its own bytes."""
+    if _intake_put(request):
+        return None
+    if _pack_import(request) or _crop_upload(request) or _evidence_upload(request):
+        return 10 * 1024 * 1024 + 65536
+    if _roster_import(request):
+        return 2_200_000
+    return _MAX_BODY
+
+
+async def unsized_body(request: Request) -> JSONResponse | None:
+    """A chunked body has no declared size, so count it here. The route then reads the same bytes."""
+    limit = _body_limit(request)
+    if limit is None or request.method not in _WRITE or "content-length" in request.headers:
+        return None
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > limit:
+            return error_response(request.state.request_id, Err("payload_too_large", "payload_too_large"))
+    request._body = bytes(body)  # Starlette replays this to the route.
+    return None
 
 
 def _csrf_ok(request: Request, token: str) -> bool:

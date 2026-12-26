@@ -232,6 +232,8 @@ def register_catalog(app: FastAPI) -> None:
             request.state.request_id,
             publications=loop.publications,
         )
+        if not isinstance(result, Err):
+            audit_question(request, "question_published", result.value.question_version_id)
         return _finish(request, result)
 
     @app.post("/api/catalog/{question_version_id}/revise")
@@ -250,12 +252,12 @@ def register_catalog(app: FastAPI) -> None:
             stem_parts=stem_parts,
             option_parts=option_parts,
         )
+        if not isinstance(result, Err):
+            audit_question(request, "question_revised", result.value.question_version_id)
         return _finish(request, result)
 
     @app.post("/api/catalog/{question_version_id}/retire")
     def catalog_retire(question_version_id: str, request: Request) -> JSONResponse:
-        from backend.bootstrap.routes_maintain import audit_retired
-
         result = retire_version(
             question_version_id,
             request.app.state.loop.approvals,
@@ -263,8 +265,14 @@ def register_catalog(app: FastAPI) -> None:
             request.state.request_id,
         )
         if not isinstance(result, Err):
-            audit_retired(request, result.value.question_version_id)
+            audit_question(request, "question_retired", result.value.question_version_id)
         return _finish(request, result)
+
+
+def audit_question(request: Request, action: str, question_version_id: str) -> None:
+    from backend.bootstrap.routes_maintain import audit_question as write
+
+    write(request, action, question_version_id)
 
 
 def _finish(request: Request, result: object) -> JSONResponse:
