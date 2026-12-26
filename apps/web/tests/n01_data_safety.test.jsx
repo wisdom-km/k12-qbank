@@ -168,7 +168,8 @@ describe("teaching page", () => {
   it("keeps every step, its type, and the plan links when an old plan is saved", async () => {
     const log = [];
     await render(<TeachingPage call={fake(log)} />);
-    await settle(() => document.body.textContent.includes("两步教案"));
+    await click(button("教案"));
+    await settle(() => [...document.querySelectorAll("button")].some((item) => item.textContent.includes("两步教案")));
     await click([...document.querySelectorAll("button")].find((item) => item.textContent.includes("两步教案")));
     await type(document.getElementById("plan-step-1"), "例题一");
     await click(button("保存教案"));
@@ -182,14 +183,14 @@ describe("teaching page", () => {
   it("keeps saved attendance for a student the teacher did not touch", async () => {
     const log = [];
     await render(<TeachingPage call={fake(log)} />);
-    await click(button("课次与课堂练习"));
     await settle(() => document.querySelector('#session-course option[value="tcrs-1"]'));
     await type(document.getElementById("session-course"), "tcrs-1");
     await settle(() => document.getElementById("session-pick"));
     await type(document.getElementById("session-pick"), "tses-1");
-    await settle(() => document.getElementById("attend-s-1") && !document.getElementById("attend-s-1").disabled);
-    expect(document.getElementById("attend-s-1").value).toBe("present");
-    await type(document.getElementById("attend-s-2"), "absent");
+    const row = (id) => document.querySelector(`[data-attend="${id}"]`);
+    await settle(() => row("s-1") && row("s-1").dataset.status === "present");
+    await click(row("s-2").querySelector('[data-value="absent"]'));
+    await click(button("全部到课"));
     await click(button("保存出勤"));
     const sent = JSON.parse(log.find((row) => row.path.endsWith("/attendance")).body);
     expect(sent.items).toEqual([

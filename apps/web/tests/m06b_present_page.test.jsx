@@ -263,10 +263,7 @@ describe("m06b classroom presentation", () => {
     await act(async () => {
       root.render(<TeachingPage call={call} navigate={(path) => gone.push(path)} />);
     });
-    await settle(() => document.body.textContent.includes("课次与课堂练习"));
-    await act(async () => {
-      clickText("课次与课堂练习").click();
-    });
+    await settle(() => document.querySelector('#session-course option[value="tcrs-9"]'));
     await act(async () => {
       setSelect(document.getElementById("session-course"), "tcrs-9");
     });

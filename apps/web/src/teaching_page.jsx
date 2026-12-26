@@ -4,14 +4,15 @@ import { call as apiCall } from "./auth.js";
 import { formatMathText } from "./math_text.js";
 import { studentLabel } from "./student_label.js";
 import { TeachingBoardRecovery } from "./teaching_board_recovery.jsx";
-import { btnOutline, btnPrimary, field } from "./ui_tone.js";
+import { btnOutline, btnPrimary, btnText, btnTextDanger, chipOff, chipOn, field, segOff, segOn } from "./ui_tone.js";
 
 const VIEWS = [
-  ["plans", "教案模板"],
-  ["courses", "课程小班"],
-  ["sessions", "课次与课堂练习"],
+  ["sessions", "上课"],
+  ["courses", "小班"],
+  ["plans", "教案"],
 ];
 const card = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md min-w-0 flex flex-col gap-gutter-sm";
+const cardBox = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md min-w-0";
 const label = "font-label text-label-sm text-light-on-surface-variant";
 const SCOPES = [
   ["teacher_private", "个人备课"],
@@ -42,15 +43,14 @@ const VERDICTS = [
   ["blank", "未作答"],
 ];
 const ATTEND = [
-  ["planned", "计划"],
-  ["present", "实到"],
-  ["absent", "缺席"],
+  ["present", "到课"],
   ["late", "迟到"],
+  ["absent", "缺席"],
 ];
 
 export function TeachingPage({ call = apiCall, navigate = null }) {
   const [opened] = useState(openedFromLink);
-  const [view, setView] = useState(opened.sessionId ? "sessions" : "plans");
+  const [view, setView] = useState("sessions");
   const [subject, setSubject] = useState(opened.subject || "math");
   const [subjects, setSubjects] = useState(ALL_SUBJECTS);
   const [plans, setPlans] = useState([]);
@@ -66,6 +66,11 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [planForm, setPlanForm] = useState(emptyPlan);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [courseOpen, setCourseOpen] = useState(false);
+  const [lessonOpen, setLessonOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [lessonsOf, setLessonsOf] = useState("");
   const [courseTitle, setCourseTitle] = useState("");
   const [picked, setPicked] = useState([]);
   const [sessionTitle, setSessionTitle] = useState("");
@@ -117,6 +122,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
   useEffect(() => {
     let live = true;
     setError("");
+    setLoaded(false);
     Promise.all([
       call("/api/practice/teaching/plans?subject_id=" + subject),
       call("/api/practice/teaching/courses?subject_id=" + subject),
@@ -126,7 +132,10 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
       .then(([planBody, courseBody, roster, catalog]) => {
         if (!live) return;
         setPlans(planBody.plans || []);
-        setCourses(courseBody.courses || []);
+        const groups = courseBody.courses || [];
+        setCourses(groups);
+        setCourseId((current) => current || (groups.length === 1 ? groups[0].course_id : ""));
+        setLoaded(true);
         const rows = (roster.students || []).filter((item) => !item.subject_id || item.subject_id === subject);
         setStudents(rows);
         const approved = (catalog.items || []).filter(
@@ -154,9 +163,13 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
         if (!live) return;
         const rows = body.sessions || [];
         setSessions(rows);
+        setLessonsOf(courseId);
+        const today = rows.find((item) => item.scheduled_on === isoToday());
         if (opened.sessionId && rows.some((item) => item.session_id === opened.sessionId)) {
           pickSession(opened.sessionId, rows);
           opened.sessionId = "";
+        } else if (today) {
+          pickSession(today.session_id, rows);
         }
       })
       .catch((reason) => {
@@ -173,6 +186,9 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
     setPicked([]);
     setSourcePlan("");
     setPlanForm(emptyPlan());
+    setPlanOpen(false);
+    setCourseOpen(false);
+    setLessonOpen(false);
     pickSession("", []);
     setNotice("");
   }
@@ -228,6 +244,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
       const saved = await call(path, { method: planForm.planId ? "PUT" : "POST", body: JSON.stringify(payload) });
       setPlans((current) => [saved, ...current.filter((item) => item.plan_id !== saved.plan_id)]);
       setPlanForm(emptyPlan());
+      setPlanOpen(false);
       setNotice(saved.scope === "org_standard" ? "已保存机构共享模板" : "已保存个人备课");
     } catch (reason) {
       setError(reason.message || "请求被拒绝");
@@ -246,7 +263,8 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
       setCourseId(saved.course_id);
       setCourseTitle("");
       setPicked([]);
-      setNotice("已保存课程小班。临时小班不改变行政班");
+      setCourseOpen(false);
+      setNotice("已保存小班。学生的行政班不变");
     } catch (reason) {
       setError(reason.message || "请求被拒绝");
     }
@@ -268,7 +286,9 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
       });
       setSessions((current) => [saved, ...current.filter((item) => item.session_id !== saved.session_id)]);
       pickSession(saved.session_id, [saved]);
-      setNotice("已创建课次。调整本节课不影响原模板");
+      setLessonOpen(false);
+      setSessionTitle("");
+      setNotice("已新建这节课。改这节课不影响原教案");
     } catch (reason) {
       setError(reason.message || "请求被拒绝");
     }
@@ -421,255 +441,362 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
     }
   }
 
+  function markAll() {
+    if (!course) return;
+    setAttendance((current) => {
+      const next = { ...current };
+      for (const id of course.student_ids) {
+        if (!next[id] || !next[id].status || next[id].status === "planned") next[id] = { note: "", ...next[id], status: "present" };
+      }
+      return next;
+    });
+  }
+
+  function mark(id, status) {
+    setAttendance((current) => {
+      const now = current[id] || { note: "" };
+      return { ...current, [id]: { ...now, status: now.status === status ? "planned" : status } };
+    });
+  }
+
+  const showPlanForm = planOpen || Boolean(planForm.planId) || (loaded && plans.length === 0);
+  const showCourseForm = courseOpen || (loaded && courses.length === 0);
+  const showLessonForm = Boolean(courseId) && (lessonOpen || (lessonsOf === courseId && sessions.length === 0));
+  const stemOf = (id) => {
+    const found = questions.find((item) => item.question_version_id === id);
+    return (found && formatMathText(found.stem)) || id;
+  };
+  const planLabel = (plan) => plan.title + (plan.scope === "org_standard" ? "（机构共享）" : "");
+
   return (
-    <main className="p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md max-w-3xl min-w-0 overflow-x-hidden">
-      <header className="min-w-0">
-        <h1 className="font-title text-title-lg text-light-on-surface">备课与课次</h1>
-        <p className="font-body text-body-md text-light-on-surface-variant">教案、临时小班和课次分开保存。课堂练习不是考试成绩。</p>
+    <main className="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md max-w-4xl min-w-0 overflow-x-hidden">
+      <header className="flex flex-wrap items-end justify-between gap-gutter-sm min-w-0">
+        <div className="min-w-0">
+          <h1 className="font-headline text-headline-lg">备课与课次</h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">选小班，选这节课，开始上。课堂练习不计入考试成绩。</p>
+        </div>
+        {subjects.length > 1 ? (
+          <select id="teaching-subject" aria-label="学科" className={field + " !w-28"} value={subject} onChange={(event) => changeSubject(event.target.value)}>
+            {subjects.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
+          </select>
+        ) : null}
       </header>
-      <div className="flex flex-wrap gap-gutter-xs">
+      <div className="flex w-full lg:w-fit p-1 rounded-lg bg-light-surface-container" role="group" aria-label="备课视图">
         {VIEWS.map(([id, text]) => (
-          <button key={id} type="button" className={view === id ? btnPrimary : btnOutline} onClick={() => setView(id)}>
-            {text}
-          </button>
+          <button key={id} type="button" className={(view === id ? segOn : segOff) + " max-lg:flex-1"} aria-pressed={view === id} onClick={() => setView(id)}>{text}</button>
         ))}
       </div>
-      <label className={label}>
-        学科
-        <select id="teaching-subject" className={field} value={subject} onChange={(event) => changeSubject(event.target.value)}>
-          {subjects.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
-        </select>
-      </label>
       {error ? <p role="alert" className="font-body text-body-md text-light-error">{error}</p> : null}
-      {notice ? <p className="font-body text-body-md text-light-on-surface">{notice}</p> : null}
+      {notice ? <p role="status" className="font-body text-body-md text-light-on-surface">{notice}</p> : null}
+
       {view === "plans" ? (
-        <section className={card}>
-          <h2 className="font-title text-title-md">教案模板</h2>
-          <form className="flex flex-col gap-gutter-sm" onSubmit={savePlan}>
-            <label className={label}>标题<input id="plan-title" className={field} value={planForm.title} onChange={(event) => setPlanForm({ ...planForm, title: event.target.value })} /></label>
-            <label className={label}>
-              范围
-              <select id="plan-scope" className={field} value={planForm.scope} onChange={(event) => setPlanForm({ ...planForm, scope: event.target.value })}>
-                {SCOPES.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-              </select>
-            </label>
-            <label className={label}>
-              路径
-              <select id="plan-path" className={field} value={planForm.pathMode} onChange={(event) => setPlanForm({ ...planForm, pathMode: event.target.value })}>
-                {PATHS.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-              </select>
-            </label>
-            {planForm.steps.map((step, index) => {
-              const tail = index ? "-" + index : "";
-              return (
-                <fieldset key={index} className="border border-light-outline-variant rounded-md p-gutter-sm flex flex-col gap-gutter-sm min-w-0">
-                  <legend className={label}>第 {index + 1} 步 · {STEP_TYPES[step.step_type] || step.step_type}</legend>
-                  <label className={label}>步骤标题<input id={"plan-step" + tail} className={field} value={step.title} onChange={(event) => patchStep(index, { title: event.target.value })} /></label>
-                  <label className={label}>公开展示<textarea id={"plan-public" + tail} className={field} value={step.public_body} onChange={(event) => patchStep(index, { public_body: event.target.value })} /></label>
-                  <label className={label}>教师私评<textarea id={"plan-note" + tail} className={field} value={step.teacher_note} onChange={(event) => patchStep(index, { teacher_note: event.target.value })} /></label>
-                  {planForm.steps.length > 1 ? (
-                    <div className="flex flex-wrap gap-gutter-xs">
-                      <button type="button" className={btnOutline} disabled={index === 0} onClick={() => moveStep(index, -1)}>上移</button>
-                      <button type="button" className={btnOutline} disabled={index === planForm.steps.length - 1} onClick={() => moveStep(index, 1)}>下移</button>
-                      <button type="button" className={btnOutline} onClick={() => setPlanForm((current) => ({ ...current, steps: current.steps.filter((_, at) => at !== index) }))}>删除这一步</button>
+        <>
+          {plans.length ? (
+            <section className={card} aria-label="教案列表">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h2 className="font-title text-title-md">教案（{plans.length}）</h2>
+                <button type="button" className={btnText} onClick={() => { setPlanForm(emptyPlan()); setPlanOpen(true); }}>新建教案</button>
+              </div>
+              <ul className="list-none m-0 p-0 flex flex-col divide-y divide-light-outline-variant">
+                {plans.map((plan) => (
+                  <li key={plan.plan_id} className="min-w-0">
+                    <button
+                      type="button"
+                      className={"w-full min-h-12 flex items-center justify-between gap-gutter-sm text-left " + (planForm.planId === plan.plan_id ? "text-light-primary" : "hover:text-light-primary")}
+                      onClick={() => {
+                        setPlanForm({
+                          planId: plan.plan_id,
+                          title: plan.title,
+                          scope: plan.scope,
+                          pathMode: plan.path_mode,
+                          source: plan,
+                          steps: plan.steps && plan.steps.length ? plan.steps.map((step) => ({ ...step })) : [emptyStep()],
+                        });
+                      }}
+                    >
+                      <span className="min-w-0 truncate">{plan.title}</span>
+                      <span className={label + " shrink-0"}>{plan.scope === "org_standard" ? "机构共享" : "个人备课"} · {(plan.steps || []).length} 步</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {showPlanForm ? (
+            <form className={card} onSubmit={savePlan} aria-label="编辑教案">
+              <h2 className="font-title text-title-md">{planForm.planId ? "修改教案" : "新建教案"}</h2>
+              <label className={label}>标题<input id="plan-title" className={field} placeholder="例如：有理数的加减法 第一课时" value={planForm.title} onChange={(event) => setPlanForm({ ...planForm, title: event.target.value })} /></label>
+              {planForm.steps.map((step, index) => {
+                const tail = index ? "-" + index : "";
+                return (
+                  <fieldset key={index} className="border-t border-light-outline-variant pt-gutter-sm flex flex-col gap-gutter-sm min-w-0">
+                    <legend className="sr-only">第 {index + 1} 步</legend>
+                    <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
+                      <span className={label}>第 {index + 1} 步 · {STEP_TYPES[step.step_type] || step.step_type}</span>
+                      {planForm.steps.length > 1 ? (
+                        <span className="flex flex-wrap">
+                          <button type="button" className={btnText} disabled={index === 0} onClick={() => moveStep(index, -1)}>上移</button>
+                          <button type="button" className={btnText} disabled={index === planForm.steps.length - 1} onClick={() => moveStep(index, 1)}>下移</button>
+                          <button type="button" className={btnTextDanger} onClick={() => setPlanForm((current) => ({ ...current, steps: current.steps.filter((_, at) => at !== index) }))}>删除这一步</button>
+                        </span>
+                      ) : null}
                     </div>
-                  ) : null}
-                </fieldset>
-              );
-            })}
-            <button type="button" className={btnOutline} disabled={planForm.steps.length >= 30} onClick={() => setPlanForm((current) => ({ ...current, steps: [...current.steps, emptyStep()] }))}>添加一步</button>
-            <button type="submit" className={btnPrimary}>保存教案</button>
-            {planForm.planId ? <button type="button" className={btnOutline} onClick={() => setPlanForm(emptyPlan())}>放弃修改，新建教案</button> : null}
-          </form>
-          <ul className="flex flex-col gap-gutter-xs">
-            {plans.map((plan) => (
-              <li key={plan.plan_id} className="min-w-0">
-                <button
-                  type="button"
-                  className={btnOutline}
-                  onClick={() => {
-                    setPlanForm({
-                      planId: plan.plan_id,
-                      title: plan.title,
-                      scope: plan.scope,
-                      pathMode: plan.path_mode,
-                      source: plan,
-                      steps: plan.steps && plan.steps.length ? plan.steps.map((step) => ({ ...step })) : [emptyStep()],
-                    });
-                  }}
-                >
-                  {plan.scope === "org_standard" ? "机构共享模板" : "个人备课"} · {plan.title}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+                    <input id={"plan-step" + tail} aria-label={"第 " + (index + 1) + " 步标题"} placeholder="这一步讲什么" className={field} value={step.title} onChange={(event) => patchStep(index, { title: event.target.value })} />
+                    <label className={label}>投到大屏上的内容<textarea id={"plan-public" + tail} className={field} value={step.public_body} onChange={(event) => patchStep(index, { public_body: event.target.value })} /></label>
+                    <label className={label}>只有老师能看到的备注<textarea id={"plan-note" + tail} className={field} value={step.teacher_note} onChange={(event) => patchStep(index, { teacher_note: event.target.value })} /></label>
+                  </fieldset>
+                );
+              })}
+              <button type="button" className={btnText + " self-start"} disabled={planForm.steps.length >= 30} onClick={() => setPlanForm((current) => ({ ...current, steps: [...current.steps, emptyStep()] }))}>添加一步</button>
+              <details>
+                <summary className="cursor-pointer font-label text-label-lg text-light-primary">谁能用、按什么顺序讲</summary>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm pt-gutter-sm">
+                  <label className={label}>
+                    范围
+                    <select id="plan-scope" className={field} value={planForm.scope} onChange={(event) => setPlanForm({ ...planForm, scope: event.target.value })}>
+                      {SCOPES.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+                    </select>
+                  </label>
+                  <label className={label}>
+                    路径
+                    <select id="plan-path" className={field} value={planForm.pathMode} onChange={(event) => setPlanForm({ ...planForm, pathMode: event.target.value })}>
+                      {PATHS.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+                    </select>
+                  </label>
+                </div>
+              </details>
+              <div className="flex flex-wrap gap-gutter-sm">
+                <button type="submit" className={btnPrimary}>保存教案</button>
+                {plans.length ? <button type="button" className={btnOutline} onClick={() => { setPlanForm(emptyPlan()); setPlanOpen(false); }}>{planForm.planId ? "放弃修改" : "取消"}</button> : null}
+              </div>
+            </form>
+          ) : null}
+        </>
       ) : null}
+
       {view === "courses" ? (
-        <section className={card}>
-          <h2 className="font-title text-title-md">课程小班</h2>
-          <p className="font-body text-body-md">临时小班不改变行政班</p>
-          <form className="flex flex-col gap-gutter-sm" onSubmit={saveCourse}>
-            <label className={label}>课程标题<input id="course-title" className={field} value={courseTitle} onChange={(event) => setCourseTitle(event.target.value)} /></label>
-            <fieldset className="flex flex-col gap-gutter-xs min-w-0">
-              <legend className={label}>有权学生</legend>
-              {students.map((student) => (
-                <label key={student.student_id} className="font-body text-body-md min-w-0">
-                  <input
-                    type="checkbox"
-                    name="course-student"
-                    value={student.student_id}
-                    checked={picked.includes(student.student_id)}
-                    onChange={() => setPicked((current) => current.includes(student.student_id)
-                      ? current.filter((id) => id !== student.student_id)
-                      : [...current, student.student_id])}
-                  />
-                  {" "}{student.name} · 行政班 {student.class_name || "未填"}
-                </label>
-              ))}
-            </fieldset>
-            <button type="submit" className={btnPrimary}>保存小班</button>
-          </form>
-          <ul className="flex flex-col gap-gutter-xs">
-            {courses.map((item) => (
-              <li key={item.course_id}>
-                <button type="button" className={item.course_id === courseId ? btnPrimary : btnOutline} onClick={() => { setCourseId(item.course_id); pickSession("", []); }}>
-                  {item.title}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <>
+          {courses.length ? (
+            <section className={card} aria-label="小班列表">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h2 className="font-title text-title-md">小班（{courses.length}）</h2>
+                <button type="button" className={btnText} onClick={() => setCourseOpen((open) => !open)}>{courseOpen ? "收起" : "新建小班"}</button>
+              </div>
+              <ul className="list-none m-0 p-0 flex flex-col divide-y divide-light-outline-variant">
+                {courses.map((item) => (
+                  <li key={item.course_id} className="flex items-center justify-between gap-gutter-sm py-gutter-xs min-w-0">
+                    <span className="min-w-0">
+                      <span className="block truncate font-title text-title-md">{item.title}</span>
+                      <span className={"block truncate " + label}>{(item.student_ids || []).length} 人{(item.student_ids || []).length ? "：" + item.student_ids.map(nameOf).join("、") : ""}</span>
+                    </span>
+                    <button type="button" className={btnText + " shrink-0"} onClick={() => { setCourseId(item.course_id); pickSession("", []); setView("sessions"); }}>去上课</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {showCourseForm ? (
+            <form className={card} onSubmit={saveCourse} aria-label="新建小班">
+              <h2 className="font-title text-title-md">新建小班</h2>
+              <p className="font-body text-body-md text-light-on-surface-variant">小班是一起上课的一组学生，不改变行政班。</p>
+              <label className={label}>名称<input id="course-title" className={field} placeholder="例如：周三晚班" value={courseTitle} onChange={(event) => setCourseTitle(event.target.value)} /></label>
+              <fieldset className="flex flex-col min-w-0 rounded border border-light-outline-variant divide-y divide-light-outline-variant max-h-72 overflow-y-auto">
+                <legend className="sr-only">学生</legend>
+                {students.map((student) => (
+                  <label key={student.student_id} className="flex items-center gap-gutter-sm min-h-11 px-gutter-sm font-body text-body-md min-w-0">
+                    <input
+                      type="checkbox"
+                      name="course-student"
+                      value={student.student_id}
+                      checked={picked.includes(student.student_id)}
+                      onChange={() => setPicked((current) => current.includes(student.student_id)
+                        ? current.filter((id) => id !== student.student_id)
+                        : [...current, student.student_id])}
+                    />
+                    <span className="min-w-0 truncate">{student.name}</span>
+                    <span className={label}>{student.class_name || "未填行政班"}</span>
+                  </label>
+                ))}
+                {students.length ? null : <p className="note p-gutter-sm">这个学科还没有授权给您的学生。</p>}
+              </fieldset>
+              <button type="submit" className={btnPrimary + " self-start"} disabled={!courseTitle.trim() || picked.length === 0}>保存小班{picked.length ? "（" + picked.length + " 人）" : ""}</button>
+            </form>
+          ) : null}
+        </>
       ) : null}
+
       {view === "sessions" ? (
         <section className="flex flex-col gap-gutter-md min-w-0">
-          <form className={card} onSubmit={createSession}>
-            <h2 className="font-title text-title-md">从教案创建课次</h2>
-            <p className="font-body text-body-md">调整本节课不影响原模板</p>
-            <label className={label}>
-              小班
-              <select id="session-course" className={field} value={courseId} onChange={(event) => { setCourseId(event.target.value); pickSession("", []); }}>
-                <option value="">选择小班</option>
-                {courses.map((item) => <option key={item.course_id} value={item.course_id}>{item.title}</option>)}
-              </select>
-            </label>
-            <label className={label}>
-              教案
-              <select id="session-plan" className={field} value={sourcePlan} onChange={(event) => setSourcePlan(event.target.value)}>
-                <option value="">不从教案复制</option>
-                {plans.map((plan) => (
-                  <option key={plan.plan_id} value={plan.plan_id}>
-                    {(plan.scope === "org_standard" ? "机构共享模板" : "个人备课") + " · " + plan.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={label}>课次标题<input id="session-title" className={field} value={sessionTitle} onChange={(event) => setSessionTitle(event.target.value)} /></label>
-            <label className={label}>日期<input id="session-date" type="date" className={field} value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} /></label>
-            <button type="submit" className={btnPrimary}>从教案创建课次</button>
-          </form>
-          {sessions.length ? (
-            <label className={label}>
-              已有课次
-              <select id="session-pick" className={field} value={sessionId} onChange={(event) => pickSession(event.target.value, sessions)}>
-                <option value="">选择课次</option>
-                {sessions.map((item) => <option key={item.session_id} value={item.session_id}>{[item.scheduled_on, item.title].filter(Boolean).join(" · ")}</option>)}
-              </select>
-            </label>
+          {loaded && courses.length === 0 ? (
+            <div className={card + " items-start"}>
+              <h2 className="font-title text-title-md">先建一个小班</h2>
+              <p className="font-body text-body-md text-light-on-surface-variant">选好一起上课的学生，之后每节课都从这里开始。</p>
+              <button type="button" className={btnPrimary} onClick={() => setView("courses")}>新建小班</button>
+            </div>
+          ) : null}
+          {courses.length ? (
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-gutter-sm items-end min-w-0">
+              <label className={label + " min-w-0"}>
+                小班
+                <select id="session-course" className={field} value={courseId} onChange={(event) => { setCourseId(event.target.value); pickSession("", []); setLessonOpen(false); }}>
+                  <option value="">选择小班</option>
+                  {courses.map((item) => <option key={item.course_id} value={item.course_id}>{item.title}</option>)}
+                </select>
+              </label>
+              {sessions.length ? (
+                <label className={label + " min-w-0"}>
+                  这节课
+                  <select id="session-pick" className={field} value={sessionId} onChange={(event) => { pickSession(event.target.value, sessions); setLessonOpen(false); }}>
+                    <option value="">选择课次</option>
+                    {sessions.map((item) => <option key={item.session_id} value={item.session_id}>{[item.scheduled_on, item.title].filter(Boolean).join(" · ")}</option>)}
+                  </select>
+                </label>
+              ) : null}
+              {sessions.length ? <button type="button" className={btnText} onClick={() => setLessonOpen((open) => !open)}>{lessonOpen ? "收起" : "新建课次"}</button> : null}
+            </div>
+          ) : null}
+          {showLessonForm ? (
+            <form className={card} onSubmit={createSession} aria-label="新建课次">
+              <h2 className="font-title text-title-md">新建课次</h2>
+              <label className={label}>标题<input id="session-title" className={field} placeholder="例如：第 3 节 绝对值" value={sessionTitle} onChange={(event) => setSessionTitle(event.target.value)} /></label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
+                <label className={label}>日期<input id="session-date" type="date" className={field} value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} /></label>
+                <label className={label}>
+                  用哪份教案
+                  <select id="session-plan" className={field} value={sourcePlan} onChange={(event) => setSourcePlan(event.target.value)}>
+                    <option value="">不用教案</option>
+                    {plans.map((plan) => <option key={plan.plan_id} value={plan.plan_id}>{planLabel(plan)}</option>)}
+                  </select>
+                </label>
+              </div>
+              <button type="submit" className={btnPrimary + " self-start"}>新建课次</button>
+            </form>
           ) : null}
           {session ? (
             <>
-              <form className={card} onSubmit={saveSession}>
-                <h2 className="font-title text-title-md">本节课步骤</h2>
-                <p className="font-body text-body-md">调整本节课不影响原模板</p>
-                <label className={label}>步骤标题<input id="session-step" className={field} value={stepTitle} onChange={(event) => setStepTitle(event.target.value)} /></label>
-                {(session.planned_steps || []).map((step) => (
-                  <label key={step.step_id} className="font-body text-body-md">
-                    <input
-                      type="checkbox"
-                      checked={taught.includes(step.step_id)}
-                      onChange={() => setTaught((current) => current.includes(step.step_id)
-                        ? current.filter((id) => id !== step.step_id)
-                        : [...current, step.step_id])}
-                    />
-                    {" "}已讲 {step.title}
-                  </label>
-                ))}
-                <label className={label}>课后总结<textarea id="session-summary" className={field} value={summary} onChange={(event) => setSummary(event.target.value)} /></label>
-                <button type="submit" className={btnPrimary}>保存本节课</button>
-                <button type="button" className={btnOutline} onClick={loadPreview}>备课私有预览</button>
-                <button type="button" id="start-present" className={btnOutline} onClick={startPresent}>开始课堂演示</button>
-              </form>
-              <TeachingBoardRecovery sessionId={session.session_id} call={call} />
-              {preview ? (
-                <div id="preview-panel" className={card}>
-                  <h2 className="font-title text-title-md">备课私有预览</h2>
-                  <p id="preview-notice">{preview.notice || "只读预览，不记录为实际上课"}</p>
-                  <p>只读预览，不记录为实际上课</p>
-                  <p>待核 {preview.pending_recheck_count || 0}</p>
-                  <ul>
-                    {(preview.common_mistakes || []).map((item) => (
-                      <li key={item.question_version_id}>共性薄弱 {item.question_version_id} · {item.student_count} 人</li>
-                    ))}
-                  </ul>
+              <div className={card}>
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <div className="min-w-0">
+                    <h2 className="font-title text-title-lg break-words">{session.title || "未命名课次"}</h2>
+                    <p className={label}>{[session.scheduled_on, course && course.title, course && course.student_ids.length + " 人"].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-gutter-xs">
+                    <button type="button" className={btnText} onClick={loadPreview}>看学生薄弱点</button>
+                    <button type="button" id="start-present" className={btnPrimary} onClick={startPresent}>开始课堂演示</button>
+                  </div>
                 </div>
+                {preview ? (
+                  <div id="preview-panel" className="rounded bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-xs">
+                    <p id="preview-notice" className={label}>{preview.notice || "只读预览，不记录为实际上课"}</p>
+                    {preview.pending_recheck_count ? <p>还有 {preview.pending_recheck_count} 道题待复核</p> : null}
+                    {(preview.common_mistakes || []).length ? (
+                      <ul className="list-none m-0 p-0">
+                        {preview.common_mistakes.map((item) => <li key={item.question_version_id}>{item.student_count} 人错过：{stemOf(item.question_version_id)}</li>)}
+                      </ul>
+                    ) : <p>这个小班还没有共同的错题。</p>}
+                  </div>
+                ) : null}
+              </div>
+              {course && course.student_ids.length ? (
+                <form className={card} onSubmit={saveAttendance} aria-label="出勤">
+                  <div className="flex items-center justify-between gap-gutter-sm">
+                    <h2 className="font-title text-title-md">出勤</h2>
+                    <button type="button" className={btnText} disabled={attendanceReady !== sessionId} onClick={markAll}>全部到课</button>
+                  </div>
+                  <ul className="list-none m-0 p-0 flex flex-col divide-y divide-light-outline-variant">
+                    {course.student_ids.map((id) => {
+                      const now = (attendance[id] && attendance[id].status) || "planned";
+                      return (
+                        <li key={id} className="flex items-center justify-between gap-gutter-sm py-gutter-xs min-w-0">
+                          <span className="min-w-0 truncate">{nameOf(id)}</span>
+                          <span className="flex gap-1 shrink-0" role="group" aria-label={nameOf(id) + " 出勤"} data-attend={id} data-status={now}>
+                            {ATTEND.map(([value, text]) => (
+                              <button key={value} type="button" data-value={value} aria-pressed={now === value} disabled={attendanceReady !== sessionId} className={(now === value ? chipOn : chipOff) + " max-lg:!px-gutter-sm"} onClick={() => mark(id, value)}>{text}</button>
+                            ))}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <button type="submit" className={btnOutline + " self-start"} disabled={attendanceReady !== sessionId}>保存出勤</button>
+                </form>
               ) : null}
-              {course ? (
-                <form className={card} onSubmit={saveAttendance}>
-                  <h2 className="font-title text-title-md">出勤</h2>
-                  {course.student_ids.map((id) => (
-                    <label key={id} className={label}>
-                      {nameOf(id)}
-                      <select id={"attend-" + id} className={field} disabled={attendanceReady !== sessionId} value={(attendance[id] && attendance[id].status) || "planned"} onChange={(event) => setAttendance({ ...attendance, [id]: { note: "", ...attendance[id], status: event.target.value } })}>
-                        {ATTEND.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+              <details className={cardBox} open={Boolean(activity) || undefined}>
+                <summary className="cursor-pointer font-title text-title-md">课堂练习</summary>
+                <form className="flex flex-col gap-gutter-sm pt-gutter-sm" onSubmit={startActivity}>
+                  {questions.length ? (
+                    <label className={label}>
+                      练哪道题
+                      <select id="activity-question" className={field} value={questionId} onChange={(event) => setQuestionId(event.target.value)}>
+                        {questions.map((item) => <option key={item.question_version_id} value={item.question_version_id}>{formatMathText(item.stem)}</option>)}
                       </select>
                     </label>
-                  ))}
-                  <button type="submit" className={btnPrimary} disabled={attendanceReady !== sessionId}>保存出勤</button>
+                  ) : <p className="note">题库里还没有核准的题。先去题库核验几道。</p>}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
+                    <label className={label}>标题<input id="activity-title" className={field} value={activityTitle} onChange={(event) => setActivityTitle(event.target.value)} /></label>
+                    <label className={label}>
+                      怎么练
+                      <select id="activity-mode" className={field} value={delivery} onChange={(event) => setDelivery(event.target.value)}>
+                        {MODES.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <button type="submit" className={btnOutline + " self-start"} disabled={!questionId}>发起课堂练习</button>
                 </form>
-              ) : null}
-              <form className={card} onSubmit={startActivity}>
-                <h2 className="font-title text-title-md">课堂练习</h2>
-                <label className={label}>标题<input id="activity-title" className={field} value={activityTitle} onChange={(event) => setActivityTitle(event.target.value)} /></label>
-                <label className={label}>
-                  模式
-                  <select id="activity-mode" className={field} value={delivery} onChange={(event) => setDelivery(event.target.value)}>
-                    {MODES.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-                  </select>
-                </label>
-                <label className={label}>
-                  已核准题目
-                  <select id="activity-question" className={field} value={questionId} onChange={(event) => setQuestionId(event.target.value)}>
-                    {questions.map((item) => <option key={item.question_version_id} value={item.question_version_id}>{formatMathText(item.stem)}</option>)}
-                  </select>
-                </label>
-                <button type="submit" className={btnPrimary}>发起课堂练习</button>
-              </form>
-              {activity ? (
-                <form className={card} onSubmit={saveResponse}>
-                  <h2 className="font-title text-title-md">登记参与</h2>
-                  <label className={label}>
-                    学生
-                    <select id="response-student" className={field} value={studentId} onChange={(event) => setStudentId(event.target.value)}>
-                      {activity.target_student_ids.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
-                    </select>
-                  </label>
-                  <label className={label}>
-                    参与方式
-                    <select id="response-kind" className={field} value={kind} onChange={(event) => setKind(event.target.value)}>
-                      {KINDS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-                    </select>
-                  </label>
-                  <label className={label}>
-                    结论
-                    <select id="response-verdict" className={field} value={verdict} onChange={(event) => setVerdict(event.target.value)}>
-                      {VERDICTS.map(([value, text]) => <option key={value || "none"} value={value}>{text}</option>)}
-                    </select>
-                  </label>
-                  <label className={label}>作答照片<input id="evidence-file" type="file" accept="image/png,image/jpeg" onChange={onFile} /></label>
-                  <button type="submit" className={btnPrimary}>保存课堂记录</button>
+                {activity ? (
+                  <form className="flex flex-col gap-gutter-sm pt-gutter-md" onSubmit={saveResponse}>
+                    <h3 className="font-title text-title-md">登记每名学生的表现</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
+                      <label className={label}>
+                        学生
+                        <select id="response-student" className={field} value={studentId} onChange={(event) => { setStudentId(event.target.value); setFileId(""); setVerdict(""); }}>
+                          {activity.target_student_ids.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
+                        </select>
+                      </label>
+                      <label className={label}>
+                        参与方式
+                        <select id="response-kind" className={field} value={kind} onChange={(event) => setKind(event.target.value)}>
+                          {KINDS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                        </select>
+                      </label>
+                      <label className={label}>
+                        结论
+                        <select id="response-verdict" className={field} value={verdict} onChange={(event) => setVerdict(event.target.value)}>
+                          {VERDICTS.map(([value, text]) => <option key={value || "none"} value={value}>{text}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <label className={label}>作答照片{fileId ? "（已上传）" : ""}<input id="evidence-file" className="block" type="file" accept="image/png,image/jpeg" onChange={onFile} /></label>
+                    <button type="submit" className={btnOutline + " self-start"}>保存课堂记录</button>
+                  </form>
+                ) : null}
+              </details>
+              <details className={cardBox}>
+                <summary className="cursor-pointer font-title text-title-md">课后记录</summary>
+                <form className="flex flex-col gap-gutter-sm pt-gutter-sm" onSubmit={saveSession}>
+                  {(session.planned_steps || []).length ? (
+                    <>
+                      <label className={label}>第一步标题（只改这节课，不改教案）<input id="session-step" className={field} value={stepTitle} onChange={(event) => setStepTitle(event.target.value)} /></label>
+                      <p className={label}>勾选讲完的步骤</p>
+                      {session.planned_steps.map((step) => (
+                        <label key={step.step_id} className="inline-flex items-center gap-gutter-sm min-h-11 font-body text-body-md">
+                          <input
+                            type="checkbox"
+                            checked={taught.includes(step.step_id)}
+                            onChange={() => setTaught((current) => current.includes(step.step_id)
+                              ? current.filter((id) => id !== step.step_id)
+                              : [...current, step.step_id])}
+                          />
+                          {step.title}
+                        </label>
+                      ))}
+                    </>
+                  ) : null}
+                  <label className={label}>课后总结<textarea id="session-summary" className={field} value={summary} onChange={(event) => setSummary(event.target.value)} /></label>
+                  <button type="submit" className={btnOutline + " self-start"}>保存课后记录</button>
                 </form>
-              ) : null}
+              </details>
+              <TeachingBoardRecovery sessionId={session.session_id} call={call} />
             </>
           ) : null}
         </section>
