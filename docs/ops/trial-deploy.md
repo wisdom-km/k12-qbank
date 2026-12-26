@@ -58,6 +58,8 @@ docker compose --env-file .env.trial -f docker/compose.trial.yml ps
 
 浏览器打开 `https://127.0.0.1:8443/login`。自签证书会提示不安全。在这台试用电脑上选择继续访问。这不是正式证书。正式 CA 仍由 `#28` 跟踪，这一步不关闭它。
 
+nginx 把来访地址写进 `X-Forwarded-For`，覆盖客户端自己带来的值。应用用 `FORWARDED_ALLOW_IPS` 信任它，登录限流才能按每台设备计算。不要给 `app` 服务加 `ports`，否则来访者可以伪造地址。
+
 ## 4. 首次改密
 
 用引导管理员登录。打开 `https://127.0.0.1:8443/account`。原口令填 `.env.trial` 里的启动口令，新口令仍要至少 10 位并且同时有字母和数字。看到「口令已更新」之后，其他页面才能写入。
