@@ -325,7 +325,7 @@ function loadCrop() {
 describe("knowledge review workbench", () => {
   it("shows the draft box only to an admin", async () => {
     await renderStudio("teacher");
-    await settle(() => document.body.textContent.includes("标准库查阅 + 个人备课补充模式"));
+    await settle(() => document.body.textContent.includes("标准库由管理员维护"));
     expect(document.body.textContent).not.toContain("待核验草稿箱");
     expect(calls.some((row) => row.path.includes("/api/knowledge/review-queue"))).toBe(false);
 

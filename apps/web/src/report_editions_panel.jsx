@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { btnOutline, btnPrimary, card, field } from "./ui_tone.js";
+import { formatBeijingTime } from "./time_format.js";
+import { btnPrimary, btnText, btnTextDanger, field } from "./ui_tone.js";
 
 const ABILITIES = [
   ["math_computation", "数学运算"],
@@ -168,19 +169,18 @@ export function ReportEditionsPanel({ studentId, subjectId, call, downloadPdf })
   const shownAbilities = snapshot && Array.isArray(snapshot.ability_v2) ? snapshot.ability_v2 : null;
 
   return (
-    <section className={card}>
-      <h2 className="font-title text-title-lg">新六维能力与学习习惯</h2>
-      <p className="font-body text-body-md text-light-on-surface-variant">这里不改旧版六维评语。没有分数时保持证据不足。</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm min-w-0">
+    <section className="flex flex-col gap-gutter-md min-w-0" aria-label="正式版报告">
+      <h3 className="font-title text-title-md">能力分（0–100，可以不填）</h3>
+      <p className="font-label text-label-md text-light-on-surface-variant">没填的能力会写「证据不足」，不会当成 0 分。</p>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm min-w-0">
         {ABILITIES.map((row) => (
           <label key={row[0]} className="font-label text-label-md min-w-0">
             {row[1]}
             <input className={field} inputMode="numeric" aria-label={row[1]} value={abilities[row[0]]} onChange={(event) => setAbilities({ ...abilities, [row[0]]: event.target.value })} />
-            {String(abilities[row[0]] || "").trim() === "" ? <span className="block font-body text-body-md">证据不足</span> : null}
           </label>
         ))}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm min-w-0">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm min-w-0">
         {HABITS.map((row) => {
           const item = habits[row[0]] || { status: "", note: "" };
           return (
@@ -193,26 +193,27 @@ export function ReportEditionsPanel({ studentId, subjectId, call, downloadPdf })
           );
         })}
       </div>
-      <h2 className="font-title text-title-lg">正式发布版报告与版本历史</h2>
+      <h3 className="font-title text-title-md">写给家长和学生</h3>
       <label className="font-label text-label-md">家庭建议
         <textarea name="family-advice" className={field} value={familyAdvice} onChange={(event) => setFamilyAdvice(event.target.value)} />
       </label>
       <label className="font-label text-label-md">下阶段安排
         <textarea name="next-plan" className={field} value={nextPlan} onChange={(event) => setNextPlan(event.target.value)} />
       </label>
-      <button type="button" className={btnPrimary} disabled={busy} onClick={publish}>{busy ? "正在发布" : "确认并发布正式版"}</button>
+      <button type="button" className={btnPrimary + " self-start"} disabled={busy} onClick={publish}>{busy ? "正在发布" : "确认并发布正式版"}</button>
       {message ? <p className="font-body text-body-md">{message}</p> : null}
       <div className="flex flex-col gap-gutter-sm min-w-0">
+        {publications.length ? <h3 className="font-title text-title-md">发布过的版本</h3> : null}
         {publications.map((row) => (
           <div key={row.publication_id} className="flex flex-col gap-gutter-xs min-w-0 p-gutter-sm rounded bg-light-surface-container-low">
-            <p className="font-body text-body-md">第 v{row.edition_no} 版 · {row.published_at || ""} · {statusLabel(row.status)}</p>
+            <p className="font-body text-body-md">第 v{row.edition_no} 版 · {formatBeijingTime(row.published_at)} · {statusLabel(row.status)}</p>
             {banner(row.status) ? <p className="font-label text-label-md">{banner(row.status)}</p> : null}
             {row.evidence_changed ? <p className="font-label text-label-md">证据已更新，请核对后发布更正版</p> : null}
             {row.has_pending_recheck ? <p className="font-label text-label-md">还有待复核的题目</p> : null}
             <div className="flex flex-wrap gap-gutter-sm">
-              {row.status === "published" ? <button type="button" className={btnOutline} onClick={() => pause(row.publication_id)}>暂停外发</button> : null}
-              <button type="button" className={btnOutline} onClick={() => openEdition(row.publication_id)}>查看此版本</button>
-              <button type="button" className={btnOutline} onClick={() => download(row.publication_id)}>下载此版本 PDF</button>
+              {row.status === "published" ? <button type="button" className={btnTextDanger} onClick={() => pause(row.publication_id)}>暂停外发</button> : null}
+              <button type="button" className={btnText} onClick={() => openEdition(row.publication_id)}>查看此版本</button>
+              <button type="button" className={btnText} onClick={() => download(row.publication_id)}>下载此版本 PDF</button>
             </div>
           </div>
         ))}
@@ -220,7 +221,7 @@ export function ReportEditionsPanel({ studentId, subjectId, call, downloadPdf })
       {snapshot ? (
         <div className="flex flex-col gap-gutter-xs min-w-0">
           <h3 className="font-title text-title-md">第 v{snapshot.edition_no} 版</h3>
-          <p className="font-body text-body-md">发布时间 {snapshot.published_at || ""}</p>
+          <p className="font-body text-body-md">发布时间 {formatBeijingTime(snapshot.published_at)}</p>
           <p className="font-body text-body-md">指标版本 {snapshot.metrics_version || ""}</p>
           {banner(view.status) ? <p className="font-label text-label-md">{banner(view.status)}</p> : null}
           <p className="font-body text-body-md">家庭建议 {snapshot.family_advice || "待评估"}</p>

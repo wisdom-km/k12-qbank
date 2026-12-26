@@ -134,12 +134,12 @@ describe("learning report", () => {
     );
     await settle(() => document.body.textContent.includes("编辑评价"));
     await click(button("编辑评价"));
-    await type(document.querySelector("input[name=review-strengths]"), "只属于甲");
+    await type(document.querySelector("textarea[name=review-strengths]"), "只属于甲");
     await click(button("跳到乙"));
     await settle(() => document.body.textContent.includes("编辑评价"));
-    expect(document.querySelector("input[name=review-strengths]")).toBeNull();
+    expect(document.querySelector("textarea[name=review-strengths]")).toBeNull();
     await click(button("编辑评价"));
-    expect(document.querySelector("input[name=review-strengths]").value).toBe("");
+    expect(document.querySelector("textarea[name=review-strengths]").value).toBe("");
     expect(puts).toEqual([]);
   });
 });

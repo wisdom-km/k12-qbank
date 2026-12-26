@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Link } from "react-router-dom";
 import { loadAcademic } from "./academic_subjects.js";
 import { getSession, subscribe } from "./auth.js";
 import { RosterDesk } from "./roster_desk.jsx";
@@ -38,12 +39,22 @@ export function RosterPage() {
   const canImport = role === "admin" || scope === "school";
   const shown = visibleView(view, canWrite, canImport);
 
+  if (academic && !canWrite) {
+    return (
+      <main className="p-gutter-md lg:p-gutter-lg flex flex-col items-start gap-gutter-md">
+        <h1 className="font-headline text-headline-lg">学生名册</h1>
+        <p className="font-body text-body-md text-light-on-surface-variant">您的账号没有管理名册的权限。需要的话，请管理员在「教师与学生授权」里把名册范围改成「仅管自己名下」。</p>
+        <Link className={btnPrimary} to="/students">看我的学生</Link>
+      </main>
+    );
+  }
+
   return (
-    <main className="w-full min-h-screen p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface">
+    <main className="w-full min-h-screen p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md bg-light-surface">
       <header className="flex flex-wrap items-start justify-between gap-gutter-md">
         <div className="min-w-0 flex flex-col gap-gutter-xs">
           <h1 className="font-headline text-headline-lg text-light-on-surface">学生名册</h1>
-          <p className="font-body text-body-md text-light-on-surface-variant">管理在读学生、学籍学科、批量导入名册与休学归档</p>
+          <p className="font-body text-body-md text-light-on-surface-variant">添加学生、改班级和学科、休学归档。</p>
         </div>
         {canWrite && shown === "list" ? (
           <button type="button" className={btnPrimary} onClick={() => setView("create")}>+ 新增学生</button>

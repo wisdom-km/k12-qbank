@@ -42,7 +42,7 @@ export function ScoreTrend({ points, empty = "暂未录入该学科成绩，点�
     return {
       x: pointX(index, points.length),
       y: pointY(row.pct_score),
-      fill: school ? "#1A7F37" : "#004E9F",
+      fill: school ? "#1A7F37" : "#0066CC",
       text: school ? "#1A7F37" : "#414753",
       radius: school ? 6 : 5,
       label: String(row.title || "").slice(0, 8) + " " + Number(row.pct_score).toFixed(0),
@@ -51,11 +51,11 @@ export function ScoreTrend({ points, empty = "暂未录入该学科成绩，点�
   const line = marks.map((row) => row.x.toFixed(1) + "," + row.y.toFixed(1)).join(" ");
   return (
     <svg viewBox="0 0 720 175" className="w-full max-w-full h-40" role="img" aria-label="阶段测试成绩折线图">
-      <line x1="40" y1="28" x2="690" y2="28" stroke="#C1C6D5" strokeDasharray="4 4" strokeWidth="1" />
-      <line x1="40" y1="76" x2="690" y2="76" stroke="#C1C6D5" strokeDasharray="4 4" strokeWidth="1" />
-      <line x1="40" y1="124" x2="690" y2="124" stroke="#C1C6D5" strokeDasharray="4 4" strokeWidth="1" />
+      <line x1="40" y1="28" x2="690" y2="28" stroke="#D8D8DE" strokeDasharray="4 4" strokeWidth="1" />
+      <line x1="40" y1="76" x2="690" y2="76" stroke="#D8D8DE" strokeDasharray="4 4" strokeWidth="1" />
+      <line x1="40" y1="124" x2="690" y2="124" stroke="#D8D8DE" strokeDasharray="4 4" strokeWidth="1" />
       {marks.length > 1 ? (
-        <polyline fill="none" stroke="#004E9F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={line} />
+        <polyline fill="none" stroke="#0066CC" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={line} />
       ) : null}
       {marks.map((row) => (
         <g key={row.x + "-" + row.y}>
@@ -89,14 +89,14 @@ export function AbilityRadar({ dimensions }) {
   const polygon = ready ? rows.map((row, index) => pair(index, (Number(row.score) / 100) * 78)).join(" ") : "";
   return (
     <svg viewBox="0 0 320 250" className="w-full max-w-xs h-56 mx-auto" role="img" aria-label="学生综合能力六边形雷达图">
-      <polygon points={rings[0]} fill="none" stroke="#C1C6D5" strokeWidth="1" />
-      <polygon points={rings[1]} fill="none" stroke="#C1C6D5" strokeDasharray="3 3" strokeWidth="1" />
-      <polygon points={rings[2]} fill="none" stroke="#C1C6D5" strokeDasharray="3 3" strokeWidth="1" />
+      <polygon points={rings[0]} fill="none" stroke="#D8D8DE" strokeWidth="1" />
+      <polygon points={rings[1]} fill="none" stroke="#D8D8DE" strokeDasharray="3 3" strokeWidth="1" />
+      <polygon points={rings[2]} fill="none" stroke="#D8D8DE" strokeDasharray="3 3" strokeWidth="1" />
       {[0, 1, 2, 3, 4, 5].map((index) => {
         const [x, y] = polar(index, 78);
-        return <line key={index} x1="160" y1="125" x2={x} y2={y} stroke="#C1C6D5" strokeWidth="1" />;
+        return <line key={index} x1="160" y1="125" x2={x} y2={y} stroke="#D8D8DE" strokeWidth="1" />;
       })}
-      {ready ? <polygon points={polygon} fill="rgba(0, 78, 159, 0.16)" stroke="#004E9F" strokeWidth="2" /> : null}
+      {ready ? <polygon points={polygon} fill="rgba(0, 102, 204, 0.16)" stroke="#0066CC" strokeWidth="2" /> : null}
       {ready ? rows.map((row, index) => {
         const weak = Number(row.score) < 70;
         const [x, y] = polar(index, (Number(row.score) / 100) * 78);
@@ -104,7 +104,7 @@ export function AbilityRadar({ dimensions }) {
         const anchor = AXIS[index][1];
         return (
           <g key={row.key}>
-            <circle cx={x} cy={y} r={weak ? 4 : 3.5} fill={weak ? "#BA1A1A" : "#004E9F"} />
+            <circle cx={x} cy={y} r={weak ? 4 : 3.5} fill={weak ? "#BA1A1A" : "#0066CC"} />
             <text x={labelX} y={labelY} textAnchor={anchor} fill={weak ? "#BA1A1A" : "#181C22"} fontSize="12" fontWeight="600">
               {row.label} {row.score}
             </text>

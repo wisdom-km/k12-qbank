@@ -20,7 +20,7 @@
 }
 
 .layout-sheet { fill: #ffffff; }
-.layout-safe { fill: none; stroke: #c1c6d5; stroke-dasharray: 4 4; }
+.layout-safe { fill: none; stroke: #d8d8de; stroke-dasharray: 4 4; }
 .layout-safe-label { fill: #64748b; font-weight: 500; }
 .layout-sample,
 .layout-header-text {
@@ -31,14 +31,14 @@
 }
 .layout-mark,
 .layout-qr-cell { fill: #191c22; }
-.layout-content { fill: rgba(0, 78, 159, 0.05); stroke: #004e9f; stroke-dasharray: 6 4; }
+.layout-content { fill: rgba(0, 78, 159, 0.05); stroke: #0066cc; stroke-dasharray: 6 4; }
 .layout-content.bad,
 .layout-header.bad,
 .layout-quiet.bad { stroke: #ba1a1a; fill: rgba(186, 26, 26, 0.12); }
-.layout-header { fill: rgba(0, 78, 159, 0.08); stroke: #004e9f; }
+.layout-header { fill: rgba(0, 78, 159, 0.08); stroke: #0066cc; }
 .layout-quiet { fill: none; stroke: #414753; stroke-dasharray: 3 3; }
 .layout-qr { fill: #ffffff; stroke: #191c22; }
-.layout-answer { fill: rgba(0, 78, 159, 0.08); stroke: #004e9f; }
+.layout-answer { fill: rgba(0, 78, 159, 0.08); stroke: #0066cc; }
 .layout-margin line { stroke: #0066cc; stroke-width: 1.5; stroke-dasharray: 5 4; }
 .layout-margin.bad line { stroke: #ba1a1a; }
 .layout-margin circle,

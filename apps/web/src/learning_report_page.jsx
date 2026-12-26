@@ -11,10 +11,10 @@ import { MasteryPanel } from "./mastery_panel.jsx";
 import { ReportEditionsPanel } from "./report_editions_panel.jsx";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 const ABILITY_KEYS = ["concept", "calculation", "reasoning", "presentation", "reading", "application"];
-const chipOn = "px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-lg";
-const chipOff = "px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg";
-const rowOn = "text-left p-gutter-sm rounded bg-light-surface-container-lowest border-2 border-light-primary flex flex-col gap-gutter-xs";
-const rowOff = "text-left p-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary/50 flex flex-col gap-gutter-xs";
+const chipOn = "shrink-0 whitespace-nowrap min-h-9 px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-lg";
+const chipOff = "shrink-0 whitespace-nowrap min-h-9 px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg";
+const rowOn = "text-left p-gutter-sm rounded bg-light-primary/10 flex flex-col gap-gutter-xs";
+const rowOff = "text-left p-gutter-sm rounded hover:bg-light-surface-container flex flex-col gap-gutter-xs";
 const card = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm";
 const reportAction = "inline-flex items-center justify-center gap-gutter-xs min-h-11 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container disabled:opacity-50 whitespace-nowrap shrink-0";
 
@@ -392,19 +392,11 @@ export function LearningReportPage() {
             当前学生
             <select aria-label="当前学生" className="mt-gutter-xs w-full min-h-12 px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md" value={studentId || ""} onChange={(event) => { if (event.target.value) navigate("/reports/" + event.target.value); }}>
               <option value="">选择学生</option>
-              {shown.map((row) => (
+              {students.map((row) => (
                 <option key={row.student_id} value={row.student_id}>{labelOf(row)}</option>
               ))}
             </select>
           </label>
-          <input type="search" aria-label="搜索授权学生" placeholder="搜学号或姓名查看报告..." className="w-full min-h-12 pl-3 pr-3 py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <div className="flex flex-nowrap items-center gap-gutter-xs overflow-x-auto no-scrollbar">
-            {shown.map((row) => (
-              <button type="button" key={row.student_id} className={row.student_id === studentId ? "px-gutter-sm py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm" : "px-gutter-sm py-1 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm"} onClick={() => navigate("/reports/" + row.student_id)}>
-                {labelOf(row)}{row.latest_score === null || row.latest_score === undefined ? "" : " · " + scoreText(row.latest_score) + "分"}
-              </button>
-            ))}
-          </div>
         </div>
         {phase === "failed" && error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
         {actionError ? <p className="font-body text-body-md text-light-error" role="alert">{actionError}</p> : null}
@@ -426,7 +418,7 @@ export function LearningReportPage() {
               <h1 className="font-headline text-headline-lg">阶段性学习报告</h1>
               {student ? <span className="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">{labelOf(student)}{room ? "（" + room + "）" : ""}</span> : null}
             </div>
-            <p className="font-body text-body-md text-light-on-surface-variant">分学科追踪已确认成绩与老师评价。数据摘要只汇总已确认答题，供老师修改后保存。</p>
+            <p className="font-body text-body-md text-light-on-surface-variant">只统计老师确认过的作答。改好评价后可以导出、分享或正式发布。</p>
           </div>
           <div className="flex flex-wrap items-center gap-gutter-sm">
             {phase === "ready" ? <button type="button" className={btnOutline} onClick={() => setEntryOpen((open) => !open)}>录入阶段/学校成绩</button> : null}
@@ -463,31 +455,9 @@ export function LearningReportPage() {
         {phase === "loading" ? <p className="font-body text-body-md">正在读取学习报告</p> : null}
         {phase === "ready" ? (
         <>
-        <section className={card}>
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-lg">{subjectLabel} · 阶段测试成绩趋势折线图</h2>
-              <span className="font-body text-body-md text-light-on-surface-variant">{deltaText(summary.delta)}</span>
-              {summary.score_note ? <span className="font-label text-label-md text-light-on-surface-variant">{summary.score_note}</span> : null}
-            </div>
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-on-primary-container text-light-primary font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true" />机构测试 / 纸卷</span>
-              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true" />学校统考录入</span>
-            </div>
-          </div>
-          <div className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-md p-gutter-sm">
-            <ScoreTrend points={trajectory} />
-          </div>
-          {trajectory.some((row) => row.source === "paper") ? null : <p className="font-body text-body-md text-light-on-surface-variant">暂无已批完纸卷成绩</p>}
-          {(report.incomplete_papers || []).map((row) => (
-            <p key={row.paper_id} className="font-body text-body-md text-light-on-surface-variant">
-              {row.title || "纸卷"} 已批 {row.confirmed_items}/{row.total_items}{row.recheck_items > 0 ? "，待复核" : ""}
-            </p>
-          ))}
-        </section>
         <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm xl:flex-row xl:items-center xl:justify-between xl:flex-nowrap">
           <div className="flex items-center gap-gutter-sm max-lg:flex-wrap max-lg:min-w-0 lg:shrink-0">
-            <h2 className="font-title text-title-lg whitespace-nowrap">学情基础分析</h2>
+            <h2 className="font-title text-title-lg whitespace-nowrap">老师评价</h2>
             <span className="px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary font-label text-label-md tabular-nums whitespace-nowrap">
               老师综合评分：{review.teacher_rating === null || review.teacher_rating === undefined ? "未评分" : review.teacher_rating + " / 100"}
             </span>
@@ -510,17 +480,19 @@ export function LearningReportPage() {
           </section>
           <section className={card}>
             {editing && draft ? (
-              <form className="flex flex-col gap-gutter-xs" onSubmit={saveReview}>
+              <form className="flex flex-col gap-gutter-sm" onSubmit={saveReview}>
                 {aiBanner ? <p role="status" className="p-gutter-sm rounded bg-light-primary-container/40 border border-light-outline-variant font-body text-body-md text-light-on-surface">以上为 AI 草稿，请老师审阅修改后点击保存才正式生效</p> : null}
                 <label className="font-label text-label-md">老师综合评分<input name="review-rating" className={field} inputMode="numeric" value={draft.rating} onChange={(event) => setDraft({ ...draft, rating: event.target.value })} /></label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm">
                 {ABILITY_KEYS.map((key) => (
                   <label key={key} className="font-label text-label-md">{(dimensions.find((row) => row.key === key) || {}).label || key}
                     <input name={"ability-" + key} className={field} inputMode="numeric" value={draft[key] ?? ""} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
                   </label>
                 ))}
-                <label className="font-label text-label-md">优势<input name="review-strengths" className={field} value={draft.strengths} onChange={(event) => setDraft({ ...draft, strengths: event.target.value })} /></label>
-                <label className="font-label text-label-md">薄弱<input name="review-weaknesses" className={field} value={draft.weaknesses} onChange={(event) => setDraft({ ...draft, weaknesses: event.target.value })} /></label>
-                <label className="font-label text-label-md">建议<input name="review-suggestions" className={field} value={draft.suggestions} onChange={(event) => setDraft({ ...draft, suggestions: event.target.value })} /></label>
+                </div>
+                <label className="font-label text-label-md">优势<textarea rows={2} name="review-strengths" className={field} value={draft.strengths} onChange={(event) => setDraft({ ...draft, strengths: event.target.value })} /></label>
+                <label className="font-label text-label-md">薄弱<textarea rows={2} name="review-weaknesses" className={field} value={draft.weaknesses} onChange={(event) => setDraft({ ...draft, weaknesses: event.target.value })} /></label>
+                <label className="font-label text-label-md">建议<textarea rows={2} name="review-suggestions" className={field} value={draft.suggestions} onChange={(event) => setDraft({ ...draft, suggestions: event.target.value })} /></label>
                 <div className="flex flex-wrap items-center gap-gutter-sm">
                   <button type="submit" className={btnPrimary} disabled={saving}>保存评价</button>
                   <button type="button" className={btnOutline} onClick={() => setDraft({ ...draft, strengths: auto.strengths || "", weaknesses: auto.weaknesses || "", suggestions: auto.suggestions || "" })}>一键填入数据摘要</button>
@@ -534,10 +506,31 @@ export function LearningReportPage() {
             <Analysis text={suggestions} title="改进建议" tone="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant" labelClass="font-label text-label-md text-light-primary" />
           </section>
         </div>
-        {studentId ? <MasteryPanel studentId={studentId} subjectId={subject} call={call} /> : null}
-        {studentId ? <ReportEditionsPanel studentId={studentId} subjectId={subject} call={call} /> : null}
         <section className={card}>
-          <h2 className="font-title text-title-md">阶段测评与学校成绩记录</h2>
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex flex-col gap-gutter-xs">
+              <h2 className="font-title text-title-lg">{subjectLabel} · 阶段测试成绩趋势折线图</h2>
+              <span className="font-body text-body-md text-light-on-surface-variant">{deltaText(summary.delta)}</span>
+              {summary.score_note ? <span className="font-label text-label-md text-light-on-surface-variant">{summary.score_note}</span> : null}
+            </div>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-on-primary-container text-light-primary font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true" />机构测试 / 纸卷</span>
+              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md"><span className="inline-block w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true" />学校统考录入</span>
+            </div>
+          </div>
+          <div className="w-full max-w-full overflow-hidden bg-light-surface-container-low rounded-md p-gutter-sm">
+            <ScoreTrend points={trajectory} />
+          </div>
+          {trajectory.some((row) => row.source === "paper") ? null : <p className="font-body text-body-md text-light-on-surface-variant">暂无已批完纸卷成绩</p>}
+          {(report.incomplete_papers || []).map((row) => (
+            <p key={row.paper_id} className="font-body text-body-md text-light-on-surface-variant">
+              {row.title || "纸卷"} 已批 {row.confirmed_items}/{row.total_items}{row.recheck_items > 0 ? "，待复核" : ""}
+            </p>
+          ))}
+        </section>
+        {studentId ? <Fold title="发布正式版报告" hint="发布后，已开通的学生能看到。发布过的版本都留着。"><ReportEditionsPanel studentId={studentId} subjectId={subject} call={call} /></Fold> : null}
+        {studentId ? <Fold title="确认掌握度" hint="系统按已确认的作答给建议，由您确认。"><MasteryPanel studentId={studentId} subjectId={subject} call={call} /></Fold> : null}
+        <Fold title={"成绩记录（" + trajectory.length + "）"} hint="纸卷成绩自动进来，学校成绩手工录入。">
           {trajectory.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">还没有这条学科的成绩记录。</p> : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
               {[...trajectory].reverse().map((row) => (
@@ -554,7 +547,7 @@ export function LearningReportPage() {
               ))}
             </div>
           )}
-        </section>
+        </Fold>
         </>
         ) : null}
         <p className="lg:hidden font-label text-label-sm text-light-on-surface-variant">
@@ -562,6 +555,16 @@ export function LearningReportPage() {
         </p>
       </main>
     </div>
+  );
+}
+
+function Fold({ title, hint, children }) {
+  return (
+    <details className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md min-w-0">
+      <summary className="cursor-pointer font-title text-title-lg">{title}</summary>
+      <p className="font-body text-body-md text-light-on-surface-variant pb-gutter-sm">{hint}</p>
+      {children}
+    </details>
   );
 }
 

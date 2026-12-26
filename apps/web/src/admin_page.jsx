@@ -8,7 +8,7 @@ import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
 import { AdminStudentAccountPanel } from "./admin_student_account_panel.jsx";
 import { HandoverPanel } from "./admin_handover.jsx";
-import { TeacherList, tone } from "./admin_people.jsx";
+import { TeacherList, subjectText, tone } from "./admin_people.jsx";
 import { AdminRoster } from "./admin_roster.jsx";
 import { GovernanceCard } from "./governance_card.jsx";
 import { KnowledgeStudio } from "./knowledge_studio.jsx";
@@ -20,7 +20,7 @@ import { focusAdminView, getAdminView, subscribeAdminView } from "./nav_state.js
 import { AiWorkspace, AppearanceWorkspace, BrandWorkspace } from "./settings_page.jsx";
 import { ShellNav } from "./shell_nav.jsx";
 import { SubjectPicker } from "./subject_picker.jsx";
-import { btnDangerOutline, btnOutline, btnPrimary, card, field, navOff, navOn } from "./ui_tone.js";
+import { btnDangerOutline, btnOutline, btnPrimary, card, field, navOff, navOn, segOff, segOn } from "./ui_tone.js";
 
 const GROUPS = [
   ["机构初始化", [
@@ -43,6 +43,14 @@ const GROUPS = [
   ]],
 ];
 
+const PEOPLE = [
+  ["teachers", "老师"],
+  ["students", "学生"],
+  ["grants", "谁教谁"],
+  ["import", "批量导入"],
+  ["data", "数据与备份"],
+];
+
 const EMPTY = { username: "", secret: "", teacherId: "", studentId: "" };
 
 export function AdminPage() {
@@ -61,6 +69,8 @@ export function AdminPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(null);
   const [auditFilter, setAuditFilter] = useState("all");
+  const [people, setPeople] = useState("teachers");
+  const [grantQuery, setGrantQuery] = useState("");
   const view = useSyncExternalStore(subscribeAdminView, getAdminView, getAdminView);
   const known = GROUPS.some((group) => group[1].some((item) => item[0] === view));
   const current = known ? view : "brand";
@@ -122,7 +132,7 @@ export function AdminPage() {
       const granted = result.body && Array.isArray(result.body.granted) ? result.body.granted.length : null;
       const skipped = result.body && Array.isArray(result.body.skipped) ? result.body.skipped.length : null;
       if (granted !== null || skipped !== null) setNotice("已授权 " + (granted || 0) + " 科，已有授权跳过 " + (skipped || 0) + " 科");
-      else setNotice("已保存 · request_id " + (result.requestId || ""));
+      else setNotice("已保存");
       if (clear) setForm((current) => ({ ...current, ...clear }));
       await reload();
       return true;
@@ -160,6 +170,10 @@ export function AdminPage() {
       {current === "knowledge" && <KnowledgeStudio role="admin" showPack embedded />}
       {current === "accuracy" && <AiAccuracyPanel />}
       {current === "people" && <>
+      <div className="flex flex-wrap w-fit max-w-full p-1 rounded-lg bg-light-surface-container" role="group" aria-label="人员与授权">
+        {PEOPLE.map(([id, text]) => <button key={id} type="button" className={people === id ? segOn : segOff} aria-pressed={people === id} data-people={id} onClick={() => setPeople(id)}>{text}</button>)}
+      </div>
+      <div className={people === "teachers" ? "contents" : "hidden"}>
       <section className={card}>
         <h2 className="font-headline text-headline-md">老师</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
@@ -173,6 +187,8 @@ export function AdminPage() {
         </div>
         <TeacherList rows={teachers} onDisable={(id) => write("/api/admin/teachers/" + id + "/disable", {})} onEnable={(id) => write("/api/admin/teachers/" + id + "/enable", {})} onReset={(id, secret) => write("/api/admin/teachers/" + id + "/password", { secret }, {})} onKick={(id) => write("/api/admin/users/" + id + "/sessions/revoke", {})} onPermissions={(id, scope, allSubjects) => write("/api/admin/teachers/" + id + "/permissions", { student_roster_scope: scope, can_view_all_subjects: allSubjects }, {}, "PUT")} />
       </section>
+      </div>
+      <div className={people === "students" ? "contents" : "hidden"}>
       <AdminRoster
         activeRows={rosterActive || students}
         archivedRows={rosterArchived}
@@ -182,8 +198,11 @@ export function AdminPage() {
         onReactivate={(id) => write("/api/students/" + id + "/reactivate", {})}
         onEvents={(id) => call("/api/students/" + id + "/enrollment-events")}
       />
+      </div>
+      <div className={people === "grants" ? "contents" : "hidden"}>
       <section className={card}>
         <h2 className="font-headline text-headline-md">授权</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant">老师只能看到、出卷和批改授权给他的学生与学科。</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
         <label>老师
           <select className={field} name="grant-teacher" aria-label="授权老师" value={form.teacherId} onChange={setField("teacherId")}>
@@ -208,17 +227,19 @@ export function AdminPage() {
             授权
           </button>
         </div>
+        <input className={field} type="search" aria-label="查找授权" placeholder="按老师、学号或姓名查找" value={grantQuery} onChange={(event) => setGrantQuery(event.target.value)} />
         <ul className="list-none p-0 m-0">
-          {grants.map((row) => {
+          {[...grants].sort((left, right) => Number(Boolean(left.revoked)) - Number(Boolean(right.revoked))).map((row) => {
             const teacher = teachers.find((item) => item.user_id === row.teacher_id);
             const student = (rosterActive || students).find((item) => item.student_id === row.student_id);
             const teacherName = teacher && teacher.username ? teacher.username : "未知老师";
             const external = student && student.external_id ? student.external_id : "未填学号";
             const name = student && String(student.name || "").trim();
+            if (![teacherName, external, name || ""].join(" ").includes(grantQuery.trim())) return null;
             return (
               <li key={row.grant_id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
                 <span className="min-w-0 flex flex-wrap items-center gap-gutter-xs">
-                  <span>{teacherName} · {external}{name ? " · " + name : ""} · {row.subject_id}</span>
+                  <span>{teacherName} · {external}{name ? " · " + name : ""} · {subjectText(row.subject_id)}</span>
                   <span className={tone(row.revoked ? "revoked" : "有效")}>{row.revoked ? "已撤销" : "有效"}</span>
                   <span className="sr-only">{row.teacher_id} {row.student_id}</span>
                 </span>
@@ -233,8 +254,13 @@ export function AdminPage() {
         </ul>
         <HandoverPanel teachers={teachers} students={rosterActive || students} grants={grants} onDone={() => reload().catch(setError)} />
       </section>
+      </div>
+      <div className={people === "import" ? "contents" : "hidden"}>
       <RosterImportCard onImported={() => reload().catch(setError)} />
+      </div>
+      <div className={people === "data" ? "contents" : "hidden"}>
       <GovernanceCard students={rosterActive || students} onPurged={() => reload().catch(setError)} />
+      </div>
       </>}
       {current === "audit" && <>
       <section className={card}>

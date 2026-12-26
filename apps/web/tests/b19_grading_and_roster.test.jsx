@@ -217,7 +217,7 @@ describe("batch b19 grading fit and roster", () => {
     expect(roster.className).toContain("bg-light-primary");
     expect(study.getAttribute("aria-current")).toBeNull();
     expect(document.querySelector('nav[aria-label="快捷导航"] .grid').className).toContain("grid-cols-5");
-    expect(document.body.textContent).toContain("管理在读学生、学籍学科、批量导入名册与休学归档");
+    expect(document.body.textContent).toContain("添加学生、改班级和学科、休学归档");
     expect(document.body.textContent).toContain("在读学生 (1)");
     expect(document.body.textContent).toContain("已休学归档 (1)");
     expect(document.body.textContent).toContain("在读甲");

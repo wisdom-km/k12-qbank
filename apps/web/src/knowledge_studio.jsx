@@ -30,6 +30,7 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
   const [nodeDraft, setNodeDraft] = useState(null);
   const [desk, setDesk] = useState("maintain");
   const [queue, setQueue] = useState([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -75,6 +76,7 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
         setMethods(methodBody.methods || []);
         setNodes(treeBody.nodes || []);
         setCards(cardBody.cards || []);
+        setLoaded(true);
         setError("");
       })
       .catch((reason) => {
@@ -195,7 +197,7 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
       <div className="flex flex-col gap-gutter-sm min-w-0">
         <div className="flex flex-wrap gap-gutter-sm items-end">
           <label className="font-label text-label-md min-w-0">学科
-            <select className={field} name="knowledge-subject" value={subjectId} onChange={(event) => { setSubjectId(event.target.value); setSelected(null); }}>
+            <select className={field + " !w-28"} name="knowledge-subject" value={subjectId} onChange={(event) => { setSubjectId(event.target.value); setSelected(null); }}>
               {subjects.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
             </select>
           </label>
@@ -204,7 +206,7 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
           </label>
         </div>
         <p className="font-body text-body-md text-light-on-surface-variant m-0">
-          {admin ? "机构标准库维护模式" : "标准库查阅 + 个人备课补充模式"}
+          {admin ? "这里改的是全机构共用的标准库。" : "标准库由管理员维护，您可以加自己的备课卡。"}
         </p>
         {admin ? (
           <div className="flex flex-wrap gap-gutter-xs" role="group" aria-label="知识库工作台">
@@ -216,6 +218,12 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
         ) : null}
       </div>
       {error ? <p className="font-body text-body-md text-light-error m-0" role="alert">{error}</p> : null}
+      {loaded && !error && points.length + nodes.length + methods.length === 0 ? (
+        <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs" aria-label="知识库还是空的">
+          <h2 className="font-title text-title-lg m-0">这个学科还没有知识点</h2>
+          <p className="font-body text-body-md text-light-on-surface-variant m-0">{admin ? "先在下面导入知识包，一次带进知识点、教材目录和标准卡。也可以逐个新增。" : "请管理员在「知识库与知识包」里导入。题目标上知识点以后，错题和学情才能按知识点统计。"}</p>
+        </section>
+      ) : null}
       {admin && desk === "review" ? (
         <KnowledgeReviewWorkbench subjectId={subjectId} items={queue} points={points} methods={methods} onChanged={changed} />
       ) : null}
@@ -259,6 +267,7 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
           )}
           <div className="flex flex-col gap-gutter-xs min-w-0">
             <h2 className="font-title text-title-md m-0">解题方法</h2>
+            {visibleMethods.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant m-0">还没有解题方法</p> : null}
             {visibleMethods.map((row) => (
               <button
                 key={row.method_id}
@@ -291,12 +300,12 @@ export function KnowledgeStudio({ role, showPack = false, csrfToken = "", embedd
           {method ? <MethodPanel method={method} subjectId={subjectId} admin={admin} onChanged={changed} /> : null}
           <div className="flex flex-wrap gap-gutter-sm">
             <label className="font-label text-label-md">卡片类型
-              <select className={field} name="card-type" value={cardType} onChange={(event) => setCardType(event.target.value)}>
+              <select className={field + " !w-36"} name="card-type" value={cardType} onChange={(event) => setCardType(event.target.value)}>
                 {CARD_TYPES.map((row) => <option key={row[0] || "all"} value={row[0]}>{row[1]}</option>)}
               </select>
             </label>
             <label className="font-label text-label-md">作用域
-              <select className={field} name="card-scope" value={cardScope} onChange={(event) => setCardScope(event.target.value)}>
+              <select className={field + " !w-36"} name="card-scope" value={cardScope} onChange={(event) => setCardScope(event.target.value)}>
                 {CARD_SCOPES.map((row) => <option key={row[0] || "all-scope"} value={row[0]}>{row[1]}</option>)}
               </select>
             </label>

@@ -179,7 +179,7 @@ async function settle(ready) {
 }
 
 function setValue(node, value) {
-  const proto = node.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  const proto = Object.getPrototypeOf(node);
   const setter = Object.getOwnPropertyDescriptor(proto, "value").set;
   setter.call(node, value);
   node.dispatchEvent(new Event("input", { bubbles: true }));
@@ -302,7 +302,7 @@ describe("learning report", () => {
     await settle(() => document.querySelector("polyline"));
     const chart = document.querySelector("svg[aria-label=阶段测试成绩折线图]");
     const fills = [...chart.querySelectorAll("circle")].map((node) => node.getAttribute("fill"));
-    expect(fills).toContain("#004E9F");
+    expect(fills).toContain("#0066CC");
     expect(fills).toContain("#1A7F37");
     expect(document.body.textContent).toContain("较首次 +20.0");
     expect(document.body.textContent).toContain("学校统考");
@@ -322,13 +322,13 @@ describe("learning report", () => {
     setValue(document.querySelector("input[name=review-rating]"), "78");
     const marks = { concept: "80", calculation: "90", reasoning: "40", presentation: "70", reading: "75", application: "66" };
     for (const [key, value] of Object.entries(marks)) setValue(document.querySelector("input[name=ability-" + key + "]"), value);
-    setValue(document.querySelector("input[name=review-strengths]"), "计算稳定");
-    setValue(document.querySelector("input[name=review-weaknesses]"), "推理跳步");
-    setValue(document.querySelector("input[name=review-suggestions]"), "先写条件");
+    setValue(document.querySelector("textarea[name=review-strengths]"), "计算稳定");
+    setValue(document.querySelector("textarea[name=review-weaknesses]"), "推理跳步");
+    setValue(document.querySelector("textarea[name=review-suggestions]"), "先写条件");
     await act(async () => {
       clickText("保存评价");
     });
-    await settle(() => document.querySelector("svg[aria-label=学生综合能力六边形雷达图] polygon[stroke='#004E9F']"));
+    await settle(() => document.querySelector("svg[aria-label=学生综合能力六边形雷达图] polygon[stroke='#0066CC']"));
     const radar = document.querySelector("svg[aria-label=学生综合能力六边形雷达图]");
     expect([...radar.querySelectorAll("circle")].some((node) => node.getAttribute("fill") === "#BA1A1A")).toBe(true);
     expect(radar.textContent).toContain("逻辑思维 40");

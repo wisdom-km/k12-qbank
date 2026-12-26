@@ -8,7 +8,7 @@ export function GrowthPanel({ report, scope, onScope, termKey, onTerm }) {
   const priors = report && Array.isArray(report.prerequisites) ? report.prerequisites : [];
   const weak = report && Array.isArray(report.weak_points) ? report.weak_points : [];
   return (
-    <section className={card} aria-label="成长档案范围">
+    <section className={scope === "all" ? card : "min-w-0"} aria-label="成长档案范围">
       <div className="grid grid-cols-2 gap-gutter-sm lg:flex lg:flex-wrap lg:items-center">
         <button type="button" className={(scope === "term" ? btnPrimary : btnOutline) + " h-11 min-h-11 w-full lg:w-auto"} aria-pressed={scope === "term"} onClick={() => onScope("term")}><Icon name="timeline" />单学期</button>
         <button type="button" className={(scope === "all" ? btnPrimary : btnOutline) + " h-11 min-h-11 w-full lg:w-auto"} aria-pressed={scope === "all"} onClick={() => onScope("all")}><Icon name="heartbeat" />全周期</button>

@@ -1,7 +1,7 @@
 /** In-page focus shared by the sidebar and the page. Default keeps every block mounted. */
 
 let teacherView = "overview";
-let adminView = "brand";
+let adminView = savedAdminView();
 let intakeBadge = 0;
 let gradingBadge = 0;
 const teacherListeners = new Set();
@@ -12,6 +12,24 @@ const shellListeners = new Set();
 
 function emit(listeners) {
   for (const listener of listeners) listener();
+}
+
+/** A refresh keeps the administrator on the same desk. Only the desk name is stored. */
+function savedAdminView() {
+  try {
+    return window.sessionStorage.getItem("k12.admin.view") || "brand";
+  } catch {
+    return "brand"; // storage is blocked in this browser
+  }
+}
+
+function saveAdminView(value) {
+  try {
+    window.sessionStorage.setItem("k12.admin.view", value);
+    return true;
+  } catch {
+    return false; // storage is blocked in this browser
+  }
 }
 
 export function getTeacherView() {
@@ -44,6 +62,7 @@ export function subscribeAdminView(listener) {
 
 export function focusAdminView(value) {
   adminView = value;
+  saveAdminView(value);
   emit(adminListeners);
   emit(shellListeners);
 }
@@ -55,6 +74,7 @@ export function subscribeShellClose(listener) {
 
 export function resetAdminView() {
   adminView = "brand";
+  saveAdminView("brand");
   emit(adminListeners);
 }
 
