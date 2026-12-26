@@ -58,6 +58,7 @@ def upload_intake(
     actor_id: str,
     actor_role: str,
     practice: object,
+    auth: object,
     items: object,
     files: object,
     intake: object,
@@ -78,7 +79,7 @@ def upload_intake(
     paper = practice.get_paper(paper_id)  # type: ignore[attr-defined]
     if paper is None:
         return _refuse(logger, request_id, started, "paper_not_found", "paper_not_found")
-    if not _allows(actor_role, actor_id, paper):
+    if not _allows(auth, actor_role, actor_id, paper):
         return _refuse(logger, request_id, started, "permission_denied", "permission_denied")
     count = pages_of(paper, items.items_of(paper_id))  # type: ignore[attr-defined]
     if page_no < 1 or page_no > count:
@@ -184,6 +185,7 @@ def intake_status(
     actor_id: str,
     actor_role: str,
     practice: object,
+    auth: object,
     items: object,
     intake: object,
     logger: Logger,
@@ -195,7 +197,7 @@ def intake_status(
     paper = practice.get_paper(paper_id)  # type: ignore[attr-defined]
     if paper is None:
         return _refuse(logger, request_id, started, "paper_not_found", "paper_not_found")
-    if not _allows(actor_role, actor_id, paper):
+    if not _allows(auth, actor_role, actor_id, paper):
         return _refuse(logger, request_id, started, "permission_denied", "permission_denied")
     count = pages_of(paper, items.items_of(paper_id))  # type: ignore[attr-defined]
     found = {row.page_no: row for row in intake.currents(paper_id)}  # type: ignore[attr-defined]
@@ -220,6 +222,7 @@ def read_intake_image(
     actor_id: str,
     actor_role: str,
     practice: object,
+    auth: object,
     files: object,
     intake: object,
     logger: Logger,
@@ -232,7 +235,7 @@ def read_intake_image(
     if row is None:
         return _refuse(logger, request_id, started, "not_found", "not_found")
     paper = practice.get_paper(row.paper_id)  # type: ignore[attr-defined]
-    if paper is None or not _allows(actor_role, actor_id, paper):
+    if paper is None or not _allows(auth, actor_role, actor_id, paper):
         return _refuse(logger, request_id, started, "permission_denied", "permission_denied")
     if row.archived_at:
         return _refuse(logger, request_id, started, "intake_archived", "收卷照片已到期归档")
@@ -340,10 +343,13 @@ def _refuse_ownership(logger: Logger, request_id: str, started: float, scope: st
     return Err("intake_ownership_conflict", "这张照片已归属其他试卷或页面，请核对归属后再处理")
 
 
-def _allows(actor_role: str, actor_id: str, paper: Paper) -> bool:
+def _allows(auth: object, actor_role: str, actor_id: str, paper: Paper) -> bool:
+    """Having issued the paper is not enough. A revoked grant closes the photos too."""
     if actor_role == "admin":
         return True
-    return actor_role == "teacher" and paper.teacher_id == actor_id
+    if actor_role != "teacher" or paper.teacher_id != actor_id:
+        return False
+    return bool(auth.allow(actor_id, paper.student_id, paper.subject_id))  # type: ignore[attr-defined]
 
 
 def _now() -> str:

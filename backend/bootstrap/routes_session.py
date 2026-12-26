@@ -164,6 +164,9 @@ def _password(body: PasswordBody, request: Request) -> JSONResponse:
         request,
         lambda db: change_own_password(db, actor, body.old_secret, body.new_secret, deps, request.state.request_id),
     )
+    if isinstance(result, Err) and result.code == "invalid_credentials":
+        # The session is valid. A 401 here would send a signed-in teacher back to the login page.
+        result = Err("current_password_wrong", "当前密码不正确")
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
     return JSONResponse({"ok": True})

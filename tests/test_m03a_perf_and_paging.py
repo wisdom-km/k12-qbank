@@ -241,7 +241,7 @@ class M03AMemoryTest(unittest.TestCase):
             self.assertEqual(body["total"], 90)
             self.assertIsNone(body["limit"])
             self.assertFalse(body["has_more"])
-            self.assertEqual(body["nav_badges"]["grading_ready_papers"], 90)
+            self.assertEqual(body["nav_badges"]["grading_ready_papers"], 60)
             self.assertEqual(body["nav_badges"]["intake_missing_papers"], 60)
             self.assertEqual(body["nav_badges"]["recheck_papers"], 30)
             ids = [row["paper_id"] for row in body["papers"]]
@@ -296,6 +296,9 @@ class M03AMemoryTest(unittest.TestCase):
             missing = client.get("/api/practice/papers", params={"intake_filter": "missing"})
             received = client.get("/api/practice/papers", params={"intake_filter": "received"})
             recheck = client.get("/api/practice/papers", params={"intake_filter": "recheck"})
+            to_grade = client.get("/api/practice/papers", params={"intake_filter": "to_grade", "limit": 5})
+            self.assertEqual(to_grade.json()["total"], 60)
+            self.assertTrue(all(row["confirmed_items"] < row["total_items"] for row in to_grade.json()["papers"]))
             self.assertEqual(missing.json()["total"], 60)
             self.assertEqual(received.json()["total"], 30)
             self.assertEqual(recheck.json()["total"], 30)

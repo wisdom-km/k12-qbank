@@ -55,6 +55,12 @@ class MemoryMistakes:
                 self._events.append(event)
             return True
 
+    def drop_student(self, student_id: str) -> None:
+        with self._lock:
+            gone = {row.mistake_id for row in self._rows.values() if row.student_id == student_id}
+            self._rows = {key: row for key, row in self._rows.items() if key not in gone}
+            self._events = [row for row in self._events if row.mistake_id not in gone]
+
     def _source(self, paper_id: str, order_no: int) -> MistakeRecord | None:
         for row in self._rows.values():
             if row.source_paper_id == paper_id and row.source_order_no == order_no:

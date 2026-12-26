@@ -367,6 +367,7 @@ class BatchPreviewTest(unittest.TestCase):
             actor_id=ACTOR_TEACHER_ID,
             actor_role="teacher",
             store=app.state.loop.practice,
+            auth=app.state.loop.auth,
             items=app.state.loop.items,
             decisions=app.state.loop.decisions,
             facts={"received_pages": [1, 2]},

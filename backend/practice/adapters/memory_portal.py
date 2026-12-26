@@ -57,6 +57,12 @@ class MemoryStudentPortal:
             self._cards[card.record_id] = card
             return card
 
+    def drop_student(self, student_id: str) -> None:
+        with self._lock:
+            self._grants = {key: row for key, row in self._grants.items() if key[0] != student_id}
+            self._cards = {key: row for key, row in self._cards.items() if row.student_id != student_id}
+            self._events = {key: row for key, row in self._events.items() if row.student_id != student_id}
+
     def events_for(self, record_id: str) -> tuple[ReviewEvent, ...]:
         with self._lock:
             found = [event for (key, _op), event in self._events.items() if key == record_id]

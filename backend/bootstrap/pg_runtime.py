@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, ContextManager, Iterator
 
 from backend.bootstrap.compose import FanLog, Loop, _loop, _runtime_sinks, make_deps
 from backend.bootstrap.error_ring import ErrorRing
@@ -15,6 +16,9 @@ from backend.bootstrap.stdout_log import StdoutLogger
 from backend.identity.adapters.authorizer import GrantAuthorizer, PoolGrantReader
 from backend.kernel.logger import CompositeLogger
 from backend.kernel.use_log import emit
+
+
+_WAIT_SECONDS = 5
 
 
 def open_postgres() -> Loop:
@@ -54,7 +58,7 @@ def open_postgres() -> Loop:
         errors=errors,
         identity=pool,
         deps=deps,
-        opener=lambda: _scope(pool),
+        opener=scoped_opener(pool),
         approvals=approvals,
         practice=practice,
         files=files,
@@ -190,13 +194,28 @@ def _catalog_stores(pool: object) -> tuple[object, object, object, object, objec
     return PgApprovals(pool), PgPractice(pool), files, PgPracticeItems(pool), PgIntake(pool)
 
 
+def scoped_opener(pool: object) -> Callable[[], ContextManager[object]]:
+    """A use case holds one connection while a store borrows a second one.
+
+    If use cases could take every connection, each would wait for one that never comes back.
+    One connection therefore always stays free for the stores.
+    """
+    gate = threading.BoundedSemaphore(max(1, int(pool.max_size) - 1))  # type: ignore[attr-defined]
+    return lambda: _scope(pool, gate)
+
+
 @contextmanager
-def _scope(pool: object) -> Iterator[object]:
+def _scope(pool: object, gate: threading.BoundedSemaphore) -> Iterator[object]:
     from backend.identity.adapters.pg_store import PgDb
 
-    with pool.connection() as conn:  # type: ignore[attr-defined]
-        with conn.transaction():
-            yield PgDb(conn, pool)
+    if not gate.acquire(timeout=_WAIT_SECONDS):
+        raise TimeoutError("no database slot")
+    try:
+        with pool.connection() as conn:  # type: ignore[attr-defined]
+            with conn.transaction():
+                yield PgDb(conn, pool)
+    finally:
+        gate.release()
 
 
 def _pool_or_exit(dsn: str) -> object:
@@ -229,8 +248,8 @@ def _open_pool(dsn: str) -> object:
     return ConnectionPool(
         dsn,
         min_size=_size("K12_PG_POOL_MIN", 1),
-        max_size=_size("K12_PG_POOL_MAX", 5),
-        timeout=5,
+        max_size=max(2, _size("K12_PG_POOL_MAX", 10)),
+        timeout=_WAIT_SECONDS,
         open=True,
         kwargs={"connect_timeout": 3},
     )

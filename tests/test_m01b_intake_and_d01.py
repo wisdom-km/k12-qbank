@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from io import StringIO
 from pathlib import Path
 from unittest import mock
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
@@ -499,6 +500,7 @@ class PgIntakeOwnershipTest(unittest.TestCase):
             actor_id="teacher-m01b",
             actor_role="teacher",
             practice=self.practice,
+            auth=SimpleNamespace(allow=lambda *_: True),
             items=self.items,
             files=self.files,
             intake=self.intake,
@@ -520,6 +522,7 @@ class PgIntakeOwnershipTest(unittest.TestCase):
             actor_id="teacher-m01b",
             actor_role="teacher",
             store=self.practice,
+            auth=SimpleNamespace(allow=lambda *_: True),
             items=self.items,
             decisions=self.decisions,
             facts={"received_pages": list(received), "suggestions": [], "stale_orders": []},
@@ -596,6 +599,7 @@ def _upload_direct(app: object, paper_id: str, page_no: int, body: bytes, logger
         actor_id=ACTOR_TEACHER_ID,
         actor_role="teacher",
         practice=loop.practice,
+        auth=loop.auth,
         items=loop.items,
         files=loop.files,
         intake=loop.intake,

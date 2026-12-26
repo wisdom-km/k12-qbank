@@ -18,6 +18,7 @@ from backend.identity.application.deps import Deps
 from backend.identity.application.guard import signed_in
 from backend.identity.application.notes import note, started
 from backend.identity.application.op_digest import student_create_digest
+from backend.identity.application.student_accounts import suspend_student_login
 from backend.identity.domain.academic_calendar import resolve_student_grade
 from backend.identity.domain.academic_settings import SUBJECT_LABELS
 from backend.identity.domain.records import Grant, Student
@@ -277,6 +278,7 @@ def archive_roster_student(
     now = deps.clock.now()
     db.students.set_status(student_id, "archived", now)  # type: ignore[attr-defined]
     db.grants.revoke_student(student_id, now)  # type: ignore[attr-defined]
+    suspend_student_login(db, student_id, now)
     saved = db.students.by_id(student_id)  # type: ignore[attr-defined]
     add_event(
         db,

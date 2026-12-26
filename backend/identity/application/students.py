@@ -9,6 +9,7 @@ from backend.identity.application.conflict import Conflict
 from backend.identity.application.deps import Deps
 from backend.identity.application.guard import admin_only
 from backend.identity.application.notes import note, started
+from backend.identity.application.student_accounts import suspend_student_login
 from backend.identity.domain.records import Student
 from backend.identity.domain.rules import can_archive, external_id_ok, label_ok, subject_ok
 from backend.kernel.result import Err, Ok
@@ -127,6 +128,7 @@ def archive_student(db: object, actor: object, student_id: str, deps: Deps, requ
     now = deps.clock.now()
     db.students.set_status(student_id, "archived", now)  # type: ignore[attr-defined]
     db.grants.revoke_student(student_id, now)  # type: ignore[attr-defined]
+    suspend_student_login(db, student_id, now)
     saved = db.students.by_id(student_id)  # type: ignore[attr-defined]
     note(deps, request_id, mark, action="archive_student", actor=actor, target_kind="student", target_id=student_id, outcome="ok")
     return Ok(saved)

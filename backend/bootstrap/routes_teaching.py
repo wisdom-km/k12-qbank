@@ -10,6 +10,7 @@ from backend.bootstrap.http_errors import error_response, run_use
 from backend.identity.application.roster_sheet import SheetFault, multipart_parts
 from backend.kernel.result import Err, Ok
 from backend.practice.application.teaching_activity import read_evidence, save_activity, save_response, store_evidence
+from backend.practice.application.teaching_agenda import list_agenda
 from backend.practice.application.teaching_desk import (
     list_courses,
     list_plans,
@@ -142,6 +143,20 @@ def register_teaching(app: FastAPI) -> None:
         def work(db: object) -> Ok[object] | Err:
             del db
             return list_sessions(request.state.actor, course_id, subject_id, loop.teaching)
+
+        return _json(request, run_use(request, work))
+
+    @app.get("/api/practice/teaching/agenda")
+    def agenda_get(
+        request: Request,
+        first: str = Query(default="", alias="from"),
+        last: str = Query(default="", alias="to"),
+    ) -> JSONResponse:
+        loop = request.app.state.loop
+
+        def work(db: object) -> Ok[object] | Err:
+            del db
+            return list_agenda(request.state.actor, first, last, loop.teaching)
 
         return _json(request, run_use(request, work))
 

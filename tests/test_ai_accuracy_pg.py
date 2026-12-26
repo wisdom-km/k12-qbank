@@ -6,6 +6,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from dataclasses import replace
 
@@ -156,6 +157,7 @@ class AccuracyPgTest(unittest.TestCase):
             actor_id="teacher-synth-acc",
             actor_role="teacher",
             practice=self.practice,
+            auth=SimpleNamespace(allow=lambda *_: True),
             items=self.items,
             files=self.files,
             intake=self.intake,

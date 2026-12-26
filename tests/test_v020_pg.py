@@ -12,6 +12,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
+from types import SimpleNamespace
 
 from backend.kernel.log_event import LogEvent
 from backend.kernel.result import Err, Ok
@@ -363,6 +364,7 @@ class IntakeArchivePgTest(unittest.TestCase):
             actor_id="teacher-r10-pg",
             actor_role="teacher",
             practice=self.practice,
+            auth=SimpleNamespace(allow=lambda *_: True),
             items=self.items,
             files=self.files,
             intake=self.intake,

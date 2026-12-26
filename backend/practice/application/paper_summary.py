@@ -8,7 +8,7 @@ from backend.practice.application.visible import visible_papers
 from backend.practice.domain.paper import Paper
 
 _VERDICTS = frozenset({"correct", "incorrect", "partial", "blank"})
-_FILTERS = frozenset({"", "all", "missing", "received", "recheck"})
+_FILTERS = frozenset({"", "all", "missing", "received", "recheck", "to_grade"})
 _ISSUED = "已发放"
 
 
@@ -147,10 +147,15 @@ def _open_missing(row: dict[str, object]) -> bool:
     return total > 0 and received < total and (str(row["status"]) == _ISSUED or received > 0)
 
 
+def _to_grade(row: dict[str, object]) -> bool:
+    """A photo is in and at least one answer still waits for the teacher."""
+    return int(row["received_pages"]) > 0 and int(row["confirmed_items"]) < int(row["total_items"])
+
+
 def _badges(rows: list[dict[str, object]]) -> dict[str, int]:
     return {
         "intake_missing_papers": sum(1 for row in rows if _open_missing(row)),
-        "grading_ready_papers": sum(1 for row in rows if str(row["status"]) == _ISSUED),
+        "grading_ready_papers": sum(1 for row in rows if _to_grade(row)),
         "recheck_papers": sum(1 for row in rows if int(row["recheck_count"]) > 0),
     }
 
@@ -164,6 +169,8 @@ def _keep(row: dict[str, object], status: str, intake_filter: str) -> bool:
         return _open_missing(row)
     if intake_filter == "received":
         return int(row["page_count"]) > 0 and int(row["received_pages"]) >= int(row["page_count"])
+    if intake_filter == "to_grade":
+        return _to_grade(row)
     return int(row["recheck_count"]) > 0
 
 

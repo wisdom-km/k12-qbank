@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from backend.bootstrap.http_errors import error_response
@@ -25,7 +26,8 @@ def register_intake(app: FastAPI) -> None:
         actor = request.state.actor
         content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         qr_text = request.headers.get("x-k12-qr") or request.query_params.get("qr") or ""
-        result = upload_intake(
+        result = await run_in_threadpool(
+            upload_intake,
             paper_id=paper_id,
             page_no=page_no,
             body=body,
@@ -36,6 +38,7 @@ def register_intake(app: FastAPI) -> None:
             actor_id=str(actor.user_id),
             actor_role=str(actor.role),
             practice=loop.practice,
+            auth=loop.auth,
             items=loop.items,
             files=loop.files,
             intake=loop.intake,
@@ -56,6 +59,7 @@ def register_intake(app: FastAPI) -> None:
             actor_id=str(actor.user_id),
             actor_role=str(actor.role),
             practice=loop.practice,
+            auth=loop.auth,
             items=loop.items,
             intake=loop.intake,
             logger=loop.logger,
@@ -74,6 +78,7 @@ def register_intake(app: FastAPI) -> None:
             actor_id=str(actor.user_id),
             actor_role=str(actor.role),
             practice=loop.practice,
+            auth=loop.auth,
             files=loop.files,
             intake=loop.intake,
             logger=loop.logger,

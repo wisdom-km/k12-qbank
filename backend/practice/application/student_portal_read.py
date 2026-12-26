@@ -91,6 +91,7 @@ def student_mistakes(
     mistakes: object,
     approvals: object,
     intake: object,
+    items: object,
 ) -> Ok[dict[str, object]] | Err:
     student_id, refused = _student(db, actor, subject_id)
     if refused is not None:
@@ -99,7 +100,7 @@ def student_mistakes(
     if not grant.allow_mistakes:
         return Ok({"subject_id": subject_id, "open": False, "mistakes": []})
     body = [
-        _mistake(row, grant.allow_mistake_answers, grant.allow_mistake_images, approvals, intake)
+        _mistake(row, grant.allow_mistake_answers, grant.allow_mistake_images, approvals, intake, items)
         for row in _own_mistakes(mistakes, student_id, subject_id)
     ]
     return Ok({"subject_id": subject_id, "open": True, "mistakes": body})
@@ -199,6 +200,7 @@ def _mistake(
     show_image: bool,
     approvals: object,
     intake: object,
+    items: object,
 ) -> dict[str, object]:
     version_id = str(getattr(row, "source_question_version_id", "") or "")
     snapshot = approvals.read_snapshot(version_id) if version_id else None  # type: ignore[attr-defined]
@@ -212,7 +214,10 @@ def _mistake(
         "answer_text": answer,
     }
     if show_image:
-        page = intake.current(str(row.source_paper_id), 1)  # type: ignore[attr-defined]
+        paper_id = str(row.source_paper_id)  # type: ignore[attr-defined]
+        order_no = int(row.source_order_no)  # type: ignore[attr-defined]
+        printed = [int(item.page_no) for item in items.items_of(paper_id) if int(item.order_no) == order_no]  # type: ignore[attr-defined]
+        page = intake.current(paper_id, printed[0]) if printed else None  # type: ignore[attr-defined]
         if page is not None and str(getattr(page, "file_id", "") or ""):
             body["image_file_id"] = str(page.file_id)
     return body
