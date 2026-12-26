@@ -62,7 +62,7 @@ nginx 把来访地址写进 `X-Forwarded-For`，覆盖客户端自己带来的�
 
 ## 4. 首次改密
 
-用引导管理员登录。打开 `https://127.0.0.1:8443/account`。原口令填 `.env.trial` 里的启动口令，新口令仍要至少 10 位并且同时有字母和数字。看到「口令已更新」之后，其他页面才能写入。
+用引导管理员登录。打开 `https://127.0.0.1:8443/account`。原口令填 `.env.trial` 里的启动口令，新口令仍要至少 10 位并且同时有字母和数字。看到「密码已更新」之后，其他页面才能写入。
 
 然后把 `.env.trial` 里的 `K12_BOOTSTRAP_ADMIN_USERNAME` 和 `K12_BOOTSTRAP_ADMIN_PASSWORD` 两行改回空，再执行：
 

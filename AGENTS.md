@@ -4,8 +4,8 @@
 
 ## 一句话
 
-- 产品：机构老师用电脑网页和安卓 App，把已核验的数学题发给学生、收回纸卷、确认 AI 建议，并安排再练。
-- 范围外：学生在线作答、可登录的家长周报、知识卡编辑器、可编辑 PPT、iOS、跨机构。只读门户是 `/share/{token}`，不建家长账号。见 [PRD.md](PRD.md) 的范围外。
+- 产品：机构老师用网页，把已核验的数学题发给学生、收回纸卷、确认 AI 建议，并安排再练。
+- 范围外：学生在线作答、可登录的家长周报、可编辑 PPT、iOS、跨机构。安卓和桌面壳暂不立项，见 ADR 0055。只读门户是 `/share/{token}`，不建家长账号。见 [PRD.md](PRD.md) 的范围外。
 
 ## 开工前必读
 
@@ -87,10 +87,10 @@
 
 ## 容易误导
 
-`catalog` 和 `practice` 在合成数据上出卷并确认。本机 HTTP 使用 FastAPI，页面使用 React，见 [docs/adr/0012-adopt-stack.md](docs/adr/0012-adopt-stack.md)。不设置 `K12_PG_DSN` 时不连接数据库；设置后连接并迁移。HTTP 上的老师来自会话 cookie。页面路径是 `/login`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}`、`/roster` 和 `/share/{token}`。安卓界面仍未选定，见 [docs/adr/0010-stack-and-deploy.md](docs/adr/0010-stack-and-deploy.md)。
+`catalog` 和 `practice` 在合成数据上出卷并确认。本机 HTTP 使用 FastAPI，页面使用 React，见 [docs/adr/0012-adopt-stack.md](docs/adr/0012-adopt-stack.md)。不设置 `K12_PG_DSN` 时不连接数据库；设置后连接并迁移。HTTP 上的老师来自会话 cookie。页面路径是 `/login`、`/today`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}`、`/roster`、`/mistakes`、`/knowledge`、`/teaching`、`/student` 和 `/share/{token}`。安卓界面仍未选定，见 [docs/adr/0010-stack-and-deploy.md](docs/adr/0010-stack-and-deploy.md)。
 
 契约是 `k12-question-draft` 第 1 版和 `k12-answer-draft` 第 1 版。契约文件有 `$id` 和 `version`，草稿有 `schema_version`。未知版本仍是 `not_draft`，说明里写出收到的版本。见 [docs/adr/0018-schema-version.md](docs/adr/0018-schema-version.md)。核对页 `contracts/` 复制的是这里的同一份 JSON Schema。导入失败的 `code` 是 `not_draft` 或 `answer_conflict`，说明里带字段。核对页写入前的同一类失败是 `CONTRACT`。两边的失败都有 `code`、`message`、`request_id`。草稿不能出卷。
 
 核对页写出的 `.questions.json` 用 `import_question_draft` 直接保存。形状先过 `backend/catalog/contracts/` 的 JSON Schema，见 [docs/adr/0017-contract-schema.md](docs/adr/0017-contract-schema.md)。不要再设计一套题目 JSON。题目表见 [docs/adr/0013-draft-and-geometry.md](docs/adr/0013-draft-and-geometry.md)。OCR 答案在 `{题干文件名}.answers/` 里，一份文件一条答案，用 `import_answer_draft` 直接保存。不要再设计一套答案 JSON。答案表见 [docs/adr/0014-answer-versions.md](docs/adr/0014-answer-versions.md)。扫描件和模型候选不要拆成两套表。知识点和解题方法是目录，错因只作建议，见 [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md)。不要把错因写进题目行，也不要让分析用例新建目录行。第一次有真实行写入 PostgreSQL 时才建表。
 
-第一段合成闭环停在 `aa629cd`。题目草稿、OCR 答案导入和 ADR 0016 已在其后的 main。`PHASE_SLICES` 现为 `catalog practice identity knowledge ai`。knowledge 的 V028 PostgreSQL 四表已落地，见 [docs/exec-plans/active/knowledge-slice.md](docs/exec-plans/active/knowledge-slice.md)。US-12 学情物理清理已落地。`ai` 是识别建议切片，见 [docs/adr/0045-ai-suggestions.md](docs/adr/0045-ai-suggestions.md)。`analysis`、`delivery` 仍不建。不要一次建满六个切片，不要建安卓工程，不要打包桌面。Electron 不是退路。ADR 0011 仍是提议。登录和审计见 ADR 0025 到 0031。
+第一段合成闭环停在 `aa629cd`。题目草稿、OCR 答案导入和 ADR 0016 已在其后的 main。`PHASE_SLICES` 现为 `catalog practice identity knowledge ai`。knowledge 的 V028 PostgreSQL 四表已落地，见 [docs/exec-plans/active/knowledge-slice.md](docs/exec-plans/active/knowledge-slice.md)。US-12 学情物理清理已落地。迁移已到 V039，V031–V039 的内容见 CHANGELOG。`ai` 是识别建议切片，见 [docs/adr/0045-ai-suggestions.md](docs/adr/0045-ai-suggestions.md)。`analysis`、`delivery` 仍不建。不要一次建满六个切片，不要建安卓工程，不要打包桌面。Electron 不是退路。ADR 0011 仍是提议。登录和审计见 ADR 0025 到 0031。

@@ -4,7 +4,7 @@
 
 机构老师用的数学题库和教学闭环。基线是 2026-11-07 的《初中数学题库与教学系统完整需求与架构设计方案》1.1。原文在 [docs/source/完整需求与架构设计方案-1.1.md](docs/source/完整需求与架构设计方案-1.1.md)。仓库里的对应说明是 [PRD.md](PRD.md)。
 
-黑龙江省的机构老师，用人教版七年级上册有理数运算的一小批已核验题目，在电脑网页和可安装的安卓 App 上完成：核验题目、给每名学生出纸卷、收回、确认 AI 建议、再安排练习。场景是一名老师、大约 100 名学生，以后可能到大约三名老师、300 名学生。这两个数字是场景，不是容量保证。
+黑龙江省的机构老师，用人教版七年级上册有理数运算的一小批已核验题目，在网页上完成：核验题目、给每名学生出纸卷、收回、确认 AI 建议、再安排练习。场景是一名老师、大约 100 名学生，以后可能到大约三名老师、300 名学生。这两个数字是场景，不是容量保证。
 
 档位是长期项目。要保存真实学情，老师会访问。文档和检查已经在仓库里。`catalog` 和 `practice` 可以在本机用合成数据走核验、出卷、打开 PDF 和确认。identity 与审计已在 PostgreSQL。设置 `K12_PG_DSN` 后，catalog 与 practice 的运行表也写入 PostgreSQL（见 [ADR 0039](docs/adr/0039-catalog-persistence.md)）。V004 已建 `questions` 和 `answers`。V005 已建 `question_option`、`sub_question`、`question_asset`、`answer_part`、`answer_asset`。`figure_geometry` 和 `answer_decision` 仍未建。`python scripts/status.py` 只打印状态，不启动网站。
 
@@ -20,16 +20,16 @@
 
 ## 首批不做
 
-学生在线作答，学生账号，家长账号，家长周报和月报，知识卡编辑与打印，可编辑 PPT，iOS，用手机浏览器代替安卓 App，跨机构，统一能力分，向量数据库，微服务，离线批改，平时绕过核验直接出卷，JWT、SSO、密码找回、双因素认证、自助注册，以及 SQLite 过渡。
+学生在线作答，家长账号，家长周报和月报，可编辑 PPT，iOS，跨机构，统一能力分，向量数据库，微服务，离线批改，平时绕过核验直接出卷，JWT、SSO、密码找回、双因素认证、自助注册，以及 SQLite 过渡。
 
 ## 现在的开发顺序
 
-产品试用时，网页和安卓都要走完。写代码的顺序更窄：
+网页优先，手机用浏览器拍照收卷，见 [ADR 0055](docs/adr/0055-web-first-and-lan-print-agent.md)。写代码的顺序更窄：
 
 1. 服务端先守住出卷和老师确认。
 2. 第一段先做浏览器里的核验、出卷和确认，目录有 `catalog` 和 `practice`。2026-11-18 起 `PHASE_SLICES` 加上 `identity`，见 [docs/exec-plans/active/identity-and-audit.md](docs/exec-plans/active/identity-and-audit.md)。2026-11-20 起加上 `knowledge` 的内存端口，见 [docs/exec-plans/active/knowledge-slice.md](docs/exec-plans/active/knowledge-slice.md)。2026-11-24 起加上 `ai`，见 [docs/adr/0045-ai-suggestions.md](docs/adr/0045-ai-suggestions.md)。空白配置仍回落前两项。
-3. 安卓拍照、上传和缺页排在这段之后。
-4. 桌面安装壳更后。等老师这台电脑上，网页已经能核验、能打开带公式的 PDF。优先试 Tauri 2 的稳定版。Electron 不是退路。
+3. 安卓 App 暂不立项。
+4. 不打包桌面壳。Windows 上直接用网页。
 
 核对后的题目来自 [md-json-review](https://github.com/wisdom-km/md-json-review) 的 `.questions.json`。契约是 `k12-question-draft` 第 1 版。题库解析一次就保存，不再转成另一套题目 JSON。见 [docs/adr/0013-draft-and-geometry.md](docs/adr/0013-draft-and-geometry.md)。
 
@@ -58,20 +58,20 @@ job `review-import` 安装核对页 main，用合成页生成这两份草稿再�
 | --- | --- |
 | 文档（PRD、架构、规则、ADR、门禁） | 已完成 |
 | 业务代码 `catalog` / `practice` | 合成题目上可以拒绝未核准出卷，生成 PDF，并按操作键确认一条作答 |
-| 教学服务 | 本机合成 HTTP 已接上会话。默认不连库。还没有对外发布。页面是 `/login`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}` 和只读 `/share/{token}`。迁移已到 V029 |
+| 教学服务 | 本机合成 HTTP 已接上会话。默认不连库。还没有对外发布。页面是 `/login`、`/today`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}`、`/roster`、`/mistakes`、`/knowledge`、`/teaching`、学生网页 `/student` 和只读 `/share/{token}`。迁移已到 V039 |
 | 登录 | 页面 `/login`。未登录打开 `/`、`/admin` 或 `/account` 会到登录页。会话 cookie 是 `k12_sid`。写操作带 `X-K12-CSRF` |
 | 管理员后台 | 页面 `/admin`。管理员可建老师和学生、授权和撤销、查看审计与错误，并一次吊销自己的活跃会话。也可以在这一页拖入或选择书文件夹，先预演再确认写入。同一页有只读的「识别率对账」、可视化卷面模板画布，以及逐题排版复核台。2.0 已落地：Excel/CSV 名册先预演再写入、三档分权、批量移交学生、四个加密 AI 槽位、US-12 数据治理（按学号确认后物理清理）、北京时间审计，以及 `.log` / `.jsonl` / `.csv` 脱敏排查日志导出。老师打开该页得到 permission_denied |
 | PostgreSQL 已连接 | 仅当 `K12_PG_DSN` 有值时连接并迁移 identity、审计、catalog 与 practice。页字节在 `K12_FILE_DIR`。`K12_ENV` 默认 development；production 缺少连接串或页字节目录时退出。默认进程和单测不连接。CI 的 `postgres` 作业包含 up、down、up，以及 identity、catalog/practice 契约和迁移锁 |
 | 运行模式 | `K12_ENV` 默认 development。production 缺少连接串或 `K12_FILE_DIR` 时退出。development 且连接串为空时用内存 |
 | catalog PG | 设置 `K12_PG_DSN` 时写入 V002 运行表、V004 题目和答案、V005 五张子表、V007 `publication`、V008 `publication_asset`，并应用 V009 的 `publication_one_active`。V018 建 `book` 与 `book_lesson`，并给 `approvals` 增加可空的 `book_id`、`pdf_page`，不回填旧行。`figure_geometry` 和 `answer_decision` 仍未建。资产字节上传仍未做。修订题干或答案时保留 `stem_parts` 与 `option_parts`，成对的 `$...$` 会再解析。整书导入在有目录和答案页旁的 `<stem>.answers-meta.json` 时按课时自动配对，报告计入 `auto_paired`。显式 `pairs` 优先 |
-| practice PG | 设置 `K12_PG_DSN` 时写入 papers、paper_pages、attempts、confirmations、files 元数据，以及 V006 的 practice_item。V011 记下出卷时是否印码、印在卷上的学号，以及每题的题干和答案快照。V012 记下每页槽位数和每题的页、槽、跨度。V013 记下版式种类、当时的页眉和二维码参数，以及 `practice_item_box` 里每个答题框的坐标。V014 允许 `files.purpose` 为 `intake`，给 papers 增加可空的 `issued_on`，并建 `intake_page`。V016 给核准和练习项增加可空的公式片段，并给练习项增加可空的 `formula_draw`，不回填旧行。V017 建 `teacher_decision`：每张卷的每道题同时只有一条未作废的老师结论。批改页是 `/papers/{paper_id}/grade`。V019 给 papers 增加可空的 `source_paper_id`，无外键、不回填。批改确认后 `POST /api/practice/papers/{paper_id}/follow-up` 按未作废的老师结论给同一名学生再出一份练习，默认只含错、部分对和空白。不改原卷。见 ADR 0049。V020 给 `intake_page` 增加可空的 `archived_at`，无外键、不回填。全卷确认满 N 天，或被替换满 N 天后，先加密归档并核对 SHA-256，再删除在线照片字节。已归档后读取照片或发起识别返回 `intake_archived` 410。见 ADR 0041。页字节在 `K12_FILE_DIR`。新的 HTTP 出卷按题型高度排版，公式按排版印出，不印 LaTeX 源码。不支持的命令是 `formula_unsupported`，旧纯文本里的命令是 `formula_unstructured`，比一行宽是 `formula_too_wide`，三者都是 409。`\textcircled{1}` 到 `\textcircled{20}` 排成 ① 到 ⑳，缺字形仍是 `not_rendered`。已发出的旧卷不重新排版。V021 建 `paper_layout_template` 与 `question_layout_override`。V022 给覆写增加可空的 `answer_style`（`auto`、`inline`、`box`），短选择和短填空进入行内，长填空和解答仍是独立浅灰框。`POST /api/practice/papers/batch` 给多名已授权学生各出一张卷。`POST /api/practice/papers/print-bundle` 把这些卷合并成一份 PDF，不写文件、不改卷状态。`DELETE /api/practice/papers/{paper_id}` 只删除没有收卷、结论和确认的空卷；已使用的卷返回 409 `paper_in_use`，成功时写审计 `paper_deleted`。V029 建 `parent_share_links`，token 与访问码只存哈希。仓库迁移范围是 V001–V029 |
+| practice PG | 设置 `K12_PG_DSN` 时写入 papers、paper_pages、attempts、confirmations、files 元数据，以及 V006 的 practice_item。V011 记下出卷时是否印码、印在卷上的学号，以及每题的题干和答案快照。V012 记下每页槽位数和每题的页、槽、跨度。V013 记下版式种类、当时的页眉和二维码参数，以及 `practice_item_box` 里每个答题框的坐标。V014 允许 `files.purpose` 为 `intake`，给 papers 增加可空的 `issued_on`，并建 `intake_page`。V016 给核准和练习项增加可空的公式片段，并给练习项增加可空的 `formula_draw`，不回填旧行。V017 建 `teacher_decision`：每张卷的每道题同时只有一条未作废的老师结论。批改页是 `/papers/{paper_id}/grade`。V019 给 papers 增加可空的 `source_paper_id`，无外键、不回填。批改确认后 `POST /api/practice/papers/{paper_id}/follow-up` 按未作废的老师结论给同一名学生再出一份练习，默认只含错、部分对和空白。不改原卷。见 ADR 0049。V020 给 `intake_page` 增加可空的 `archived_at`，无外键、不回填。全卷确认满 N 天，或被替换满 N 天后，先加密归档并核对 SHA-256，再删除在线照片字节。已归档后读取照片或发起识别返回 `intake_archived` 410。见 ADR 0041。页字节在 `K12_FILE_DIR`。新的 HTTP 出卷按题型高度排版，公式按排版印出，不印 LaTeX 源码。不支持的命令是 `formula_unsupported`，旧纯文本里的命令是 `formula_unstructured`，比一行宽是 `formula_too_wide`，三者都是 409。`\textcircled{1}` 到 `\textcircled{20}` 排成 ① 到 ⑳，缺字形仍是 `not_rendered`。已发出的旧卷不重新排版。V021 建 `paper_layout_template` 与 `question_layout_override`。V022 给覆写增加可空的 `answer_style`（`auto`、`inline`、`box`），短选择和短填空进入行内，长填空和解答仍是独立浅灰框。`POST /api/practice/papers/batch` 给多名已授权学生各出一张卷。`POST /api/practice/papers/print-bundle` 把这些卷合并成一份 PDF，不写文件、不改卷状态。`DELETE /api/practice/papers/{paper_id}` 只删除没有收卷、结论和确认的空卷；已使用的卷返回 409 `paper_in_use`，成功时写审计 `paper_deleted`。V029 建 `parent_share_links`，token 与访问码只存哈希。仓库迁移范围是 V001–V039 |
 | 技术栈 | Python 3.12、FastAPI、React 已锁版本。PostgreSQL 在 `K12_PG_DSN` 有值时连接并迁移 |
 | 题目草稿导入 | 接受 `k12-question-draft` 第 1 版。操作入口是整书导入，见下方「导入一本书」 |
 | 答案草稿导入 | 接受 `k12-answer-draft` 第 1 版。运行中的核准可同时写入 V004 的 `answers` 和 V005 的 `answer_part`、`answer_asset`。`answer_decision` 仍未建。操作入口是整书导入 |
 | 契约校验 | JSON Schema 在 `backend/catalog/contracts/`。不新增包。见 [docs/adr/0017-contract-schema.md](docs/adr/0017-contract-schema.md) |
 | 发布、知识点和多题练习 | 列写在 ADR 0015。知识点的内存端口已接。V028 已建 `knowledge_points` 与 `question_knowledge_tags`。V006 已建 `practice_item`，V007 已建 `publication`，V008 已建 `publication_asset`，V009 已换上 `publication_one_active`。多题冻结在 `compose_multi_item_paper`。新卷按题型排版：选择题是字母框，填空题每空一个小框，解答题是大框。参数见 [docs/ops/paper-layout.md](docs/ops/paper-layout.md)。`K12_PAPER_QR` 默认印码，`off` 关闭。已发出的卷保留出卷时的题目、答案、是否印码、版式参数和答题框坐标 |
 | 解题方法与错因 | 列写在 [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md)。解题方法的内存端口已接。V028 已建 `knowledge_methods`。错因是建议。 |
-| 2.0 演进待办 | 方向 A：AI 批改台题卡与原图双向高亮联动，并按题智能裁切，服务 #103 真实样张实测。方向 B：桌面端一键轻量化封装，以及 100% 实际大小防误缩静默打印助手。方向 C：390px 移动端老师收卷、批改、报告与家长门户。 |
+| 2.0 演进待办 | 方向 A：AI 批改台题卡与原图双向高亮联动，并按题智能裁切，服务 #103 真实样张实测。方向 B：局域网打印代理，当前暂缓，不做桌面封装。方向 C：390px 移动端老师收卷、批改、报告与家长门户。 |
 
 ## 命令
 
@@ -101,7 +101,7 @@ python -m uvicorn backend.bootstrap.http_app:app --host 127.0.0.1 --port 8765 --
 
 ## 收卷
 
-老师页有「收卷」。可以拍照，也可以从相册选。浏览器里用 jsQR 读二维码，缩小后重新编码成 JPEG，再上传。读不出码时，从自己出过的卷里选卷和页。服务端核对卷号、页码和出卷老师。只有出卷老师和管理员能看照片，每次读取写审计。操作步骤、缺页和手机连本机见 [docs/ops/intake.md](docs/ops/intake.md)。已收的照片可以点「AI 识别」。默认是 mock，不访问网络。两步识别、本机判分和切到方舟见 [docs/ops/ai.md](docs/ops/ai.md)。建议在老师确认前不是结果。收卷照片在全卷确认满 `K12_INTAKE_RETENTION_DAYS` 天（未设时 30 天）后加密归档，或在被替换满同样天数后归档，然后删除在线字节。已归档再读或再识别返回 410 `intake_archived`。命令是 `scripts/archive_intake.py`。按题裁切还没做。
+左侧「收卷与缺页」是收卷入口（`/intake`）。可以拍照，也可以从相册选。浏览器里用 jsQR 读二维码，缩小后重新编码成 JPEG，再上传。读不出码时，从自己出过的卷里选卷和页。服务端核对卷号、页码和出卷老师。只有出卷老师和管理员能看照片，每次读取写审计。操作步骤、缺页和手机连本机见 [docs/ops/intake.md](docs/ops/intake.md)。已收的照片可以点「AI 识别」。默认是 mock，不访问网络。两步识别、本机判分和切到方舟见 [docs/ops/ai.md](docs/ops/ai.md)。建议在老师确认前不是结果。收卷照片在全卷确认满 `K12_INTAKE_RETENTION_DAYS` 天（未设时 30 天）后加密归档，或在被替换满同样天数后归档，然后删除在线字节。已归档再读或再识别返回 410 `intake_archived`。命令是 `scripts/archive_intake.py`。批改页按答题框在浏览器里裁切显示，不另存文件。
 
 服务已经在 8765 端口时，另开一个窗口执行 `python scripts/smoke_http.py`。复验：
 

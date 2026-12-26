@@ -4,7 +4,7 @@
 
 A math question bank and teaching loop for teachers at one institution. The baseline is specification 1.1, dated 2026-11-07, *初中数学题库与教学系统完整需求与架构设计方案*. The original is [docs/source/完整需求与架构设计方案-1.1.md](docs/source/完整需求与架构设计方案-1.1.md). The repository statement of that scope is [PRD.md](PRD.md).
 
-A teacher in Heilongjiang uses a small set of checked questions from the PEP grade-7 first-volume chapter on rational-number operations. On a computer web page and an installable Android app, the teacher checks questions, prints a paper for each student, collects it, confirms the AI suggestion, and assigns the next practice. The scene is one teacher and about 100 students, later perhaps about three teachers and 300 students. Those numbers are a scene, not a capacity guarantee.
+A teacher in Heilongjiang uses a small set of checked questions from the PEP grade-7 first-volume chapter on rational-number operations. On a web page, the teacher checks questions, prints a paper for each student, collects it, confirms the AI suggestion, and assigns the next practice. The scene is one teacher and about 100 students, later perhaps about three teachers and 300 students. Those numbers are a scene, not a capacity guarantee.
 
 This is a long-lived project. It will store real learning records, and teachers will use it. The docs and the checks are in the repository. `catalog` and `practice` can check, issue, open a PDF, and confirm on synthetic data on this machine. Identity and audit are already on PostgreSQL. With `K12_PG_DSN` set, the catalog and practice runtime tables are written there too (see [ADR 0039](docs/adr/0039-catalog-persistence.md)). V004 creates `questions` and `answers`. V005 creates `question_option`, `sub_question`, `question_asset`, `answer_part`, and `answer_asset`. `figure_geometry` and `answer_decision` are still not created. `python scripts/status.py` only prints that status. It does not start the site.
 
@@ -20,16 +20,16 @@ A paper that has already been issued keeps the question and answer from that mom
 
 ## Not in the first batch
 
-Online answering, student accounts, parent accounts, parent weekly or monthly reports, knowledge-card editing and printing, editable slides, iOS, a mobile browser standing in for the Android app, cross-institution access, one comparable ability score, a vector database, microservices, offline marking, and a normal path that issues a paper without the check.
+Online answering, parent accounts, parent weekly or monthly reports, editable slides, iOS, cross-institution access, one comparable ability score, a vector database, microservices, offline marking, and a normal path that issues a paper without the check.
 
 ## The order of work now
 
-The trial still needs both the web page and Android to finish the loop. The code is narrower than that:
+The web page comes first, and a phone browser takes the intake photos. See [ADR 0055](docs/adr/0055-web-first-and-lan-print-agent.md). The code is narrower than that:
 
 1. The server holds the rules for issuing a paper and for the teacher's confirmation.
 2. The first slice is the browser: check a question, issue a paper, and confirm, in `catalog` and `practice`. As of 2026-11-18, `PHASE_SLICES` also lists `identity`. As of 2026-11-20 it also lists the in-memory `knowledge` ports. As of 2026-11-24 it also lists `ai`. See `docs/adr/0045-ai-suggestions.md`. A blank value still falls back to `catalog` and `practice`. See `docs/exec-plans/active/identity-and-audit.md` and `docs/exec-plans/active/knowledge-slice.md`.
-3. Android photo, upload, and missing-page handling come after that slice.
-4. A desktop install shell comes later, after the web page can check a question and open a formula PDF on the teacher's computer. The candidate is stable Tauri 2. Electron is not the fallback.
+3. An Android app is not planned for now.
+4. There is no desktop shell. Windows uses the web page.
 
 A reviewed question file is `.questions.json` from [md-json-review](https://github.com/wisdom-km/md-json-review). The contract is `k12-question-draft` version 1. The bank parses that file once and stores it. It does not convert the stem into a second JSON shape. See [docs/adr/0013-draft-and-geometry.md](docs/adr/0013-draft-and-geometry.md).
 
@@ -58,7 +58,7 @@ The server and the web page adopt Python 3.12, FastAPI, PostgreSQL, and React. S
 | --- | --- |
 | Docs (PRD, architecture, rules, ADRs, gates) | Done |
 | Business code `catalog` / `practice` | On synthetic questions it refuses an unapproved issue, writes a one-page PDF, and confirms one answer by operation key |
-| Teaching service | Local synthetic HTTP now has a session. The default process does not connect. There is no public release. The pages are `/login`, `/`, `/papers/{paper_id}/grade`, `/admin`, `/account`, `/settings`, `/analytics`, `/students`, `/students/{student_id}`, `/reports`, and `/reports/{student_id}` |
+| Teaching service | Local synthetic HTTP now has a session. The default process does not connect. There is no public release. The pages are `/login`, `/today`, `/`, `/intake`, `/grading`, `/papers/{paper_id}/grade`, `/admin`, `/account`, `/settings`, `/analytics`, `/students`, `/students/{student_id}`, `/reports`, `/reports/{student_id}`, `/roster`, `/mistakes`, `/knowledge`, `/teaching`, the student page `/student`, and the read-only `/share/{token}`. Migrations run through V039 |
 | Login | Page `/login`. A signed-out visit to `/`, `/admin`, or `/account` goes to the login page. The session cookie is `k12_sid`. Writes send `X-K12-CSRF` |
 | Admin | Page `/admin`. An admin creates teachers and students, grants and revokes, and reads audit and errors. The same page can take a book folder, preview the import, then confirm the write. The same page has a read-only recognition accuracy report, a visual paper-template canvas, and a per-question layout review desk. A teacher sees permission_denied |
 | PostgreSQL connected | The process connects and migrates identity, audit, catalog, and practice only when `K12_PG_DSN` is set. Page bytes use `K12_FILE_DIR`. `K12_ENV` defaults to development; production exits when the DSN or the page-byte directory is empty. The default process and the unit tests do not connect. The CI `postgres` job runs migrate up, down, and up, plus the identity and catalog/practice contracts and the migration lock |
@@ -69,7 +69,7 @@ The server and the web page adopt Python 3.12, FastAPI, PostgreSQL, and React. S
 | Question draft import | Accepts `k12-question-draft` version 1. The operator entry is a whole-book import. See “Import a book” below |
 | Answer draft import | Accepts `k12-answer-draft` version 1. A running approval can also write V004 `answers` plus V005 `answer_part` and `answer_asset`. `answer_decision` is still not created. The operator entry is a whole-book import |
 | Contract check | JSON Schema in `backend/catalog/contracts/`. No new package. See [docs/adr/0017-contract-schema.md](docs/adr/0017-contract-schema.md) |
-| Publication, knowledge, multi-item papers | Columns are in ADR 0015. The knowledge ports have an in-memory adapter. Knowledge tables are not created. V006 creates `practice_item`. V007 creates `publication`. V008 creates `publication_asset`. V009 adds `publication_one_active`. `compose_multi_item_paper` can freeze several items. A new paper lays questions out by answer-space: a letter box, one small box per blank, or a tall worked box. `K12_PAPER_QR` prints a code unless the value is `off`. An issued paper keeps the question, the answer, the QR flag, the layout chrome, and the box coordinates from issue time |
+| Publication, knowledge, multi-item papers | Columns are in ADR 0015. The knowledge ports have an in-memory adapter. V028 creates the knowledge tables, and V033 adds versioned knowledge cards. V006 creates `practice_item`. V007 creates `publication`. V008 creates `publication_asset`. V009 adds `publication_one_active`. `compose_multi_item_paper` can freeze several items. A new paper lays questions out by answer-space: a letter box, one small box per blank, or a tall worked box. `K12_PAPER_QR` prints a code unless the value is `off`. An issued paper keeps the question, the answer, the QR flag, the layout chrome, and the box coordinates from issue time |
 | Methods and error causes | Columns are in [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md). The method ports have an in-memory adapter. An error cause is a suggestion. Tables are not created |
 
 ## Commands
@@ -92,7 +92,7 @@ The manifest and icons stay on this site. Authenticated `/api` responses remain 
 
 ## Intake
 
-The teacher page has an intake section. The browser reads the QR with jsQR, shrinks the photo, and re-encodes JPEG before upload. When the code is missing, the teacher picks one of their own papers and a page. The server checks the paper, the page, and the issuing teacher again. Only that teacher and an admin can read the photo, and each read is audited. Steps, missing pages, and a phone on the same Wi-Fi are in [docs/ops/intake.md](docs/ops/intake.md). A received photo has an AI recognition button. The default provider is mock and does not call the network. The two-step flow and the Ark switch are in [docs/ops/ai.md](docs/ops/ai.md). A suggestion is not a result until the teacher confirms it. Intake photos are encrypted and removed after `K12_INTAKE_RETENTION_DAYS` (30 when unset) once the whole paper is confirmed, and replaced photos follow the same wait. An archived photo returns 410 `intake_archived` on read or on a new recognition run. The command is `scripts/archive_intake.py`. Per-question crop is not done.
+Intake is at `/intake`. The browser reads the QR with jsQR, shrinks the photo, and re-encodes JPEG before upload. When the code is missing, the teacher picks one of their own papers and a page. The server checks the paper, the page, and the issuing teacher again. Only that teacher and an admin can read the photo, and each read is audited. Steps, missing pages, and a phone on the same Wi-Fi are in [docs/ops/intake.md](docs/ops/intake.md). A received photo has an AI recognition button. The default provider is mock and does not call the network. The two-step flow and the Ark switch are in [docs/ops/ai.md](docs/ops/ai.md). A suggestion is not a result until the teacher confirms it. Intake photos are encrypted and removed after `K12_INTAKE_RETENTION_DAYS` (30 when unset) once the whole paper is confirmed, and replaced photos follow the same wait. An archived photo returns 410 `intake_archived` on read or on a new recognition run. The command is `scripts/archive_intake.py`. The grading page crops each answer box in the browser and stores no extra file.
 
 When the site is already listening on port 8765, run `python scripts/smoke_http.py` in another window. To re-check:
 
