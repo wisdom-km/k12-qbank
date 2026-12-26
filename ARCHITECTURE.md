@@ -44,7 +44,7 @@ flowchart LR
   worker --> vendor["模型适配器"]
 ```
 
-图中的关系数据库：identity 与审计已在 PostgreSQL；catalog 与 practice 在 C 批次落库（见 [ADR 0039](docs/adr/0039-catalog-persistence.md)）。V001–V039 迁移与运行模式已落地，见 docs/implementation-matrix.md。试点部署地点未拍板，见 ADR 0010。默认计划是机构电脑上的服务，手机通过受控局域网访问。手机不使用电脑的 localhost。不把服务无控制地公开到公网。首版不承诺离线。
+图中的关系数据库：identity 与审计已在 PostgreSQL；catalog 与 practice 在 C 批次落库（见 [ADR 0039](docs/adr/0039-catalog-persistence.md)）。V001–V040 迁移与运行模式已落地，见 docs/implementation-matrix.md。试点部署地点未拍板，见 ADR 0010。默认计划是机构电脑上的服务，手机通过受控局域网访问。手机不使用电脑的 localhost。不把服务无控制地公开到公网。首版不承诺离线。
 
 上云时的最低顺序：暂停或控制写入，一起备份数据库和文件，在新环境恢复并核对数量、校验值和权限，用受控用例验证，再切换入口。已经产生的新写入不能被旧备份直接覆盖。这个顺序还没有演练。
 
@@ -211,7 +211,7 @@ ASVS L1 自查是 SHOULD，还没做。
 - 开发和正式数据分开。agent 不连接正式库。正式库的位置还没有。
 - 删除或覆盖真实学生数据之前要人确认，并且先有备份。红线 R-2。
 - 备份要同时包含数据库和文件。只拷一种不算备份。恢复演练还没有做。可丢失窗口待定标。
-- 迁移文件在第一次持久化时加入，并要能回退。identity 与审计的迁移是 `backend/identity/migrations/V001__init.sql`。题目表和答案表是 `backend/catalog/migrations/V004__questions_answers.sql`。子表是 `backend/catalog/migrations/V005__catalog_subtables.sql`。`figure_geometry` 和 `answer_decision` 仍未建。最新迁移是 V039：学生账号、门户授权和复习调度。V029 是家长分享链接，只存哈希。V028 已把评语按学期归档，并建知识点表。
+- 迁移文件在第一次持久化时加入，并要能回退。identity 与审计的迁移是 `backend/identity/migrations/V001__init.sql`。题目表和答案表是 `backend/catalog/migrations/V004__questions_answers.sql`。子表是 `backend/catalog/migrations/V005__catalog_subtables.sql`。`figure_geometry` 和 `answer_decision` 仍未建。最新迁移是 V040：纸卷移交时记原出卷人，并补读取索引。V039 是学生账号、门户授权和复习调度。V029 是家长分享链接，只存哈希。V028 已把评语按学期归档，并建知识点表。
 
 ## 关口
 
