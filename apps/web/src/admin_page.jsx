@@ -8,6 +8,7 @@ import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
 import { AdminStudentAccounts } from "./admin_student_accounts.jsx";
 import { HandoverPanel } from "./admin_handover.jsx";
+import { AdminFirstRun } from "./first_run.jsx";
 import { TeacherList, subjectText, tone } from "./admin_people.jsx";
 import { AdminRoster } from "./admin_roster.jsx";
 import { GovernanceCard } from "./governance_card.jsx";
@@ -72,6 +73,7 @@ export function AdminPage() {
   const [auditFilter, setAuditFilter] = useState("all");
   const [people, setPeople] = useState("teachers");
   const [grantQuery, setGrantQuery] = useState("");
+  const [version, setVersion] = useState(0);
   const view = useSyncExternalStore(subscribeAdminView, getAdminView, getAdminView);
   const known = GROUPS.some((group) => group[1].some((item) => item[0] === view));
   const current = known ? view : "brand";
@@ -97,6 +99,7 @@ export function AdminPage() {
     setSessions(ownRows.sessions || []);
     setRosterActive(activeBody && Array.isArray(activeBody.students) ? activeBody.students : null);
     setRosterArchived(archivedBody && Array.isArray(archivedBody.students) ? archivedBody.students : []);
+    setVersion((value) => value + 1);
   }
 
   useEffect(() => {
@@ -162,6 +165,15 @@ export function AdminPage() {
       {error && (
         <ErrorNote error={error} />
       )}
+      <AdminFirstRun
+        version={version}
+        view={current}
+        tab={people}
+        onGo={(next, tab) => {
+          focusAdminView(next);
+          if (tab) setPeople(tab);
+        }}
+      />
       {current === "brand" && <BrandWorkspace />}
       {current === "ai" && <AiWorkspace />}
       {current === "general" && <AppearanceWorkspace />}

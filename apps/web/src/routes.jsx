@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { bindUnauthenticated, call, lastAccountKey, loadSession, notePath } from "./auth.js";
 import { AppShell } from "./app_shell.jsx";
+import { FirstPasswordPage } from "./first_run.jsx";
 import { LoginPage } from "./login_page.jsx";
 import { ErrorNote, LoadingNote, NotFoundPage, PageBoundary } from "./page_states.jsx";
 import { btnOutline } from "./ui_tone.js";
@@ -172,6 +173,9 @@ function GuardLayout() {
     );
   }
   if (session.role === "student") return <Navigate to="/student" replace />;
+  if (session.must_change_secret) {
+    return <FirstPasswordPage name={session.display_name || ""} onChanged={() => setTick((value) => value + 1)} onLeave={() => navigate("/login", { replace: true })} />;
+  }
   return (
     <AppShell>
       <Suspense fallback={<LoadingNote />}>

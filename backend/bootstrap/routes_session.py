@@ -207,6 +207,7 @@ def _session_body(user: object, session: object, students: tuple[str, ...], stud
         "legacy_confirm_enabled": not _production(),
         "student_roster_scope": "school" if role == "admin" else str(getattr(user, "student_roster_scope", "none") or "none"),
         "can_view_all_subjects": bool(getattr(user, "can_view_all_subjects", False)),
+        "must_change_secret": bool(getattr(user, "must_change_password", False)),
     }
     if role == "student":
         body["student_id"] = student_id

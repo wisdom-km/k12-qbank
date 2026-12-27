@@ -4,7 +4,7 @@ import { btnWide, field } from "./ui_tone.js";
 import { ErrorNote } from "./page_states.jsx";
 
 /** Teachers and students change their password with the same form. */
-export function PasswordForm() {
+export function PasswordForm({ onSaved } = {}) {
   const [oldSecret, setOldSecret] = useState("");
   const [newSecret, setNewSecret] = useState("");
   const [notice, setNotice] = useState("");
@@ -22,6 +22,7 @@ export function PasswordForm() {
       setOldSecret("");
       setNewSecret("");
       setNotice("密码已更新");
+      if (onSaved) onSaved();
     } catch (reason) {
       setError(reason);
     }

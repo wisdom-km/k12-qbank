@@ -45,6 +45,15 @@ class PgApprovals:
     def list_snapshots(self) -> tuple[ApprovalSnapshot, ...]:
         return _run(self._pool, _list)
 
+    def count_by_subject(self) -> dict[str, tuple[int, int]]:
+        """Questions per subject, and how many of them can go on a paper. Retired ones do not count."""
+        statement = """
+            SELECT subject_id, count(*), count(*) FILTER (WHERE question_approved AND answer_approved)
+            FROM approvals WHERE NOT retired GROUP BY subject_id
+        """
+        rows = _run(self._pool, lambda conn: conn.execute(statement).fetchall())
+        return {str(row[0]): (int(row[1]), int(row[2])) for row in rows}
+
     def require_snapshot(self, question_version_id: str) -> ApprovalSnapshot:
         found = self.read_snapshot(question_version_id)
         if found is None:

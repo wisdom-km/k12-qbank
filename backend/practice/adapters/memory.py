@@ -65,6 +65,10 @@ class MemoryPractice:
         with self._commit_lock:
             return tuple(self._papers.values())
 
+    def has_papers(self, teacher_id: str = "") -> bool:
+        """Any paper at all, or any paper of this teacher."""
+        return any(not teacher_id or paper.teacher_id == teacher_id for paper in self.list_papers())
+
     def list_papers_for_students(self, student_ids: Sequence[str]) -> tuple[Paper, ...]:
         """Same insertion order as list_papers, limited to these students."""
         wanted = {str(item) for item in student_ids if str(item).strip()}

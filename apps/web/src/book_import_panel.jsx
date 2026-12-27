@@ -120,7 +120,7 @@ export function BookImportPanel({ onImported }) {
   return (
     <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
       <h2>整书导入</h2>
-      <p className="note">把书文件夹拖进来，或选择文件夹。先预演，预演没有拦截再确认写入。规则在服务端。</p>
+      <p className="note">把书文件夹拖进来，或选择文件夹。先预演，没有问题再确认写入。</p>
       <div
         className={over ? "book-drop over border-2 border-dashed border-light-primary rounded-md p-gutter-lg min-h-40 bg-light-on-primary-container flex flex-col items-center justify-center text-center gap-gutter-sm" : "book-drop border-2 border-dashed border-light-outline-variant rounded-md p-gutter-lg min-h-40 bg-light-surface-container-low flex flex-col items-center justify-center text-center gap-gutter-sm"}
         onDragEnter={(event) => {
@@ -180,7 +180,10 @@ export function BookImportPanel({ onImported }) {
         <ErrorNote error={httpError} />
       )}
       {data && (
-        <div className="book-report">
+        <div className="book-report flex flex-col gap-gutter-sm">
+          <p className="font-body text-body-lg m-0" role="status" data-import-result>{importResult(data)}</p>
+          <details open={!importPreviewClean(data)}>
+          <summary className="cursor-pointer font-label text-label-md text-light-on-surface-variant min-h-11 flex items-center">逐页逐题明细</summary>
           <p>
             request_id {report.requestId} · <span className="book-status">{statusLabel(data)}</span>
             {data.reason ? " · " + data.reason : ""}
@@ -257,10 +260,23 @@ export function BookImportPanel({ onImported }) {
               </tbody>
             </table>
           </div>
+          </details>
         </div>
       )}
     </section>
   );
+}
+
+/** One sentence an administrator can act on. The codes stay in the details below it. */
+export function importResult(report) {
+  const fresh = countOf(report, "staged");
+  const kept = countOf(report, "kept");
+  const skipped = countOf(report, "skipped");
+  if (!importPreviewClean(report)) return "有内容对不上，这次没有写入。请按下面的明细改好文件，再预演一次。";
+  const rest = (kept ? "，" + kept + " 题已在题库里" : "") + (skipped ? "，" + skipped + " 题没有配到答案，跳过" : "");
+  if (!fresh) return "没有新题可以写入" + rest + "。" + (skipped ? "请检查答案页和配对，再预演一次。" : "");
+  if (report.dry_run) return "可以写入 " + fresh + " 题" + rest + "。还没有写入，请点「确认写入」。";
+  return "已写入 " + fresh + " 题" + rest + "。老师核验后才能出卷。";
 }
 
 function statusLabel(report) {
