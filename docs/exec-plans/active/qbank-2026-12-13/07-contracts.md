@@ -40,6 +40,8 @@ N02（2026-12-27）补充：
 - 错题列表多返回 `status_counts`。学生错题多返回 `options`。
 - `GET /api/student/mistakes/{mistake_id}/image` 只给本人、老师已打开照片开关、且照片没有归档的情况，其余一律 404。
 - 学生可以调用 `POST /api/account/password` 改自己的密码。
+- `GET /api/admin/student-accounts` 列出已有登录的学生，只有 `student_id`、`username`、`status`。
+- `POST /api/admin/student-accounts/batch` 收 `student_ids`（1 到 50 个，不重复）和 `mode`（`issue` 或 `reset`）。每名学生返回一行：`issued` 或 `reset` 带 `username` 和 `password`，`skipped` 带 `reason`。明文密码只在这一次响应里出现。两个接口都只给管理员。
 - 同一地址每分钟最多输错 20 次密码。成功登录和已被拦下的尝试不计数。
 - 没有 `Content-Length` 的超限请求返回 413。
 - 投影断网时自动重试两次，仍失败才回到安全封面并写明原因。401、403 和 409 不重试。

@@ -26,6 +26,10 @@ class MemoryLinks:
                 return None
             return self._rows.get(student_id)
 
+    def list_all(self) -> tuple[StudentAccountLink, ...]:
+        with self._lock:
+            return tuple(self._rows.values())
+
     def insert(self, link: StudentAccountLink) -> None:
         with self._lock:
             if link.student_id in self._rows or link.user_id in self._by_user:

@@ -23,6 +23,9 @@ class PgLinks:
         row = self._conn.execute(_SELECT + " WHERE user_id = %s", (user_id,)).fetchone()
         return None if row is None else _link(row)
 
+    def list_all(self) -> tuple[StudentAccountLink, ...]:
+        return tuple(_link(row) for row in self._conn.execute(_SELECT).fetchall())
+
     def insert(self, link: StudentAccountLink) -> None:
         try:
             self._conn.execute(

@@ -6,7 +6,7 @@ import { AiAccuracyPanel } from "./ai_accuracy_panel.jsx";
 import { BookImportPanel } from "./book_import_panel.jsx";
 import { LayoutOverridePanel } from "./layout_override_panel.jsx";
 import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
-import { AdminStudentAccountPanel } from "./admin_student_account_panel.jsx";
+import { AdminStudentAccounts } from "./admin_student_accounts.jsx";
 import { HandoverPanel } from "./admin_handover.jsx";
 import { TeacherList, subjectText, tone } from "./admin_people.jsx";
 import { AdminRoster } from "./admin_roster.jsx";
@@ -46,6 +46,7 @@ const GROUPS = [
 const PEOPLE = [
   ["teachers", "老师"],
   ["students", "学生"],
+  ["accounts", "学生账号"],
   ["grants", "谁教谁"],
   ["import", "批量导入"],
   ["data", "数据与备份"],
@@ -199,6 +200,7 @@ export function AdminPage() {
         onEvents={(id) => call("/api/students/" + id + "/enrollment-events")}
       />
       </div>
+      {people === "accounts" && <AdminStudentAccounts students={rosterActive || students} />}
       <div className={people === "grants" ? "contents" : "hidden"}>
       <section className={card}>
         <h2 className="font-headline text-headline-md">授权</h2>
@@ -217,10 +219,6 @@ export function AdminPage() {
           </select>
         </label>
         </div>
-        <AdminStudentAccountPanel
-          studentId={form.studentId}
-          externalId={((rosterActive || students).find((row) => row.student_id === form.studentId) || {}).external_id || ""}
-        />
         <SubjectPicker subjects={subjectRows} value={grantSubjectIds} onChange={setGrantSubjectIds} label="授权学科" showActions />
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <button type="button" className={btnPrimary} onClick={grantSelected}>
