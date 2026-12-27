@@ -241,10 +241,9 @@ describe("m07c portal admin and shared device", () => {
     await act(async () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent.includes("教师与学生授权")).click();
     });
-    await settle(() => document.querySelector("[name=grant-student]"));
-    await act(async () => {
-      setValue(document.querySelector("[name=grant-student]"), "student-1");
-    });
+    await act(async () => document.querySelector('[data-people="accounts"]').click());
+    await settle(() => document.querySelector('[data-account-manage="student-1"]'));
+    await act(async () => document.querySelector('[data-account-manage="student-1"]').click());
     await settle(() => document.body.textContent.includes("未开通"));
     expect(document.body.textContent).toContain("初始密码不会印在纸卷上，请当面交付");
     await act(async () => {

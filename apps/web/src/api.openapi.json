@@ -1013,6 +1013,58 @@
         }
       }
     },
+    "/api/admin/student-accounts": {
+      "get": {
+        "summary": "Accounts List",
+        "operationId": "accounts_list_api_admin_student_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/student-accounts/batch": {
+      "post": {
+        "summary": "Accounts Batch",
+        "operationId": "accounts_batch_api_admin_student_accounts_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountBatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/institution/academic": {
       "get": {
         "summary": "Academic Public",
@@ -8110,6 +8162,31 @@
           "max_grade_code"
         ],
         "title": "AcademicBody"
+      },
+      "AccountBatchBody": {
+        "properties": {
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "issue",
+              "reset"
+            ],
+            "title": "Mode",
+            "default": "issue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_ids"
+        ],
+        "title": "AccountBatchBody"
       },
       "AccountBody": {
         "properties": {

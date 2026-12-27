@@ -207,3 +207,12 @@ input[type="range"] {
 .ok {
   color: #1a7f37;
 }
+
+/* The password sheet prints alone. The page behind it stays off the paper. */
+@media print {
+  body.has-print-sheet > *:not(.print-sheet) { display: none !important; }
+  .print-sheet { position: static !important; overflow: visible !important; }
+  .print-hide { display: none !important; }
+  .print-slips { grid-template-columns: 1fr 1fr !important; }
+  .print-slip { break-inside: avoid; }
+}

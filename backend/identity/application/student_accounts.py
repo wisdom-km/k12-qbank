@@ -39,7 +39,7 @@ def issue_student_account(
     if db.links.by_student(student_id) is not None:  # type: ignore[attr-defined]
         _note(deps, request_id, mark, actor, "", "issue_student_account", "validation_failed")
         return Err("validation_failed", "validation_failed")
-    username = _login_name(login_name, str(getattr(student, "external_id", "") or ""))
+    username = login_name_for(login_name, str(getattr(student, "external_id", "") or ""))
     if username is None:
         _note(deps, request_id, mark, actor, "", "issue_student_account", "validation_failed")
         return Err("validation_failed", "validation_failed")
@@ -49,13 +49,37 @@ def issue_student_account(
     if db.users.by_username(username) is not None:  # type: ignore[attr-defined]
         _note(deps, request_id, mark, actor, "", "issue_student_account", "username_taken")
         return Err("username_taken", "username_taken")
+    return _insert_account(db, actor, student_id, username, deps.hasher.hash(secret), deps, request_id, mark)
+
+
+def issue_with_hash(
+    db: object, actor: object, student_id: str, password_hash: str, deps: Deps, request_id: str
+) -> Ok[dict[str, str]] | Err:
+    """One login of a batch. The caller has checked the student and hashed the password."""
+    student = db.students.by_id(student_id)  # type: ignore[attr-defined]
+    username = login_name_for("", str(getattr(student, "external_id", "") or ""))
+    if username is None:
+        return Err("validation_failed", "validation_failed")
+    return _insert_account(db, actor, student_id, username, password_hash, deps, request_id, started())
+
+
+def _insert_account(
+    db: object,
+    actor: object,
+    student_id: str,
+    username: str,
+    password_hash: str,
+    deps: Deps,
+    request_id: str,
+    mark: float,
+) -> Ok[dict[str, str]] | Err:
     now = deps.clock.now()
     user = User(
         user_id=str(uuid.uuid4()),
         username=username,
         role="student",
         status="active",
-        password_hash=deps.hasher.hash(secret),
+        password_hash=password_hash,
         password_algo="argon2id",
         created_at=now,
         updated_at=now,
@@ -97,8 +121,19 @@ def reset_student_password(
     if not password_ok(secret):
         _note(deps, request_id, mark, actor, link.user_id, "reset_student_password", "weak_password")
         return Err("weak_password", "weak_password")
+    return reset_with_hash(db, actor, student_id, deps.hasher.hash(secret), deps, request_id)
+
+
+def reset_with_hash(
+    db: object, actor: object, student_id: str, password_hash: str, deps: Deps, request_id: str
+) -> Ok[dict[str, str]] | Err:
+    """Write a new password and close every open session of this student."""
+    mark = started()
+    link = db.links.by_student(student_id)  # type: ignore[attr-defined]
+    if link is None:
+        return Err("not_found", "not_found")
     now = deps.clock.now()
-    db.users.update_password(link.user_id, deps.hasher.hash(secret), "argon2id", now)  # type: ignore[attr-defined]
+    db.users.update_password(link.user_id, password_hash, "argon2id", now)  # type: ignore[attr-defined]
     revoked = revoke_all_sessions_for(db, actor, link.user_id, deps, request_id)
     if isinstance(revoked, Err):
         return revoked
@@ -175,7 +210,7 @@ def bound_student_id(db: object, user_id: str) -> str:
     return link.student_id
 
 
-def _login_name(login_name: str, external_id: str) -> str | None:
+def login_name_for(login_name: str, external_id: str) -> str | None:
     chosen = login_name.strip() or external_id.strip().lower()
     if not username_ok(chosen):
         return None
