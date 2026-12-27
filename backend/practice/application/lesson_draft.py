@@ -17,7 +17,20 @@ _LEVELS = {"basic": 0, "medium": 1, "hard": 2}
 _QUESTIONS = 2
 _WEAK_QUESTIONS = 3
 # A tool is offered when the point name says what it shows. The teacher can remove the step.
-_WIDGET_WORDS = {"number_line": ("数轴", "绝对值", "相反数", "有理数的大小比较")}
+_WIDGET_WORDS = {
+    "number_line": ("数轴", "绝对值", "相反数", "有理数的大小比较"),
+    "number_add": ("有理数加", "有理数的加", "有理数减", "有理数的减"),
+    "coordinate_plane": ("直角坐标系", "点的坐标", "坐标与对称"),
+    "linear_function": ("一次函数", "正比例函数"),
+    "inverse_function": ("反比例函数",),
+    "quadratic_function": ("二次函数", "抛物线"),
+    "parallel_angles": ("平行线", "同位角", "内错角", "同旁内角", "对顶角"),
+    "triangle": ("三角形的内角", "三角形内角和", "三角形的分类", "三角形的高", "三角形的中线", "三角形的角平分线"),
+    "pythagoras": ("勾股定理",),
+    "circle_angle": ("圆周角", "圆心角"),
+    "trig_ratio": ("锐角三角函数", "正弦", "余弦", "正切"),
+    "data_center": ("平均数", "中位数", "众数"),
+}
 
 
 @dataclass(frozen=True)
@@ -43,7 +56,10 @@ class DraftQuestion:
     point_ids: tuple[str, ...]
 
 
-def widget_for(name: str) -> str:
+def widget_for(name: str, subject_id: str = "math") -> str:
+    """Every tool so far is a mathematics tool."""
+    if subject_id != "math":
+        return ""
     for key, words in _WIDGET_WORDS.items():
         if any(word in name for word in words):
             return key
@@ -72,6 +88,7 @@ def draft_lesson(
     questions: Iterable[DraftQuestion],
     book_order: Sequence[str],
     weak: Mapping[str, int],
+    subject_id: str = "math",
 ) -> dict[str, object]:
     order = teaching_order(chosen, points, book_order)
     card_rows = sorted(cards, key=lambda row: (_CARD_ORDER.get(row.card_type, 9), row.title, row.card_id))
@@ -91,7 +108,7 @@ def draft_lesson(
             lacking.append({"point_id": point_id, "name": point.name, "lacks": lacks})
         fresh_cards = [row for row in own_cards if row.card_id not in used]
         fresh_questions = [row for row in own_questions if row.question_version_id not in used]
-        widget = widget_for(point.name)
+        widget = widget_for(point.name, subject_id)
         if widget in used or budget < 3:
             widget = ""
         wanted = _spread(fresh_questions, _WEAK_QUESTIONS if weak.get(point_id) else _QUESTIONS)

@@ -298,6 +298,6 @@ CI 全绿也不等于上表里「未落地」的项目已经在拦。`M-02 RECOR
 2. 课次保存步骤的副本。之后改卡片或教案，不改已经上过的课。
 3. 不带小班的课次 `course_id` 为空，只有创建它的老师能读，也不能写出勤和课堂练习。
 4. 投影只返回允许公开的字段。加新的步骤字段时，同时改 `teaching_presentation.py` 和它的字段名单测试。
-5. 互动组件用固定的键，登记在 `backend/practice/domain/teaching.py` 的 `WIDGETS`，未知的键拒绝。前端按键选择组件。
+5. 互动组件用固定的键，登记在 `backend/practice/domain/teaching.py` 的 `WIDGETS`，未知的键拒绝。前端在 `apps/web/src/widgets/index.jsx` 按键选择组件，`tests/test_n09_widgets.py` 比对两边。键不能改名，已存的教案会引用它。目前的组件都是数学的，其他学科不返回。
 6. 统计薄弱点前先过滤授权，只返回人数，不返回是哪几名学生。
 

@@ -18,6 +18,7 @@ import {
 import { MathRichText } from "./math_rich_text.jsx";
 import { formatMathText } from "./math_text.js";
 import { btnOutline, btnPrimary, btnText, field } from "./ui_tone.js";
+import { ClassroomTool } from "./widgets/index.jsx";
 
 const BASE = "/api/practice/teaching";
 const KIND = { card: "知识卡", question: "例题", interactive: "互动", note: "讲解" };
@@ -317,6 +318,7 @@ function stockText(row) {
 function Step({ call, step, index, last, onChange, onMove, onRemove }) {
   const [sections, setSections] = useState(null);
   const [failed, setFailed] = useState("");
+  const [trying, setTrying] = useState(false);
   const own = step.step_type === "note";
 
   async function look() {
@@ -346,6 +348,8 @@ function Step({ call, step, index, last, onChange, onMove, onRemove }) {
         ) : <span className="font-title text-title-sm break-words">{step.title}</span>}
         {step.preview ? <span className="formula font-body text-body-md break-words">{formatMathText(step.preview)}</span> : null}
         {step.step_type === "card" ? <button type="button" className={btnText + " self-start !px-0"} aria-expanded={Boolean(sections)} onClick={look}>{sections ? "收起内容" : "看内容"}</button> : null}
+        {step.widget ? <button type="button" className={btnText + " self-start !px-0"} aria-expanded={trying} onClick={() => setTrying((now) => !now)}>{trying ? "收起" : "试一试"}</button> : null}
+        {trying ? <div className="rounded border border-light-outline-variant p-gutter-sm min-w-0"><ClassroomTool name={step.widget} /></div> : null}
         {failed ? <p role="alert" className="m-0 font-body text-body-sm text-light-error">{failed}</p> : null}
         {sections ? sections.map((row, at) => (
           <div key={at} className="rounded bg-light-surface-container-low p-gutter-sm min-w-0 overflow-x-auto">
@@ -381,10 +385,13 @@ function AddStep({ open, full, questions, widgets, onOpen, onAdd }) {
       <div className="flex flex-wrap gap-gutter-xs" role="group" aria-label="自己加一步">
         <button type="button" className={btnText} aria-expanded={open === "question"} onClick={() => onOpen(open === "question" ? "" : "question")}><Icon name="plus" />例题</button>
         <button type="button" className={btnText} onClick={() => onAdd({ step_type: "note", title: "", public_body: "" })}><Icon name="plus" />讲解</button>
-        {widgets.map((row) => (
-          <button key={row.key} type="button" className={btnText} onClick={() => onAdd({ step_type: "interactive", title: row.label, widget: row.key })}><Icon name="plus" />{row.label}</button>
-        ))}
+        {widgets.length ? <button type="button" className={btnText} aria-expanded={open === "widget"} onClick={() => onOpen(open === "widget" ? "" : "widget")}><Icon name="plus" />互动</button> : null}
       </div>
+      {open === "widget" ? (
+        <div role="group" aria-label="选互动组件" className="rounded border border-light-outline-variant p-gutter-sm flex flex-wrap gap-gutter-xs min-w-0">
+          {widgets.map((row) => <button key={row.key} type="button" className={chipPlain} onClick={() => onAdd({ step_type: "interactive", title: row.label, widget: row.key })}>{row.label}</button>)}
+        </div>
+      ) : null}
       {open === "question" ? (
         <div className="rounded border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-xs min-w-0">
           <input aria-label="搜索题库" type="search" className={field} placeholder="搜索题干" value={query} onChange={(event) => setQuery(event.target.value)} />
