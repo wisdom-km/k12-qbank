@@ -28,6 +28,7 @@ class WindowLimiter:
     def check(self, username_hash: str, ip_hash: str, now: datetime) -> str | None:
         if not self._enabled:
             return None
+        # A whole class signs in from one school address, so only wrong passwords count.
         if self._attempts.count_ip(ip_hash, now - self._ip_window) >= self._ip_limit:
             return "ip_throttled"
         if self._attempts.count_fails(username_hash, now - self._account_window) >= self._account_limit:

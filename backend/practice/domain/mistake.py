@@ -228,13 +228,20 @@ def plan_bound(
     question_version_id: str,
     actor_id: str,
     now: str,
+    *,
+    was_wrong: bool = False,
 ) -> Step | None:
+    """was_wrong: this same answer was already judged wrong. Judging it again is not one more error."""
     if record.lifecycle_status == "invalidated" or bool(getattr(decision, "needs_recheck", False)):
         return None
     verdict = str(getattr(decision, "verdict", "") or "")
     decision_id = str(getattr(decision, "decision_id", "") or "")
     paper_id = str(getattr(decision, "paper_id", "") or "")
     order_no = int(getattr(decision, "order_no", 0) or 0)
+    if was_wrong and verdict in WRONG:
+        return None
+    if was_wrong and verdict == "correct":
+        record = replace(record, repeat_error_count=max(0, record.repeat_error_count - 1))
     if kind == "correction":
         return _correction_grade(record, verdict, decision_id, paper_id, order_no, actor_id, now)
     if kind == "verification":
@@ -328,6 +335,29 @@ def plan_issue_verification(
         question_version_id=question_version_id,
         actor_id=actor_id,
     )
+
+
+def plan_withdraw(record: MistakeRecord, paper_id: str, before: str, actor_id: str, now: str) -> Step | None:
+    """The correction or verification paper was deleted unused. The mistake waits for a new one again.
+
+    before is the status the mistake had when that verification paper was issued.
+    """
+    status = record.lifecycle_status
+    if record.verification_paper_id == paper_id:
+        freed = replace(
+            record,
+            verification_paper_id="",
+            verification_order_no=0,
+            verification_question_version_id="",
+            verification_confirmed_at="",
+            lifecycle_status=(before or "pending_correction") if status == "pending_verification" else status,
+            updated_at=now,
+        )
+    elif record.correction_paper_id == paper_id:
+        freed = replace(record, correction_paper_id="", correction_order_no=0, updated_at=now)
+    else:
+        return None
+    return _step(freed, "paper_withdrawn", status, paper_id=paper_id, actor_id=actor_id)
 
 
 def plan_mastery(

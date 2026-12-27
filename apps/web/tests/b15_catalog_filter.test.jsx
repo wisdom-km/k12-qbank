@@ -238,13 +238,19 @@ describe("batch b15 catalog filter and basket order", () => {
       boxes[0].click();
       boxes[1].click();
     });
-    await settle(() => document.body.textContent.includes("第 2 题"));
+    await settle(() => document.body.textContent.includes("组卷篮 (2 题)"));
     const down = [...document.querySelectorAll("button[aria-label=下移]")];
     expect(down[0].disabled).toBe(false);
     expect(down[down.length - 1].disabled).toBe(true);
     expect(document.querySelector("button[aria-label=置顶]").disabled).toBe(true);
     await act(async () => {
       down[0].click();
+    });
+    const issueButton = () => [...document.querySelectorAll("button")].find((item) => item.textContent === "出卷");
+    expect(issueButton().disabled).toBe(true);
+    expect(document.body.textContent).toContain("勾选学生后就能出卷");
+    await act(async () => {
+      document.querySelector('[aria-label="发给谁"] input[type="checkbox"]').click();
     });
     await act(async () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent === "出卷").click();

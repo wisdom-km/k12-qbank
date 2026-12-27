@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 
 from backend.knowledge.models import (
@@ -202,6 +202,12 @@ class MemoryTagger:
 
     def methods_on(self, question_version_id: str) -> tuple[QuestionMethod, ...]:
         return tuple(link for link in self._method_links if link.question_version_id == question_version_id)
+
+    def points_on_many(self, question_version_ids: Sequence[str]) -> dict[str, tuple[QuestionKnowledge, ...]]:
+        return {version: found for version in question_version_ids if (found := self.points_on(version))}
+
+    def methods_on_many(self, question_version_ids: Sequence[str]) -> dict[str, tuple[QuestionMethod, ...]]:
+        return {version: found for version in question_version_ids if (found := self.methods_on(version))}
 
     def versions_for_point(self, knowledge_point_id: str) -> tuple[str, ...]:
         seen: list[str] = []

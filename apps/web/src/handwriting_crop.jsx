@@ -32,7 +32,7 @@ export function HandwritingCrop({ src, boxes, pageNo, active }) {
   return (
     <figure className="bg-light-surface-container-low rounded-md p-gutter-sm flex flex-col gap-gutter-xs">
       <figcaption className="font-label text-label-md text-light-on-surface-variant">作答区域特写</figcaption>
-      <img className="max-w-full h-auto rounded-md border border-light-outline-variant" src={preview} alt="作答区域特写" />
+      <img className="max-w-full max-h-56 w-auto h-auto object-contain self-start rounded-md border border-light-outline-variant" src={preview} alt="作答区域特写" />
     </figure>
   );
 }

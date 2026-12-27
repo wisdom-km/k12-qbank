@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call as apiCall } from "./auth.js";
 import { MathRichText } from "./math_rich_text.jsx";
 import { NumberLineWidget } from "./number_line_widget.jsx";
 import { TeachingBoardLayer, TeachingBoardTools, useTeachingBoard } from "./teaching_board_canvas.jsx";
-import { btnOutline, btnPrimary } from "./ui_tone.js";
+import { btnOutline, btnPrimary, btnText } from "./ui_tone.js";
 
 const COVER = "课堂演示准备中 / 安全封面";
+const LOST = "网络断开了，已回到安全封面。连上网后点「进入/继续公开演示」，会回到刚才那一页。";
+const RETRY_WAITS = [500, 1500];
 
 export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
   const [held, setHeld] = useState(null);
@@ -16,6 +18,8 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
   const [localBlank, setLocalBlank] = useState(false);
   const [full, setFull] = useState(false);
   const [showLine, setShowLine] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const latest = useRef(0);
   const board = useTeachingBoard(sessionId, call, entered && !localBlank);
 
   const base = "/api/practice/teaching/sessions/" + sessionId + "/presentation";
@@ -54,19 +58,28 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
   }, []);
 
   async function commit(patch) {
+    const turn = ++latest.current;
     try {
-      const body = await call(base + "/state", { method: "PUT", body: JSON.stringify(patch) });
+      const body = await steady(
+        () => call(base + "/state", { method: "PUT", body: JSON.stringify(patch) }),
+        () => turn === latest.current && setWaiting(true),
+        () => turn === latest.current,
+      );
+      if (turn !== latest.current) return body;
+      setWaiting(false);
       setHeld(body);
       setTitle(body.title || "课堂演示");
       setNotice(body.safe_cover_notice || COVER);
       setLocalBlank(Boolean(body.blank_screen));
       return body;
-    } catch {
+    } catch (reason) {
+      if (turn !== latest.current) return null;
+      setWaiting(false);
       setEntered(false);
       setHeld(null);
       setLocalBlank(false);
       setAskStop(false);
-      setNotice(COVER);
+      setNotice(passing(reason) ? LOST : COVER);
       return null;
     }
   }
@@ -74,20 +87,20 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
   async function enterShow() {
     try {
       let body = held;
-      if (!body) body = await call(base);
+      if (!body) body = await steady(() => call(base));
       if (body.safe_cover) {
-        body = await call(base + "/state", { method: "PUT", body: JSON.stringify({ safe_cover: false }) });
+        body = await steady(() => call(base + "/state", { method: "PUT", body: JSON.stringify({ safe_cover: false }) }));
       }
       setHeld(body);
       setTitle(body.title || "课堂演示");
       setNotice(body.safe_cover_notice || COVER);
       setLocalBlank(Boolean(body.blank_screen));
       setEntered(true);
-    } catch {
+    } catch (reason) {
       setHeld(null);
       setEntered(false);
       setLocalBlank(false);
-      setNotice(COVER);
+      setNotice(passing(reason) ? LOST : COVER);
     }
   }
 
@@ -190,36 +203,8 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
         {entered ? (
           <p id="present-progress" className="font-label text-label-lg">{stepCount ? (index + 1) + " / " + stepCount : "0 / 0"}</p>
         ) : null}
+        {waiting ? <p id="present-waiting" role="status" className="font-label text-label-md m-0">正在重新连接…</p> : null}
       </header>
-      {entered && !black ? (
-        <div className="shrink-0 flex flex-wrap gap-gutter-xs p-gutter-sm min-w-0">
-          <button type="button" id="present-prev" className={btnOutline} onClick={() => move(-1)}>上一页</button>
-          <button type="button" id="present-next" className={btnOutline} onClick={() => move(1)}>下一页</button>
-          <button type="button" id="present-substep" className={btnOutline} onClick={revealMore} disabled={!step || subShown >= subTotal}>分步展开</button>
-          <button type="button" id="present-answer" className={btnOutline} onClick={toggleAnswer} disabled={!step || step.step_type !== "question"}>
-            {!step || step.step_type !== "question" ? "无需答案揭示" : step.answer_revealed ? "隐藏答案" : "揭示答案"}
-          </button>
-          <button type="button" id="present-zoom-100" className={zoom === 100 ? btnPrimary : btnOutline} onClick={() => setZoom(100)}>100%</button>
-          <button type="button" id="present-zoom-125" className={zoom === 125 ? btnPrimary : btnOutline} onClick={() => setZoom(125)}>125%</button>
-          <button type="button" id="present-zoom-150" className={zoom === 150 ? btnPrimary : btnOutline} onClick={() => setZoom(150)}>150%</button>
-          <button type="button" id="present-blank" className={btnOutline} onClick={toggleBlank}>暂停黑屏</button>
-          <button type="button" id="present-full" className={btnOutline} onClick={toggleFull}>{full ? "退出全屏" : "进入全屏"}</button>
-          <label className="inline-flex items-center gap-gutter-xs font-label text-label-sm min-w-0">
-            播放进度
-            <input
-              id="present-range"
-              type="range"
-              min="0"
-              max={Math.max(stepCount - 1, 0)}
-              value={Math.min(index, Math.max(stepCount - 1, 0))}
-              onChange={(event) => commit({ current_step_index: Number(event.target.value) })}
-            />
-          </label>
-          <button type="button" id="present-number-line" className={showLine ? btnPrimary : btnOutline} onClick={() => setShowLine((value) => !value)}>数轴与绝对值</button>
-          <TeachingBoardTools board={board} />
-          <button type="button" id="present-stop" className={btnOutline} onClick={() => setAskStop(true)}>停止投影并返回备课工作台</button>
-        </div>
-      ) : null}
       {entered && !black && showLine ? (
         <div id="present-number-line-panel" className="shrink-0 max-h-64 overflow-auto border-b border-light-outline-variant min-w-0">
           <NumberLineWidget />
@@ -238,10 +223,10 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
           <article
             id="present-slide"
             data-zoom={zoom}
-            className="h-full min-w-0 max-w-full overflow-auto p-gutter-lg"
-            style={{ fontSize: zoom + "%" }}
+            className="h-full min-w-0 max-w-full overflow-auto px-[6vw] py-[5vh] leading-relaxed [&_.math-rich]:text-[1em] [&_.math-rich]:leading-relaxed"
+            style={{ fontSize: "calc(clamp(1.25rem, 2.4vw, 3rem) * " + zoom / 100 + ")" }}
           >
-            <h2 className="font-title text-title-lg m-0">{step.title}</h2>
+            <h2 className="font-title text-[1.5em] font-semibold leading-tight mt-0 mb-[0.6em]">{step.title}</h2>
             <MathRichText text={step.public_content || ""} />
             {(step.substeps && step.substeps.items ? step.substeps.items : []).map((item, itemIndex) => (
               <div key={step.step_id + "-" + itemIndex} className="mt-gutter-sm">
@@ -257,6 +242,40 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
         ) : null}
         {entered && !black ? <TeachingBoardLayer board={board} /> : null}
       </div>
+      {entered && !black ? (
+        <div className="shrink-0 flex flex-wrap items-center justify-center gap-gutter-xs p-gutter-sm border-t border-light-outline-variant bg-light-surface-container-lowest min-w-0">
+          <button type="button" id="present-prev" className={btnOutline} onClick={() => move(-1)}>上一页</button>
+          <button type="button" id="present-next" className={btnPrimary} onClick={() => move(1)}>下一页</button>
+          <button type="button" id="present-substep" className={btnOutline} onClick={revealMore} disabled={!step || subShown >= subTotal}>分步展开</button>
+          <button type="button" id="present-answer" className={btnOutline} onClick={toggleAnswer} disabled={!step || step.step_type !== "question"}>
+            {!step || step.step_type !== "question" ? "无需答案揭示" : step.answer_revealed ? "隐藏答案" : "揭示答案"}
+          </button>
+          <button type="button" id="present-blank" className={btnOutline} onClick={toggleBlank}>暂停黑屏</button>
+          <TeachingBoardTools board={board} />
+          <details id="present-more" className="relative min-w-0">
+            <summary className={btnText + " cursor-pointer list-none"}>更多</summary>
+            <div className="absolute bottom-full right-0 z-10 mb-gutter-xs w-72 flex flex-wrap items-center gap-gutter-xs p-gutter-sm rounded-xl border border-light-outline-variant bg-light-surface-container-lowest shadow-lg">
+              <button type="button" id="present-zoom-100" className={zoom === 100 ? btnPrimary : btnOutline} onClick={() => setZoom(100)}>100%</button>
+              <button type="button" id="present-zoom-125" className={zoom === 125 ? btnPrimary : btnOutline} onClick={() => setZoom(125)}>125%</button>
+              <button type="button" id="present-zoom-150" className={zoom === 150 ? btnPrimary : btnOutline} onClick={() => setZoom(150)}>150%</button>
+              <button type="button" id="present-full" className={btnOutline} onClick={toggleFull}>{full ? "退出全屏" : "进入全屏"}</button>
+              <label className="inline-flex items-center gap-gutter-xs font-label text-label-sm min-w-0">
+                播放进度
+                <input
+                  id="present-range"
+                  type="range"
+                  min="0"
+                  max={Math.max(stepCount - 1, 0)}
+                  value={Math.min(index, Math.max(stepCount - 1, 0))}
+                  onChange={(event) => commit({ current_step_index: Number(event.target.value) })}
+                />
+              </label>
+              <button type="button" id="present-number-line" className={showLine ? btnPrimary : btnOutline} onClick={() => setShowLine((value) => !value)}>数轴与绝对值</button>
+            </div>
+          </details>
+          <button type="button" id="present-stop" className={btnText} onClick={() => setAskStop(true)}>结束投影</button>
+        </div>
+      ) : null}
       {black ? (
         <div id="present-black" className="fixed inset-0 z-50 bg-black text-white flex items-center justify-center">
           <button type="button" id="present-blank-off" className={btnOutline} onClick={toggleBlank}>结束黑屏</button>
@@ -275,6 +294,27 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
       ) : null}
     </div>
   );
+}
+
+/** Only a dropped line or a server hiccup is worth trying again. A refusal is an answer. */
+function passing(reason) {
+  const status = reason ? reason.status : undefined;
+  return status === 0 || Number(status) >= 500;
+}
+
+/** Saving a slide position twice is harmless, so a short network drop does not interrupt the lesson. */
+async function steady(task, onWait = () => {}, wanted = () => true) {
+  for (const wait of RETRY_WAITS) {
+    try {
+      return await task();
+    } catch (reason) {
+      if (!passing(reason) || !wanted()) throw reason;
+      onWait();
+      await new Promise((done) => setTimeout(done, wait));
+      if (!wanted()) throw reason;
+    }
+  }
+  return task();
 }
 
 function currentStep(held) {

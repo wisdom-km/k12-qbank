@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -249,7 +250,7 @@ def register_teaching(app: FastAPI) -> None:
                 request_id=request.state.request_id,
             )
 
-        return _json(request, run_use(request, work))
+        return _json(request, await run_in_threadpool(run_use, request, work))
 
     @app.put("/api/practice/teaching/activities/{activity_id}/responses/{student_id}")
     def response_put(activity_id: str, student_id: str, body: ResponseBody, request: Request) -> JSONResponse:

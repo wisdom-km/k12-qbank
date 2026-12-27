@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from backend.bootstrap.http_errors import error_response, run_use
 from backend.bootstrap.routes_admin import _user_body
 from backend.identity.application.academic_admin import read_academic, save_academic
+from backend.identity.application.guard import admin_or_school
 from backend.identity.application.roster import (
     archive_roster_student,
     create_roster_student,
@@ -21,6 +22,7 @@ from backend.identity.application.roster import (
     update_roster_student,
 )
 from backend.kernel.result import Err, Ok
+from backend.practice.application.reassign_papers import move_papers, open_papers
 
 
 class PermissionBody(BaseModel):
@@ -67,6 +69,13 @@ class HandoverBody(BaseModel):
     to_teacher_id: str
     subject_id: str
     student_ids: list[str] | None = None
+    move_open_papers: bool = True
+
+
+class HandoverPreviewBody(BaseModel):
+    from_teacher_id: str
+    subject_id: str
+    student_ids: list[str]
 
 
 def register_roster(app: FastAPI) -> None:
@@ -109,6 +118,10 @@ def register_roster(app: FastAPI) -> None:
     @app.post("/api/admin/grants/handover")
     def grants_handover(body: HandoverBody, request: Request) -> JSONResponse:
         return _handover(body, request)
+
+    @app.post("/api/admin/grants/handover/preview")
+    def grants_handover_preview(body: HandoverPreviewBody, request: Request) -> JSONResponse:
+        return _handover_preview(body, request)
 
 
 def _academic_read(request: Request) -> JSONResponse:
@@ -189,11 +202,50 @@ def _handover(body: HandoverBody, request: Request) -> JSONResponse:
     payload = body.model_dump(exclude_unset=True)
     if "student_ids" not in payload:
         payload["student_ids"] = None
-    result = run_use(
-        request,
-        lambda db: handover_grants(db, request.state.actor, payload, request.app.state.deps, request.state.request_id),
+    move = bool(payload.pop("move_open_papers", True))
+    source, target = body.from_teacher_id.strip(), body.to_teacher_id.strip()
+    loop, actor = request.app.state.loop, request.state.actor
+
+    def work(db: object) -> Ok[object] | Err:
+        """Grants and papers move in one transaction, or neither moves."""
+        handed = handover_grants(db, actor, payload, request.app.state.deps, request.state.request_id)
+        if isinstance(handed, Err):
+            return handed
+        waiting = _waiting_papers(loop, source, body.subject_id.strip(), handed.value) if move else ()
+        conn = getattr(db, "conn", None)
+        moved = move_papers(
+            loop.practice if conn is None else loop.practice.on(conn),
+            waiting,
+            from_teacher_id=source,
+            to_teacher_id=target,
+            actor_id=str(actor.user_id),
+            actor_role=str(actor.role),
+            logger=loop.logger,
+            request_id=request.state.request_id,
+        )
+        return Ok({"count": len(handed.value), "papers_moved": moved})
+
+    return _json(request, run_use(request, work))
+
+
+def _handover_preview(body: HandoverPreviewBody, request: Request) -> JSONResponse:
+    refused = admin_or_school(request.state.actor)
+    if refused is not None:
+        return error_response(request.state.request_id, refused)
+    loop = request.app.state.loop
+    waiting = _waiting_papers(loop, body.from_teacher_id.strip(), body.subject_id.strip(), body.student_ids)
+    return JSONResponse({"open_papers": len(waiting)})
+
+
+def _waiting_papers(loop: object, teacher_id: str, subject_id: str, student_ids: object) -> tuple[str, ...]:
+    return open_papers(
+        loop.practice,  # type: ignore[attr-defined]
+        loop.items,  # type: ignore[attr-defined]
+        loop.decisions,  # type: ignore[attr-defined]
+        teacher_id=teacher_id,
+        subject_id=subject_id,
+        student_ids=[str(item) for item in student_ids],  # type: ignore[attr-defined]
     )
-    return _json(request, result)
 
 
 def _created(db: object, request: Request, payload: dict[str, object]) -> Ok[object] | Err:

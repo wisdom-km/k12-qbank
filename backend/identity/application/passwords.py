@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.identity.application.deps import Deps
-from backend.identity.application.guard import admin_only, signed_in
+from backend.identity.application.guard import account_owner, admin_only
 from backend.identity.application.notes import note, started
 from backend.identity.application.sessions import revoke_all_sessions_for
 from backend.identity.domain.rules import password_ok
@@ -21,7 +21,7 @@ def change_own_password(
 ) -> Ok[None] | Err:
     """Every other device signs in again. The session that made the change stays."""
     mark = started()
-    refused = signed_in(actor)
+    refused = account_owner(actor)
     if refused is not None:
         note(deps, request_id, mark, action="change_own_password", actor=actor, target_kind="user", target_id="", outcome="err", reason_code="permission_denied")
         return refused

@@ -816,6 +816,43 @@
         }
       }
     },
+    "/api/student/mistakes/{mistake_id}/image": {
+      "get": {
+        "summary": "Mistake Image",
+        "operationId": "mistake_image_api_student_mistakes__mistake_id__image_get",
+        "parameters": [
+          {
+            "name": "mistake_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Mistake Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/student/reports": {
       "get": {
         "summary": "Reports",
@@ -1219,6 +1256,42 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/HandoverBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/grants/handover/preview": {
+      "post": {
+        "summary": "Grants Handover Preview",
+        "operationId": "grants_handover_preview_api_admin_grants_handover_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverPreviewBody"
               }
             }
           },
@@ -8977,6 +9050,12 @@
             "type": "string",
             "title": "Paper Title",
             "default": ""
+          },
+          "operation_key": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Operation Key",
+            "default": ""
           }
         },
         "type": "object",
@@ -9273,6 +9352,11 @@
               }
             ],
             "title": "Student Ids"
+          },
+          "move_open_papers": {
+            "type": "boolean",
+            "title": "Move Open Papers",
+            "default": true
           }
         },
         "type": "object",
@@ -9282,6 +9366,32 @@
           "subject_id"
         ],
         "title": "HandoverBody"
+      },
+      "HandoverPreviewBody": {
+        "properties": {
+          "from_teacher_id": {
+            "type": "string",
+            "title": "From Teacher Id"
+          },
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_teacher_id",
+          "subject_id",
+          "student_ids"
+        ],
+        "title": "HandoverPreviewBody"
       },
       "IssueBody": {
         "properties": {
@@ -11367,6 +11477,12 @@
           "paper_title": {
             "type": "string",
             "title": "Paper Title",
+            "default": ""
+          },
+          "operation_key": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Operation Key",
             "default": ""
           }
         },

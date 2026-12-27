@@ -65,7 +65,14 @@ class MemoryDecisions:
         """One paper at a time. The view methods do not take this lock again."""
         del paper_id
         with self._lock:
-            return work(_MemoryView(self))
+            view = _MemoryView(self)
+            rows = dict(self._rows)
+            try:
+                return work(view)
+            except BaseException:
+                self._rows = rows
+                view.undo()
+                raise
 
     def _current(self, paper_id: str, order_no: int) -> TeacherDecision | None:
         for row in self._rows.values():
@@ -77,6 +84,16 @@ class MemoryDecisions:
 class _MemoryView:
     def __init__(self, store: MemoryDecisions) -> None:
         self._store = store
+        self._undo: list[Callable[[], None]] = []
+
+    def mistakes(self, port: object) -> object:
+        """The mistake rows that must change together with this conclusion."""
+        self._undo.append(port.mark())  # type: ignore[attr-defined]
+        return port
+
+    def undo(self) -> None:
+        for restore in reversed(self._undo):
+            restore()
 
     def current(self, paper_id: str, order_no: int) -> TeacherDecision | None:
         return self._store._current(paper_id, order_no)

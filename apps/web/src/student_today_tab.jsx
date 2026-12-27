@@ -1,23 +1,23 @@
 import { useEffect, useState } from "react";
 import { MathRichText } from "./math_rich_text.jsx";
 import { studentCall, subjectQuery } from "./student_portal_shared.js";
-import { btnOutline, btnPrimary, card } from "./ui_tone.js";
+import { btnPrimary, btnText, btnWide, card, verdictOff } from "./ui_tone.js";
 
 const RATINGS = [
-  ["forgot", "忘记"],
-  ["hard", "困难"],
-  ["remembered", "记住"],
-  ["easy", "连续熟悉"],
-  ["skip", "跳过"],
+  ["forgot", "忘了"],
+  ["hard", "有点难"],
+  ["remembered", "记得"],
+  ["easy", "很熟"],
 ];
 
 const SOURCES = {
-  teacher_task: "教师任务",
-  mistake: "错题卡",
-  self_study: "自主学习",
+  teacher_task: "老师布置",
+  mistake: "来自错题",
+  self_study: "自己加的",
 };
 
-export function StudentTodayTab({ subjectId }) {
+/** One thing at a time: due cards first, then corrections, then paper practice. */
+export function StudentTodayTab({ subjectId, name = "", onOpen = () => {} }) {
   const [today, setToday] = useState(null);
   const [knowledge, setKnowledge] = useState(null);
   const [openId, setOpenId] = useState("");
@@ -71,14 +71,14 @@ export function StudentTodayTab({ subjectId }) {
           expected_revision: Number(cardRow.revision),
         }),
       });
-      setNotice("已记下这次回忆");
+      setNotice("记下了");
       setReloadKey((value) => value + 1);
     } catch (reason) {
       if (reason && (reason.status === 409 || reason.code === "conflict")) {
-        setNotice("这张卡片刚刚更新了，已重新拉取今日队列");
+        setNotice("这张卡片刚刚更新过，已经换成最新的");
         setReloadKey((value) => value + 1);
       } else {
-        setError(reason.message || "这次自评没有送出");
+        setError(reason.message || "没有记上，请再点一次");
       }
     } finally {
       setBusyId("");
@@ -88,68 +88,101 @@ export function StudentTodayTab({ subjectId }) {
   const shown = today && today.subject_id === subjectId ? today : null;
   const cards = shown && Array.isArray(shown.cards) ? shown.cards : [];
 
+  const first = cards[0] || null;
+  const due = shown ? Number(shown.due_total) || cards.length : 0;
+
   return (
-    <section className="flex flex-col gap-gutter-md min-w-0" aria-label="今日学习">
-      <p className="font-body text-body-md text-light-on-surface">回忆自评仅调整复习计划，不直接升级正式掌握。</p>
-      {error ? <p className="font-body text-body-md text-light-error">{error}</p> : null}
-      {notice ? <p className="font-body text-body-md text-light-on-surface" role="status">{notice}</p> : null}
-      {shown ? <TodayCounts row={shown} /> : <p className="note">正在读取今日学习</p>}
-      {shown && cards.length === 0 ? <p className="font-body text-body-md">今天没有到期的复习卡</p> : null}
-      <div className="flex flex-col gap-gutter-md min-w-0">
-        {cards.map((row) => (
-          <RecallCard
-            key={row.record_id}
-            row={row}
-            open={openId === row.record_id}
-            busy={busyId === row.record_id}
-            text={openId === row.record_id ? cardText(row, knowledge, subjectId) : ""}
-            onReveal={() => reveal(row)}
-            onRate={(rating) => rate(row, rating)}
-          />
-        ))}
+    <section className="flex flex-col gap-gutter-lg min-w-0" aria-label="今天">
+      <div>
+        <h1 className="font-headline text-headline-lg">{name ? name + "，你好" : "今天"}</h1>
+        {shown ? <p className="font-body text-body-lg text-light-on-surface-variant">{summaryOf(shown, due)}</p> : null}
       </div>
+      {error ? <p role="alert" className="font-body text-body-md text-light-error">{error}</p> : null}
+      {!shown && !error ? <p className="note">正在读取今天的内容</p> : null}
+      <p role="status" className={notice ? "font-body text-body-md text-light-on-surface" : "sr-only"}>{notice}</p>
+      {first ? (
+        <RecallCard
+          key={first.record_id}
+          row={first}
+          left={due}
+          open={openId === first.record_id}
+          busy={busyId === first.record_id}
+          text={openId === first.record_id ? cardText(first, knowledge, subjectId) : ""}
+          onReveal={() => reveal(first)}
+          onRate={(rating) => rate(first, rating)}
+        />
+      ) : null}
+      {shown ? <NextSteps row={shown} lead={!first} onOpen={onOpen} /> : null}
     </section>
   );
 }
 
-function TodayCounts({ row }) {
-  const items = [
-    ["教师指派任务", row.assigned_task_count],
-    ["待订正", row.pending_correction_count],
-    ["待验证", row.pending_verification_count],
-    ["预计学习时间（分钟）", row.estimated_minutes],
-    ["今日剩余量", row.remaining_count],
-    ["每日卡片上限", row.daily_card_limit],
-  ];
+function summaryOf(row, due) {
+  const minutes = Number(row.estimated_minutes) || 0;
+  if (due > 0) return "先复习 " + due + " 张卡片" + (minutes ? "，今天大约 " + minutes + " 分钟" : "");
+  if (Number(row.pending_correction_count) > 0) return "先把错题订正好";
+  if (Number(row.assigned_task_count) > 0) return "今天做老师发的纸卷";
+  return "今天的都做完了";
+}
+
+/** Only what is waiting. A zero is not shown. */
+function NextSteps({ row, lead, onOpen }) {
+  const correction = Number(row.pending_correction_count) || 0;
+  const verification = Number(row.pending_verification_count) || 0;
+  const assigned = Number(row.assigned_task_count) || 0;
+  if (!correction && !verification && !assigned) return null;
   return (
-    <dl className="grid grid-cols-2 md:grid-cols-3 gap-gutter-sm min-w-0">
-      {items.map(([label, value]) => (
-        <div key={label} className={card}>
-          <dt className="font-label text-label-sm text-light-on-surface-variant">{label}</dt>
-          <dd className="font-headline text-headline-md">{Number(value) || 0}</dd>
-        </div>
-      ))}
-    </dl>
+    <ul className="list-none m-0 p-0 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest divide-y divide-light-outline-variant">
+      {correction ? (
+        <li className="flex items-center justify-between gap-gutter-sm p-gutter-md">
+          <span className="font-body text-body-lg">{correction} 道错题要订正</span>
+          <button type="button" className={lead ? btnPrimary : btnText} onClick={() => onOpen("mistakes")}>去看错题</button>
+        </li>
+      ) : null}
+      {assigned ? (
+        <li className="p-gutter-md">
+          <p className="font-body text-body-lg">老师发了 {assigned} 份纸卷</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant">在纸上写完，交给老师拍照。</p>
+        </li>
+      ) : null}
+      {verification ? (
+        <li className="p-gutter-md">
+          <p className="font-body text-body-lg">{verification} 道错题等老师出新题</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant">你已经订正过了，再做对一道同类题就过关。</p>
+        </li>
+      ) : null}
+    </ul>
   );
 }
 
-function RecallCard({ row, open, busy, text, onReveal, onRate }) {
+function RecallCard({ row, left, open, busy, text, onReveal, onRate }) {
   return (
-    <article className={card}>
-      <p className="font-label text-label-md text-light-on-surface-variant">{SOURCES[row.source_kind] || "复习卡"}</p>
-      <p className="font-body text-body-md">先回忆这张卡，再看内容。</p>
+    <article className={card + " arrive"}>
+      <p className="flex items-center justify-between gap-gutter-sm font-label text-label-md text-light-on-surface-variant">
+        <span>{SOURCES[row.source_kind] || "复习卡"}</span>
+        <span className="tabular-nums">{left > 1 ? "还有 " + left + " 张" : "最后一张"}</span>
+      </p>
       {open ? (
-        text ? <MathRichText text={text} /> : <p className="font-body text-body-md">这张卡暂无已核准的公开要点。</p>
+        <>
+          {text ? <MathRichText text={text} /> : <p className="font-body text-body-md">这张卡片还没有可以看的内容，请告诉老师。</p>}
+          <p className="font-title text-title-md">刚才想起来了吗？</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+            {RATINGS.map(([rating, label]) => (
+              <button key={rating} type="button" className={verdictOff} disabled={busy} onClick={() => onRate(rating)}>{label}</button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <p className="font-body text-body-sm text-light-on-surface-variant">只用来安排下次复习，不算成绩。</p>
+            <button type="button" className={btnText + " shrink-0"} disabled={busy} onClick={() => onRate("skip")}>先跳过</button>
+          </div>
+        </>
       ) : (
-        <button type="button" className={btnOutline} onClick={onReveal}>显示卡片内容</button>
+        <>
+          <p className="font-headline text-headline-sm">先在心里想一遍</p>
+          <p className="font-body text-body-md text-light-on-surface-variant">说说这个知识点是什么、怎么用，想好了再看。</p>
+          <button type="button" className={btnWide} onClick={onReveal}>想好了，看内容</button>
+        </>
       )}
-      {open ? (
-        <div className="flex flex-wrap gap-gutter-sm">
-          {RATINGS.map(([rating, label]) => (
-            <button key={rating} type="button" className={btnPrimary} disabled={busy} onClick={() => onRate(rating)}>{label}</button>
-          ))}
-        </div>
-      ) : null}
     </article>
   );
 }

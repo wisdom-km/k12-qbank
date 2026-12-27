@@ -1,4 +1,4 @@
-"""List and read the mistake center. Historical rows are filled in on read."""
+"""List and read the mistake center. Reading never writes."""
 
 from __future__ import annotations
 
@@ -8,16 +8,10 @@ from datetime import datetime
 
 from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
-from backend.practice.application.mistake_commit import (
-    audit_write,
-    clock_now,
-    commit_step,
-    new_event_id,
-    new_mistake_id,
-    refuse,
-)
+from backend.practice.application.mistake_commit import refuse
+from backend.practice.application.paper_access import granted_pairs, may_read_student
 from backend.practice.application.student_history import _granted
-from backend.practice.domain.mistake import CAUSES, LIFECYCLE, MistakeRecord, admits, plan_source, summary
+from backend.practice.domain.mistake import CAUSES, LIFECYCLE, MistakeRecord, summary
 
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _CANDIDATE_CAP = 8
@@ -29,7 +23,6 @@ def list_mistakes(
     *,
     mistakes: object,
     decisions: object,
-    practice: object,
     items: object,
     intake: object,
     approvals: object,
@@ -52,27 +45,25 @@ def list_mistakes(
     subject_id = parsed["subject_id"]
     if student_id and role == "teacher" and not _teacher_may(actor, auth, grants, student_id, subject_id):
         return refuse(logger, request_id, started, "permission_denied", "permission_denied")
-    _materialize(actor, auth, mistakes, decisions, practice, items, intake, logger, request_id)
-    rows = [
-        row
-        for row in mistakes.all_records()  # type: ignore[attr-defined]
-        if _can(actor, auth, row.student_id, row.subject_id)
-    ]
+    rows = _readable(actor, mistakes, grants, student_id, subject_id)
     people = _people(students, {row.student_id for row in rows})
     scoped = [row for row in rows if _scope(row, people, student_id, parsed["class_name"], parsed["grade"], subject_id)]
-    paused = {row.mistake_id: _source_paused(decisions, row) for row in scoped}
-    visible = [row for row in scoped if not paused[row.mistake_id]]
+    waiting = _waiting(decisions, scoped)
+    visible = [row for row in scoped if (row.source_paper_id, row.source_order_no) not in waiting]
     cache = _Cache(approvals, items, tagger)
-    faceted = [row for row in visible if _facet_keep(row, cache, parsed)]
+    cache.prime(visible)
+    any_status = [row for row in visible if _facet_keep(row, cache, {**parsed, "status": ""})]
+    faceted = [row for row in any_status if not parsed["status"] or row.lifecycle_status == parsed["status"]]
     if not parsed["status"]:
         faceted = [row for row in faceted if row.lifecycle_status != "invalidated"]
     summary_rows = [row for row in faceted if row.lifecycle_status != "invalidated"]
     page = faceted[parsed["offset"] : parsed["offset"] + parsed["limit"]]
     return Ok(
         {
-            "items": [_item(row, cache, bank, decisions, intake, paused[row.mistake_id], with_events=None) for row in page],
+            "items": [_item(row, cache, bank, decisions, intake, False, with_events=None) for row in page],
             "total": len(faceted),
             "summary": summary(summary_rows),
+            "status_counts": summary([row for row in any_status if row.lifecycle_status != "invalidated"]),
             "facets": _facets(visible, cache),
         }
     )
@@ -97,7 +88,7 @@ def get_mistake(
     record = mistakes.get(mistake_id)  # type: ignore[attr-defined]
     if record is None:
         return refuse(logger, request_id, started, "not_found", "not_found")
-    if not _can(actor, auth, record.student_id, record.subject_id):
+    if not may_read_student(auth, _role(actor), str(getattr(actor, "user_id", "") or ""), record.student_id, record.subject_id):
         return refuse(logger, request_id, started, "permission_denied", "permission_denied")
     cache = _Cache(approvals, items, tagger)
     paused = _source_paused(decisions, record)
@@ -117,65 +108,6 @@ def _live_photo(intake: object, paper_id: str, page_no: int) -> object | None:
     if row is None or getattr(row, "archived_at", None) or getattr(row, "superseded_at", None):
         return None
     return row
-
-
-def _materialize(
-    actor: object,
-    auth: object,
-    mistakes: object,
-    decisions: object,
-    practice: object,
-    items: object,
-    intake: object,
-    logger: Logger,
-    request_id: str,
-) -> None:
-    now = clock_now()
-    actor_id = str(getattr(actor, "user_id", "") or "")
-    for decision in decisions.all_current():  # type: ignore[attr-defined]
-        if not admits(str(decision.verdict), bool(decision.needs_recheck)):
-            continue
-        if mistakes.find_by_verification(decision.paper_id, decision.order_no) is not None:  # type: ignore[attr-defined]
-            continue
-        if mistakes.find_by_correction(decision.paper_id, decision.order_no) is not None:  # type: ignore[attr-defined]
-            continue
-        if mistakes.get_by_source(decision.paper_id, decision.order_no) is not None:  # type: ignore[attr-defined]
-            continue
-        paper = practice.get_paper(decision.paper_id)  # type: ignore[attr-defined]
-        if paper is None or not _can(actor, auth, str(paper.student_id), str(paper.subject_id)):
-            continue
-        item = _item_of(items, decision.paper_id, decision.order_no)
-        if item is None:
-            continue
-        if _live_photo(intake, decision.paper_id, int(item.page_no)) is None:
-            continue
-        step = plan_source(
-            None,
-            mistake_id=new_mistake_id(),
-            student_id=str(paper.student_id),
-            subject_id=str(paper.subject_id),
-            paper_id=decision.paper_id,
-            order_no=int(decision.order_no),
-            question_version_id=str(item.question_version_id),
-            decision=decision,
-            actor_id=actor_id,
-            now=now,
-        )
-        if step is None:
-            continue
-        saved = commit_step(mistakes, step, new_event_id(), decision.decided_at or now)
-        if saved is None:
-            continue
-        audit_write(
-            logger,
-            request_id,
-            time.perf_counter(),
-            actor_id,
-            "mistake_recorded",
-            saved.mistake_id,
-            decision.paper_id,
-            decision.decision_id,
-        )
 
 
 def _parsed_filters(filters: dict[str, str]) -> dict[str, object] | Err:
@@ -395,7 +327,7 @@ def _candidates(row: MistakeRecord, cache: _Cache, bank: object | None) -> list[
     found: list[dict[str, object]] = []
     seen: set[str] = set()
     for point_id in point_ids:
-        for version_id in cache.tagger.versions_for_point(point_id):  # type: ignore[attr-defined]
+        for version_id in cache.cited_by(point_id):
             if version_id in seen or version_id == row.source_question_version_id:
                 continue
             seen.add(version_id)
@@ -422,12 +354,9 @@ def _source_paused(decisions: object, row: MistakeRecord) -> bool:
 
 
 def _people(students: object, identifiers: set[str]) -> dict[str, object]:
-    found: dict[str, object] = {}
-    for student_id in identifiers:
-        person = students.by_id(student_id)  # type: ignore[attr-defined]
-        if person is not None:
-            found[student_id] = person
-    return found
+    if not identifiers:
+        return {}
+    return {row.student_id: row for row in students.list_all() if row.student_id in identifiers}  # type: ignore[attr-defined]
 
 
 def _teacher_may(actor: object, auth: object, grants: object, student_id: str, subject_id: str) -> bool:
@@ -437,13 +366,24 @@ def _teacher_may(actor: object, auth: object, grants: object, student_id: str, s
     return _granted(grants, teacher_id, student_id)
 
 
-def _can(actor: object, auth: object, student_id: str, subject_id: str) -> bool:
-    role = _role(actor)
-    if role == "admin":
-        return True
-    if role != "teacher":
-        return False
-    return bool(auth.allow(str(getattr(actor, "user_id", "") or ""), student_id, subject_id))  # type: ignore[attr-defined]
+def _readable(
+    actor: object, mistakes: object, grants: object, student_id: str, subject_id: str
+) -> list[MistakeRecord]:
+    """One read, narrowed to the students this person may see."""
+    asked = [student_id] if student_id else None
+    if _role(actor) == "admin":
+        return list(mistakes.records_of(asked, subject_id))  # type: ignore[attr-defined]
+    pairs = granted_pairs(grants, str(getattr(actor, "user_id", "") or ""))
+    students = sorted({pair[0] for pair in pairs}) if asked is None else asked
+    rows = mistakes.records_of(students, subject_id)  # type: ignore[attr-defined]
+    return [row for row in rows if (row.student_id, row.subject_id) in pairs]
+
+
+def _waiting(decisions: object, rows: list[MistakeRecord]) -> set[tuple[str, int]]:
+    """Source answers whose photo was replaced. They stay out of the list until the teacher looks again."""
+    papers = sorted({row.source_paper_id for row in rows})
+    current = decisions.currents_of_many(papers) if papers else {}  # type: ignore[attr-defined]
+    return {(paper_id, int(row.order_no)) for paper_id, found in current.items() for row in found if row.needs_recheck}
 
 
 def _role(actor: object) -> str:
@@ -469,6 +409,32 @@ class _Cache:
         self.tagger = tagger
         self._snapshots: dict[str, object | None] = {}
         self._items: dict[tuple[str, int], object | None] = {}
+        self._points: dict[str, tuple[str, ...]] = {}
+        self._methods: dict[str, tuple[str, ...]] = {}
+        self._cited: dict[str, tuple[str, ...]] = {}
+
+    def prime(self, rows: list[MistakeRecord]) -> None:
+        """Four reads for the whole list, however long it is."""
+        if not rows:
+            return
+        versions = sorted({row.source_question_version_id for row in rows})
+        found = self.approvals.read_snapshots_many(versions)  # type: ignore[attr-defined]
+        self._snapshots = {version: found.get(version) for version in versions}
+        for paper_id, items in self.items.items_of_many(sorted({row.source_paper_id for row in rows})).items():  # type: ignore[attr-defined]
+            for item in items:
+                self._items[(paper_id, int(item.order_no))] = item
+        for row in rows:
+            self._items.setdefault((row.source_paper_id, row.source_order_no), None)
+        if self.tagger is not None:
+            points = self.tagger.points_on_many(versions)  # type: ignore[attr-defined]
+            methods = self.tagger.methods_on_many(versions)  # type: ignore[attr-defined]
+            self._points = {version: tuple(str(link.knowledge_point_id) for link in points.get(version, ())) for version in versions}
+            self._methods = {version: tuple(str(link.method_id) for link in methods.get(version, ())) for version in versions}
+
+    def cited_by(self, point_id: str) -> tuple[str, ...]:
+        if point_id not in self._cited:
+            self._cited[point_id] = tuple(self.tagger.versions_for_point(point_id))  # type: ignore[attr-defined]
+        return self._cited[point_id]
 
     def snapshot(self, question_version_id: str) -> object | None:
         if question_version_id not in self._snapshots:
@@ -502,14 +468,18 @@ class _Cache:
     def point_ids(self, row: MistakeRecord) -> tuple[str, ...]:
         if self.tagger is None:
             return ()
-        links = self.tagger.points_on(row.source_question_version_id)  # type: ignore[attr-defined]
-        return tuple(str(link.knowledge_point_id) for link in links)
+        version = row.source_question_version_id
+        if version not in self._points:
+            self._points[version] = tuple(str(link.knowledge_point_id) for link in self.tagger.points_on(version))  # type: ignore[attr-defined]
+        return self._points[version]
 
     def method_ids(self, row: MistakeRecord) -> tuple[str, ...]:
         if self.tagger is None:
             return ()
-        links = self.tagger.methods_on(row.source_question_version_id)  # type: ignore[attr-defined]
-        return tuple(str(link.method_id) for link in links)
+        version = row.source_question_version_id
+        if version not in self._methods:
+            self._methods[version] = tuple(str(link.method_id) for link in self.tagger.methods_on(version))  # type: ignore[attr-defined]
+        return self._methods[version]
 
     def has_point(self, row: MistakeRecord, point_id: str) -> bool:
         return point_id in self.point_ids(row) or row.attributed_point_id == point_id

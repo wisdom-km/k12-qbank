@@ -64,7 +64,7 @@ describe("m02b report and analytics", () => {
     expect(host.textContent).toContain("概念基础");
     expect(host.textContent).toContain("80");
     expect(host.textContent).toContain("证据不足");
-    expect(host.querySelector('polygon[fill="rgba(0, 78, 159, 0.16)"]')).toBeNull();
+    expect(host.querySelector('polygon[fill="rgba(0, 102, 204, 0.16)"]')).toBeNull();
   });
 
   it("keeps an unfinished paper off the formal score and names the missing evidence", async () => {
@@ -75,7 +75,7 @@ describe("m02b report and analytics", () => {
     expect(text).toContain("证据不足");
     expect(text).toContain("已批 1/3");
     expect(text).not.toContain("100.0");
-    expect(document.querySelector('polygon[fill="rgba(0, 78, 159, 0.16)"]')).toBeNull();
+    expect(document.querySelector('polygon[fill="rgba(0, 102, 204, 0.16)"]')).toBeNull();
   });
 
   it("separates class rates and shows no percent when the denominator is empty", async () => {

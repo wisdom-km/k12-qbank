@@ -1,7 +1,7 @@
 /** Opens the newest collected paper. An empty desk points back to intake or compose. */
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { GradePage } from "./grade_page.jsx";
 import { btnOutline, btnPrimary } from "./ui_tone.js";
 
@@ -9,7 +9,9 @@ const PAGE = 30;
 
 export function GradingHub({ call }) {
   const [papers, setPapers] = useState(null);
-  const [active, setActive] = useState("");
+  const [params, setParams] = useSearchParams();
+  const [first, setFirst] = useState("");
+  const active = params.get("paper") || first;
   const [note, setNote] = useState("");
   const [hasMore, setHasMore] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -22,7 +24,7 @@ export function GradingHub({ call }) {
         if (stop) return;
         const list = sortPapers(body && Array.isArray(body.papers) ? body.papers : []);
         setPapers(list);
-        setActive(list[0] ? list[0].paper_id : "");
+        setFirst(list[0] ? list[0].paper_id : "");
         setHasMore(Boolean(body && body.has_more));
         setOffset(list.length);
         const waiting = body && body.nav_badges ? Number(body.nav_badges.grading_ready_papers) || 0 : 0;
@@ -38,7 +40,7 @@ export function GradingHub({ call }) {
         if (stop) return;
         const merged = mergePapers(list, body && Array.isArray(body.papers) ? body.papers : []);
         setPapers(merged);
-        if (!list.some(unfinished) && merged[0]) setActive(merged[0].paper_id);
+        if (!list.some(unfinished) && merged[0]) setFirst(merged[0].paper_id);
       });
     }
     return () => {
@@ -89,7 +91,7 @@ export function GradingHub({ call }) {
         paperId={active}
         call={call}
         papers={papers}
-        onSwitchPaper={setActive}
+        onSwitchPaper={(next) => setParams({ paper: next })}
         onLoadMore={hasMore ? more : null}
       />
     </>

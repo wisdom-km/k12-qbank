@@ -15,6 +15,8 @@ from backend.catalog.api import ApprovalPort
 from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
 from backend.kernel.use_log import emit, read_store
+from backend.practice.application.mistake_sync import Fold, already_folded, audit_folds, fold_decision
+from backend.practice.application.paper_access import may_open_paper
 from backend.practice.application.ports import Authorizer, PracticeItems, PracticeStore
 from backend.practice.domain.box_norm import normalized_boxes
 from backend.practice.domain.decision import (
@@ -28,6 +30,7 @@ from backend.practice.domain.decision import (
 )
 from backend.practice.domain.intake_page import paper_page_count
 from backend.practice.domain.item import PracticeItem, dependent_pages
+from backend.practice.domain.mistake import WRONG
 
 _MODULE = "practice.decide"
 _ROLES = frozenset({"admin", "teacher"})
@@ -147,7 +150,9 @@ def save_decision(
     allowed = _paper(store, auth, paper_id, actor_id, actor_role, logger, request_id, started)
     if isinstance(allowed, Err):
         return allowed
-    target_item = next((item for item in items.items_of(paper_id) if item.order_no == order_no), None)
+    paper = allowed.value
+    paper_items = tuple(items.items_of(paper_id))
+    target_item = next((item for item in paper_items if item.order_no == order_no), None)
     if target_item is None:
         return _refuse(logger, request_id, started, "not_found")
     received = set(_numbers(facts, "received_pages"))
@@ -175,7 +180,7 @@ def save_decision(
     identify = new_id or (lambda: uuid.uuid4().hex)
     incoming_id = "decision-" + identify()
 
-    def work(view: object) -> Ok[tuple[TeacherDecision, bool]] | Err:
+    def work(view: object) -> Ok[tuple[TeacherDecision, bool, list[Fold]]] | Err:
         lives: dict[int, str] = {}
         for page in pages:
             found = _live_page(view, intake, paper_id, page)
@@ -210,16 +215,17 @@ def save_decision(
         wrote = judged.decision_id == incoming.decision_id
         if wrote:
             view.insert(judged)  # type: ignore[attr-defined]
-        return Ok((judged, wrote))
+        was_wrong = wrote and current is not None and current.verdict in WRONG
+        folds = _fold_rows(view, mistakes, paper, paper_items, (judged,), actor_id, wrote, was_wrong)
+        return Ok((judged, wrote, folds))
 
     outcome = _locked(decisions, paper_id, work, logger, request_id, started)
     if isinstance(outcome, Err):
         return outcome
-    row, wrote = outcome.value
+    row, wrote, folds = outcome.value
     if wrote:
         _audit(logger, request_id, started, actor_id, actor_role, row, action, planned.agrees)
-    if mistakes is not None:
-        _sync_rows(mistakes, store, items, (row,), actor_id, logger, request_id, wrote)
+    audit_folds(logger, request_id, started, actor_id, folds)
     return Ok(_decision_body(row))
 
 
@@ -256,14 +262,15 @@ def adopt_confident(
     paper_items = tuple(sorted(items.items_of(paper_id), key=lambda row: row.order_no))
     identify = new_id or (lambda: uuid.uuid4().hex)
 
-    def work(view: object) -> Ok[list[int]] | Err:
+    def work(view: object) -> Ok[tuple[list[int], list[tuple[TeacherDecision, bool]], list[Fold]]] | Err:
         def live_of(page_no: int) -> str:
             return _live_page(view, intake, paper_id, page_no)
 
         retry = _batch_retry(view, paper_id, actor_id, operation_key.strip(), preview, paper_items, live_of)
         if retry == "retry":
             orders = sorted(int(row["order_no"]) for row in preview)
-            return Ok((orders, False, tuple(view.current(paper_id, order_no) for order_no in orders)))  # type: ignore[attr-defined]
+            kept = tuple(view.current(paper_id, order_no) for order_no in orders)  # type: ignore[attr-defined]
+            return Ok((orders, [], _fold_rows(view, mistakes, allowed.value, paper_items, kept, actor_id, False)))
         differences = _batch_differences(view, paper_id, paper_items, preview, facts, threshold, live_of)
         if differences:
             return Err(
@@ -296,19 +303,19 @@ def adopt_confident(
                     planned.agrees,
                 )
             )
-        written: list[TeacherDecision] = []
-        for row, agrees in prepared:
+        for row, _agrees in prepared:
             view.insert(row)  # type: ignore[attr-defined]
-            _audit(logger, request_id, started, actor_id, actor_role, row, "adopt", agrees)
-            written.append(row)
-        return Ok(([row.order_no for row in written], True, tuple(written)))
+        written = [row for row, _agrees in prepared]
+        folds = _fold_rows(view, mistakes, allowed.value, paper_items, written, actor_id, True)
+        return Ok(([row.order_no for row in written], prepared, folds))
 
     outcome = _locked(decisions, paper_id, work, logger, request_id, started)
     if isinstance(outcome, Err):
         return outcome
-    orders, wrote, rows = outcome.value
-    if mistakes is not None:
-        _sync_rows(mistakes, store, items, rows, actor_id, logger, request_id, wrote)
+    orders, saved_rows, folds = outcome.value
+    for row, agrees in saved_rows:
+        _audit(logger, request_id, started, actor_id, actor_role, row, "adopt", agrees)
+    audit_folds(logger, request_id, started, actor_id, folds)
     return Ok({"paper_id": paper_id, "order_nos": orders, "threshold": threshold})
 
 
@@ -588,9 +595,7 @@ def _paper(
     paper = loaded.value
     if paper is None:
         return _refuse(logger, request_id, started, "not_found")
-    if actor_role == "admin":
-        return Ok(paper)
-    if paper.teacher_id == actor_id and auth.allow(actor_id, paper.student_id, paper.subject_id):
+    if may_open_paper(auth, actor_role, actor_id, paper):
         return Ok(paper)
     return _refuse(logger, request_id, started, "permission_denied")
 
@@ -727,19 +732,26 @@ def _refuse(
     return Err(code, code if message is None else message, extra)
 
 
-def _sync_rows(
-    mistakes: object,
-    store: object,
-    items: object,
+
+def _fold_rows(
+    view: object,
+    mistakes: object | None,
+    paper: object,
+    items: tuple[PracticeItem, ...],
     rows: tuple[TeacherDecision, ...] | list[TeacherDecision],
     actor_id: str,
-    logger: Logger,
-    request_id: str,
     wrote: bool,
-) -> None:
-    from backend.practice.application.mistake_sync import already_folded, sync_written_decision
-
+    was_wrong: bool = False,
+) -> list[Fold]:
+    """The conclusion and its mistake are saved together, or neither is."""
+    if mistakes is None:
+        return []
+    port = view.mistakes(mistakes)  # type: ignore[attr-defined]
+    folds: list[Fold] = []
     for row in rows:
-        if not wrote and already_folded(mistakes, row):
+        if not wrote and already_folded(port, row):
             continue
-        sync_written_decision(mistakes, store, items, row, actor_id, logger, request_id)
+        fold = fold_decision(port, paper, items, row, actor_id, was_wrong=was_wrong)
+        if fold is not None:
+            folds.append(fold)
+    return folds

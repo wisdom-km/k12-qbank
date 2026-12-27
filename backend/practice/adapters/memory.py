@@ -42,9 +42,10 @@ class MemoryPractice:
 
     def replace_paper(self, paper: Paper) -> None:
         with self._commit_lock:
-            if paper.paper_id not in self._papers:
+            current = self._papers.get(paper.paper_id)
+            if current is None:
                 raise StoreFault("paper_not_found")
-            self._papers[paper.paper_id] = paper
+            self._papers[paper.paper_id] = replace(paper, teacher_id=current.teacher_id)
 
     def get_paper(self, paper_id: str) -> Paper | None:
         with self._commit_lock:
@@ -69,6 +70,18 @@ class MemoryPractice:
         wanted = {str(item) for item in student_ids if str(item).strip()}
         with self._commit_lock:
             return tuple(paper for paper in self._papers.values() if paper.student_id in wanted)
+
+    def reassign(self, paper_ids: Sequence[str], from_teacher_id: str, to_teacher_id: str) -> tuple[str, ...]:
+        """Give these papers to another teacher. Saving a paper never changes its teacher, only this does."""
+        moved: list[str] = []
+        with self._commit_lock:
+            for paper_id in paper_ids:
+                paper = self._papers.get(paper_id)
+                if paper is None or paper.teacher_id != from_teacher_id:
+                    continue
+                self._papers[paper_id] = replace(paper, teacher_id=to_teacher_id)
+                moved.append(paper_id)
+        return tuple(sorted(moved))
 
     def drop_student(self, student_id: str) -> tuple[str, ...]:
         with self._commit_lock:

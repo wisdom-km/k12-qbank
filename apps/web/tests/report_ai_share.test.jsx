@@ -142,9 +142,9 @@ describe("report draft and parent share drawer", () => {
       clickText("AI 生成评语草稿");
     });
     await settle(() => document.body.textContent.includes("以上为 AI 草稿，请老师审阅修改后点击保存才正式生效"));
-    expect(document.querySelector("input[name=review-strengths]").value).toBe("优势草稿");
-    expect(document.querySelector("input[name=review-weaknesses]").value).toBe("薄弱草稿");
-    expect(document.querySelector("input[name=review-suggestions]").value).toBe("建议草稿");
+    expect(document.querySelector("textarea[name=review-strengths]").value).toBe("优势草稿");
+    expect(document.querySelector("textarea[name=review-weaknesses]").value).toBe("薄弱草稿");
+    expect(document.querySelector("textarea[name=review-suggestions]").value).toBe("建议草稿");
     expect(reviewPuts).toBe(0);
     await act(async () => {
       clickText("采用参考六维分");
@@ -168,7 +168,7 @@ describe("report draft and parent share drawer", () => {
     await settle(() => document.querySelector("[role=alert]"));
     expect(document.querySelector("[role=alert]").textContent).toContain(GUIDE);
     expect(reviewPuts).toBe(0);
-    expect(document.querySelector("input[name=review-strengths]")).toBeNull();
+    expect(document.querySelector("textarea[name=review-strengths]")).toBeNull();
   });
 
   it("shows a parent link once and can revoke an existing share", async () => {

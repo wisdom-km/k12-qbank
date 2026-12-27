@@ -134,12 +134,12 @@ describe("learning report", () => {
     );
     await settle(() => document.body.textContent.includes("编辑评价"));
     await click(button("编辑评价"));
-    await type(document.querySelector("input[name=review-strengths]"), "只属于甲");
+    await type(document.querySelector("textarea[name=review-strengths]"), "只属于甲");
     await click(button("跳到乙"));
     await settle(() => document.body.textContent.includes("编辑评价"));
-    expect(document.querySelector("input[name=review-strengths]")).toBeNull();
+    expect(document.querySelector("textarea[name=review-strengths]")).toBeNull();
     await click(button("编辑评价"));
-    expect(document.querySelector("input[name=review-strengths]").value).toBe("");
+    expect(document.querySelector("textarea[name=review-strengths]").value).toBe("");
     expect(puts).toEqual([]);
   });
 });
@@ -168,7 +168,8 @@ describe("teaching page", () => {
   it("keeps every step, its type, and the plan links when an old plan is saved", async () => {
     const log = [];
     await render(<TeachingPage call={fake(log)} />);
-    await settle(() => document.body.textContent.includes("两步教案"));
+    await click(button("教案"));
+    await settle(() => [...document.querySelectorAll("button")].some((item) => item.textContent.includes("两步教案")));
     await click([...document.querySelectorAll("button")].find((item) => item.textContent.includes("两步教案")));
     await type(document.getElementById("plan-step-1"), "例题一");
     await click(button("保存教案"));
@@ -182,14 +183,14 @@ describe("teaching page", () => {
   it("keeps saved attendance for a student the teacher did not touch", async () => {
     const log = [];
     await render(<TeachingPage call={fake(log)} />);
-    await click(button("课次与课堂练习"));
     await settle(() => document.querySelector('#session-course option[value="tcrs-1"]'));
     await type(document.getElementById("session-course"), "tcrs-1");
     await settle(() => document.getElementById("session-pick"));
     await type(document.getElementById("session-pick"), "tses-1");
-    await settle(() => document.getElementById("attend-s-1") && !document.getElementById("attend-s-1").disabled);
-    expect(document.getElementById("attend-s-1").value).toBe("present");
-    await type(document.getElementById("attend-s-2"), "absent");
+    const row = (id) => document.querySelector(`[data-attend="${id}"]`);
+    await settle(() => row("s-1") && row("s-1").dataset.status === "present");
+    await click(row("s-2").querySelector('[data-value="absent"]'));
+    await click(button("全部到课"));
     await click(button("保存出勤"));
     const sent = JSON.parse(log.find((row) => row.path.endsWith("/attendance")).body);
     expect(sent.items).toEqual([
@@ -279,8 +280,8 @@ describe("grading", () => {
       return { papers: [], students: [], pages: [] };
     };
     await render(<MemoryRouter><GradePage paperId="p-1" call={call} /></MemoryRouter>);
-    await settle(() => document.body.textContent.includes("确认采纳"));
-    const adopt = button("确认采纳");
+    await settle(() => document.body.textContent.includes("对采纳建议"));
+    const adopt = button("对采纳建议");
     await click(adopt);
     expect(adopt.disabled).toBe(true);
     await click(adopt);
@@ -317,22 +318,27 @@ describe("grading keys", () => {
     return puts;
   }
 
-  it("adopts, moves on, and saves a different verdict only after Enter", async () => {
+  it("saves with one key, moves on, and lets the teacher change the verdict with one more", async () => {
     const puts = await open([row(1), row(2)]);
     await press("a");
     await settle(() => document.querySelector('#grade-card-2[data-tone="selected"], #grade-card-2.border-2'));
     expect(puts).toEqual([[1, "adopt", ""]]);
     await press("2");
-    expect(document.querySelector('[aria-label="结论"]').value).toBe("incorrect");
-    expect(puts).toHaveLength(1);
-    await press("Enter");
-    await settle(() => puts.length === 2);
+    await settle(() => document.body.textContent.includes("第 2 题已记为「错」"));
     expect(puts[1]).toEqual([2, "revise", "incorrect"]);
+    await click(button("改这一题"));
+    expect(document.querySelector('#grade-card-2 [data-verdict="incorrect"]').getAttribute("aria-pressed")).toBe("true");
+    await press("2");
+    expect(puts).toHaveLength(2);
+    await press("3");
+    await settle(() => puts.length === 3);
+    expect(puts[2]).toEqual([2, "revise", "partial"]);
   });
 
   it("does nothing while the teacher is typing or when the photo is missing", async () => {
     const puts = await open([row(1), row(2, { intake_status: "missing" })]);
-    await press("1");
+    await click(button("写评语"));
+    await press("1", document.querySelector('[aria-label="评语"]'));
     await press("a", document.querySelector('[aria-label="评语"]'));
     expect(puts).toEqual([]);
     await press("Escape");
@@ -340,7 +346,6 @@ describe("grading keys", () => {
     await press("j");
     await press("a");
     await press("1");
-    expect(document.querySelector('[aria-label="结论"]')).toBeNull();
     expect(puts).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from backend.bootstrap.http_errors import error_response, run_use
@@ -41,7 +42,7 @@ def register_teaching_board(app: FastAPI) -> None:
                 request_id=request.state.request_id,
             )
 
-        return _json(request, run_use(request, work))
+        return _json(request, await run_in_threadpool(run_use, request, work))
 
     @app.post("/api/practice/teaching/sessions/{session_id}/board/resolve")
     async def board_resolve(session_id: str, request: Request) -> JSONResponse:
@@ -61,7 +62,7 @@ def register_teaching_board(app: FastAPI) -> None:
                 request_id=request.state.request_id,
             )
 
-        return _json(request, run_use(request, work))
+        return _json(request, await run_in_threadpool(run_use, request, work))
 
 
 async def _object(request: Request) -> dict[str, object] | JSONResponse:

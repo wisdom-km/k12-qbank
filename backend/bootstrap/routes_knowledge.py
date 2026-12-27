@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
@@ -371,8 +372,11 @@ def register_knowledge(app: FastAPI) -> None:
         live = _flag(fields.get("publish"), publish)
         role, user_id = _who(request)
         if dry:
-            return _call(request, "knowledge_pack", "", lambda bank: bank.preview_pack(role, raw), write=False)
-        return _call(
+            return await run_in_threadpool(
+                _call, request, "knowledge_pack", "", lambda bank: bank.preview_pack(role, raw), write=False
+            )
+        return await run_in_threadpool(
+            _call,
             request,
             "knowledge_pack",
             binding["operation_key"],

@@ -63,6 +63,38 @@ def resume_batch(
     return store.run(teacher_id, operation_key, work)  # type: ignore[attr-defined, no-any-return]
 
 
+def issue_once(
+    store: object,
+    *,
+    actor_id: str,
+    operation_key: str,
+    intent_digest: str,
+    student_id: str,
+    issue: Callable[[], Ok[dict[str, object]] | Err],
+    replay: Callable[[str], Ok[dict[str, object]] | Err],
+) -> Ok[dict[str, object]] | Err:
+    """One paper for one key. A second click waits for the first, then gets the same paper."""
+    def work(session: object) -> Ok[dict[str, object]] | Err:
+        header = session.header()  # type: ignore[attr-defined]
+        if header is not None and str(header["intent_digest"]) != intent_digest:
+            return Err("batch_intent_conflict", "this operation key already belongs to a different batch")
+        batch_id = uuid.uuid4().hex if header is None else str(header["batch_id"])
+        for row in session.items() if header is not None else []:  # type: ignore[attr-defined]
+            if str(row["status"]) == _KEPT and str(row["paper_id"]):
+                return replay(str(row["paper_id"]))
+        session.save_header(intent_digest, batch_id, "pending")  # type: ignore[attr-defined]
+        outcome = issue()
+        if isinstance(outcome, Err):
+            session.save_header(intent_digest, batch_id, "failed")  # type: ignore[attr-defined]
+            return outcome
+        paper_id = str(outcome.value["paper"].paper.paper_id)  # type: ignore[attr-defined]
+        session.save_item(student_id, _KEPT, paper_id, "", "")  # type: ignore[attr-defined]
+        session.save_header(intent_digest, batch_id, "completed")  # type: ignore[attr-defined]
+        return outcome
+
+    return store.run(actor_id, "mistake:" + operation_key, work)  # type: ignore[attr-defined, no-any-return]
+
+
 def read_saved_batch(
     store: object,
     teacher_id: str,

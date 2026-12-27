@@ -123,26 +123,28 @@ function buttonNamed(host, label) {
 describe("D01 photo gate", () => {
   it("disables manual grading when the item has no received photo", async () => {
     const host = await renderGrade(item({ intake_status: "missing" }));
-    const manual = buttonNamed(host, "手评批注");
+    const manual = buttonNamed(host, "写评语");
     expect(manual).toBeTruthy();
     expect(manual.disabled).toBe(true);
     expect(host.textContent).toContain(MISSING);
     await act(async () => {
       manual.click();
     });
-    expect(host.textContent).not.toContain("保存手评");
+    expect(host.querySelector('[aria-label="评语"]')).toBeNull();
+    expect([...host.querySelectorAll("[data-verdict]")].every((node) => node.disabled)).toBe(true);
   });
 
   it("keeps manual grading available when the item photo is received", async () => {
     const host = await renderGrade(item({ intake_status: "received" }));
-    const manual = buttonNamed(host, "手评批注");
+    const manual = buttonNamed(host, "写评语");
     expect(manual).toBeTruthy();
     expect(manual.disabled).toBe(false);
     expect(host.textContent).not.toContain(MISSING);
     await act(async () => {
       manual.click();
     });
-    expect(host.textContent).toContain("保存手评");
+    expect(host.querySelector('[aria-label="评语"]')).toBeTruthy();
+    expect([...host.querySelectorAll("[data-verdict]")].map((node) => node.disabled)).toEqual([false, false, false, false]);
   });
 
   it("shows the saved decision when a historical grade has no photo", async () => {
@@ -154,8 +156,11 @@ describe("D01 photo gate", () => {
     );
     expect(host.textContent).toContain("老师已确认 · 错");
     expect(host.textContent).toContain("步骤未写完");
-    expect(buttonNamed(host, "修改")).toBeUndefined();
-    expect(buttonNamed(host, "手评批注")).toBeUndefined();
+    await act(async () => {
+      host.querySelector("article").click();
+    });
+    expect(host.querySelector("[data-verdict]")).toBeNull();
+    expect(buttonNamed(host, "写评语")).toBeUndefined();
     expect(host.textContent).not.toContain(MISSING);
   });
 });

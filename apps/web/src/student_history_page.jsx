@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AnalyticsSegments, AnalyticsTabs } from "./analytics_switch.jsx";
+import { AnalyticsTabs } from "./analytics_switch.jsx";
+import { subjectLabel } from "./academic_subjects.js";
 import { call, getSession } from "./auth.js";
 import { formatMathText } from "./math_text.js";
 import { formatBeijingTime } from "./time_format.js";
@@ -8,19 +9,14 @@ import { focusTeacherView } from "./nav_state.js";
 import { studentLabel } from "./student_label.js";
 import { StudentPortalControls } from "./student_portal_controls.jsx";
 import { isAbortError, trackRequest } from "./stale_request.js";
-import { btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
+import { btnOutline, btnPrimary, btnSoft, btnText, field } from "./ui_tone.js";
 
 const REVIEW_VERSION_ID = "rev-1";
 const VERDICT_LABEL = { incorrect: "错", partial: "部分对", blank: "空白" };
 
-const rowOn = "p-gutter-sm rounded-md bg-light-primary text-light-on-primary flex items-center justify-between text-left";
+const rowOn = "p-gutter-sm rounded-md bg-light-primary/10 text-light-primary flex items-center justify-between text-left";
 const rowOff = "p-gutter-sm rounded-md hover:bg-light-surface-container-low flex items-center justify-between text-left";
-const kpi = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs";
 const section = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md";
-const weakCard = "p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs";
-const wrongCard = "p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm";
-const chipHot = "px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-md";
-const chipWarm = "px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-md";
 const chipNeutral = "px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md";
 const archiveOn = "shrink-0 px-3 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap";
 const archiveOff = "shrink-0 px-3 py-1 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm whitespace-nowrap";
@@ -184,13 +180,8 @@ export function StudentHistoryPage() {
           ))}
         </div>
       </aside>
-      <div className="p-gutter-lg flex flex-col gap-gutter-lg bg-light-surface min-w-0">
-        <header className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
-          <div className="hidden lg:flex items-center min-w-0">
-            <AnalyticsTabs current={pane === "knowledge" ? "knowledge" : "student"} onStudent={() => setPane("overview")} onKnowledge={() => setPane("knowledge")} />
-          </div>
-          <h1 className="lg:hidden font-headline text-display-lg-mobile">学生学情</h1>
-        </header>
+      <div className="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md bg-light-surface min-w-0">
+        <AnalyticsTabs current={pane === "knowledge" ? "knowledge" : "student"} onStudent={() => setPane("overview")} onKnowledge={() => setPane("knowledge")} />
         <div className="lg:hidden flex flex-col gap-gutter-sm min-w-0">
           <div className="flex items-center gap-gutter-sm min-w-0">
             <select className="min-w-0 flex-1 min-h-12 px-gutter-sm py-gutter-xs pr-8 rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-md" aria-label="切换学生" value={studentId} onChange={(event) => navigate("/students/" + event.target.value)}>
@@ -201,107 +192,109 @@ export function StudentHistoryPage() {
             </select>
             <ArchiveSwitch pressed={includeArchived} onClick={() => setIncludeArchived((value) => !value)} />
           </div>
-          <AnalyticsSegments current="student" />
         </div>
         {error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
         {students && students.length === 0 ? <EmptyState /> : null}
         {studentId && history ? (
           <>
-            <header className="flex flex-col gap-gutter-md md:flex-row md:items-start md:justify-between">
-              <div className="flex flex-col gap-gutter-xs min-w-0">
+            <header className="flex flex-wrap items-end justify-between gap-gutter-sm">
+              <div className="min-w-0">
                 <h1 className="font-headline text-headline-lg">{labelOf(history.student)}</h1>
-                <p className="inline-flex w-fit px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">{history.student.grade || "未填年级"} · {history.student.subject_id || "未填学科"}</p>
-                <p className="font-body text-body-md text-light-on-surface-variant">汇总已确认答题记录与薄弱课时，支持勾选跨卷错题一键生成再练纸卷。</p>
+                <p className="font-body text-body-md text-light-on-surface-variant">{[history.student.grade || "未填年级", history.student.subject_id ? subjectLabel(history.student.subject_id) : "未填学科"].join(" · ")}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-gutter-sm">
-                <Link to={"/reports/" + studentId} className="px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg inline-flex items-center gap-gutter-xs whitespace-nowrap">查看学习报告</Link>
+              <Link to={"/reports/" + studentId} className={btnText}>查看学习报告</Link>
+            </header>
+            {notice ? <p className="font-body text-body-md" role="status">{notice}</p> : null}
+            {issued ? <IssuedCard paper={issued} busy={busy} onHandout={handout} /> : null}
+            {pane === "knowledge" ? (
+              <KnowledgePane history={history} onLesson={(group) => { takeLesson(group); setPane("overview"); }} />
+            ) : (
+            <>
+            <section className={section} aria-label="学情摘要">
+              <dl className="grid grid-cols-2 md:grid-cols-4 gap-gutter-md m-0">
+                <Fact label="已确认答题" value={history.summary.confirmed_items + " 题"} />
+                <Fact label="累计错题率" value={percent(history.summary.error_rate)} />
+                <Fact label="全部批完纸卷" value={history.summary.confirmed_papers + " / " + history.summary.total_papers + " 份"} note={gradingNote(history)} />
+                <Fact label="最薄弱课时" value={history.summary.top_weak_lesson || "暂无"} />
+              </dl>
+              {history.summary.score_note || history.summary.full_correct_rate !== undefined ? (
+                <p className="font-label text-label-sm text-light-on-surface-variant">
+                  {history.summary.full_correct_rate !== undefined ? "完全正确率 " + pointsPercent(history.summary.full_correct_rate) + " · 需改进率 " + pointsPercent(history.summary.needs_improvement_rate) + "。" : ""}{history.summary.score_note || ""}
+                </p>
+              ) : null}
+            </section>
+            <section className={section} aria-label="错题再练">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="min-w-0">
+                  <h2 className="font-title text-title-lg">错题再练</h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant">勾选错题，生成一张新卷。共 {history.wrong_questions.length} 道错题。</p>
+                </div>
                 <button type="button" className={btnPrimary} disabled={picked.length < 1 || busy} onClick={() => issueVersions(picked.map((item) => item.question_version_id))}>
                   生成错题再练卷 (已选 {picked.length} 题)
                 </button>
               </div>
-            </header>
-            <StudentPortalControls studentId={studentId} initialSubjectId={history.student.subject_id || "math"} />
-            {notice ? <p className="font-body text-body-md" role="status">{notice}</p> : null}
-            {issued ? <IssuedCard paper={issued} busy={busy} onHandout={handout} /> : null}
-            {pane === "knowledge" ? (
-              <KnowledgePane history={history} picked={picked} onToggle={toggleWrong} onLesson={takeLesson} onSimilar={takeSimilar} />
-            ) : (
-            <>
-            <section className="grid grid-cols-2 md:grid-cols-4 gap-gutter-sm" aria-label="学情摘要">
-              <Kpi label="历史累计答题" value={history.summary.confirmed_items + " 题"} />
-              <Kpi label="累计错题率" value={percent(history.summary.error_rate)} />
-              <Kpi label="全部批完纸卷" value={history.summary.confirmed_papers + " / " + history.summary.total_papers + " 份"} note={gradingNote(history)} />
-              <Kpi label="薄弱课时定位" value={history.summary.top_weak_lesson || "暂无薄弱课时"} />
-            </section>
-            {history.summary && history.summary.score_note ? <p className="font-label text-label-md text-light-on-surface-variant">{history.summary.score_note}</p> : null}
-            {history.summary && Object.prototype.hasOwnProperty.call(history.summary, "full_correct_rate") ? <p className="font-label text-label-md text-light-on-surface-variant">完全正确率 {pointsPercent(history.summary.full_correct_rate)} · 需改进率 {pointsPercent(history.summary.needs_improvement_rate)}</p> : null}
-            <section className={section}>
-              <h2 className="font-title text-title-lg">薄弱课时分析与同类题抽选</h2>
-              {history.weak_groups.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无已确认错题，还不能定位薄弱课时。</p> : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
+              {history.weak_groups.length ? (
+                <div className="flex flex-col divide-y divide-light-outline-variant" aria-label="薄弱课时">
                   {history.weak_groups.map((group) => (
-                    <article key={group.group_key} className={weakCard}>
-                      <div className="flex items-center justify-between gap-gutter-sm">
-                        <h3 className="font-title text-title-md">{group.lesson_title}</h3>
-                        <span className={Number(group.error_rate) >= 0.5 ? chipHot : chipWarm}>错 {group.wrong_count} / 共 {group.total_confirmed}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-gutter-sm">
-                        <button type="button" className={btnOutline} onClick={() => takeLesson(group)}>勾选本课时错题</button>
+                    <div key={group.group_key} className="flex flex-wrap items-center justify-between gap-x-gutter-sm">
+                      <p className="min-w-0 font-body text-body-md">{group.lesson_title} <span className="font-label text-label-md text-light-on-surface-variant">错 {group.wrong_count} / 共 {group.total_confirmed}</span></p>
+                      <span className="flex flex-wrap">
+                        <button type="button" className={btnText} onClick={() => takeLesson(group)}>勾选本课时错题</button>
                         {group.similar_question_version_ids.length > 0 ? (
-                          <button type="button" className={btnOutline} onClick={() => takeSimilar(group)}>抽同类巩固题（{group.similar_question_version_ids.length} 道可选）</button>
+                          <button type="button" className={btnText} onClick={() => takeSimilar(group)}>加几道同类题</button>
                         ) : null}
-                      </div>
-                    </article>
+                      </span>
+                    </div>
                   ))}
                 </div>
+              ) : null}
+              {history.wrong_questions.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无已确认错题。批改时没确认的建议不会出现在这里。</p> : (
+                <>
+                  <div className="flex">
+                    <button type="button" className={btnText} onClick={() => setPicked((history.wrong_questions || []).filter((row) => row.can_retry).map(wrongPick))}>全选可再练</button>
+                    {picked.length ? <button type="button" className={btnText} onClick={() => setPicked([])}>清空</button> : null}
+                  </div>
+                  <ul className="list-none m-0 p-0 flex flex-col divide-y divide-light-outline-variant">
+                    {history.wrong_questions.map((row) => (
+                      <li key={row.paper_id + "-" + row.order_no} className="flex items-start gap-gutter-sm py-gutter-sm min-w-0">
+                        <input type="checkbox" className="mt-1.5 w-5 h-5 shrink-0" aria-label={"加入再练 " + row.paper_short_code + " 第 " + row.order_no + " 题"} disabled={!row.can_retry} checked={picked.some((item) => item.key === wrongKey(row))} onChange={() => toggleWrong(row)} />
+                        <details className="min-w-0 flex-1">
+                          <summary className="cursor-pointer list-none">
+                            <span className="block font-body text-body-md break-words">{formatMathText(row.stem)}</span>
+                            <span className="block font-label text-label-md text-light-on-surface-variant">{VERDICT_LABEL[row.verdict] || row.verdict} · {row.lesson_title} · 卷 #{row.paper_short_code} 第 {row.order_no} 题{row.retired || !row.can_retry ? " · 已停用不可再练" : ""}</span>
+                          </summary>
+                          <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
+                            <p className="font-body text-body-md text-light-on-surface-variant">参考答案 {formatMathText(row.standard_answer)}</p>
+                            {row.corrected_transcription ? <p className="font-body text-body-md">修正转写 {formatMathText(row.corrected_transcription)}</p> : null}
+                            {row.comment ? <p className="font-body text-body-md">老师评语 {row.comment}</p> : null}
+                            <div className="flex flex-wrap">
+                              <button type="button" className={btnText} disabled={!row.can_retry || busy} onClick={() => issueVersions([row.question_version_id])}>只重做这道题</button>
+                              <Link className={btnText} to={"/papers/" + row.paper_id + "/grade"}>回看原卷批改</Link>
+                            </div>
+                          </div>
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </section>
-            <section className={section}>
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <h2 className="font-title text-title-lg">跨卷错题本与原题重做</h2>
-                <span className="font-label text-label-md text-light-on-surface-variant">{history.wrong_questions.length} 题</span>
-              </div>
-              <div className="flex gap-gutter-sm">
-                <button type="button" className={btnOutline} onClick={() => setPicked((history.wrong_questions || []).filter((row) => row.can_retry).map(wrongPick))}>全选可再练</button>
-                <button type="button" className={btnOutline} onClick={() => setPicked([])}>清空</button>
-              </div>
-              {history.wrong_questions.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">错题本是空的。未确认的建议不会出现在这里。</p> : history.wrong_questions.map((row) => (
-                <article key={row.paper_id + "-" + row.order_no} className={wrongCard}>
-                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                    <label className="inline-flex items-center gap-gutter-sm font-label text-label-md shrink-0">
-                      <input type="checkbox" aria-label={"加入再练 " + row.paper_short_code + " 第 " + row.order_no + " 题"} disabled={!row.can_retry} checked={picked.some((item) => item.key === wrongKey(row))} onChange={() => toggleWrong(row)} />
-                      {row.retired || !row.can_retry ? <span>已停用不可再练</span> : <span>加入再练</span>}
-                    </label>
-                    <span className="font-mono text-mono-sm text-light-on-surface-variant min-w-0">来自 #{row.paper_short_code} · 第 {row.order_no} 题 · {row.lesson_title}</span>
-                    <span className={(row.verdict === "incorrect" ? chipHot : chipWarm) + " shrink-0"}>{VERDICT_LABEL[row.verdict] || row.verdict}</span>
-                  </div>
-                  <p className="font-body text-body-md">{formatMathText(row.stem)}</p>
-                  <p className="font-body text-body-md text-light-on-surface-variant">参考答案 {formatMathText(row.standard_answer)}</p>
-                  {row.corrected_transcription ? <p className="font-body text-body-md">修正转写 {formatMathText(row.corrected_transcription)}</p> : null}
-                  {row.comment ? <p className="font-body text-body-md">老师评语 {row.comment}</p> : null}
-                  <div className="flex flex-wrap gap-gutter-sm">
-                    <button type="button" className={btnOutline} disabled={!row.can_retry || busy} onClick={() => issueVersions([row.question_version_id])}>原题重做</button>
-                    <Link className={btnSoft} to={"/papers/" + row.paper_id + "/grade"}>回看原卷批改</Link>
-                  </div>
-                </article>
-              ))}
-            </section>
-            <section className={section}>
-              <h2 className="font-title text-title-lg">历史纸卷档案（已冻结当时快照）</h2>
-              {history.papers.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">还没有历史纸卷。</p> : history.papers.map((paper) => (
-                <div key={paper.paper_id} className="flex flex-col gap-gutter-sm md:flex-row md:items-center md:justify-between py-gutter-sm border-b border-light-outline-variant">
+            <details className={section}>
+              <summary className="cursor-pointer font-title text-title-lg">历史纸卷档案（{history.papers.length}）</summary>
+              {history.papers.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant pt-gutter-sm">还没有历史纸卷。</p> : history.papers.map((paper) => (
+                <div key={paper.paper_id} className="flex flex-wrap items-center justify-between gap-gutter-sm py-gutter-sm border-b border-light-outline-variant">
                   <div className="min-w-0">
-                    <p className="font-mono text-mono-sm">#{paper.short_code} · {formatBeijingTime(paper.issued_on) || "未标日期"}</p>
-                    <p className="font-body text-body-md">{paper.item_count} 题 · 已确认 {paper.confirmed_count} · 做对 {paper.correct_count}</p>
+                    <p className="font-body text-body-md">{formatBeijingTime(paper.issued_on) || "未标日期"} · {paper.item_count} 题</p>
+                    <p className="font-label text-label-md text-light-on-surface-variant">#{paper.short_code} · {paper.status} · 已确认 {paper.confirmed_count} · 做对 {paper.correct_count}</p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <span className={chipNeutral}>{paper.status}</span>
-                    {paper.file_id ? <a className={btnSoft} href={"/api/practice/files/" + paper.file_id} target="_blank" rel="noreferrer">打开 PDF</a> : null}
-                    <Link className={btnOutline} to={"/papers/" + paper.paper_id + "/grade"}>回看原卷</Link>
+                  <div className="flex flex-wrap items-center">
+                    {paper.file_id ? <a className={btnText} href={"/api/practice/files/" + paper.file_id} target="_blank" rel="noreferrer">打开 PDF</a> : null}
+                    <Link className={btnText} to={"/papers/" + paper.paper_id + "/grade"}>回看原卷</Link>
                   </div>
                 </div>
               ))}
-            </section>
+            </details>
+            <StudentPortalControls studentId={studentId} initialSubjectId={history.student.subject_id || "math"} />
             </>
             )}
           </>
@@ -312,13 +305,13 @@ export function StudentHistoryPage() {
   );
 }
 
-function Kpi({ label, value, note = "" }) {
+function Fact({ label, value, note = "" }) {
   return (
-    <article className={kpi}>
-      <p className="font-label text-label-md text-light-on-surface-variant">{label}</p>
-      <p className="font-headline text-headline-lg tabular-nums">{value}</p>
-      {note ? <p className="font-label text-label-sm text-light-on-surface-variant">{note}</p> : null}
-    </article>
+    <div className="min-w-0">
+      <dt className="font-label text-label-md text-light-on-surface-variant">{label}</dt>
+      <dd className="m-0 font-title text-title-lg tabular-nums break-words">{value}</dd>
+      {note ? <dd className="m-0 font-label text-label-sm text-light-on-surface-variant">{note}</dd> : null}
+    </div>
   );
 }
 
@@ -348,7 +341,7 @@ function pointRows(history) {
   return rows.filter((row) => row && (row.name || row.point_name));
 }
 
-function KnowledgePane({ history, picked, onToggle, onLesson, onSimilar }) {
+function KnowledgePane({ history, onLesson }) {
   const points = pointRows(history);
   const lessons = history.weak_groups || [];
   const wrongs = history.wrong_questions || [];
@@ -373,32 +366,27 @@ function KnowledgePane({ history, picked, onToggle, onLesson, onSimilar }) {
           )}
         </>
       )}
-      <h3 className="font-title text-title-md">薄弱项与失分题</h3>
       {lessons.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">暂无已确认错题，还不能定位薄弱课时。</p> : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
-          {lessons.map((group) => (
-            <article key={group.group_key} className={weakCard}>
-              <h4 className="font-title text-title-md">{group.lesson_title}</h4>
-              <p className="font-label text-label-md text-light-on-surface-variant">失分 {group.wrong_count} / 共 {group.total_confirmed}</p>
-              <div className="flex flex-wrap gap-gutter-sm">
-                <button type="button" className={btnOutline} onClick={() => onLesson(group)}>勾选本课时错题</button>
-                {group.similar_question_version_ids && group.similar_question_version_ids.length > 0 ? (
-                  <button type="button" className={btnOutline} onClick={() => onSimilar(group)}>抽同类巩固题（{group.similar_question_version_ids.length} 道可选）</button>
-                ) : null}
-              </div>
-            </article>
-          ))}
-        </div>
+        <>
+          <h3 className="font-title text-title-md">失分的课时</h3>
+          <ul className="list-none m-0 p-0 flex flex-col divide-y divide-light-outline-variant">
+            {lessons.map((group) => {
+              const ids = new Set(group.wrong_question_version_ids || []);
+              return (
+                <li key={group.group_key} className="py-gutter-sm min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm">
+                    <p className="font-body text-body-md">{group.lesson_title} <span className="font-label text-label-md text-light-on-surface-variant">失分 {group.wrong_count} / 共 {group.total_confirmed}</span></p>
+                    <button type="button" className={btnText} onClick={() => onLesson(group)}>去再练这些题</button>
+                  </div>
+                  {wrongs.filter((row) => ids.has(row.question_version_id)).map((row) => (
+                    <p key={row.paper_id + "-" + row.order_no} className="font-body text-body-md text-light-on-surface-variant break-words">{formatMathText(row.stem)}</p>
+                  ))}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
-      {wrongs.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">错题本是空的。未确认的建议不会出现在这里。</p> : wrongs.map((row) => (
-        <article key={row.paper_id + "-" + row.order_no} className={wrongCard}>
-          <label className="inline-flex items-center gap-gutter-sm font-label text-label-md">
-            <input type="checkbox" aria-label={"加入再练 " + row.paper_short_code + " 第 " + row.order_no + " 题"} disabled={!row.can_retry} checked={picked.some((item) => item.key === wrongKey(row))} onChange={() => onToggle(row)} />
-            <span>{row.lesson_title} · 第 {row.order_no} 题</span>
-          </label>
-          <p className="font-body text-body-md">{formatMathText(row.stem)}</p>
-        </article>
-      ))}
     </section>
   );
 }

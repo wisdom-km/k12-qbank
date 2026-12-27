@@ -10,10 +10,7 @@ import { preparePhoto } from "./intake_decode.js";
 import { studentLabel } from "./student_label.js";
 import { formatMathText, mathSnippet } from "./math_text.js";
 import { requestBadgeRefresh } from "./nav_state.js";
-import { btnOutline, btnPrimary, field } from "./ui_tone.js";
-
-const actionPrimary = btnPrimary + " w-full min-w-0 whitespace-normal break-words max-lg:min-h-12";
-const actionOutline = btnOutline + " w-full min-w-0 whitespace-normal break-words max-lg:min-h-12";
+import { btnOutline, btnPrimary, btnText, field, verdictHint, verdictOff, verdictOn } from "./ui_tone.js";
 
 const VERDICT = {
   correct: "对",
@@ -22,6 +19,8 @@ const VERDICT = {
   blank: "空白",
   unsure: "不确定",
 };
+
+const CHOICES = ["correct", "incorrect", "partial", "blank"];
 
 const KEY_VERDICT = { 1: "correct", 2: "incorrect", 3: "partial", 4: "blank" };
 
@@ -94,7 +93,15 @@ function quietCall(call, path) {
 }
 
 function emptyDraft() {
-  return { verdict: "", transcript: "", comment: "" };
+  return { transcript: "", comment: "" };
+}
+
+function wordsOf(item) {
+  const decision = item && item.decision;
+  return {
+    transcript: (decision && decision.corrected_transcription) || "",
+    comment: (decision && decision.comment) || "",
+  };
 }
 
 function emptyLive() {
@@ -151,6 +158,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
   const [busy, setBusy] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [saving, setSaving] = useState(0);
+  const [lastSaved, setLastSaved] = useState(null);
   const [roster, setRoster] = useState({ paper: null, rows: [], papers: [] });
   const [selectedOrder, setSelectedOrder] = useState(0);
   const [focusPage, setFocusPage] = useState(0);
@@ -174,6 +182,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
     setBusy(false);
     setBulkBusy(false);
     setSaving(0);
+    setLastSaved(null);
     setLive(emptyLive());
     setSelectedOrder(0);
     setFocusPage(0);
@@ -304,14 +313,27 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
     setNote(label(reason));
   }
 
-  function adopt(orderNo) {
-    if (!canWrite() || saving) return;
+  /** One tap is one teacher conclusion. Tapping what the suggestion says adopts it; anything else is the teacher's own. */
+  function judge(item, verdict) {
+    if (!canWrite() || saving || !item || item.intake_status !== "received" || !CHOICES.includes(verdict)) return;
+    const orderNo = item.order_no;
+    const words = shownEditing && shownEditing.orderNo === orderNo ? shownDraft : wordsOf(item);
+    const settled = Boolean(item.decision && !item.needs_recheck);
+    if (settled && item.decision.verdict === verdict && !shownEditing) return;
+    const fresh = Boolean(item.suggestion && !item.stale);
+    const plain = !settled && !words.comment && !words.transcript;
+    const adopting = fresh && plain && item.suggestion.verdict === verdict;
+    const fields = adopting
+      ? { action: "adopt" }
+      : { action: fresh ? "revise" : "manual", verdict, corrected_transcription: words.transcript, comment: words.comment };
     setSaving(orderNo);
+    setSelectedOrder(orderNo);
+    setLastSaved(null);
     const targetPaperId = paperId;
     const reqGen = genRef.current;
     call(decisionUrl(targetPaperId, orderNo), {
       method: "PUT",
-      body: JSON.stringify(decisionPayload(reviewRef.current, orderNo, { action: "adopt" })),
+      body: JSON.stringify(decisionPayload(reviewRef.current, orderNo, fields)),
     })
       .then(() => {
         if (!sameGen(targetPaperId, reqGen)) return null;
@@ -320,6 +342,8 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
       .then((body) => {
         if (!body || !sameGen(targetPaperId, reqGen)) return;
         if (body.paper_id && body.paper_id !== targetPaperId) return;
+        advanceRef.current = !settled;
+        setLastSaved({ orderNo, verdict });
         applyReview(body, { savedOrder: orderNo });
       })
       .catch((reason) => {
@@ -335,60 +359,20 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
       });
   }
 
-  function openEditor(item, action, verdict = "") {
-    const decision = item && item.decision;
-    setEditing({ orderNo: item.order_no, action });
-    setDraft({
-      verdict: verdict || (decision && decision.verdict) || "",
-      transcript: (decision && decision.corrected_transcription) || "",
-      comment: (decision && decision.comment) || "",
-    });
+  function openEditor(item) {
+    setSelectedOrder(item.order_no);
+    setEditing({ orderNo: item.order_no });
+    setDraft(wordsOf(item));
     setNote("");
   }
 
-  function saveEditor(event) {
+  function saveWords(event, item) {
     event.preventDefault();
-    if (!canWrite() || !shownEditing || saving) return;
-    if (!shownDraft.verdict) {
-      setNote("请先选一个结论再保存");
+    if (!item.decision || item.needs_recheck) {
+      setNote("请点一个结论，评语会一起保存");
       return;
     }
-    setSaving(shownEditing.orderNo);
-    const targetPaperId = paperId;
-    const reqGen = genRef.current;
-    const editingNow = shownEditing;
-    const draftNow = shownDraft;
-    call(decisionUrl(targetPaperId, editingNow.orderNo), {
-      method: "PUT",
-      body: JSON.stringify(
-        decisionPayload(reviewRef.current, editingNow.orderNo, {
-          action: editingNow.action,
-          verdict: draftNow.verdict,
-          corrected_transcription: draftNow.transcript,
-          comment: draftNow.comment,
-        }),
-      ),
-    })
-      .then(() => {
-        if (!sameGen(targetPaperId, reqGen)) return null;
-        return call("/api/practice/papers/" + targetPaperId + "/review");
-      })
-      .then((body) => {
-        if (!body || !sameGen(targetPaperId, reqGen)) return;
-        if (body.paper_id && body.paper_id !== targetPaperId) return;
-        applyReview(body, { savedOrder: editingNow.orderNo });
-      })
-      .catch((reason) => {
-        if (!sameGen(targetPaperId, reqGen)) return;
-        if (reason && (reason.code === "decision_conflict" || reason.code === "evidence_changed")) {
-          settleConflict(targetPaperId, reqGen, reason);
-          return;
-        }
-        fail(reason);
-      })
-      .finally(() => {
-        if (sameGen(targetPaperId, reqGen)) setSaving(0);
-      });
+    judge(item, item.decision.verdict);
   }
 
   function askBulk() {
@@ -537,8 +521,8 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
   const items = shownReview ? ranked(shownReview.items || []) : [];
   const confirmed = items.filter((item) => item.decision && !item.needs_recheck);
   const awaitingRecheck = items.some((item) => item.needs_recheck);
-  const pending = items.filter((item) => !item.decision);
-  const firstPending = pending.length ? pending[0].order_no : 0;
+  const pending = items.filter((item) => !item.decision || item.needs_recheck);
+  const openOrder = shownEditing ? shownEditing.orderNo : shownSelected || (pending.length ? pending[0].order_no : 0);
   const studentId = (shownRoster.paper && shownRoster.paper.student_id) || (shownReview && shownReview.student_id) || "";
   const printed = (shownRoster.paper && shownRoster.paper.printed_external_id) || "";
   const identity = visibleIdentity(studentId, shownRoster.rows, printed);
@@ -602,33 +586,23 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
       return;
     }
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-    if (event.key === "Enter") {
-      if (tag === "BUTTON" || tag === "A" || !shownEditing) return;
-      advanceRef.current = true;
-      saveEditor(event);
-      return;
-    }
-    const at = items.findIndex((item) => item.order_no === shownSelected);
+    const at = items.findIndex((item) => item.order_no === openOrder);
     const key = event.key.toLowerCase();
     if (key === "j" || key === "k") {
       event.preventDefault();
-      moveTo(at < 0 ? pending[0] || items[0] : items[at + (key === "j" ? 1 : -1)]);
+      moveTo(at < 0 ? items[0] : items[at + (key === "j" ? 1 : -1)]);
       return;
     }
-    const item = at < 0 ? pending[0] : items[at];
-    if (!item || item.intake_status !== "received") return;
-    const usable = Boolean(item.suggestion && !item.stale);
+    const item = items[at];
+    if (!item) return;
     if (key === "a") {
-      if (!usable || item.suggestion.verdict === "unsure" || (item.decision && !item.needs_recheck)) return;
-      advanceRef.current = true;
-      adopt(item.order_no);
+      if (item.stale || !item.suggestion || (item.decision && !item.needs_recheck)) return;
+      judge(item, item.suggestion.verdict);
       return;
     }
-    const verdict = KEY_VERDICT[key];
-    if (!verdict) return;
+    if (!KEY_VERDICT[key]) return;
     event.preventDefault();
-    if (at < 0) moveTo(item);
-    openEditor(item, usable ? "revise" : "manual", verdict);
+    judge(item, KEY_VERDICT[key]);
   };
 
   useEffect(() => {
@@ -637,30 +611,43 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // A keyboard save moves on. A click stays, because the pointer is already on the card.
+  // A first conclusion moves on to the next open item. Changing an old one stays where it is.
   useEffect(() => {
     if (saving || !advanceRef.current) return;
     advanceRef.current = false;
-    const current = items.find((item) => item.order_no === shownSelected);
-    if (current && (!current.decision || current.needs_recheck)) return;
-    moveTo(items.find((item) => !item.decision || item.needs_recheck));
+    const at = items.findIndex((item) => item.order_no === openOrder);
+    const waiting = (item) => !item.decision || item.needs_recheck;
+    const next = items.slice(at + 1).find(waiting) || items.find(waiting);
+    moveTo(next);
+    const node = next && document.getElementById("grade-card-" + next.order_no);
+    if (node) node.focus({ preventScroll: true });
   }, [saving]);
 
   return (
     <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] min-h-screen bg-light-surface min-w-0">
-      <GradePhotos key={paperId} paperId={paperId} call={call} identity={identity} papers={switchPapers} onSwitch={switchPaper} onLoadMore={onLoadMore} confirmed={shownReview ? shownReview.confirmed : null} total={shownReview ? shownReview.total : null} boxes={overlayBoxes(items, shownSelected)} selectedOrder={shownSelected} onSelectOrder={selectFromPhoto} focusPage={shownFocus} focusTick={focusTick} onPage={rememberPage} />
-      <aside className="min-w-0 overflow-x-hidden break-words bg-light-surface border-l border-light-outline-variant p-gutter-lg max-lg:pb-24 flex flex-col justify-between gap-gutter-md">
+      <GradePhotos key={paperId} paperId={paperId} call={call} identity={identity} papers={switchPapers} roster={shownRoster.rows} onSwitch={switchPaper} onLoadMore={onLoadMore} confirmed={shownReview ? shownReview.confirmed : null} total={shownReview ? shownReview.total : null} boxes={overlayBoxes(items, openOrder)} selectedOrder={openOrder} onSelectOrder={selectFromPhoto} focusPage={shownFocus} focusTick={focusTick} onPage={rememberPage} />
+      <aside className="min-w-0 overflow-x-hidden break-words bg-light-surface lg:border-l border-light-outline-variant p-gutter-md lg:p-gutter-lg max-lg:pb-24 flex flex-col gap-gutter-md lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
       <div className="flex flex-col gap-gutter-md">
       <div className="flex flex-col gap-gutter-sm pb-gutter-md border-b border-light-outline-variant">
-      <div className="flex items-center justify-between gap-gutter-sm">
-        <span className="font-title text-title-lg text-light-on-surface">逐题复核与确认</span>
-        {ready && shownReview ? <span className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">已确认 {shownReview.confirmed} / {shownReview.total}</span> : null}
+      <div className="flex items-baseline justify-between gap-gutter-sm">
+        <h1 className="font-title text-title-lg text-light-on-surface">逐题批改</h1>
+        {ready && shownReview ? <span className="font-label text-label-lg text-light-on-surface-variant tabular-nums">已确认 {shownReview.confirmed} / {shownReview.total}</span> : null}
       </div>
-      <p className="font-body text-body-md text-light-on-surface-variant">AI 建议只有经老师采用或改判后才算结果</p>
-      {ready ? <p className="hidden lg:block font-body text-body-sm text-light-on-surface-variant">快捷键：J / K 下一题、上一题；A 采纳建议；1 对、2 错、3 部分对、4 空白，按回车保存；Esc 取消</p> : null}
+      {ready && shownReview && shownReview.total > 0 ? (
+        <div className="h-1.5 rounded-full bg-light-surface-container-high overflow-hidden" aria-hidden="true">
+          <div className="h-full rounded-full bg-light-primary transition-all duration-state-change" style={{ width: Math.round((100 * shownReview.confirmed) / shownReview.total) + "%" }} />
+        </div>
+      ) : null}
+      <p className="font-body text-body-sm text-light-on-surface-variant">点一下就记下你的结论，并跳到下一题。AI 建议只有经老师采用或改判后才算结果。</p>
       {shownStatus === "loading" ? <p className="font-body text-body-md text-light-on-surface-variant">正在载入纸卷批改内容</p> : null}
       {shownStatus === "error" ? <button type="button" className={btnOutline} onClick={retryLoad}>重试</button> : null}
       {shownNote ? <p className="text-light-error font-body text-body-md">{shownNote}</p> : null}
+      {ready && lastSaved ? (
+        <p role="status" className="flex items-center justify-between gap-gutter-sm font-body text-body-md text-light-on-surface">
+          <span>第 {lastSaved.orderNo} 题已记为「{VERDICT[lastSaved.verdict]}」</span>
+          <button type="button" className={btnText} onClick={() => moveTo(items.find((item) => item.order_no === lastSaved.orderNo))}>改这一题</button>
+        </p>
+      ) : null}
       {ready && shownReview && shownReview.recheck_count > 0 ? (
         <p className="font-body text-body-md text-light-error">待复核 {shownReview.recheck_count} 题</p>
       ) : null}
@@ -668,9 +655,9 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
       {ready && shownReview && shownReview.done && nextPaper ? (
         <button type="button" className={btnPrimary} onClick={() => switchPaper(nextPaper.paper_id)}>批下一份：{studentLabel(nextPaper.student_id, shownRoster.rows, nextPaper.printed_external_id)}</button>
       ) : null}
-      {ready ? (
-      <button type="button" className="w-full min-h-11 px-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-lg" onClick={askBulk} disabled={bulkBusy}>
-        采用全部高把握本机判结果 ({bulkCount} 题)
+      {ready && bulkCount > 0 && !shownPreview ? (
+      <button type="button" className={btnOutline + " w-full"} onClick={askBulk} disabled={bulkBusy}>
+        一次采用 AI 有把握的 {bulkCount} 题
       </button>
       ) : null}
       {ready && mismatch.length ? (
@@ -695,7 +682,7 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
         </div>
       ) : null}
       {ready && shownPreview && Array.isArray(shownPreview.items) ? (
-        <div role="dialog" aria-label="确认采用" className="border border-light-primary rounded-md p-gutter-md bg-light-on-primary-container flex flex-col gap-gutter-sm">
+        <div role="dialog" aria-label="确认采用" className="arrive rounded-lg p-gutter-md bg-light-on-primary-container flex flex-col gap-gutter-sm">
           <p>{shownPreview.items.length ? "将采用第 " + shownPreview.items.map((item) => item.order_no).join("、") + " 题" : "没有可一次采用的题"}</p>
           <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
             {shownPreview.items.map((item) => (
@@ -716,26 +703,27 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
           <GradeCard
             key={item.order_no}
             item={item}
-            loud={!item.decision && (item.order_no === firstPending || Boolean(item.suggestion && item.suggestion.needs_review))}
-            editing={shownEditing && shownEditing.orderNo === item.order_no ? shownEditing : null}
+            open={openOrder === item.order_no}
+            editing={Boolean(shownEditing && shownEditing.orderNo === item.order_no)}
             draft={shownDraft}
             saving={Boolean(saving)}
             setDraft={setDraft}
-            onAdopt={() => adopt(item.order_no)}
-            onRevise={() => openEditor(item, "revise")}
-            onManual={() => openEditor(item, "manual")}
-            onSave={saveEditor}
+            onJudge={(verdict) => judge(item, verdict)}
+            onWrite={() => openEditor(item)}
+            onSave={(event) => saveWords(event, item)}
             onCancel={() => setEditing(null)}
-            selected={shownSelected === item.order_no}
             onLocate={() => locate(item)}
             cropSrc={Number(shownLive.pageNo) === pageOfItem(item) ? shownLive.url : ""}
           />
         ))}
       </ol>
       ) : null}
+      {ready ? <p className="hidden lg:block font-body text-body-sm text-light-on-surface-variant">快捷键：1 对、2 错、3 部分对、4 空白；A 采纳建议；J / K 下一题、上一题；Esc 收起评语</p> : null}
       </div>
       {ready && shownReview ? (
-        <div className="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm" aria-label="按错题生成再练纸卷">
+        <details open={Boolean(shownReview.done)} className="border-t border-light-outline-variant pt-gutter-sm" aria-label="按错题生成再练纸卷">
+          <summary className="min-h-11 py-gutter-sm font-label text-label-lg text-light-on-surface">按错题再练（{shownPicked.length} 题）</summary>
+          <div className="flex flex-col gap-gutter-sm pt-gutter-sm">
           <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
             {confirmed.map((item) => (
               <li key={item.order_no}>
@@ -762,138 +750,105 @@ export function GradePage({ paperId, call, papers = null, onSwitchPaper = null, 
               <p><Link to="/">返回老师页</Link></p>
             </div>
           ) : null}
-        </div>
+          </div>
+        </details>
       ) : null}
       </aside>
     </main>
   );
 }
 
-function GradeCard({ item, loud, editing, draft, saving, setDraft, onAdopt, onRevise, onManual, onSave, onCancel, selected, onLocate, cropSrc }) {
+function GradeCard({ item, open, editing, draft, saving, setDraft, onJudge, onWrite, onSave, onCancel, onLocate, cropSrc }) {
   const suggestion = item.suggestion;
   const photoMissing = item.intake_status !== "received";
-  const usable = Boolean(suggestion && !item.stale && suggestion.verdict !== "unsure");
-  const canRevise = Boolean(suggestion && !item.stale);
-  const recheckActions = item.needs_recheck
-    ? recheckButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled: photoMissing, saving })
-    : [];
-  const actions = item.decision || item.needs_recheck ? [] : actionButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled: photoMissing, saving });
-  const shell = cardShell(item, loud, selected, editing);
+  const settled = Boolean(item.decision && !item.needs_recheck);
+  const suggested = suggestion && !item.stale && !settled ? suggestion.verdict : "";
   return (
     <li className={suggestion && suggestion.needs_review ? "needs-review" : ""}>
-      <article id={"grade-card-" + item.order_no} data-order-no={item.order_no} data-tone={boxTone(item, selected ? item.order_no : 0)} tabIndex={0} className={shell} onClick={() => onLocate()} onFocus={() => onLocate()}>
-        <div className="flex items-start justify-between gap-gutter-sm min-w-0">
-          <p className="font-title text-title-md min-w-0 break-words">第 {item.order_no} 题 · {TYPE[item.question_type] || item.question_type}</p>
-          {item.needs_recheck ? (
-            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-normal break-words max-w-full text-right">
-              依据已换 · 待复核（原判：{VERDICT[item.decision && item.decision.verdict] || "未判"}）
-            </span>
-          ) : item.decision ? (
-            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-normal break-words max-w-full text-right">
-              老师已确认 · {VERDICT[item.decision.verdict] || item.decision.verdict}
-            </span>
-          ) : (
-            <span className="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-normal break-words max-w-full text-right">
-              {suggestion ? "AI 建议 " + (VERDICT[suggestion.verdict] || suggestion.verdict) + " · 置信度 " + confidencePercent(suggestion.confidence) + "%" : "待手评"}
-              {suggestion && suggestion.needs_review ? " · 需要老师看" : ""}
-            </span>
-          )}
-        </div>
-        {item.needs_recheck ? <p className="font-body text-body-md text-light-error">待复核，请对照新的作答照片后再确认</p> : null}
-        {item.decision ? (
-          <p className="font-body text-body-md text-light-on-surface-variant">
-            {snippet(item.stem)} · 标准答案 {formatMathText(item.standard_answer)}
-            {item.decision.comment ? " · 评语 " + item.decision.comment : ""}
+      <article id={"grade-card-" + item.order_no} data-order-no={item.order_no} data-tone={boxTone(item, open ? item.order_no : 0)} tabIndex={0} aria-current={open ? "true" : undefined} className={open ? cardOpen : cardShut} onClick={() => onLocate()} onFocus={() => onLocate()}>
+        <div className="flex items-center justify-between gap-gutter-sm min-w-0">
+          <p className="min-w-0 truncate">
+            <span className="font-title text-title-sm">第 {item.order_no} 题</span>
+            <span className="font-body text-body-sm text-light-on-surface-variant"> · {open ? TYPE[item.question_type] || item.question_type : snippet(item.stem)}</span>
           </p>
-        ) : (
-          <div className="bg-light-surface-container-low rounded-md p-gutter-sm flex flex-col gap-gutter-xs font-body text-body-md">
-            <p>{formatMathText(item.stem)}</p>
-            {suggestion ? <p>识别转写 {suggestion.transcription || "（空）"} · {JUDGED[suggestion.judged_by] || suggestion.judged_by}</p> : <p>没有 AI 建议</p>}
-            <p>标准答案 {formatMathText(item.standard_answer)}</p>
-            {item.stale ? <p>这张照片已经换过，请重新识别或手评</p> : null}
-            {suggestion && suggestion.verdict === "unsure" ? <p>不确定，请手评</p> : null}
-            {photoMissing && !item.decision ? <p>缺作答照片，请先收卷后再批改</p> : null}
-          </div>
-        )}
-        {(item.boxes || []).length ? (
-          <button type="button" className="min-h-11 self-start px-gutter-sm font-label text-label-md text-light-primary" onClick={(event) => { event.stopPropagation(); onLocate(); }}>定位到原图</button>
+          <Standing item={item} />
+        </div>
+        {open ? (
+          <>
+            {item.needs_recheck ? <p className="font-body text-body-md text-light-error">待复核，请对照新的作答照片后再确认</p> : null}
+            <p className="font-body text-body-lg text-light-on-surface">{formatMathText(item.stem)}</p>
+            <HandwritingCrop src={cropSrc} boxes={item.boxes || []} pageNo={pageOfItem(item)} active={wantsCloseup(item, editing)} />
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-gutter-md gap-y-gutter-xs font-body text-body-md">
+              <dt className="text-light-on-surface-variant">标准答案</dt>
+              <dd className="m-0">{formatMathText(item.standard_answer)}</dd>
+              <dt className="text-light-on-surface-variant">识别转写</dt>
+              <dd className="m-0">{suggestion ? (suggestion.transcription || "（空）") + " · " + (JUDGED[suggestion.judged_by] || suggestion.judged_by) : "没有 AI 建议"}</dd>
+            </dl>
+            {item.stale ? <p className="font-body text-body-md text-light-error">这张照片已经换过，请重新识别或手评</p> : null}
+            {suggestion && suggestion.verdict === "unsure" && !settled ? <p className="font-body text-body-md">AI 拿不准，请你来判</p> : null}
+            {photoMissing && !item.decision ? <p className="font-body text-body-md text-light-error">缺作答照片，请先收卷后再批改</p> : null}
+          </>
         ) : null}
-        <HandwritingCrop src={cropSrc} boxes={item.boxes || []} pageNo={pageOfItem(item)} active={wantsCloseup(item, Boolean(editing))} />
-        {item.needs_recheck ? (
-          <div className={(recheckActions.length >= 2 ? "grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm" : "flex justify-end") + " min-w-0"}>{recheckActions}</div>
-        ) : item.decision ? (
-          <div className="flex justify-end">
-            {photoMissing ? null : (
-              <button type="button" className="min-h-11 px-gutter-sm font-label text-label-md text-light-primary" onClick={canRevise ? onRevise : onManual}>修改</button>
-            )}
-          </div>
-        ) : (
-          <div className={(actions.length >= 3 ? "grid grid-cols-1 lg:grid-cols-3 gap-gutter-sm" : "grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm") + " min-w-0"}>{actions}</div>
-        )}
-        {editing ? (
-          <form className="bg-light-surface-container-low rounded-md p-gutter-sm flex flex-col gap-gutter-sm" onSubmit={onSave}>
-            <label>
-              结论
-              <select className={field} aria-label="结论" value={draft.verdict} onChange={(event) => setDraft({ ...draft, verdict: event.target.value })}>
-                <option value="" disabled>请选择结论</option>
-                <option value="correct">对</option>
-                <option value="incorrect">错</option>
-                <option value="partial">部分对</option>
-                <option value="blank">空白</option>
-              </select>
+        {item.decision && item.decision.comment && !editing ? <p className="font-body text-body-md text-light-on-surface-variant">评语：{item.decision.comment}</p> : null}
+        {open && editing ? (
+          <form className="arrive flex flex-col gap-gutter-sm" onSubmit={onSave}>
+            <label className="font-label text-label-md">
+              评语
+              <input className={field} aria-label="评语" autoFocus value={draft.comment} onChange={(event) => setDraft({ ...draft, comment: event.target.value })} />
             </label>
-            <label>
+            <label className="font-label text-label-md">
               修正转写
               <input className={field} aria-label="修正转写" value={draft.transcript} onChange={(event) => setDraft({ ...draft, transcript: event.target.value })} />
             </label>
-            <label>
-              评语
-              <input className={field} aria-label="评语" value={draft.comment} onChange={(event) => setDraft({ ...draft, comment: event.target.value })} />
-            </label>
+            {settled ? null : <p className="font-body text-body-sm text-light-on-surface-variant">写好后点下面的结论，一起保存。</p>}
             <div className="flex flex-wrap items-center gap-gutter-sm">
-              <button type="submit" className={btnPrimary} disabled={saving}>{editing.action === "manual" ? "保存手评" : "保存改判"}</button>
-              <button type="button" className={btnOutline} onClick={onCancel}>取消</button>
+              {settled ? <button type="submit" className={btnPrimary} disabled={saving}>保存评语</button> : null}
+              <button type="button" className={btnText} onClick={onCancel}>取消</button>
             </div>
           </form>
+        ) : null}
+        {open && !(settled && photoMissing) ? (
+          <>
+            <div role="group" aria-label={"第 " + item.order_no + " 题结论"} className="grid grid-cols-4 gap-gutter-xs">
+              {CHOICES.map((verdict) => {
+                const chosen = settled && item.decision.verdict === verdict;
+                const hinted = suggested === verdict;
+                return (
+                  <button key={verdict} type="button" data-verdict={verdict} aria-pressed={chosen} className={chosen ? verdictOn : hinted ? verdictHint : verdictOff} disabled={photoMissing || saving} onClick={() => onJudge(verdict)}>
+                    <span className="block">{VERDICT[verdict]}</span>
+                    {hinted ? <span className="block text-label-sm font-normal">采纳建议</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+            {editing ? null : <button type="button" className={btnText + " self-start"} disabled={photoMissing} onClick={onWrite}>{item.decision && item.decision.comment ? "改评语" : "写评语"}</button>}
+          </>
         ) : null}
       </article>
     </li>
   );
 }
 
-function cardShell(item, loud, selected, editing) {
-  const fit = " min-w-0 break-words w-full";
-  if (selected && !editing) return "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
-  if (item.decision) return "bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
-  if (loud) return "bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
-  return "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm" + fit;
-}
+const cardOpen = "arrive bg-light-surface-container-lowest border-2 border-light-primary rounded-lg p-gutter-md flex flex-col gap-gutter-sm min-w-0 break-words w-full";
+const cardShut = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg px-gutter-md py-gutter-sm min-h-12 flex flex-col justify-center gap-gutter-xs min-w-0 break-words w-full cursor-pointer hover:bg-light-surface-container-low";
 
-function recheckButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled, saving }) {
-  if (disabled) return [];
-  if (usable) {
-    return [
-      <button key="readopt" type="button" className={actionPrimary} onClick={onAdopt} disabled={saving}>重新采纳</button>,
-      <button key="recheck" type="button" className={actionOutline} onClick={canRevise ? onRevise : onManual}>复核/改判</button>,
-    ];
-  }
-  return [
-    <button key="recheck" type="button" className={actionPrimary} onClick={canRevise ? onRevise : onManual}>复核确认/修改</button>,
-  ];
-}
+const pill = "shrink-0 inline-flex items-center px-gutter-sm py-0.5 rounded-full font-label text-label-md ";
 
-function actionButtons({ usable, canRevise, onAdopt, onRevise, onManual, disabled, saving }) {
-  const buttons = [];
-  if (usable) {
-    buttons.push(<button key="adopt" type="button" className={actionPrimary} onClick={onAdopt} disabled={disabled || saving}>确认采纳</button>);
+function Standing({ item }) {
+  if (item.needs_recheck) {
+    return <span className={pill + "bg-warning-container text-on-warning-container"}>依据已换 · 待复核（原判：{VERDICT[item.decision && item.decision.verdict] || "未判"}）</span>;
   }
-  if (canRevise) {
-    buttons.push(<button key="revise" type="button" className={actionOutline} onClick={onRevise} disabled={disabled}>改判</button>);
+  if (item.decision) {
+    return <span className={pill + "bg-success-container text-on-success-container"}>老师已确认 · {VERDICT[item.decision.verdict] || item.decision.verdict}</span>;
   }
-  if (!usable || canRevise) {
-    buttons.push(<button key="manual" type="button" className={actionOutline} onClick={onManual} disabled={disabled}>手评批注</button>);
-  }
-  return buttons;
+  const suggestion = item.suggestion;
+  if (!suggestion) return <span className={pill + "bg-light-surface-container-high text-light-on-surface-variant"}>待手评</span>;
+  const tone = suggestion.needs_review ? "bg-warning-container text-on-warning-container" : "bg-light-surface-container-high text-light-on-surface-variant";
+  return (
+    <span className={pill + tone} title={"置信度 " + confidencePercent(suggestion.confidence) + "%"}>
+      AI 建议 {VERDICT[suggestion.verdict] || suggestion.verdict}{suggestion.needs_review ? " · 需要老师看" : ""}
+    </span>
+  );
 }
 
 function confidencePercent(value) {

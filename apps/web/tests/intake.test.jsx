@@ -231,7 +231,7 @@ describe("intake panel", () => {
       ],
     });
     await act(async () => {
-      [...host.querySelectorAll("button")].find((item) => item.textContent === "已收齐待批改").click();
+      [...host.querySelectorAll("button")].find((item) => item.textContent === "已收齐").click();
     });
     const shown = host.textContent;
     expect(shown).toContain("学号 synth-0008");
@@ -308,7 +308,11 @@ describe("intake panel", () => {
     expect(host.textContent).toContain("学号 synth-0003");
     expect(host.textContent).not.toContain("学号 synth-0004");
     expect(host.textContent).not.toContain("student-hidden-draft");
-    const deletes = () => [...host.querySelectorAll("button")].filter((item) => item.textContent === "删除废卷");
+    const deletes = () => [...host.querySelectorAll("button")].filter((item) => item.textContent === "删除这份空卷");
+    expect(deletes()).toHaveLength(0);
+    await act(async () => {
+      [...host.querySelectorAll("article")].find((item) => item.textContent.includes("synth-0003")).click();
+    });
     expect(deletes()).toHaveLength(1);
     await act(async () => {
       deletes()[0].click();

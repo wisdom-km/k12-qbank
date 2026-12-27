@@ -1,14 +1,10 @@
+import { freshKey } from "./operation_key.js";
 import { useEffect, useState } from "react";
 import { gradeChoices, isoToday, loadAcademic, loadEnabledSubjects, maxGradeOf } from "./academic_subjects.js";
 import { SubjectPicker } from "./subject_picker.jsx";
 import { btnOutline, btnPrimary } from "./ui_tone.js";
 
 const createField = "w-full h-11 px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface";
-
-function freshKey() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
-}
 
 export function StudentCreateForm({ onCreate, submitLabel = "创建学生", onCancel, unknown = false }) {
   const [subjects, setSubjects] = useState([]);

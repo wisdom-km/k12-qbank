@@ -225,7 +225,7 @@ class MemoryAttempts:
         return sum(1 for row in self._rows if row[0] == username_hash and row[3] == "fail" and row[2] >= since)
 
     def count_ip(self, ip_hash: str, since: datetime) -> int:
-        return sum(1 for row in self._rows if row[1] == ip_hash and row[2] >= since)
+        return sum(1 for row in self._rows if row[1] == ip_hash and row[3] == "fail" and row[2] >= since)
 
 
 class MemoryAuditBook:

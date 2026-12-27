@@ -212,7 +212,8 @@ describe("batch b22 roster subnav and create form", () => {
     installFetch("none", "teacher");
     await renderAt("/roster");
     await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent.includes("学生名册"));
-    expect(tabNames()).toEqual(["名册列表"]);
+    await settle(() => document.body.textContent.includes("没有管理名册的权限"));
+    expect(document.querySelector('[role="tablist"]')).toBeNull();
     expect([...document.querySelectorAll("button")].some((item) => item.textContent.trim() === "+ 新增学生")).toBe(false);
     cleanup();
     dropSession();

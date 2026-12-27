@@ -99,20 +99,14 @@ describe("m06a teaching page", () => {
     await act(async () => {
       root.render(<TeachingPage call={fake} />);
     });
-    await settle(() => document.body.textContent.includes("教案模板"));
-
-    expect(document.body.textContent).toContain("课程小班");
-    expect(document.body.textContent).toContain("课次与课堂练习");
+    await settle(() => document.body.textContent.includes("先建一个小班"));
     await act(async () => {
-      clickText("课程小班").click();
+      clickText("小班").click();
     });
-    expect(document.body.textContent).toContain("临时小班不改变行政班");
+    expect(document.body.textContent).toContain("不改变行政班");
+    expect(clickText("保存小班").disabled).toBe(true);
     await act(async () => {
-      clickText("课次与课堂练习").click();
-    });
-    expect(document.body.textContent).toContain("从教案创建课次");
-    await act(async () => {
-      clickText("教案模板").click();
+      clickText("教案").click();
     });
 
     const title = document.getElementById("plan-title");
@@ -126,12 +120,14 @@ describe("m06a teaching page", () => {
     expect(document.body.textContent).toContain("个人备课");
 
     await act(async () => {
-      clickText("课程小班").click();
+      clickText("小班").click();
     });
     await act(async () => {
       setValue(document.getElementById("course-title"), "周三小班");
       document.querySelector("input[name=course-student]").click();
-      clickText("保存小班").click();
+    });
+    await act(async () => {
+      clickText("保存小班（1 人）").click();
     });
     await settle(() => callsOf(log, "/api/practice/teaching/courses", "POST").length === 1);
     await flush();
@@ -139,26 +135,27 @@ describe("m06a teaching page", () => {
     expect(courseBody.student_ids).toEqual(["s-1"]);
 
     await act(async () => {
-      clickText("课次与课堂练习").click();
+      clickText("上课").click();
     });
+    await settle(() => document.getElementById("session-plan"));
     await act(async () => {
       setValue(document.getElementById("session-plan"), "tplan-1");
       setValue(document.getElementById("session-title"), "第1节");
-      clickText("从教案创建课次").click();
+      [...document.querySelectorAll("form button")].find((item) => item.textContent === "新建课次").click();
     });
-    await settle(() => document.body.textContent.includes("备课私有预览"));
+    await settle(() => document.body.textContent.includes("看学生薄弱点"));
     const sessionBody = JSON.parse(callsOf(log, "/api/practice/teaching/sessions", "POST")[0].body);
     expect(sessionBody.source_plan_id).toBe("tplan-1");
 
     await act(async () => {
-      clickText("备课私有预览").click();
+      clickText("看学生薄弱点").click();
     });
     await settle(() => document.body.textContent.includes("只读预览，不记录为实际上课"));
-    expect(document.body.textContent).toContain("共性薄弱 q-v1");
+    expect(document.getElementById("preview-panel").textContent).toMatch(/人错过：/);
     expect(callsOf(log, "/api/practice/teaching/sessions/tses-1/prep-preview", "GET").length).toBe(1);
 
     await act(async () => {
-      setValue(document.getElementById("attend-s-1"), "present");
+      document.querySelector('[data-attend="s-1"] [data-value="present"]').click();
       clickText("保存出勤").click();
     });
     await settle(() => log.some((item) => item.path.endsWith("/attendance")));

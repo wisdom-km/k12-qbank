@@ -22,6 +22,7 @@ from backend.practice.application.student_portal_desk import (
     submit_feedback,
 )
 from backend.practice.application.student_portal_read import (
+    student_mistake_image,
     student_knowledge,
     student_mistakes,
     student_report_pdf,
@@ -187,6 +188,28 @@ def register_student(app: FastAPI) -> None:
             )
 
         return _json(request, run_use(request, work))
+
+    @app.get("/api/student/mistakes/{mistake_id}/image")
+    def mistake_image(mistake_id: str, request: Request) -> Response:
+        loop = request.app.state.loop
+
+        def work(db: object) -> Ok[object] | Err:
+            return student_mistake_image(
+                request.state.actor,
+                mistake_id,
+                db,
+                loop.student_portal,
+                loop.mistakes,
+                loop.intake,
+                loop.items,
+                loop.files,
+            )
+
+        result = run_use(request, work)
+        if isinstance(result, Err):
+            return error_response(request.state.request_id, result)
+        data, media = result.value  # type: ignore[misc]
+        return Response(content=data, media_type=media, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/student/reports")
     def reports(request: Request, subject_id: str = Query(default="")) -> JSONResponse:

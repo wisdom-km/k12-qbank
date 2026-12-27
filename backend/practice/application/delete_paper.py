@@ -8,6 +8,7 @@ from typing import Protocol
 from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
 from backend.kernel.use_log import emit, read_store
+from backend.practice.application.mistake_sync import audit_folds, release_paper
 from backend.practice.application.ports import Authorizer, PracticeItems, PracticeStore
 
 _MODULE = "practice.delete"
@@ -37,6 +38,7 @@ def delete_unused_paper(
     decisions: _Decisions,
     logger: Logger,
     request_id: str,
+    mistakes: object | None = None,
 ) -> Ok[dict[str, object]] | Err:
     paper = store.get_paper(paper_id)
     if paper is None:
@@ -52,6 +54,11 @@ def delete_unused_paper(
     cleared = read_store(lambda: items.set_items(paper_id, ()), logger, request_id, _MODULE, started)
     if isinstance(cleared, Err):
         return cleared
+    if mistakes is not None:
+        released = read_store(lambda: release_paper(mistakes, paper_id, actor), logger, request_id, _MODULE, started)
+        if isinstance(released, Err):
+            return released
+        audit_folds(logger, request_id, started, actor, released.value)
     emit(
         logger,
         level="INFO",

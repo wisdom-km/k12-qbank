@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
@@ -115,7 +116,7 @@ def register_teaching_presentation(app: FastAPI) -> None:
                 request_id=request.state.request_id,
             )
 
-        return _json(request, run_use(request, work))
+        return _json(request, await run_in_threadpool(run_use, request, work))
 
 
 def _json(request: Request, result: Ok[object] | Err) -> JSONResponse:

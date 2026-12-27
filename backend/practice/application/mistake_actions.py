@@ -11,6 +11,7 @@ from backend.practice.api import IssuePaperCommand
 from backend.practice.application.mistake_commit import audit_write, clock_now, commit_step, new_event_id, refuse
 from backend.practice.application.mistake_query import _source_paused, get_mistake
 from backend.practice.application.open_paper import open_paper
+from backend.practice.application.paper_access import may_read_student
 from backend.practice.application.ports import Authorizer, FileStore, PageRenderer, PracticeStore
 from backend.practice.domain.mistake import (
     plan_ai,
@@ -20,6 +21,9 @@ from backend.practice.domain.mistake import (
     plan_mastery,
     verification_passed,
 )
+
+_TRIES = 3
+
 
 class _AllowAll:
     def allow(self, teacher_id: str, student_id: str, subject_id: str) -> bool:
@@ -63,6 +67,7 @@ def save_analysis(
     return _saved(
         actor,
         mistakes,
+        record,
         planned,
         now,
         decisions,
@@ -97,9 +102,9 @@ def save_ai_explanation(
     planned = plan_ai(loaded, text, _actor_id(actor), now)
     if isinstance(planned, Err):
         return refuse(logger, request_id, started, planned.code, planned.message)
-    saved = commit_step(mistakes, planned, new_event_id(), now)
+    saved = commit_step(mistakes, planned, new_event_id(), now, loaded)
     if saved is None:
-        return refuse(logger, request_id, started, "not_found", "not_found")
+        return _moved(mistakes, mistake_id, logger, request_id, started)
     audit_write(logger, request_id, started, _actor_id(actor), planned.event_type, saved.mistake_id, "", "")
     return Ok(saved)
 
@@ -260,6 +265,7 @@ def set_mastery(
     return _saved(
         actor,
         mistakes,
+        loaded,
         planned,
         now,
         decisions,
@@ -372,16 +378,24 @@ def _issue(
     )
     if isinstance(opened, Err):
         return opened
+    paper_id = opened.value.paper.paper_id
     now = clock_now()
-    if kind == "correction":
-        planned = plan_issue_correction(loaded, opened.value.paper.paper_id, 1, _actor_id(actor), now)
-    else:
-        planned = plan_issue_verification(loaded, opened.value.paper.paper_id, 1, version, _actor_id(actor), now)
+    base = loaded
+    for _ in range(_TRIES):
+        if kind == "correction":
+            planned = plan_issue_correction(base, paper_id, 1, _actor_id(actor), now)
+        else:
+            planned = plan_issue_verification(base, paper_id, 1, version, _actor_id(actor), now)
+        fresh = mistakes.get(mistake_id)  # type: ignore[attr-defined]
+        if fresh is None or fresh == base:
+            break
+        base = fresh
     if isinstance(planned, Err):
         return refuse(logger, request_id, started, planned.code, planned.message)
     saved = _saved(
         actor,
         mistakes,
+        base,
         planned,
         now,
         decisions,
@@ -403,6 +417,7 @@ def _issue(
 def _saved(
     actor: object,
     mistakes: object,
+    base: object,
     planned: object,
     now: str,
     decisions: object,
@@ -416,9 +431,9 @@ def _saved(
     request_id: str,
     started: float,
 ) -> Ok[dict[str, object]] | Err:
-    saved = commit_step(mistakes, planned, new_event_id(), now)  # type: ignore[arg-type]
+    saved = commit_step(mistakes, planned, new_event_id(), now, base)  # type: ignore[arg-type]
     if saved is None:
-        return refuse(logger, request_id, started, "not_found", "not_found")
+        return _moved(mistakes, base.mistake_id, logger, request_id, started)  # type: ignore[attr-defined]
     audit_write(
         logger,
         request_id,
@@ -445,6 +460,12 @@ def _saved(
     )
 
 
+def _moved(mistakes: object, mistake_id: str, logger: Logger, request_id: str, started: float) -> Err:
+    if mistakes.get(mistake_id) is None:  # type: ignore[attr-defined]
+        return refuse(logger, request_id, started, "not_found", "not_found")
+    return refuse(logger, request_id, started, "mistake_changed", "这道错题刚刚有新的变化，请刷新后再保存。")
+
+
 def _writable(
     actor: object,
     mistake_id: str,
@@ -457,10 +478,7 @@ def _writable(
     record = mistakes.get(mistake_id)  # type: ignore[attr-defined]
     if record is None:
         return refuse(logger, request_id, started, "not_found", "not_found")
-    role = _role(actor)
-    if role == "admin":
-        return record
-    if role != "teacher" or not auth.allow(_actor_id(actor), record.student_id, record.subject_id):  # type: ignore[attr-defined]
+    if not may_read_student(auth, _role(actor), _actor_id(actor), record.student_id, record.subject_id):
         return refuse(logger, request_id, started, "permission_denied", "permission_denied")
     return record
 

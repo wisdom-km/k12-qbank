@@ -397,7 +397,7 @@ describe("MathRichText", () => {
 describe("knowledge studio", () => {
   it("keeps same-title lessons apart and maintains points, methods, and nodes", async () => {
     await renderStudio("admin");
-    await settle(() => document.body.textContent.includes("机构标准库维护模式") && document.querySelector('[data-point-id="g7a-absolute"]'));
+    await settle(() => document.body.textContent.includes("这里改的是全机构共用的标准库") && document.querySelector('[data-point-id="g7a-absolute"]'));
     expect(document.body.textContent).toContain("+ 新增知识点");
     await act(async () => {
       buttonNamed("教材目录树").click();
@@ -505,8 +505,8 @@ describe("knowledge studio", () => {
 
   it("lets a teacher keep a private card and hides admin controls", async () => {
     await renderStudio("teacher");
-    await settle(() => document.body.textContent.includes("标准库查阅 + 个人备课补充模式") && document.querySelector('[data-card-id="g7a-card-abs"]'));
-    expect(document.body.textContent).not.toContain("机构标准库维护模式");
+    await settle(() => document.body.textContent.includes("标准库由管理员维护") && document.querySelector('[data-card-id="g7a-card-abs"]'));
+    expect(document.body.textContent).not.toContain("这里改的是全机构共用的标准库");
     expect(document.body.textContent).not.toContain("+ 新增知识点");
     expect(document.body.textContent).not.toContain("+ 新增目录节点");
     expect(document.body.textContent).not.toContain("新建机构标准卡");

@@ -134,7 +134,7 @@ function StudentRow({ row, archived, onArchive, onSave, onReactivate, onEvents }
           <span>{studentBits(row, grade)}</span>
           {row.graduated ? <span className={tone("graduated")}>已毕业</span> : null}
           {tags.map((id) => <span key={id} className={tone(id)}>{subjectText(id)}</span>)}
-          {row.status ? <span className={tone(row.status)}>{row.status}</span> : null}
+          {row.status ? <span className={tone(row.status)}>{STATUS_TEXT[row.status] || row.status}</span> : null}
         </span>
         <span className="ml-auto flex flex-wrap justify-end gap-gutter-sm">
           {archived ? null : <button type="button" className={btnOutline} onClick={() => { setDraft(draftOf(row)); setOpen((value) => !value); }}>编辑</button>}
@@ -177,7 +177,7 @@ function subjectTags(row) {
   return [];
 }
 
-function subjectText(id) {
+export function subjectText(id) {
   const found = SUBJECTS.find(([code]) => code === id);
   return found ? found[1] : id;
 }
@@ -200,9 +200,11 @@ function EventList({ events, fault }) {
 
 function eventLine(event) {
   const label = EVENT_LABEL[event.event_type];
-  const kind = label ? label + " " + event.event_type : event.event_type;
+  const kind = label || event.event_type;
   return [kind, event.grade_label, event.class_name, formatBeijingTime(event.occurred_at)].filter((part) => String(part || "").trim()).join(" · ");
 }
+
+const STATUS_TEXT = { active: "在读", archived: "已休学归档", graduated: "已毕业" };
 
 const EVENT_LABEL = {
   enrolled: "入学",

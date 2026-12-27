@@ -164,10 +164,7 @@ describe("m06c number line and board", () => {
     mount((host, root) => {
       root.render(<TeachingPage call={call} navigate={() => {}} />);
     });
-    await settle(() => document.body.textContent.includes("课次与课堂练习"));
-    await act(async () => {
-      clickText("课次与课堂练习").click();
-    });
+    await settle(() => document.querySelector('#session-course option[value="tcrs-m06c"]'));
     await act(async () => {
       setSelect(document.getElementById("session-course"), "tcrs-m06c");
     });

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from backend.bootstrap.http_errors import error_response
@@ -39,7 +40,8 @@ def register_branding(app: FastAPI) -> None:
             payload = await request.json()
         except Exception:
             payload = None
-        saved = save_brand_text(
+        saved = await run_in_threadpool(
+            save_brand_text,
             request.app.state.loop.branding,
             payload,
             str(request.state.actor.user_id),
@@ -47,7 +49,7 @@ def register_branding(app: FastAPI) -> None:
         )
         if saved is None:
             return error_response(request.state.request_id, Err("validation_failed", "validation_failed"))
-        _audit(request, "branding_updated", "ok", "")
+        await run_in_threadpool(_audit, request, "branding_updated", "ok", "")
         return JSONResponse(saved)
 
     @app.put("/api/admin/branding/logo")
@@ -57,7 +59,8 @@ def register_branding(app: FastAPI) -> None:
             return error_response(request.state.request_id, refused)
         declared = request.headers.get("content-type") or ""
         data = await request.body()
-        saved = save_brand_logo(
+        saved = await run_in_threadpool(
+            save_brand_logo,
             request.app.state.loop.branding,
             data,
             declared,
@@ -66,7 +69,7 @@ def register_branding(app: FastAPI) -> None:
         )
         if saved is None:
             return error_response(request.state.request_id, Err("validation_failed", "validation_failed"))
-        _audit(request, "branding_logo_updated", "ok", "")
+        await run_in_threadpool(_audit, request, "branding_logo_updated", "ok", "")
         return JSONResponse(saved)
 
     @app.delete("/api/admin/branding/logo")

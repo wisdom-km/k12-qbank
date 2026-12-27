@@ -8,6 +8,7 @@ from datetime import datetime
 from backend.kernel.result import Err, Ok
 from backend.practice.application.learning_report import SUBJECTS
 from backend.practice.application.student_portal_desk import bound_student, load_grant
+from backend.practice.domain.intake_image import content_type_of, image_kind
 from backend.practice.domain.student_portal import card_public, due_slice, public_sections
 
 _SUBJECTS = frozenset(code for code, _label in SUBJECTS)
@@ -106,6 +107,34 @@ def student_mistakes(
     return Ok({"subject_id": subject_id, "open": True, "mistakes": body})
 
 
+def student_mistake_image(
+    actor: object,
+    mistake_id: str,
+    db: object,
+    portal: object,
+    mistakes: object,
+    intake: object,
+    items: object,
+    files: object,
+) -> Ok[tuple[bytes, str]] | Err:
+    """The student's own page photo, only while the teacher keeps the photo switch on."""
+    student_id, refused = bound_student(db, actor)
+    if refused is not None:
+        return refused
+    row = mistakes.get(mistake_id)  # type: ignore[attr-defined]
+    if row is None or str(row.student_id) != student_id or str(row.lifecycle_status) == "invalidated":
+        return Err("not_found", "not_found")
+    grant = load_grant(portal, student_id, str(row.subject_id))
+    if not grant.allow_mistakes or not grant.allow_mistake_images:
+        return Err("not_found", "not_found")
+    file_id = _photo_file(row, intake, items)
+    data = files.read(file_id) if file_id else None  # type: ignore[attr-defined]
+    kind = image_kind(data) if data else None
+    if data is None or kind is None:
+        return Err("not_found", "not_found")
+    return Ok((data, content_type_of(kind)))
+
+
 def student_reports(
     actor: object,
     subject_id: str,
@@ -173,10 +202,8 @@ def _student(db: object, actor: object, subject_id: str) -> tuple[str, Err | Non
 def _own_mistakes(mistakes: object, student_id: str, subject_id: str) -> tuple[object, ...]:
     return tuple(
         row
-        for row in mistakes.all_records()  # type: ignore[attr-defined]
-        if str(row.student_id) == student_id
-        and str(row.subject_id) == subject_id
-        and str(getattr(row, "lifecycle_status", "")) != "invalidated"
+        for row in mistakes.records_of([student_id], subject_id)  # type: ignore[attr-defined]
+        if str(getattr(row, "lifecycle_status", "")) != "invalidated"
     )
 
 
@@ -211,16 +238,25 @@ def _mistake(
         "subject_id": str(row.subject_id),  # type: ignore[attr-defined]
         "lifecycle_status": str(row.lifecycle_status),  # type: ignore[attr-defined]
         "stem": stem,
+        "options": [] if snapshot is None else [str(line) for line in getattr(snapshot, "options", ()) or ()],
         "answer_text": answer,
     }
     if show_image:
-        paper_id = str(row.source_paper_id)  # type: ignore[attr-defined]
-        order_no = int(row.source_order_no)  # type: ignore[attr-defined]
-        printed = [int(item.page_no) for item in items.items_of(paper_id) if int(item.order_no) == order_no]  # type: ignore[attr-defined]
-        page = intake.current(paper_id, printed[0]) if printed else None  # type: ignore[attr-defined]
-        if page is not None and str(getattr(page, "file_id", "") or ""):
-            body["image_file_id"] = str(page.file_id)
+        file_id = _photo_file(row, intake, items)
+        if file_id:
+            body["image_file_id"] = file_id
     return body
+
+
+def _photo_file(row: object, intake: object, items: object) -> str:
+    """The live photo of the page this question was printed on. Empty when there is none to show."""
+    paper_id = str(row.source_paper_id)  # type: ignore[attr-defined]
+    order_no = int(row.source_order_no)  # type: ignore[attr-defined]
+    printed = [int(item.page_no) for item in items.items_of(paper_id) if int(item.order_no) == order_no]  # type: ignore[attr-defined]
+    page = intake.current(paper_id, printed[0]) if printed else None  # type: ignore[attr-defined]
+    if page is None or getattr(page, "archived_at", None):
+        return ""
+    return str(getattr(page, "file_id", "") or "")
 
 
 def _point(row: object) -> dict[str, str]:

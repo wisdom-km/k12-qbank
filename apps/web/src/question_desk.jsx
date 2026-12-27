@@ -3,7 +3,7 @@ import { call } from "./auth.js";
 import { DIFFICULTY_CHOICES, difficultyLabel } from "./catalog_search.js";
 import { Icon } from "./icons.jsx";
 import { formatMathText } from "./math_text.js";
-import { btnDangerOutline, btnOutline, btnPrimary, field } from "./ui_tone.js";
+import { btnOutline, btnPrimary, btnText, btnTextDanger, field } from "./ui_tone.js";
 
 export function QuestionDesk({ item, onPublish, onChanged, onPointCreated }) {
   const [detail, setDetail] = useState(item);
@@ -128,11 +128,11 @@ export function QuestionDesk({ item, onPublish, onChanged, onPointCreated }) {
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
         <h2 className="font-title text-title-md">原题核验</h2>
         <div className="flex flex-wrap gap-gutter-xs">
-          <button type="button" className={btnOutline} onClick={beginEdit}><Icon name="edit" />编辑题目</button>
+          <button type="button" className={btnText} onClick={beginEdit}><Icon name="edit" />编辑题目</button>
           {detail.retired ? (
-            <button type="button" className={btnOutline} onClick={() => setConfirming("restore")}><Icon name="restore" />恢复启用</button>
+            <button type="button" className={btnText} onClick={() => setConfirming("restore")}><Icon name="restore" />恢复启用</button>
           ) : (
-            <button type="button" className={btnDangerOutline} onClick={() => setConfirming("retire")}><Icon name="archive" />停用此题</button>
+            <button type="button" className={btnTextDanger} onClick={() => setConfirming("retire")}><Icon name="archive" />停用此题</button>
           )}
         </div>
       </div>

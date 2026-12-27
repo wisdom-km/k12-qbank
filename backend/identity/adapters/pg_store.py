@@ -344,7 +344,7 @@ class PgAttempts:
     def count_ip(self, ip_hash: str, since: datetime) -> int:
         return _pooled_count(
             self._pool,
-            "SELECT count(*) FROM login_attempts WHERE ip_hash = %s AND attempted_at >= %s",
+            "SELECT count(*) FROM login_attempts WHERE ip_hash = %s AND outcome = 'fail' AND attempted_at >= %s",
             (ip_hash, since),
         )
 
@@ -440,6 +440,10 @@ class PgDb:
         self.subjects = PgSubjects(conn)
         self.events = PgEvents(conn)
         self.conn = conn
+
+    def external_id_lock(self) -> None:
+        """Held until this transaction ends, so two people adding students never pick the same number."""
+        self.conn.execute("SELECT pg_advisory_xact_lock(hashtext('k12.student.external_id'))")
 
     @contextmanager
     def student_create_lock(self, created_by: str, operation_key: str) -> Iterator[None]:

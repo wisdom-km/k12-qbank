@@ -1,14 +1,6 @@
 import { useEffect, useState } from "react";
-import { btnOutline, btnPrimary, card, field } from "./ui_tone.js";
-
-const LEVELS = [
-  ["L1", "L1 尚未掌握"],
-  ["L2", "L2 初步理解"],
-  ["L3", "L3 基本掌握"],
-  ["L4", "L4 熟练掌握"],
-  ["L5", "L5 灵活运用"],
-  ["insufficient_evidence", "证据不足"],
-];
+import { MASTERY_LEVELS as LEVELS } from "./mastery_levels.js";
+import { btnOutline, field } from "./ui_tone.js";
 
 function levelLabel(value) {
   const found = LEVELS.find((row) => row[0] === value);
@@ -98,32 +90,31 @@ export function MasteryPanel({ studentId, subjectId, call }) {
   }
 
   return (
-    <section className={card}>
-      <h2 className="font-title text-title-lg">L1–L5 掌握度确认</h2>
-      <p className="font-body text-body-md text-light-on-surface-variant">建议等级来自已确认作答。系统不会自动代替教师确认。</p>
+    <section className="flex flex-col gap-gutter-md min-w-0" aria-label="掌握度确认">
       {view.conflicts_or_regressions.length ? (
         <p className="font-body text-body-md">需要核对 {view.conflicts_or_regressions.length} 项证据变化或退步。</p>
       ) : null}
+      {view.points.length + view.methods.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">还没有可以确认的内容。题目标好知识点、批改完之后，这里会出现建议。</p> : null}
       <Group title="知识点" rows={view.points} drafts={drafts} picked={picked} setDraft={setDraft} draftOf={draftOf} setPicked={setPicked} confirmOne={confirmOne} />
       <Group title="解题方法" rows={view.methods} drafts={drafts} picked={picked} setDraft={setDraft} draftOf={draftOf} setPicked={setPicked} confirmOne={confirmOne} />
-      <div className="flex flex-wrap items-center gap-gutter-sm">
-        <label className="font-label text-label-md">批量等级
+      {view.points.length + view.methods.length > 1 ? <div className="flex flex-wrap items-end gap-gutter-sm">
+        <label className="font-label text-label-md">勾选的都设为
           <select aria-label="批量等级" className={field} value={batchLevel} onChange={(event) => setBatchLevel(event.target.value)}>
             {LEVELS.map((row) => <option key={row[0]} value={row[0]}>{row[1]}</option>)}
           </select>
         </label>
         <button type="button" className={btnOutline} onClick={confirmPicked}>确认所选</button>
-      </div>
+      </div> : null}
       {message ? <p className="font-body text-body-md">{message}</p> : null}
     </section>
   );
 }
 
 function Group({ title, rows, picked, setDraft, draftOf, setPicked, confirmOne }) {
+  if (rows.length === 0) return null;
   return (
     <div className="flex flex-col gap-gutter-sm min-w-0">
       <h3 className="font-title text-title-md">{title}</h3>
-      {rows.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">这一组还没有可确认的目标。</p> : null}
       {rows.map((row) => {
         const key = row.target_kind + ":" + row.target_id;
         const draft = draftOf(row);
@@ -137,7 +128,8 @@ function Group({ title, rows, picked, setDraft, draftOf, setPicked, confirmOne }
             {row.confirmed_level ? <p className="font-label text-label-md">已确认 {levelLabel(row.confirmed_level)}</p> : <p className="font-label text-label-md">尚未确认</p>}
             {row.evidence_changed ? <p className="font-label text-label-md">证据已变化，原确认仍保留</p> : null}
             {row.regression_flagged ? <p className="font-label text-label-md">出现退步</p> : null}
-            <label className="font-label text-label-md">确认等级
+            <div className="grid grid-cols-1 md:grid-cols-[12rem_1fr_auto] items-end gap-gutter-sm">
+            <label className="font-label text-label-md">等级
               <select aria-label={"确认等级 " + (row.target_name || row.target_id)} className={field} value={draft.level} onChange={(event) => setDraft(row, { level: event.target.value })}>
                 {LEVELS.map((item) => <option key={item[0]} value={item[0]}>{item[1]}</option>)}
               </select>
@@ -145,7 +137,8 @@ function Group({ title, rows, picked, setDraft, draftOf, setPicked, confirmOne }
             <label className="font-label text-label-md">简评
               <input className={field} value={draft.note} onChange={(event) => setDraft(row, { note: event.target.value })} />
             </label>
-            <button type="button" className={btnPrimary} onClick={() => confirmOne(row)}>确认掌握度</button>
+            <button type="button" className={btnOutline} onClick={() => confirmOne(row)}>确认掌握度</button>
+            </div>
           </div>
         );
       })}

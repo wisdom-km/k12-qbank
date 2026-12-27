@@ -388,7 +388,8 @@ def handover_grants(
     payload: dict[str, object],
     deps: Deps,
     request_id: str,
-) -> Ok[dict[str, int]] | Err:
+) -> Ok[tuple[str, ...]] | Err:
+    """Return the students whose grant moved."""
     from backend.identity.application.guard import admin_or_school
 
     mark = started()
@@ -410,7 +411,7 @@ def handover_grants(
     else:
         return _err(deps, request_id, mark, actor, "grants_handed_over", "", Err("validation_failed", "validation_failed"))
     now = deps.clock.now()
-    count = 0
+    moved: list[str] = []
     for student_id in student_ids:
         existing = db.grants.active(source, student_id, subject)  # type: ignore[attr-defined]
         if existing is None:
@@ -427,10 +428,11 @@ def handover_grants(
                     granted_at=now,
                 )
             )
-        count += 1
+        moved.append(student_id)
+    count = len(moved)
     detail = json.dumps({"from_teacher_id": source, "to_teacher_id": target, "subject_id": subject, "count": count}, ensure_ascii=True)
     note(deps, request_id, mark, action="grants_handed_over", actor=actor, target_kind="grant", target_id=target, outcome="ok", detail=detail)
-    return Ok({"count": count})
+    return Ok(tuple(moved))
 
 
 def student_card(db: object, student: object, today: date) -> dict[str, object]:
@@ -596,6 +598,9 @@ def enrollment_year_of(day: date, overrides: dict[str, str] | None = None) -> in
 
 
 def _allocate(db: object, year: int, grade_code: int) -> str:
+    lock = getattr(db, "external_id_lock", None)
+    if lock is not None:
+        lock()
     prefix = f"{year}{grade_code:02d}"
     seq = 1
     while seq <= 9999:

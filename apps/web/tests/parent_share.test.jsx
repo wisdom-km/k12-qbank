@@ -125,7 +125,7 @@ describe("parent share page", () => {
     expect(document.body.textContent).toContain("二次函数");
     expect(document.body.textContent).toContain("由光束科技有限公司提供技术支持 · 本页面仅供家长只读查看");
     expect(document.querySelector("svg[aria-label=阶段测试成绩折线图]")).toBeTruthy();
-    expect(document.querySelector("svg[aria-label=学生综合能力六边形雷达图] polygon[fill='rgba(0, 78, 159, 0.16)']")).toBeTruthy();
+    expect(document.querySelector("svg[aria-label=学生综合能力六边形雷达图] polygon[fill='rgba(0, 102, 204, 0.16)']")).toBeTruthy();
     expect(document.body.textContent).not.toContain("题库与组卷");
     expect(document.querySelector("input[name=passcode]")).toBeNull();
   });

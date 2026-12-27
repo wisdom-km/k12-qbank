@@ -17,7 +17,7 @@ const DANGER = "px-gutter-md py-gutter-xs rounded bg-light-error-container text-
 const FIELD = "px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface w-48";
 const KPI = "p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs";
 const THEMES = [
-  { id: "blue", name: "经典系统蓝", note: "默认 Apple HIG 配色", swatch: "w-5 h-5 rounded-full bg-[#004E9F]" },
+  { id: "blue", name: "经典系统蓝", note: "默认 Apple HIG 配色", swatch: "w-5 h-5 rounded-full bg-[#0066CC]" },
   { id: "green", name: "护眼墨绿", note: "长时间阅卷更柔和", swatch: "w-5 h-5 rounded-full bg-success" },
   { id: "amber", name: "暖纸琥珀", note: "接近纸质练习册", swatch: "w-5 h-5 rounded-full bg-warning" },
 ];

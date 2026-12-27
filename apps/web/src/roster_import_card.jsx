@@ -1,14 +1,10 @@
+import { freshKey } from "./operation_key.js";
 import { useRef, useState } from "react";
 import { getSession } from "./auth.js";
 import { Icon } from "./icons.jsx";
 import { btnOutline, btnPrimary, card } from "./ui_tone.js";
 
 const CHANGED = "文件内容或名册已变化，请重新预演后再确认写入";
-
-function freshKey() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
-}
 
 export function RosterImportCard({ onImported }) {
   const [preview, setPreview] = useState(null);

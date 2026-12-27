@@ -331,6 +331,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/mistakes/{mistake_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mistake Image */
+        get: operations["mistake_image_api_student_mistakes__mistake_id__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/reports": {
         parameters: {
             query?: never;
@@ -513,6 +530,23 @@ export interface paths {
         put?: never;
         /** Grants Handover */
         post: operations["grants_handover_api_admin_grants_handover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/grants/handover/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grants Handover Preview */
+        post: operations["grants_handover_preview_api_admin_grants_handover_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3425,6 +3459,11 @@ export interface components {
              * @default
              */
             paper_title: string;
+            /**
+             * Operation Key
+             * @default
+             */
+            operation_key: string;
         };
         /** CourseBody */
         CourseBody: {
@@ -3582,6 +3621,20 @@ export interface components {
             subject_id: string;
             /** Student Ids */
             student_ids?: string[] | null;
+            /**
+             * Move Open Papers
+             * @default true
+             */
+            move_open_papers: boolean;
+        };
+        /** HandoverPreviewBody */
+        HandoverPreviewBody: {
+            /** From Teacher Id */
+            from_teacher_id: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Student Ids */
+            student_ids: string[];
         };
         /** IssueBody */
         IssueBody: {
@@ -4448,6 +4501,11 @@ export interface components {
              * @default
              */
             paper_title: string;
+            /**
+             * Operation Key
+             * @default
+             */
+            operation_key: string;
         };
         /** VersionBody */
         VersionBody: {
@@ -5344,6 +5402,37 @@ export interface operations {
             };
         };
     };
+    mistake_image_api_student_mistakes__mistake_id__image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mistake_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reports_api_student_reports_get: {
         parameters: {
             query?: {
@@ -5687,6 +5776,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["HandoverBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grants_handover_preview_api_admin_grants_handover_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverPreviewBody"];
             };
         };
         responses: {

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
 from typing import Any, TypeVar
 
@@ -27,56 +27,89 @@ _EVENT = """
 
 
 class PgMistakes:
-    def __init__(self, pool: object) -> None:
+    def __init__(self, pool: object, conn: Any = None) -> None:
         self._pool = pool
+        self._conn = conn
+
+    def on(self, conn: Any) -> PgMistakes:
+        """The same rows inside a transaction that is already open. Rows read here stay locked until it ends."""
+        return PgMistakes(self._pool, conn)
+
+    def _run(self, work: Callable[[Any], T]) -> T:
+        return _run(self._pool, work) if self._conn is None else work(self._conn)
+
+    def _lock(self) -> str:
+        return "" if self._conn is None else " FOR UPDATE"
 
     def get(self, mistake_id: str) -> MistakeRecord | None:
-        return _run(self._pool, lambda conn: _one(conn, "WHERE mistake_id = %s", (mistake_id,)))
+        return self._run(lambda conn: _one(conn, "WHERE mistake_id = %s", (mistake_id,), self._lock()))
 
     def get_by_source(self, paper_id: str, order_no: int) -> MistakeRecord | None:
-        return _run(
-            self._pool,
+        return self._run(
             lambda conn: _one(
                 conn,
                 "WHERE source_paper_id = %s AND source_order_no = %s",
                 (paper_id, order_no),
+                self._lock(),
             ),
         )
 
     def find_by_correction(self, paper_id: str, order_no: int) -> MistakeRecord | None:
         if not paper_id:
             return None
-        return _run(
-            self._pool,
+        return self._run(
             lambda conn: _one(
                 conn,
                 "WHERE correction_paper_id = %s AND correction_order_no = %s",
                 (paper_id, order_no),
+                self._lock(),
             ),
         )
 
     def find_by_verification(self, paper_id: str, order_no: int) -> MistakeRecord | None:
         if not paper_id:
             return None
-        return _run(
-            self._pool,
+        return self._run(
             lambda conn: _one(
                 conn,
                 "WHERE verification_paper_id = %s AND verification_order_no = %s",
                 (paper_id, order_no),
+                self._lock(),
             ),
         )
 
     def all_records(self) -> tuple[MistakeRecord, ...]:
-        return _run(
-            self._pool,
+        return self._run(
             lambda conn: _many(conn, "ORDER BY created_at DESC, mistake_id DESC"),
         )
 
-    def events(self, mistake_id: str) -> tuple[MistakeEvent, ...]:
-        return _run(self._pool, lambda conn: _events(conn, mistake_id))
+    def records_of(self, student_ids: Sequence[str] | None, subject_id: str = "") -> tuple[MistakeRecord, ...]:
+        """None means every student. The newest mistake comes first."""
+        if student_ids is not None and not student_ids:
+            return ()
+        where, params = [], []
+        if student_ids is not None:
+            where.append("student_id = ANY(%s)")
+            params.append(list(student_ids))
+        if subject_id:
+            where.append("subject_id = %s")
+            params.append(subject_id)
+        clause = "WHERE " + " AND ".join(where) + " " if where else ""
+        return self._run(lambda conn: _many(conn, clause + "ORDER BY created_at DESC, mistake_id DESC", tuple(params)))
 
-    def commit(self, record: MistakeRecord, event: MistakeEvent | None, *, insert: bool) -> bool:
+    def linked_to(self, paper_id: str) -> tuple[MistakeRecord, ...]:
+        """Mistakes whose correction or verification sits on this paper."""
+        if not paper_id:
+            return ()
+        where = "WHERE correction_paper_id = %s OR verification_paper_id = %s ORDER BY mistake_id"
+        return self._run(lambda conn: _many(conn, where, (paper_id, paper_id)))
+
+    def events(self, mistake_id: str) -> tuple[MistakeEvent, ...]:
+        return self._run(lambda conn: _events(conn, mistake_id))
+
+    def commit(self, record: MistakeRecord, event: MistakeEvent | None, *, insert: bool, base: MistakeRecord | None = None) -> bool:
+        """base is the row this change was planned from. A row that moved on since then is not written."""
+
         def work(conn: Any) -> bool:
             if insert:
                 row = conn.execute(
@@ -91,6 +124,8 @@ class PgMistakes:
                 if row is None:
                     return False
             else:
+                if base is not None and _one(conn, "WHERE mistake_id = %s", (record.mistake_id,), " FOR UPDATE") != base:
+                    return False
                 updated = conn.execute(
                     """
                     UPDATE mistake_records SET
@@ -135,7 +170,7 @@ class PgMistakes:
                 )
             return True
 
-        return _run(self._pool, work)
+        return self._run(work)
 
 
 def _record_values(record: MistakeRecord) -> tuple[object, ...]:
@@ -186,15 +221,15 @@ def _event_values(event: MistakeEvent) -> tuple[object, ...]:
     )
 
 
-def _one(conn: Any, where: str, params: tuple[object, ...]) -> MistakeRecord | None:
-    row = conn.execute(f"SELECT {_RECORD} FROM mistake_records {where} LIMIT 1", params).fetchone()
+def _one(conn: Any, where: str, params: tuple[object, ...], lock: str = "") -> MistakeRecord | None:
+    row = conn.execute(f"SELECT {_RECORD} FROM mistake_records {where} LIMIT 1{lock}", params).fetchone()
     if row is None:
         return None
     return _record(row)
 
 
-def _many(conn: Any, tail: str) -> tuple[MistakeRecord, ...]:
-    rows = conn.execute(f"SELECT {_RECORD} FROM mistake_records {tail}").fetchall()
+def _many(conn: Any, tail: str, params: tuple[object, ...] = ()) -> tuple[MistakeRecord, ...]:
+    rows = conn.execute(f"SELECT {_RECORD} FROM mistake_records {tail}", params).fetchall()
     return tuple(_record(row) for row in rows)
 
 

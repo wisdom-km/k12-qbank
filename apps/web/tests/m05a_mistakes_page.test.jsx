@@ -172,6 +172,10 @@ describe("m05a mistake center", () => {
     expect(document.body.textContent).toContain("模型只解释，不改教师结论");
     expect(document.body.textContent).toContain("0%");
     expect(document.body.textContent).toContain("原题重做不算独立验证");
+    expect(document.querySelector('[aria-label="题型"]')).toBeNull();
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((item) => item.textContent === "更多筛选").click();
+    });
     const type = document.querySelector('[aria-label="题型"]');
     await act(async () => {
       type.value = "fill";
@@ -195,17 +199,18 @@ describe("m05a mistake center", () => {
   it("saves analysis, issues both papers, and shows the mastery refusal", async () => {
     install(liveList);
     await renderPage();
-    await settle(() => document.body.textContent.includes("保存归因"));
+    await settle(() => document.body.textContent.includes("归因已保存"));
     const analysis = document.querySelector('[aria-label="教师分析"]');
-    const cause = document.querySelector('[aria-label="错因类别"]');
     await act(async () => {
-      setControl(cause, "concept");
+      document.querySelector('[data-cause="concept"]').click();
+    });
+    await act(async () => {
       setControl(analysis, "概念没分清");
     });
     await act(async () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent === "保存归因").click();
     });
-    await settle(() => calls.some((row) => row.path.includes("/analysis") && row.body.includes("概念没分清")));
+    await settle(() => calls.some((row) => row.path.includes("/analysis") && row.body.includes("概念没分清") && row.body.includes("concept")));
     await act(async () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent === "发放原题订正卷").click();
     });
@@ -219,5 +224,34 @@ describe("m05a mistake center", () => {
     });
     await settle(() => document.body.textContent.includes("还不能确认掌握"));
     expect(document.body.textContent).toContain("原题重做不算独立验证");
+  });
+
+  it("leads with one next step for each state of a mistake", async () => {
+    const show = async (patch) => {
+      cleanup();
+      const row = { ...detail, ...patch };
+      install((path) => {
+        if (path.startsWith("/api/practice/students/summary")) return jsonResponse(200, students);
+        if (path.startsWith("/api/practice/mistakes/")) return jsonResponse(200, row);
+        return jsonResponse(200, { ...list, items: [row] });
+      });
+      await renderPage();
+      await settle(() => document.querySelector('[aria-label="下一步"]'));
+      const main = [...document.querySelectorAll('[aria-label="下一步"] button')].filter((item) => !item.closest("details"));
+      return main.map((item) => item.textContent);
+    };
+    expect(await show({ lifecycle_status: "pending_correction" })).toEqual(["发放原题订正卷"]);
+    expect(await show({ lifecycle_status: "pending_correction", correction_paper_id: "paper-c" })).toEqual([]);
+    expect(await show({
+      lifecycle_status: "pending_correction",
+      correction_paper_id: "paper-c",
+      events: [
+        { event_id: "e3", event_type: "repeat_error", to_status: "pending_correction", occurred_at: "2026-12-17T00:00:00Z" },
+        { event_id: "e2", event_type: "correction_issued", to_status: "pending_correction", occurred_at: "2026-12-16T00:00:00Z" },
+      ],
+    })).toEqual(["发放原题订正卷"]);
+    expect(await show({ lifecycle_status: "corrected" })).toEqual(["发放独立验证卷"]);
+    expect(await show({ lifecycle_status: "pending_verification", verification_paper_id: "paper-v" })).toEqual([]);
+    expect(await show({ lifecycle_status: "pending_verification", verification_confirmed_at: "2026-12-20T00:00:00Z" })).toEqual(["确认掌握"]);
   });
 });

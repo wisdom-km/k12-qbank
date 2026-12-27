@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from backend.bootstrap.http_errors import error_response, run_use
@@ -63,7 +64,7 @@ def register_import(app: FastAPI) -> None:
                 binding,
             )
 
-        result = run_use(request, work)
+        result = await run_in_threadpool(run_use, request, work)
         if isinstance(result, Err) and result.message in {"文件超过 2 MB", "解压后的表格过大"}:
             return error_response(request.state.request_id, result, status=413)
         if isinstance(result, Ok) and dry_run == 0 and result.value.get("errors"):  # type: ignore[union-attr]

@@ -63,6 +63,7 @@ _STATUS = {
     "same_question_not_verification": 409,
     "independent_verification_required": 409,
     "invalid_action": 409,
+    "mistake_changed": 409,
     "invalid_verdict": 409,
     "note_too_long": 409,
     "paper_in_use": 409,

@@ -382,13 +382,9 @@ def _evidence(
     decisions: object,
     tagger: object | None,
 ) -> dict[str, dict[str, object]]:
-    wanted = set(students)
     found: dict[str, dict[str, object]] = {}
-    rows = mistakes.all_records()  # type: ignore[attr-defined]
-    for row in rows:
+    for row in mistakes.records_of(students, subject_id):  # type: ignore[attr-defined]
         student_id = str(row.student_id)
-        if student_id not in wanted or str(row.subject_id) != subject_id:
-            continue
         if str(row.lifecycle_status) == "invalidated" or _paused(decisions, row):
             continue
         weight = 3 if str(row.lifecycle_status) in _PRIORITY else 1

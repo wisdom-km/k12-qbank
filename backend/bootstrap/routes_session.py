@@ -75,13 +75,13 @@ def _sign_in(body: LoginBody, request: Request) -> JSONResponse:
         session = signed.value
         user = db.users.by_id(session.user_id)  # type: ignore[attr-defined]
         students = () if str(getattr(user, "role", "")) == "student" else session_students(db, session.user_id)
-        return Ok((user, session, students, _bound_student(db, user)))
+        return Ok((user, session, students, *_bound_student(db, user)))
 
     result = run_use(request, work)
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
-    user, session, students, student_id = result.value  # type: ignore[misc]
-    response = JSONResponse(_session_body(user, session, students, student_id))
+    user, session, students, student_id, student_name = result.value  # type: ignore[misc]
+    response = JSONResponse(_session_body(user, session, students, student_id, student_name))
     _cookie(response, session.session_id)
     return response
 
@@ -108,13 +108,13 @@ def _current(request: Request) -> JSONResponse:
     def work(db: object) -> Ok[object] | Err:
         user = db.users.by_id(actor.user_id)  # type: ignore[attr-defined]
         students = () if str(getattr(user, "role", "")) == "student" else session_students(db, actor.user_id)
-        return Ok((user, students, _bound_student(db, user)))
+        return Ok((user, students, *_bound_student(db, user)))
 
     result = run_use(request, work)
     if isinstance(result, Err):
         return error_response(request.state.request_id, result)
-    user, students, student_id = result.value  # type: ignore[misc]
-    return JSONResponse(_session_body(user, session, students, student_id))
+    user, students, student_id, student_name = result.value  # type: ignore[misc]
+    return JSONResponse(_session_body(user, session, students, student_id, student_name))
 
 
 def _own_sessions(request: Request) -> JSONResponse:
@@ -180,19 +180,21 @@ def _password(body: PasswordBody, request: Request) -> JSONResponse:
     return JSONResponse({"ok": True})
 
 
-def _bound_student(db: object, user: object) -> str:
+def _bound_student(db: object, user: object) -> tuple[str, str]:
+    """The student behind this account, with the name to greet them by."""
     if str(getattr(user, "role", "")) != "student":
-        return ""
+        return "", ""
     links = getattr(db, "links", None)
     if links is None:
-        return ""
+        return "", ""
     row = links.by_user(user.user_id)  # type: ignore[attr-defined]
     if row is None or str(getattr(row, "status", "")) != "active":
-        return ""
-    return str(row.student_id)
+        return "", ""
+    student = db.students.by_id(str(row.student_id))  # type: ignore[attr-defined]
+    return str(row.student_id), str(getattr(student, "name", "") or "")
 
 
-def _session_body(user: object, session: object, students: tuple[str, ...], student_id: str = "") -> dict[str, object]:
+def _session_body(user: object, session: object, students: tuple[str, ...], student_id: str = "", student_name: str = "") -> dict[str, object]:
     role = str(user.role)  # type: ignore[attr-defined]
     body: dict[str, object] = {
         "actor_teacher_id": user.user_id,  # type: ignore[attr-defined]
@@ -208,6 +210,7 @@ def _session_body(user: object, session: object, students: tuple[str, ...], stud
     }
     if role == "student":
         body["student_id"] = student_id
+        body["student_name"] = student_name
     return body
 
 

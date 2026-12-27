@@ -21,6 +21,13 @@ def admin_or_school(actor: object | None) -> Err | None:
     return Err("permission_denied", "permission_denied")
 
 
+def account_owner(actor: object | None) -> Err | None:
+    """Anyone with an account, students included. For a person's own account only."""
+    if actor is None or getattr(actor, "role", "") not in {"admin", "teacher", "student"}:
+        return Err("permission_denied", "permission_denied")
+    return None
+
+
 def signed_in(actor: object | None) -> Err | None:
     if actor is None or getattr(actor, "role", "") not in {"admin", "teacher"}:
         return Err("permission_denied", "permission_denied")

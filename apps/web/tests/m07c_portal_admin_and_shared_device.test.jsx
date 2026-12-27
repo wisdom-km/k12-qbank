@@ -279,14 +279,14 @@ describe("m07c portal admin and shared device", () => {
       document.getElementById("portal-allow-mistake-answers").click();
     });
     clickId("portal-save");
-    await settle(() => document.body.textContent.includes("已保存门户设置"));
+    await settle(() => document.body.textContent.includes("已保存学生端设置"));
     const saved = fetch.mock.calls.find((item) => String(item[0]).indexOf("/portal-grants") >= 0 && item[1] && item[1].method === "PUT");
     expect(JSON.parse(saved[1].body).allow_mistake_answers).toBe(true);
     await act(async () => {
       setValue(document.getElementById("portal-card"), "card-ok");
     });
     clickId("portal-activate");
-    await settle(() => document.body.textContent.includes("已激活到学生今日队列"));
+    await settle(() => document.body.textContent.includes("已加到学生今天的任务"));
     const activated = fetch.mock.calls.find((item) => String(item[0]).indexOf("/review-cards") >= 0 && item[1] && item[1].method === "POST");
     expect(JSON.parse(activated[1].body).card_id).toBe("card-ok");
   });
@@ -295,13 +295,13 @@ describe("m07c portal admin and shared device", () => {
     installStudentFetch();
     window.localStorage.setItem("k12_remembered_username", STUDENT_NAME);
     await renderAt("/student");
-    await settle(() => document.body.textContent.includes("先回忆这张卡"));
+    await settle(() => document.body.textContent.includes("先在心里想一遍"));
     expect(document.body.textContent).toContain(STUDENT_NAME);
     await act(async () => {
       [...document.querySelectorAll("button")].find((item) => item.textContent === "退出登录").click();
     });
     await settle(() => document.querySelector("#login-username"));
-    expect(document.body.textContent).not.toContain("先回忆这张卡");
+    expect(document.body.textContent).not.toContain("先在心里想一遍");
     expect(document.body.textContent).not.toContain(STUDENT_NAME);
     expect(window.localStorage.getItem("k12_remembered_username")).toBeNull();
     expect(document.querySelector("#login-username").value).toBe("");
@@ -316,8 +316,8 @@ describe("m07c portal admin and shared device", () => {
     await renderAt("/student");
     observer.disconnect();
     await settle(() => document.querySelector("#login-username"));
-    expect(document.body.textContent).not.toContain("先回忆这张卡");
+    expect(document.body.textContent).not.toContain("先在心里想一遍");
     expect(document.body.textContent).not.toContain(STUDENT_NAME);
-    expect(seen.some((text) => text.includes("先回忆这张卡") || text.includes(STUDENT_NAME))).toBe(false);
+    expect(seen.some((text) => text.includes("先在心里想一遍") || text.includes(STUDENT_NAME))).toBe(false);
   });
 });

@@ -13,11 +13,10 @@ export const STUDENT_SUBJECTS = [
 ];
 
 export const STUDENT_ENTRIES = [
-  ["today", "今日学习"],
-  ["knowledge", "知识学习"],
-  ["practice", "我的练习"],
-  ["mistakes", "我的错题"],
-  ["growth", "我的成长"],
+  ["today", "今天", "home"],
+  ["mistakes", "错题", "alert"],
+  ["knowledge", "知识", "book"],
+  ["growth", "成长", "report"],
 ];
 
 export function studentCall(path, options) {

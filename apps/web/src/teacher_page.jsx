@@ -22,7 +22,7 @@ import { createPaperActions, layoutIssueText } from "./paper_loop.js";
 import { initialPaperState, paperReducer } from "./paper_state.js";
 import { PersonalizedComposePanel } from "./personalized_compose_panel.jsx";
 import { filterItems, studentLabel } from "./student_label.js";
-import { btnOutline, btnPrimary, btnSoft, btnWide, field, questionCard, questionCardOn, segOff, segOn } from "./ui_tone.js";
+import { btnOutline, btnPrimary, btnSoft, btnText, btnWide, field, questionCard, questionCardOn, segOff, segOn } from "./ui_tone.js";
 
 const REVIEW_VERSION_ID = "rev-1";
 
@@ -369,12 +369,21 @@ export function TeacherPage() {
   const pendingCount = filterItems(items, "", "pending", "").length;
   const showLegacy = Boolean(session && session.legacy_confirm_enabled !== false);
   const writesLocked = loadPhase !== "ready";
+  const searching = Boolean(query.trim()) || statusFilter === "pending" || filtersActive({ pointId, chapter: chapterFilter, questionType: typeFilter, difficulty: difficultyFilter });
+  const questionReady = approved || chosen.length >= 1;
+  const rooms = Array.from(new Set(studentRows.map((row) => (row && row.class_name) || "").filter(Boolean))).sort();
   const needle = studentQuery.trim();
   const shownStudentIds = (session ? session.student_ids : []).filter((id) => {
     if (!needle) return true;
     const row = studentRows.find((item) => item && item.student_id === id);
     return (studentLabel(id, studentRows) + " " + ((row && row.class_name) || "")).includes(needle);
   });
+
+  function pickRoom(room) {
+    const visible = new Set(session ? session.student_ids : []);
+    const ids = studentRows.filter((row) => row && row.class_name === room && visible.has(row.student_id)).map((row) => row.student_id);
+    setSelectedStudentIds(Array.from(new Set([...selectedStudentIds, ...ids])));
+  }
 
   function openQuestion(row) {
     loop.selectQuestion(row.question_version_id);
@@ -389,7 +398,7 @@ export function TeacherPage() {
         <header className="flex flex-col gap-gutter-sm sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-headline text-headline-lg">题库与组卷</h1>
-            <p className="font-body text-body-md text-light-on-surface-variant">按课时核验并勾选题目，可为一名或多名学生生成独立纸卷。</p>
+            <p className="font-body text-body-md text-light-on-surface-variant">选题，选学生，出卷。每人一份，各有各的二维码。</p>
           </div>
           {session && <p className="sr-only">当前老师：{session.actor_teacher_id}</p>}
         </header>
@@ -404,9 +413,8 @@ export function TeacherPage() {
         {error && <p className="font-body text-body-md text-light-error">{error}</p>}
         {message && <p className="font-body text-body-md text-success">{message}</p>}
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <h2 className="font-headline text-headline-md">题库核验与组卷</h2>
           {loadPhase === "ready" ? (
-          <div className="bg-light-surface-container p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs" role="group" aria-label="核验状态">
+          <div className="bg-light-surface-container-high p-gutter-xs rounded-md flex flex-wrap gap-gutter-xs" role="group" aria-label="核验状态">
             <button type="button" className={statusFilter === "all" ? segOn : segOff} aria-pressed={statusFilter === "all"} onClick={() => setStatusFilter("all")}>全部 ({items.length})</button>
             <button type="button" className={statusFilter === "ready" ? segOn : segOff} aria-pressed={statusFilter === "ready"} onClick={() => setStatusFilter("ready")}>可出卷 ({readyCount})</button>
             <button type="button" className={statusFilter === "pending" ? segOn : segOff} aria-pressed={statusFilter === "pending"} onClick={() => setStatusFilter("pending")}>待核验 ({pendingCount})</button>
@@ -416,6 +424,7 @@ export function TeacherPage() {
         {loadPhase === "ready" ? (
           <PersonalizedComposePanel
             students={studentRows}
+            initialPicked={selectedStudentIds}
             points={points}
             subjectId={(items[0] && items[0].subject_id) || "math"}
             call={call}
@@ -455,14 +464,17 @@ export function TeacherPage() {
             setDifficultyFilter("");
           }}
         />
+        {loadPhase === "ready" && filtered.length === 0 ? (
+          <p className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg font-body text-body-md text-light-on-surface-variant">{items.length || searching ? "没有符合条件的题，换个条件试试。" : "题库还是空的。请管理员先导入整书，再来核验和组卷。"}</p>
+        ) : null}
         {filtered.length > 0 && (
-          <div className="catalog-tree">
+          <div className="catalog-tree flex flex-col gap-gutter-md">
             {grouped.books.map((book) => (
               <section key={book.bookId} className="lesson-book">
-                <h3>{book.bookId}</h3>
+                <h2 className="sr-only">{book.bookId}</h2>
                 {book.chapters.map((chapter) => (
                   <div key={book.bookId + chapter.title}>
-                    {chapter.title && <h4>{chapter.title}</h4>}
+                    {chapter.title && <h3 className="font-title text-title-md pb-gutter-xs">{chapter.title}</h3>}
                     {chapter.sections.map((section) => (
                       <div key={book.bookId + chapter.title + section.title}>
                         {section.title && <p className="note">{section.title}</p>}
@@ -473,7 +485,7 @@ export function TeacherPage() {
                               key={key}
                               title={"课时 " + lesson.order + " " + lesson.title}
                               count={lessonChoiceIds(lesson.items).length}
-                              open={openLessons.has(key)}
+                              open={searching || openLessons.has(key)}
                               onToggle={() => toggleLesson(setOpenLessons, key)}
                               onSelect={() => selectLesson(set, chosen, lesson.items)}
                               rows={lesson.items}
@@ -494,7 +506,7 @@ export function TeacherPage() {
               <LessonBlock
                 title="未归类"
                 count={lessonChoiceIds(grouped.loose).length}
-                open={openLessons.has("loose")}
+                open={searching || openLessons.has("loose")}
                 onToggle={() => toggleLesson(setOpenLessons, "loose")}
                 onSelect={() => selectLesson(set, chosen, grouped.loose)}
                 rows={grouped.loose}
@@ -507,8 +519,8 @@ export function TeacherPage() {
           </div>
         )}
       </section>
-      <aside className="lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto bg-light-surface border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-        <div className="grid grid-cols-2 gap-gutter-xs bg-light-surface-container p-gutter-xs rounded-md" role="tablist" aria-label="检查器模式">
+      <aside id="compose-basket" className="scroll-mt-20 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto bg-light-surface-container-low lg:border-l border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <div className="grid grid-cols-2 gap-gutter-xs bg-light-surface-container-high p-gutter-xs rounded-md" role="tablist" aria-label="检查器模式">
           <button type="button" role="tab" aria-selected={inspector === "basket"} className={inspector === "basket" ? segOn : segOff} onClick={() => setInspector("basket")}>{loadPhase === "ready" ? "组卷篮 (" + chosen.length + " 题)" : "组卷篮"}</button>
           <button type="button" role="tab" aria-selected={inspector === "verify"} className={inspector === "verify" ? segOn : segOff} onClick={() => setInspector("verify")}>原题核验</button>
         </div>
@@ -533,52 +545,28 @@ export function TeacherPage() {
             }}
           />
         ) : (
-      <div className="flex flex-col gap-gutter-sm">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <p className="font-label text-label-md">已选 {chosen.length} 题</p>
+      <div className="flex flex-col gap-gutter-lg">
+        <section className="flex flex-col gap-gutter-xs" aria-label="选好的题">
+          <div className="flex items-center justify-between gap-gutter-sm min-h-11">
+            <h2 className="font-title text-title-md">已选 {chosen.length} 题</h2>
+            {chosen.length ? <button type="button" className={btnText} onClick={() => set("chosen")([])}>清空选题</button> : null}
+          </div>
           {draftNote ? <p className="font-body text-body-md text-light-on-surface-variant" role="status">{draftNote}</p> : null}
-          <button type="button" className={btnOutline} onClick={() => set("chosen")([])} disabled={!chosen.length}>清空选题</button>
-        </div>
-        {chosen.length > 0 && (
-          <BasketQueue
-            chosen={chosen}
-            items={items}
-            onChange={(next) => set("chosen")(next)}
-            onRemove={(id) => toggleChosen(set, chosen, id)}
-          />
-        )}
-        <label>
-          版式模板
-          <select
-            className={field}
-            name="layout-template"
-            value={templateId || "builtin-default"}
-            onChange={(event) => dispatch({ type: "set", key: "templateId", value: event.target.value })}
-          >
-            {(templates.length ? templates : [{ template_id: "builtin-default", name: "系统默认 A4", is_default: true }]).map((row) => (
-              <option key={row.template_id} value={row.template_id}>
-                {row.name}
-                {row.is_default ? "（当前默认）" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        {templateNote && <p className="note">{templateNote}</p>}
-        <label>
-          学生
-          <select className={field} value={studentId} onChange={(event) => setStudentId(event.target.value)}>
-            {(session ? session.student_ids : []).map((value) => (
-              <option key={value} value={value}>
-                {studentLabel(value, studentRows)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex flex-col gap-gutter-sm">
-          <div className="flex flex-wrap items-center gap-gutter-sm">
-            {(session ? session.student_ids : []).length > 8 ? (
-              <input type="search" className={field} aria-label="搜索学生" placeholder="搜学号、姓名或班级" value={studentQuery} onChange={(event) => setStudentQuery(event.target.value)} />
-            ) : null}
+          {chosen.length > 0 ? (
+            <BasketQueue
+              chosen={chosen}
+              items={items}
+              onChange={(next) => set("chosen")(next)}
+              onRemove={(id) => toggleChosen(set, chosen, id)}
+            />
+          ) : <p className="font-body text-body-md text-light-on-surface-variant">{approved ? "组卷篮是空的，会用当前打开的这一道题出卷。" : "在左边点「选入」，题目会按顺序排在这里。"}</p>}
+        </section>
+        <section className="flex flex-col gap-gutter-xs" aria-label="发给谁">
+          <div className="flex items-center justify-between gap-gutter-sm min-h-11">
+            <h2 className="font-title text-title-md">已选 {selectedStudentIds.length} 名学生</h2>
+            {selectedStudentIds.length ? <button type="button" className={btnText} onClick={() => setSelectedStudentIds([])}>清空</button> : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-gutter-xs">
             <button
               type="button"
               className={btnOutline}
@@ -586,15 +574,17 @@ export function TeacherPage() {
             >
               全选
             </button>
-            <button type="button" className={btnOutline} onClick={() => setSelectedStudentIds([])}>
-              清空
-            </button>
-            <span>已选 {selectedStudentIds.length} 名学生</span>
+            {rooms.length > 1 ? rooms.map((room) => (
+              <button key={room} type="button" className={btnOutline} onClick={() => pickRoom(room)}>{room}</button>
+            )) : null}
           </div>
-          <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0 max-h-80 overflow-y-auto">
+          {(session ? session.student_ids : []).length > 8 ? (
+            <input type="search" className={field} aria-label="搜索学生" placeholder="搜学号、姓名或班级" value={studentQuery} onChange={(event) => setStudentQuery(event.target.value)} />
+          ) : null}
+          <ul className="list-none p-0 m-0 max-h-72 overflow-y-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest divide-y divide-light-outline-variant">
             {shownStudentIds.map((value) => (
               <li key={value}>
-                <label>
+                <label className="flex items-center gap-gutter-sm min-h-11 px-gutter-sm cursor-pointer font-body text-body-md">
                   <input
                     type="checkbox"
                     checked={selectedStudentIds.includes(value)}
@@ -605,15 +595,35 @@ export function TeacherPage() {
               </li>
             ))}
           </ul>
-        </div>
-        <label>
-          纸卷名称
-          <input className={field} aria-label="纸卷名称" value={paperTitle || ""} onChange={(event) => set("paperTitle")(event.target.value)} />
-        </label>
-        <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={writesLocked || issuing || !(approved || chosen.length >= 1)}>
-          {issuing ? "正在出卷" : selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
-        </button>
-        {chosen.length === 0 && approved && !issuing ? <p className="font-body text-body-sm text-light-on-surface-variant">组卷篮是空的，会用当前打开的这一道题出卷。</p> : null}
+        </section>
+        <section className="flex flex-col gap-gutter-sm" aria-label="出卷">
+          <label className="font-label text-label-md">
+            纸卷名称
+            <input className={field} aria-label="纸卷名称" placeholder="例如：有理数周练 3" value={paperTitle || ""} onChange={(event) => set("paperTitle")(event.target.value)} />
+          </label>
+          <details>
+            <summary className="min-h-11 py-gutter-sm font-label text-label-md text-light-on-surface-variant">版式：{templateName(templates, templateId)}</summary>
+            <select
+              className={field}
+              name="layout-template"
+              aria-label="版式模板"
+              value={templateId || "builtin-default"}
+              onChange={(event) => dispatch({ type: "set", key: "templateId", value: event.target.value })}
+            >
+              {(templates.length ? templates : [BUILTIN]).map((row) => (
+                <option key={row.template_id} value={row.template_id}>
+                  {row.name}
+                  {row.is_default ? "（当前默认）" : ""}
+                </option>
+              ))}
+            </select>
+          </details>
+          {templateNote && <p className="note">{templateNote}</p>}
+          <button type="button" className={btnWide} onClick={() => loop.issue()} disabled={writesLocked || issuing || !questionReady || !selectedStudentIds.length}>
+            {issuing ? "正在出卷" : selectedStudentIds.length >= 2 ? "批量出卷（" + selectedStudentIds.length + " 名学生）" : "出卷"}
+          </button>
+          {!issuing && !writesLocked && questionReady && !selectedStudentIds.length ? <p className="font-body text-body-sm text-light-on-surface-variant">勾选学生后就能出卷。</p> : null}
+        </section>
         {(batchPhase === "partial" || batchPhase === "unknown" || batchPapers.length > 0) && (
           <div className="batch-result flex flex-col gap-gutter-sm">
             <div className="batch-actions flex flex-wrap items-center gap-gutter-sm">
@@ -634,7 +644,6 @@ export function TeacherPage() {
                 </button>
               ) : null}
             </div>
-            <p className="font-label text-label-sm text-light-on-surface-variant">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
             {bundleUrl && (
               <div className="bundle-preview">
                 <p>
@@ -689,8 +698,11 @@ export function TeacherPage() {
             正式发放
           </button>
         )}
+        <p className="font-body text-body-sm text-light-on-surface-variant">打印请选实际大小（100%），不要缩放，否则扫不出二维码。卷上只印学号，不印姓名。</p>
         {papers.length > 0 && (
-          <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
+          <details className="border-t border-light-outline-variant pt-gutter-xs">
+          <summary className="min-h-11 py-gutter-sm font-label text-label-lg">最近出的卷（{papers.length}）</summary>
+          <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0">
             {(allPapers ? papers : papers.slice(0, RECENT_PAPERS)).map((row) => (
               <li key={row.paper_id}>
                 <button type="button" className="w-full text-left flex flex-col gap-1 p-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container" onClick={() => loop.choosePaper(row)}>
@@ -704,19 +716,21 @@ export function TeacherPage() {
               </li>
             ))}
           </ul>
+          {papers.length > RECENT_PAPERS ? <button type="button" className={btnText} onClick={() => setAllPapers((value) => !value)}>{allPapers ? "只看最近 " + RECENT_PAPERS + " 份" : "显示全部 " + papers.length + " 份"}</button> : null}
+          </details>
         )}
-          {papers.length > RECENT_PAPERS ? <button type="button" className={btnOutline} onClick={() => setAllPapers((value) => !value)}>{allPapers ? "只看最近 " + RECENT_PAPERS + " 份" : "显示全部 " + papers.length + " 份"}</button> : null}
-        <p className="font-label text-label-sm text-light-on-surface-variant">仅印学号 · 不印姓名 / 100% 实际大小打印</p>
-        {batchPapers.length === 0 ? (
-          <p className="font-label text-label-sm text-light-on-surface-variant">打印请选实际大小（100%），勿缩放到纸张，以免影响扫码</p>
-        ) : null}
       </div>
         )}
       </aside>
       </div>
 
+      {chosen.length ? (
+        <a href="#compose-basket" className="lg:hidden fixed inset-x-gutter-md bottom-20 z-10 inline-flex items-center justify-center min-h-12 rounded-full shadow-md bg-light-primary text-light-on-primary font-label text-label-lg" onClick={() => setInspector("basket")}>已选 {chosen.length} 题，去出卷</a>
+      ) : null}
+
       {showLegacy && (
-      <section>
+      <details className="p-gutter-lg border-t border-light-outline-variant">
+        <summary className="font-label text-label-md text-light-on-surface-variant">开发环境用，正式环境不显示</summary>
         <h2>确认</h2>
         {attempt && (
           <dl>
@@ -769,53 +783,49 @@ export function TeacherPage() {
             确认号 {confirmation.confirmation_id}，正式记录 {confirmation.count} 条
           </p>
         )}
-      </section>
+      </details>
       )}
     </main>
   );
 }
 
 function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onOpen, onToggleRow, points }) {
+  const picked = rows.filter((row) => chosen.includes(row.question_version_id)).length;
   return (
-    <div className="lesson-block">
-      <div className="flex flex-wrap items-center gap-gutter-sm">
-        <div className="min-w-0">
-          <p className="font-title text-title-md">{title}</p>
-          <p className="font-label text-label-sm text-light-on-surface-variant">{count} 道可出卷</p>
-        </div>
-        <button type="button" className={btnOutline} onClick={onSelect}>全选本课时可出卷题</button>
-        <button type="button" className={btnOutline} onClick={onToggle}>{open ? "收起" : "展开"} {title}</button>
+    <div className="lesson-block border-b border-light-outline-variant">
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <button type="button" className="min-w-0 flex-1 flex items-center gap-gutter-sm min-h-12 text-left" aria-expanded={open} onClick={onToggle}>
+          <span className={(open ? "" : "-rotate-90 ") + "inline-flex shrink-0 text-light-on-surface-variant transition-transform duration-state-change"} aria-hidden="true"><Icon name="chevron" /></span>
+          <span className="min-w-0">
+            <span className="block truncate font-title text-title-sm">{title}</span>
+            <span className="block font-body text-body-sm text-light-on-surface-variant tabular-nums">{count} 道可出卷{picked ? " · 已选 " + picked : ""}</span>
+          </span>
+        </button>
+        {count > 0 ? <button type="button" className={btnText + " shrink-0"} aria-label={"全选本课时可出卷题：" + title} onClick={onSelect}>全选本课时</button> : null}
       </div>
       {open && (
-        <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0 mt-gutter-sm">
+        <ul className="flex flex-col gap-gutter-xs list-none p-0 m-0 pb-gutter-md">
           {rows.map((row) => {
             const ready = row.question_approved && row.answer_approved && !row.retired;
+            const on = chosen.includes(row.question_version_id);
             return (
               <li key={row.question_version_id}>
-                <article className={chosen.includes(row.question_version_id) ? questionCardOn : questionCard}>
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <div className="flex flex-wrap items-center gap-gutter-sm min-w-0">
-                      <span className="font-mono text-mono-sm">{row.question_version_id}</span>
-                      <span className={ready ? verifiedPill : pendingPill}>{ready ? "已核验" : "待核验"}</span>
-                      <QuestionMarks row={row} points={points} />
-                    </div>
-                    {ready ? (
-                      <label className={chosen.includes(row.question_version_id) ? "inline-flex items-center min-h-11 px-gutter-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap shrink-0" : "inline-flex items-center min-h-11 px-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md whitespace-nowrap shrink-0"}>
-                        <input
-                          className="sr-only"
-                          type="checkbox"
-                          checked={chosen.includes(row.question_version_id)}
-                          onChange={() => onToggleRow(row.question_version_id)}
-                        />
-                        {chosen.includes(row.question_version_id) ? "已纳入本卷" : "纳入本卷"}
-                      </label>
-                    ) : (
-                      <button type="button" className={btnOutline} onClick={() => onOpen(row)}>点击核验</button>
-                    )}
-                  </div>
-                  <button type="button" className="text-left font-body text-body-md" onClick={() => onOpen(row)}>
+                <article className={(on ? questionCardOn : questionCard) + " sm:flex-row sm:items-center sm:justify-between"} title={row.question_version_id}>
+                  <button type="button" className="min-w-0 flex-1 min-h-11 text-left font-body text-body-lg break-words" onClick={() => onOpen(row)}>
                     {formatMathText(row.stem || row.question_version_id)}
+                    <span className="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+                      {ready ? null : <span className={pendingPill}>待核验</span>}
+                      <QuestionMarks row={row} points={points} />
+                    </span>
                   </button>
+                  {ready ? (
+                    <label className={(on ? "bg-light-primary text-light-on-primary border-light-primary" : "bg-light-surface-container-lowest text-light-primary border-light-outline-variant") + " self-start sm:self-center inline-flex items-center justify-center min-h-11 min-w-20 px-gutter-sm rounded border font-label text-label-lg whitespace-nowrap shrink-0 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2"}>
+                      <input className="sr-only" type="checkbox" checked={on} onChange={() => onToggleRow(row.question_version_id)} />
+                      {on ? "已选入" : "选入"}
+                    </label>
+                  ) : (
+                    <button type="button" className={btnOutline + " shrink-0"} onClick={() => onOpen(row)}>去核验</button>
+                  )}
                 </article>
               </li>
             );
@@ -826,7 +836,13 @@ function LessonBlock({ title, count, open, onToggle, onSelect, rows, chosen, onO
   );
 }
 
-const verifiedPill = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap";
+const BUILTIN = { template_id: "builtin-default", name: "系统默认 A4", is_default: true };
+
+function templateName(templates, templateId) {
+  const row = templates.find((item) => item.template_id === (templateId || "builtin-default"));
+  return row ? row.name : BUILTIN.name;
+}
+
 const pendingPill = "inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap";
 
 function paperStatusClass(status) {

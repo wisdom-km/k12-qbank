@@ -35,20 +35,18 @@ export function StudentKnowledgeTab({ subjectId }) {
 
   return (
     <section className="flex flex-col gap-gutter-md min-w-0" aria-label="知识学习">
-      <p className="font-body text-body-md">只读学习，不改变学籍与已授课进度。</p>
+      <h1 className="font-headline text-headline-lg">知识</h1>
       {error ? <p className="font-body text-body-md text-light-error">{error}</p> : null}
-      <label className="font-label text-label-md" htmlFor="student-knowledge-filter">
-        关键字
-        <input id="student-knowledge-filter" className={field + " mt-2"} value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="筛选知识点、方法或卡片" />
+      <label htmlFor="student-knowledge-filter">
+        <span className="sr-only">关键字</span>
+        <input id="student-knowledge-filter" type="search" className={field} value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="搜知识点、方法或卡片" />
       </label>
       {!shown ? <p className="note">正在读取知识学习</p> : null}
       {shown ? (
         <>
-          <NameList title="已核准知识点" rows={points} />
-          <NameList title="已核准解题方法" rows={methods} />
           <div className="flex flex-col gap-gutter-sm min-w-0">
-            <h2 className="font-title text-title-md">机构标准卡</h2>
-            {cards.length === 0 ? <p className="font-body text-body-md">没有符合筛选的标准卡</p> : null}
+            <h2 className="font-title text-title-md">知识卡片</h2>
+            {cards.length === 0 ? <p className="font-body text-body-md">没有找到卡片</p> : null}
             {cards.map((row) => (
               <article key={row.card_id} className={card}>
                 <h3 className="font-title text-title-md">{row.title || "未命名卡片"}</h3>
@@ -59,6 +57,8 @@ export function StudentKnowledgeTab({ subjectId }) {
               </article>
             ))}
           </div>
+          <NameList title="知识点" rows={points} />
+          <NameList title="解题方法" rows={methods} />
         </>
       ) : null}
     </section>
@@ -69,7 +69,7 @@ function NameList({ title, rows }) {
   return (
     <div className={card}>
       <h2 className="font-title text-title-md">{title}</h2>
-      {rows.length === 0 ? <p className="font-body text-body-md">没有符合筛选的条目</p> : null}
+      {rows.length === 0 ? <p className="font-body text-body-md">没有找到</p> : null}
       <ul className="flex flex-col gap-1 m-0 pl-5 list-disc">
         {rows.map((row) => <li key={row.knowledge_point_id || row.method_id}>{row.display_name}</li>)}
       </ul>

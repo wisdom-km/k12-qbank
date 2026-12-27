@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, TypeVar
@@ -284,6 +284,40 @@ class PgQuestionTagger:
             (question_version_id,),
         )
         return tuple(QuestionMethod(str(row[0]), str(row[1])) for row in rows)
+
+    def points_on_many(self, question_version_ids: Sequence[str]) -> dict[str, tuple[QuestionKnowledge, ...]]:
+        rows = _many(
+            self._pool,
+            """
+            SELECT question_version_id, point_id, role
+            FROM question_knowledge_tags
+            WHERE question_version_id = ANY(%s)
+            ORDER BY created_at, point_id
+            """,
+            (list(question_version_ids),),
+        )
+        found: dict[str, tuple[QuestionKnowledge, ...]] = {}
+        for row in rows:
+            link = QuestionKnowledge(str(row[0]), str(row[1]), str(row[2]))
+            found[link.question_version_id] = (*found.get(link.question_version_id, ()), link)
+        return found
+
+    def methods_on_many(self, question_version_ids: Sequence[str]) -> dict[str, tuple[QuestionMethod, ...]]:
+        rows = _many(
+            self._pool,
+            """
+            SELECT question_version_id, method_id
+            FROM question_method_tags
+            WHERE question_version_id = ANY(%s)
+            ORDER BY created_at, method_id
+            """,
+            (list(question_version_ids),),
+        )
+        found: dict[str, tuple[QuestionMethod, ...]] = {}
+        for row in rows:
+            link = QuestionMethod(str(row[0]), str(row[1]))
+            found[link.question_version_id] = (*found.get(link.question_version_id, ()), link)
+        return found
 
     def versions_for_point(self, knowledge_point_id: str) -> tuple[str, ...]:
         rows = _many(

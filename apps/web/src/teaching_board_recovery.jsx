@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { btnOutline, btnPrimary } from "./ui_tone.js";
+import { btnOutline } from "./ui_tone.js";
 
 const PANEL = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md min-w-0 flex flex-col gap-gutter-sm";
 const KEPT = {
@@ -60,9 +60,9 @@ export function TeachingBoardRecovery({ sessionId, call }) {
       <p id="board-recovery-note" className="font-body text-body-md m-0">{board.board_note || "（无板书文字）"}</p>
       <div className="flex flex-wrap gap-gutter-sm">
         <button type="button" id="board-keep" className={btnOutline} onClick={() => resolve("keep")}>保留</button>
-        <button type="button" id="board-add-plan" className={btnPrimary} onClick={() => resolve("add_to_plan")}>加入本课步骤</button>
+        <button type="button" id="board-add-plan" className={btnOutline} onClick={() => resolve("add_to_plan")}>加入本课步骤</button>
         <button type="button" id="board-share" className={btnOutline} onClick={() => resolve("share_preview")}>预览分享</button>
-        <button type="button" id="board-clear" className={btnOutline} onClick={() => resolve("clear")}>清除</button>
+        <button type="button" id="board-clear" className={btnOutline} onClick={() => { if (window.confirm("清除后不能找回这节课的板书。确定清除吗？")) resolve("clear"); }}>清除</button>
       </div>
       {share ? (
         <p id="board-share-result" className="font-body text-body-md m-0">

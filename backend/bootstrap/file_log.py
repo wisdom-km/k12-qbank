@@ -26,9 +26,13 @@ class FileLog:
         self._retain_days = retain_days
         self._clock = clock or _utc_now
         self._directory.mkdir(parents=True, exist_ok=True)
+        self._purged_on = ""
 
     def log(self, event: LogEvent) -> None:
-        self.purge()
+        day = self._clock().strftime("%Y%m%d")
+        if day != self._purged_on:
+            self.purge()
+            self._purged_on = day
         payload = _line(event)
         path = self._active()
         if path.exists() and path.stat().st_size + len(payload) > self._max_bytes:

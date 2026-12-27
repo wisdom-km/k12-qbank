@@ -6,6 +6,7 @@ import json
 import os
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from backend.ai.adapters.config_cipher import AesSlotCipher
@@ -41,24 +42,7 @@ def register_ai_slots(app: FastAPI) -> None:
             payload = None
         if not isinstance(payload, dict):
             return error_response(request.state.request_id, Err("validation_failed", "请求格式无效"))
-        loop = request.app.state.loop
-        moment = request.app.state.deps.clock.now()
-        saved = apply_update(
-            loop.ai_slots,
-            AesSlotCipher(),
-            slot_key,
-            payload,
-            str(request.state.actor.user_id),
-            moment,
-            development=_development(),
-        )
-        if isinstance(saved, Err):
-            _audit(request, "ai_slot_updated", "err", saved.code, _detail(slot_key, {}))
-            return error_response(request.state.request_id, saved)
-        assert isinstance(saved, Ok)
-        flags = saved.value
-        _audit(request, "ai_slot_updated", "ok", "", _detail(slot_key, flags))
-        return JSONResponse(flags)
+        return await run_in_threadpool(_update, slot_key, payload, request)
 
     @app.post("/api/admin/ai/slots/{slot_key}/test")
     def test_slot(slot_key: str, request: Request) -> JSONResponse:
@@ -81,6 +65,27 @@ def register_ai_slots(app: FastAPI) -> None:
         outcome = "ok" if body["ok"] else "err"
         _audit(request, "ai_slot_tested", outcome, str(body["status"]), json.dumps({"slot_key": slot_key}))
         return JSONResponse(body)
+
+
+def _update(slot_key: str, payload: dict[str, object], request: Request) -> JSONResponse:
+    loop = request.app.state.loop
+    moment = request.app.state.deps.clock.now()
+    saved = apply_update(
+        loop.ai_slots,
+        AesSlotCipher(),
+        slot_key,
+        payload,
+        str(request.state.actor.user_id),
+        moment,
+        development=_development(),
+    )
+    if isinstance(saved, Err):
+        _audit(request, "ai_slot_updated", "err", saved.code, _detail(slot_key, {}))
+        return error_response(request.state.request_id, saved)
+    assert isinstance(saved, Ok)
+    flags = saved.value
+    _audit(request, "ai_slot_updated", "ok", "", _detail(slot_key, flags))
+    return JSONResponse(flags)
 
 
 def _development() -> bool:
