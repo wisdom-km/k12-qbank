@@ -99,6 +99,15 @@ docker compose --env-file .env.trial -f docker/compose.trial.yml restart nginx
 
 备份同时包含数据库转储、照片和卷面文件、以及每份字节的 SHA-256。口令不要写进命令，也不要写进 `.env.trial`。
 
+平时备份双击 `scripts\backup_trial.cmd`，按提示输入两次口令。它会备份并校验，网站照常使用。每周至少一次，并把文件再存一份到别的电脑或移动硬盘。
+
+每次备份成功后，会在日志卷里写一个 `last-backup.json`，只有时间和电脑剩余空间。管理后台「教师与学生授权 → 数据与备份」据此显示。超过 7 天没有备份，或剩余空间不到 10 GB，后台顶部会提醒。
+
+- 剩余空间是备份时在电脑上测的，取备份目录和系统临时目录所在磁盘中较小的一个。容器里看到的是 Docker 的虚拟磁盘，不能代表电脑。
+- 两次备份之间磁盘变满，要到下次备份才会反映出来。
+
+需要自己指定参数时，用下面的命令：
+
 ```text
 $env:K12_BACKUP_PASSPHRASE = "<自己设的一串口令>"
 python scripts/backup_trial.py --compose-file docker/compose.trial.yml --env-file .env.trial --files-from-compose --out-dir var/backups

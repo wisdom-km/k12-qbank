@@ -34,6 +34,9 @@ from scripts.trial_bundle import (  # noqa: E402
 )
 
 
+NOTE_NAME = "last-backup.json"
+
+
 def _stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 
@@ -162,6 +165,36 @@ def _files_from_compose(compose_file: str, env_file: str, dest: Path) -> None:
         raise SystemExit(1)
 
 
+def note_backup(out_dir: Path, compose_file: str, env_file: str) -> bool:
+    """Tell the app when the last good backup was made and how full this computer is.
+
+    A container on Docker Desktop sees a virtual disk, so the free space is measured here.
+    A note that cannot be saved never fails the backup.
+    """
+    row = {
+        "schema_version": 1,
+        "finished_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "free_bytes": min(shutil.disk_usage(place).free for place in (out_dir, tempfile.gettempdir())),
+    }
+    text = json.dumps(row) + "\n"
+    if not compose_file:
+        log_dir = os.environ.get("K12_LOG_DIR", "").strip()
+        if log_dir and Path(log_dir).is_dir():
+            (Path(log_dir) / NOTE_NAME).write_text(text, encoding="utf-8")
+        return True
+    with tempfile.TemporaryDirectory(prefix="k12-backup-note-") as raw:
+        note = Path(raw) / NOTE_NAME
+        note.write_text(text, encoding="utf-8")
+        note.chmod(0o644)  # The app runs as another user and only reads it.
+        done = run(
+            [*_compose_argv(which("docker"), compose_file, env_file), "cp", str(note), f"app:/data/logs/{NOTE_NAME}"],
+            os.environ.copy(),
+        )
+    if done.returncode != 0:
+        print("backup note not saved: the admin page keeps showing the older backup", file=sys.stderr)
+    return done.returncode == 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Back up the trial database and file directory together.")
     parser.add_argument("--out-dir", default="var/backups")
@@ -170,6 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--files-from-compose", action="store_true")
     parser.add_argument("--encrypt", dest="encrypt", action="store_true", default=True)
     parser.add_argument("--no-encrypt", dest="encrypt", action="store_false")
+    parser.add_argument("--no-note", action="store_true", help="the caller checks the backup and notes it")
     args = parser.parse_args(argv)
     rejected = _reject_env_file(args.env_file, args.compose_file)
     if rejected:
@@ -227,6 +261,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             final = out_dir / archive.name
             shutil.copyfile(archive, final)
+        if not args.no_note:
+            note_backup(out_dir, args.compose_file, args.env_file)
         print(f"BACKUP PASS encrypted={'yes' if args.encrypt else 'no'} files={len(rows)} archive={final}")
         return 0
 

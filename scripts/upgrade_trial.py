@@ -129,7 +129,7 @@ def opened(archive: Path) -> Iterator[tuple[Path, dict[str, object]]]:
 def backup_maker(compose_file: str, env_file: str, out_dir: Path) -> Callable[[], Path]:
     def make() -> Path:
         before = set(out_dir.glob("*.tar.gz.enc")) if out_dir.exists() else set()
-        argv = ["--compose-file", compose_file, "--files-from-compose", "--out-dir", str(out_dir)]
+        argv = ["--compose-file", compose_file, "--files-from-compose", "--out-dir", str(out_dir), "--no-note"]
         if env_file:
             argv += ["--env-file", env_file]
         try:
@@ -141,11 +141,24 @@ def backup_maker(compose_file: str, env_file: str, out_dir: Path) -> Callable[[]
             raise UpgradeError("备份没有完成")
         try:
             with opened(fresh[0]):
-                return fresh[0]
+                pass
         except (RuntimeError, OSError, tarfile.TarError, ValueError) as exc:
             raise UpgradeError(f"备份校验没有通过（{exc}）") from exc
+        backup_trial.note_backup(out_dir, compose_file, env_file)
+        return fresh[0]
 
     return make
+
+
+def back_up_only(stack: Stack, make_backup: Callable[[], Path]) -> int:
+    """The site keeps running. Work saved while this runs is in the next backup."""
+    say("1/2 检查当前环境")
+    stack.preflight()
+    say("2/2 备份并校验，网站照常使用")
+    archive = make_backup()
+    say(f"备份完成，已校验。文件在 {archive.resolve()}")
+    say("请再存一份到别的电脑或移动硬盘。口令另外保管，忘了就打不开。")
+    return DONE
 
 
 def ask_passphrase(confirm: bool) -> bool:
@@ -156,7 +169,7 @@ def ask_passphrase(confirm: bool) -> bool:
         return False
     first = getpass.getpass("备份口令（输入时不显示）：")
     if confirm and first != getpass.getpass("再输入一次："):
-        say("两次输入不一样，没有开始升级。")
+        say("两次输入不一样，没有开始。")
         return False
     if not first:
         say("口令不能为空。")
@@ -229,6 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--state-dir", default="var/upgrade")
     parser.add_argument("--pull", action="store_true", help="fetch the new code first (fast-forward only)")
     parser.add_argument("--rollback", action="store_true", help="go back to the state before the last upgrade")
+    parser.add_argument("--backup-only", action="store_true", help="back up and check, without an upgrade")
     parser.add_argument("--yes", action="store_true", help="do not ask before a rollback")
     args = parser.parse_args(argv)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dt%H%M%S")
@@ -248,12 +262,14 @@ def main(argv: list[str] | None = None) -> int:
                 return _manual_rollback(stack, state_dir, stamp, args.yes)
             if not ask_passphrase(confirm=True):
                 return REFUSED
+            maker = backup_maker(args.compose_file, args.env_file, Path(args.out_dir))
+            if args.backup_only:
+                return back_up_only(stack, maker)
             if args.pull:
                 _pull()
-            maker = backup_maker(args.compose_file, args.env_file, Path(args.out_dir))
             return upgrade(stack, maker, state_dir, stamp)
     except UpgradeError as exc:
-        say(f"没有开始：{exc}")
+        say(f"没有完成：{exc}" if args.backup_only else f"没有开始：{exc}")
         return REFUSED
 
 
