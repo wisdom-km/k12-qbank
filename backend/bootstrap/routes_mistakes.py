@@ -66,6 +66,7 @@ def register_mistakes(app: FastAPI) -> None:
         method_id: str = "",
         status: str = "",
         cause_category: str = "",
+        q: str = "",
         limit: str = "",
         offset: str = "",
     ) -> JSONResponse:
@@ -81,6 +82,7 @@ def register_mistakes(app: FastAPI) -> None:
             "method_id": method_id,
             "status": status,
             "cause_category": cause_category,
+            "q": q,
             "limit": limit,
             "offset": offset,
         }

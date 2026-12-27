@@ -397,6 +397,7 @@ def _open_one(
             grade_snapshot=painted["grade_snapshot"],
             term_key=painted["term_key"],
             class_name_snapshot=painted["class_name_snapshot"],
+            heading=painted["heading"],
         ),
         approvals,
         auth,

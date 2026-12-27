@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -17,6 +19,15 @@ from backend.practice.application.batch_resume import read_saved_batch, resume_b
 from backend.practice.application.paper_qr import paper_qr_enabled
 
 
+@dataclass(frozen=True)
+class SheetPlan:
+    """What a practice sheet adds to a batch: its heading, its part of the intent, and the work after the papers exist."""
+
+    headings: dict[str, tuple[str, ...]]
+    intent: dict[str, object]
+    finish: Callable[[dict[str, object]], dict[str, object]]
+
+
 def respond_batch(body: object, request: Request) -> JSONResponse:
     loop = request.app.state.loop
     actor = str(request.state.actor.user_id)
@@ -26,7 +37,7 @@ def respond_batch(body: object, request: Request) -> JSONResponse:
     operation_key = raw_key or uuid.uuid4().hex
     varied = list(getattr(body, "student_items", None) or [])
     if varied:
-        return _respond_varied(body, request, actor, operation_key, varied)
+        return respond_varied(body, request, actor, operation_key, varied)
     versions = [item.question_version_id for item in body.items]  # type: ignore[attr-defined]
     if not versions and str(body.question_version_id).strip():  # type: ignore[attr-defined]
         versions = [str(body.question_version_id)]  # type: ignore[attr-defined]
@@ -118,7 +129,9 @@ def respond_batch(body: object, request: Request) -> JSONResponse:
     return JSONResponse(_public(result.value, request))  # type: ignore[arg-type]
 
 
-def _respond_varied(body: object, request: Request, actor: str, operation_key: str, varied: list[object]) -> JSONResponse:
+def respond_varied(
+    body: object, request: Request, actor: str, operation_key: str, varied: list[object], plan: SheetPlan | None = None
+) -> JSONResponse:
     loop = request.app.state.loop
     lists = [
         (str(row.student_id), [str(item.question_version_id) for item in row.items])  # type: ignore[attr-defined]
@@ -155,6 +168,7 @@ def _respond_varied(body: object, request: Request, actor: str, operation_key: s
                 "review_version_id": str(body.review_version_id).strip(),  # type: ignore[attr-defined]
                 "template_id": str(body.template_id or ""),  # type: ignore[attr-defined]
                 "paper_title": client_title,
+                **({} if plan is None else plan.intent),
             }
         )
         today = request.app.state.deps.clock.now().date().isoformat()
@@ -195,6 +209,7 @@ def _respond_varied(body: object, request: Request, actor: str, operation_key: s
                     "grade_snapshot": stamp["grade_snapshot"],
                     "term_key": stamp["term_key"],
                     "class_name_snapshot": stamp["class_name_snapshot"],
+                    "heading": "" if plan is None else "\n".join(plan.headings.get(student_id, ())),
                 },
             )
 
@@ -213,7 +228,8 @@ def _respond_varied(body: object, request: Request, actor: str, operation_key: s
     if isinstance(result, Err):
         status = 403 if result.code == "unauthorized" else None
         return error_response(request.state.request_id, result, status=status)
-    return JSONResponse(_public(result.value, request))  # type: ignore[arg-type]
+    extra = {} if plan is None else plan.finish(result.value)  # type: ignore[arg-type]
+    return JSONResponse({**_public(result.value, request), **extra})  # type: ignore[arg-type]
 
 
 def respond_batch_lookup(operation_key: str, request: Request) -> JSONResponse:

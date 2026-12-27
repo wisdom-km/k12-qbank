@@ -2703,6 +2703,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/consolidation/weak-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weak Points */
+        get: operations["weak_points_api_practice_consolidation_weak_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/consolidation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_practice_consolidation_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/consolidation/papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Papers */
+        post: operations["papers_api_practice_consolidation_papers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/practice/mistakes": {
         parameters: {
             query?: never;
@@ -3735,23 +3786,6 @@ export interface components {
              */
             expected_intake_id: string;
         };
-        /** DraftBody */
-        DraftBody: {
-            /** Subject Id */
-            subject_id: string;
-            /**
-             * Course Id
-             * @default
-             */
-            course_id: string;
-            /**
-             * Student Ids
-             * @default []
-             */
-            student_ids: string[];
-            /** Point Ids */
-            point_ids: string[];
-        };
         /** ExamScoreBody */
         ExamScoreBody: {
             /** Subject Id */
@@ -3873,6 +3907,22 @@ export interface components {
         IssueItem: {
             /** Question Version Id */
             question_version_id: string;
+        };
+        /** IssueSheetsBody */
+        IssueSheetsBody: {
+            /** Subject Id */
+            subject_id: string;
+            /** Students */
+            students: components["schemas"]["SheetBody"][];
+            /** Operation Key */
+            operation_key: string;
+            /**
+             * Paper Title
+             * @default
+             */
+            paper_title: string;
+            /** Template Id */
+            template_id?: string | null;
         };
         /** ItemOverview */
         ItemOverview: {
@@ -4485,6 +4535,45 @@ export interface components {
             /** Summary */
             summary?: string | null;
         };
+        /** SheetAsk */
+        SheetAsk: {
+            /** Student Id */
+            student_id: string;
+            /**
+             * Point Ids
+             * @default []
+             */
+            point_ids: string[];
+            /**
+             * Mistake Ids
+             * @default []
+             */
+            mistake_ids: string[];
+        };
+        /** SheetBody */
+        SheetBody: {
+            /** Student Id */
+            student_id: string;
+            /** Point Ids */
+            point_ids: string[];
+            /** Items */
+            items: components["schemas"]["SheetItemBody"][];
+        };
+        /** SheetItemBody */
+        SheetItemBody: {
+            /** Question Version Id */
+            question_version_id: string;
+            /**
+             * Kind
+             * @default practice
+             */
+            kind: string;
+            /**
+             * Mistake Id
+             * @default
+             */
+            mistake_id: string;
+        };
         /** SourceCounts */
         SourceCounts: {
             /** Adopted */
@@ -4806,6 +4895,23 @@ export interface components {
              */
             subject_ids: string[];
         };
+        /** DraftBody */
+        backend__bootstrap__routes_consolidation__DraftBody: {
+            /** Subject Id */
+            subject_id: string;
+            /** Students */
+            students: components["schemas"]["SheetAsk"][];
+            /**
+             * Per Point
+             * @default 2
+             */
+            per_point: number;
+            /**
+             * Include Redo
+             * @default true
+             */
+            include_redo: boolean;
+        };
         /** PreviewBody */
         backend__bootstrap__routes_layout__PreviewBody: {
             /** Question Version Ids */
@@ -4823,6 +4929,23 @@ export interface components {
             draft_params?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** DraftBody */
+        backend__bootstrap__routes_lesson_content__DraftBody: {
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Course Id
+             * @default
+             */
+            course_id: string;
+            /**
+             * Student Ids
+             * @default []
+             */
+            student_ids: string[];
+            /** Point Ids */
+            point_ids: string[];
         };
         /** PreviewBody */
         backend__bootstrap__routes_personalized__PreviewBody: {
@@ -7806,7 +7929,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DraftBody"];
+                "application/json": components["schemas"]["backend__bootstrap__routes_lesson_content__DraftBody"];
             };
         };
         responses: {
@@ -10832,6 +10955,103 @@ export interface operations {
             };
         };
     };
+    weak_points_api_practice_consolidation_weak_points_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_practice_consolidation_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["backend__bootstrap__routes_consolidation__DraftBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    papers_api_practice_consolidation_papers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueSheetsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     index_api_practice_mistakes_get: {
         parameters: {
             query?: {
@@ -10846,6 +11066,7 @@ export interface operations {
                 method_id?: string;
                 status?: string;
                 cause_category?: string;
+                q?: string;
                 limit?: string;
                 offset?: string;
             };

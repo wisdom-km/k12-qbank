@@ -19,6 +19,7 @@ from backend.practice.domain.layout_override import QuestionLayoutOverride
 from backend.practice.domain.formula import fault_message
 from backend.practice.domain.item import ItemBox, PracticeItem
 from backend.practice.domain.layout_params import LayoutError, LayoutParams, load_layout
+from backend.practice.domain.paper_heading import heading_rows
 
 
 def place_flow(
@@ -26,11 +27,13 @@ def place_flow(
     snapshots: tuple[ApprovalSnapshot, ...],
     overrides: dict[str, QuestionLayoutOverride] | None = None,
     params: LayoutParams | None = None,
+    heading: str = "",
 ) -> tuple[tuple[PracticeItem, ...], str] | Err:
     """Place items. The JSON is the chrome stored on the paper.
 
     An override replaces the snapshot size and the automatic option columns.
     Missing keys keep the previous behavior. params replaces the layout file.
+    heading holds one point name per line and never moves a question.
     """
     loaded = params if params is not None else load_layout()
     if isinstance(loaded, LayoutError):
@@ -50,7 +53,7 @@ def place_flow(
         return Err(code, message)
     by_order = {item.order_no: item for item in placed}
     stored = tuple(_copy(item, by_order[item.order_no]) for item in items)
-    return stored, dump_layout(loaded)
+    return stored, dump_layout(loaded, heading_rows(tuple(heading.splitlines()), loaded))
 
 
 def _question(

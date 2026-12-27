@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { subjectLabel } from "./academic_subjects.js";
 import { call } from "./auth.js";
+import { ConsolidationPanel } from "./consolidation_panel.jsx";
 import { MathRichText } from "./math_rich_text.jsx";
 import { formatMathText } from "./math_text.js";
 import { freshKey } from "./operation_key.js";
 import { studentLabel } from "./student_label.js";
 import { formatBeijingTime } from "./time_format.js";
-import { btnOutline, btnPrimary, btnText, chipOff, chipOn, field } from "./ui_tone.js";
+import { btnOutline, btnPrimary, btnText, chipOff, chipOn, field, segOff, segOn } from "./ui_tone.js";
 
 const VERDICT = { incorrect: "错", partial: "部分对", blank: "未答" };
 const TYPE = {
@@ -66,6 +67,12 @@ const card = "bg-light-surface-container-lowest border border-light-outline-vari
 const label = "font-label text-label-sm text-light-on-surface-variant";
 
 export function MistakesPage() {
+  const [search, setSearch] = useSearchParams();
+  const byPoint = search.get("view") === "points";
+  const [marking, setMarking] = useState(false);
+  const [marked, setMarked] = useState([]);
+  const [ticked, setTicked] = useState([]);
+  const [word, setWord] = useState("");
   const [students, setStudents] = useState([]);
   const [filters, setFilters] = useState({
     student_id: "",
@@ -79,6 +86,7 @@ export function MistakesPage() {
     cause_category: "",
     date_from: "",
     date_to: "",
+    q: "",
   });
   const [list, setList] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -161,6 +169,31 @@ export function MistakesPage() {
       live = false;
     };
   }, [picked]);
+
+  // The list follows the search box once typing pauses.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = word.trim();
+      setFilters((current) => (current.q === next ? current : { ...current, q: next }));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [word]);
+
+  function show(view) {
+    if (view !== "points") setTicked([]);
+    setSearch(view === "points" ? { view } : {});
+  }
+
+  function toggleMark(row) {
+    setMarked((current) => (current.some((item) => item.mistake_id === row.mistake_id) ? current.filter((item) => item.mistake_id !== row.mistake_id) : current.concat([row])));
+  }
+
+  function sheetFromMarked() {
+    setTicked(marked);
+    setMarked([]);
+    setMarking(false);
+    setSearch({ view: "points", subject: marked[0].subject_id });
+  }
 
   function setFilter(key, value) {
     setLimit(PAGE);
@@ -286,10 +319,17 @@ export function MistakesPage() {
       <header className="flex flex-wrap items-end justify-between gap-gutter-sm min-w-0">
         <div className="min-w-0">
           <h1 className="font-headline text-headline-lg">错题中心</h1>
-          <p className="font-body text-body-md text-light-on-surface-variant">订正原题，换一道新题验证，再确认掌握。</p>
+          <p className="font-body text-body-md text-light-on-surface-variant">{byPoint ? "看每名学生哪些知识点不会，选好后每人打印一份巩固单。" : "订正原题，换一道新题验证，再确认掌握。"}</p>
         </div>
-        <p className={label}>订正率 {rateText(summary, "correction_rate")} · 验证掌握率 {rateText(summary, "verified_mastery_rate")}</p>
+        <div role="group" aria-label="错题中心视图" className="flex p-1 rounded-lg bg-light-surface-container">
+          <button type="button" className={byPoint ? segOff : segOn} aria-pressed={!byPoint} onClick={() => show("")}>逐题处理</button>
+          <button type="button" className={byPoint ? segOn : segOff} aria-pressed={byPoint} onClick={() => show("points")}>出巩固单</button>
+        </div>
       </header>
+      {byPoint ? <ConsolidationPanel key={search.toString()} students={students} subject={search.get("subject") || ""} wantedStudents={search.getAll("student")} wantedPoints={search.getAll("point")} ticked={ticked} /> : <>
+      <div className="flex justify-end">
+        <p className={label}>订正率 {rateText(summary, "correction_rate")} · 验证掌握率 {rateText(summary, "verified_mastery_rate")}</p>
+      </div>
       {error ? <p className="error break-words" role="alert">{error}</p> : null}
       {notice ? <p className="note break-words" role="status">{notice}</p> : null}
       <div className="flex gap-gutter-xs overflow-x-auto no-scrollbar min-w-0" role="group" aria-label="按状态查看">
@@ -302,9 +342,19 @@ export function MistakesPage() {
       <section className="flex flex-col gap-gutter-sm min-w-0" aria-label="筛选">
         <div className="flex flex-wrap items-end gap-gutter-sm min-w-0">
           <div className="min-w-0 flex-1 max-w-64"><Select label="学生" value={filters.student_id} onChange={(value) => setFilter("student_id", value)} options={students.map((row) => [row.student_id, studentLabel(row.student_id, students)])} /></div>
+          <label className="flex flex-col gap-gutter-xs min-w-0 flex-1 max-w-64"><span className={label}>搜题干</span><input className={field} type="search" aria-label="搜题干" value={word} onChange={(event) => { setLimit(PAGE); setWord(event.target.value); }} /></label>
           {subjects.length > 1 ? <div className="min-w-0 flex-1 max-w-40"><Select label="学科" value={filters.subject_id} onChange={(value) => setFilter("subject_id", value)} options={subjects.map((value) => [value, subjectLabel(value)])} /></div> : null}
           <button type="button" className={btnText} aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>{moreOpen ? "收起筛选" : "更多筛选"}{moreCount ? "（已用 " + moreCount + "）" : ""}</button>
+          <button type="button" className={btnText} aria-pressed={marking} onClick={() => { setMarking((on) => !on); setMarked([]); }}>{marking ? "取消多选" : "多选出巩固单"}</button>
         </div>
+        {marking ? (
+          <div className="flex flex-wrap items-center gap-gutter-sm rounded-lg bg-light-surface-container-low p-gutter-sm" role="group" aria-label="多选">
+            <span className={label}>已选 {marked.length} 条，{unique(marked.map((row) => row.student_id)).length} 名学生</span>
+            <button type="button" className={btnText} disabled={!items.length} onClick={() => setMarked(items)}>选中列表里的 {items.length} 条</button>
+            <button type="button" className={btnPrimary} disabled={!marked.length || unique(marked.map((row) => row.subject_id)).length > 1} onClick={sheetFromMarked}>按学生出巩固单</button>
+            {unique(marked.map((row) => row.subject_id)).length > 1 ? <span className={label}>一次只能出同一学科的，请先筛选学科。</span> : null}
+          </div>
+        ) : null}
         {moreOpen ? (
           <div className={card + " grid grid-cols-2 md:grid-cols-4 gap-gutter-sm"}>
             <Select label="班级" value={filters.class_name} onChange={(value) => setFilter("class_name", value)} options={classes.map((value) => [value, value])} />
@@ -325,10 +375,13 @@ export function MistakesPage() {
           {list === null && !error ? <p className="note p-gutter-md">正在载入错题</p> : null}
           {list !== null && items.length === 0 ? <p className="note p-gutter-md">没有符合筛选的错题</p> : null}
           {items.map((row) => (
-            <button key={row.mistake_id} type="button" className={"text-left min-w-0 break-words p-gutter-sm border-b border-light-outline-variant " + (row.mistake_id === picked ? "bg-light-primary/10" : "hover:bg-light-surface-container-low")} aria-pressed={row.mistake_id === picked} onClick={() => choose(row.mistake_id)}>
+            <div key={row.mistake_id} className="flex items-stretch min-w-0">
+            {marking ? <label className="flex items-center justify-center min-w-11 border-b border-light-outline-variant"><input type="checkbox" aria-label={"选择：" + (formatMathText(row.stem) || "题干暂缺")} checked={marked.some((item) => item.mistake_id === row.mistake_id)} onChange={() => toggleMark(row)} /></label> : null}
+            <button type="button" className={"flex-1 text-left min-w-0 break-words p-gutter-sm border-b border-light-outline-variant " + (row.mistake_id === picked ? "bg-light-primary/10" : "hover:bg-light-surface-container-low")} aria-pressed={row.mistake_id === picked} onClick={() => choose(row.mistake_id)}>
               <span className="block truncate">{formatMathText(row.stem) || "题干暂缺"}</span>
               <span className={"block " + label}>{studentLabel(row.student_id, students)} · {VERDICT[row.first_verdict] || row.first_verdict} · {STATUS[row.lifecycle_status] || row.lifecycle_status}</span>
             </button>
+            </div>
           ))}
           {items.length && items.length < total ? <p className={label + " p-gutter-sm"}>显示 {items.length} / {total} 条</p> : null}
           {items.length < total && limit < LIST_CAP ? <button type="button" className={btnText + " self-center"} onClick={() => setLimit((value) => Math.min(value + PAGE, LIST_CAP))}>加载更多</button> : null}
@@ -403,6 +456,7 @@ export function MistakesPage() {
           <p className="note">{picked ? "正在载入这条错题" : list && !items.length ? "批改时判「错」「部分对」或「未答」的题会自动进来。" : "选择一条错题查看详情"}</p>
         )}
       </div>
+      </>}
     </main>
   );
 }

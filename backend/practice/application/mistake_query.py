@@ -136,6 +136,7 @@ def _parsed_filters(filters: dict[str, str]) -> dict[str, object] | Err:
         "date_from": start,
         "date_to": end,
         "question_type": filters.get("question_type", "").strip(),
+        "q": filters.get("q", "").strip()[:80].lower(),
         "point_id": filters.get("point_id", "").strip(),
         "method_id": filters.get("method_id", "").strip(),
         "status": status,
@@ -207,6 +208,8 @@ def _facet_keep(row: MistakeRecord, cache: _Cache, parsed: dict[str, object]) ->
     if parsed["date_from"] and created < str(parsed["date_from"]):
         return False
     if parsed["date_to"] and created > str(parsed["date_to"]):
+        return False
+    if parsed["q"] and str(parsed["q"]) not in cache.stem(row).lower():
         return False
     if parsed["question_type"] and cache.question_type(row) != parsed["question_type"]:
         return False

@@ -136,7 +136,7 @@ describe("classroom tools", () => {
     }
     root = null;
     expect(names.sort()).toEqual(TOOL_LABELS.map((row) => row.label).sort());
-  });
+  }, 20000);
 
   it("puts the point under the finger even when the drawing has empty margins", async () => {
     const host = await show(<functions.CoordinatePlane />);

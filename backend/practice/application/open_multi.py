@@ -52,6 +52,7 @@ def open_multi_paper(
     grade_snapshot: str = "",
     term_key: str = "",
     class_name_snapshot: str = "",
+    heading: str = "",
 ) -> Ok[OpenedPaper] | Err:
     """Copy each approved stem and answer, then draw the packed pages."""
     started = time.perf_counter()
@@ -105,7 +106,7 @@ def open_multi_paper(
         resolved = effective_layout(template_id, templates)
         if isinstance(resolved, Err):
             return _refuse(logger, request_id, started, resolved.code, resolved.message)
-        flowed = place_flow(tuple(built), tuple(snapshots), found, resolved.value)
+        flowed = place_flow(tuple(built), tuple(snapshots), found, resolved.value, heading)
         if isinstance(flowed, Err):
             return _refuse(logger, request_id, started, flowed.code, flowed.message)
         built = list(flowed[0])
