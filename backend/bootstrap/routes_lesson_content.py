@@ -98,11 +98,11 @@ def _content(request: Request, subject: str) -> dict[str, object]:
                 "chapter_name": row.chapter_name,
                 "card_count": cards.get(row.knowledge_point_id, 0),
                 "question_count": questions.get(row.knowledge_point_id, 0),
-                "widget": widget_for(row.display_name),
+                "widget": widget_for(row.display_name, subject),
             }
             for row in points
         ],
-        "widgets": [{"key": key, "label": label} for key, label in WIDGETS.items()],
+        "widgets": [{"key": key, "label": label} for key, label in WIDGETS.items() if subject == "math"],
         "max_points": MAX_POINTS,
         "max_steps": MAX_STEPS,
     }
@@ -156,7 +156,7 @@ def _draft(request: Request, subject: str, body: DraftBody) -> Ok[dict[str, obje
     ]
     questions = _questions(loop, subject)
     cards = _cards(request, subject)
-    built = draft_lesson(chosen, points, cards, questions, list(dict.fromkeys(book_order)), weak)
+    built = draft_lesson(chosen, points, cards, questions, list(dict.fromkeys(book_order)), weak, subject)
     stems = {row.question_version_id: row.stem for row in questions}
     for step in built["steps"]:  # type: ignore[union-attr]
         step["preview"] = stems.get(str(step["question_version_id"]), "")

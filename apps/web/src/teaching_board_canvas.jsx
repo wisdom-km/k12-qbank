@@ -177,9 +177,13 @@ export function useTeachingBoard(sessionId, call, active) {
     pointerDown,
     pointerMove,
     pointerUp,
+    /** The ink covers the slide, so a second press puts it away and the slide can be dragged again. Nothing is erased. */
     usePen() {
       setTool("pen");
-      setSurface((current) => (current === "off" ? "overlay" : current));
+      setSurface((current) => (current === "off" ? "overlay" : current === "overlay" && tool === "pen" ? "off" : current));
+    },
+    putAway() {
+      setSurface((current) => (current === "overlay" ? "off" : current));
     },
     useEraser() {
       setTool("eraser");
@@ -197,7 +201,7 @@ export function TeachingBoardTools({ board }) {
   const eraserOn = board.tool === "eraser" && board.surface !== "off";
   return (
     <>
-      <button type="button" id="present-pen" className={penOn ? btnPrimary : btnOutline} onClick={board.usePen}>画笔</button>
+      <button type="button" id="present-pen" className={penOn ? btnPrimary : btnOutline} onClick={board.usePen}>{penOn && board.surface === "overlay" ? "收起画笔" : "画笔"}</button>
       <button type="button" id="present-whiteboard" className={board.surface === "board" ? btnPrimary : btnOutline} onClick={board.toggleBoard}>临时白板</button>
       {board.surface !== "off" ? (
         <>

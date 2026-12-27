@@ -13,7 +13,21 @@ _ID = re.compile(r"^[A-Za-z0-9_-]{1,80}\Z")
 _QUESTION_ID = re.compile(r"^[A-Za-z0-9._:-]{1,80}\Z")
 CACT_ID = re.compile(r"^cact-[a-z0-9_-]{8,64}\Z")
 # An interactive step names the tool the classroom screen opens. Blank is an older text-only step.
-WIDGETS = {"number_line": "数轴与绝对值"}
+# The same keys are listed in apps/web/src/widgets/index.jsx. Never rename one: saved lessons point at it.
+WIDGETS = {
+    "number_line": "数轴与绝对值",
+    "number_add": "有理数加减",
+    "coordinate_plane": "平面直角坐标系",
+    "linear_function": "一次函数",
+    "inverse_function": "反比例函数",
+    "quadratic_function": "二次函数",
+    "parallel_angles": "平行线与角",
+    "triangle": "三角形",
+    "pythagoras": "勾股定理",
+    "circle_angle": "圆周角与圆心角",
+    "trig_ratio": "锐角三角函数",
+    "data_center": "平均数与中位数",
+}
 PLAN_KINDS = frozenset({"adhoc", "template"})
 SCOPES = frozenset({"org_standard", "teacher_private"})
 PATH_MODES = frozenset({"textbook", "logic", "custom"})

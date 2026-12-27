@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { call as apiCall } from "./auth.js";
 import { MathRichText } from "./math_rich_text.jsx";
-import { NumberLineWidget } from "./number_line_widget.jsx";
 import { TeachingBoardLayer, TeachingBoardTools, useTeachingBoard } from "./teaching_board_canvas.jsx";
-import { btnOutline, btnPrimary, btnText } from "./ui_tone.js";
+import { btnOutline, btnPrimary, btnText, field } from "./ui_tone.js";
+import { ClassroomTool, TOOL_LABELS } from "./widgets/index.jsx";
 
 const COVER = "课堂演示准备中 / 安全封面";
 const LOST = "网络断开了，已回到安全封面。连上网后点「进入/继续公开演示」，会回到刚才那一页。";
 const RETRY_WAITS = [500, 1500];
+const SLIDE = "h-full min-w-0 max-w-full overflow-auto px-[6vw] py-[4vh] leading-relaxed [&_.math-rich]:text-[1em] [&_.math-rich]:leading-relaxed";
+const slideSize = (zoom) => "calc(clamp(1.25rem, 2.4vw, 3rem) * " + zoom / 100 + ")";
 
 export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
   const [held, setHeld] = useState(null);
@@ -17,7 +19,7 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
   const [askStop, setAskStop] = useState(false);
   const [localBlank, setLocalBlank] = useState(false);
   const [full, setFull] = useState(false);
-  const [showLine, setShowLine] = useState(false);
+  const [tool, setTool] = useState("");
   const [waiting, setWaiting] = useState(false);
   const latest = useRef(0);
   const board = useTeachingBoard(sessionId, call, entered && !localBlank);
@@ -59,6 +61,10 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
 
   async function commit(patch) {
     const turn = ++latest.current;
+    if ("current_step_index" in patch) {
+      setTool("");
+      board.putAway();
+    }
     try {
       const body = await steady(
         () => call(base + "/state", { method: "PUT", body: JSON.stringify(patch) }),
@@ -205,11 +211,6 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
         ) : null}
         {waiting ? <p id="present-waiting" role="status" className="font-label text-label-md m-0">正在重新连接…</p> : null}
       </header>
-      {entered && !black && showLine && !(step && step.widget === "number_line") ? (
-        <div id="present-number-line-panel" className="shrink-0 max-h-64 overflow-auto border-b border-light-outline-variant min-w-0">
-          <NumberLineWidget />
-        </div>
-      ) : null}
       <div className="flex-1 min-h-0 min-w-0 overflow-hidden relative">
         {!entered ? (
           <section id="present-cover" className="h-full min-w-0 overflow-hidden flex flex-col items-center justify-center gap-gutter-md p-gutter-lg text-center">
@@ -219,16 +220,25 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
             <button type="button" id="present-stop" className={btnOutline} onClick={() => setAskStop(true)}>停止投影并返回备课工作台</button>
           </section>
         ) : null}
-        {entered && !black && step ? (
+        {entered && !black && tool ? (
+          <section id="present-tool-panel" className={SLIDE} style={{ fontSize: slideSize(zoom) }}>
+            <div className="flex items-start justify-between gap-gutter-md mb-[0.4em]">
+              <h2 className="font-title text-[1.2em] font-semibold leading-tight m-0">{TOOL_LABELS.find((row) => row.key === tool).label}</h2>
+              <button type="button" id="present-tool-close" className={btnOutline + " shrink-0"} onClick={() => setTool("")}>回到这一页</button>
+            </div>
+            <ClassroomTool key={tool} name={tool} />
+          </section>
+        ) : null}
+        {entered && !black && step && !tool ? (
           <article
             id="present-slide"
             data-zoom={zoom}
-            className="h-full min-w-0 max-w-full overflow-auto px-[6vw] py-[5vh] leading-relaxed [&_.math-rich]:text-[1em] [&_.math-rich]:leading-relaxed"
-            style={{ fontSize: "calc(clamp(1.25rem, 2.4vw, 3rem) * " + zoom / 100 + ")" }}
+            className={SLIDE}
+            style={{ fontSize: slideSize(zoom) }}
           >
-            <h2 className="font-title text-[1.5em] font-semibold leading-tight mt-0 mb-[0.6em]">{step.title}</h2>
+            <h2 className={"font-title font-semibold leading-tight mt-0 " + (step.widget ? "text-[1.2em] mb-[0.4em]" : "text-[1.5em] mb-[0.6em]")}>{step.title}</h2>
             <MathRichText text={step.public_content || ""} />
-            {step.widget === "number_line" ? <NumberLineWidget /> : null}
+            {step.widget ? <ClassroomTool key={step.step_id} name={step.widget} /> : null}
             {(step.substeps && step.substeps.items ? step.substeps.items : []).map((item, itemIndex) => (
               <div key={step.step_id + "-" + itemIndex} className="mt-gutter-sm">
                 <MathRichText text={item} />
@@ -271,7 +281,18 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
                   onChange={(event) => commit({ current_step_index: Number(event.target.value) })}
                 />
               </label>
-              <button type="button" id="present-number-line" className={showLine ? btnPrimary : btnOutline} onClick={() => setShowLine((value) => !value)}>数轴与绝对值</button>
+              {held.subject_id === "math" ? (
+                <label className="basis-full font-label text-label-sm">
+                  临时打开互动组件
+                  <select id="present-tool" className={field} value={tool} onChange={(event) => {
+                    setTool(event.target.value);
+                    event.target.closest("details").open = false;
+                  }}>
+                    <option value="">不打开</option>
+                    {TOOL_LABELS.map((row) => <option key={row.key} value={row.key}>{row.label}</option>)}
+                  </select>
+                </label>
+              ) : null}
             </div>
           </details>
           <button type="button" id="present-stop" className={btnText} onClick={() => setAskStop(true)}>结束投影</button>

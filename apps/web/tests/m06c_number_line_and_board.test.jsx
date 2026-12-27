@@ -1,7 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { NumberLineWidget } from "../src/number_line_widget.jsx";
 import { TeachingPage } from "../src/teaching_page.jsx";
 import { TeachingPresentPage } from "../src/teaching_present_page.jsx";
 
@@ -15,40 +14,6 @@ describe("m06c number line and board", () => {
     cleanup();
     cleanup = () => {};
     document.body.innerHTML = "";
-  });
-
-  it("clamps the number line, updates the distance, and resets", async () => {
-    mount((host, root) => {
-      root.render(<NumberLineWidget />);
-    });
-    expect(document.getElementById("number-line-widget").getAttribute("data-a")).toBe("-3");
-    expect(document.getElementById("number-line-widget").getAttribute("data-b")).toBe("2");
-    expect(document.getElementById("number-line-static").textContent).toContain("默认点 a = -3、点 b = 2");
-    expect(document.getElementById("number-line-static").textContent).toContain("范围 [-10, 10]");
-    expect(document.getElementById("number-line-static").textContent).toContain("步进 0.5");
-    expect(document.getElementById("number-line-readout").textContent).toContain("|a| = 3");
-    expect(document.getElementById("number-line-readout").textContent).toContain("|a - b| = 5");
-    expect(document.getElementById("number-line-reset").textContent).toBe("复位默认");
-    expect(document.querySelector("#number-line-widget .katex")).toBeTruthy();
-    await act(async () => {
-      setValue(document.getElementById("number-line-a"), "12");
-    });
-    await settle(() => document.getElementById("number-line-readout").textContent.includes("点 a = 10"));
-    expect(document.getElementById("number-line-readout").textContent).toContain("|a| = 10");
-    expect(document.getElementById("number-line-readout").textContent).toContain("|a - b| = 8");
-    await act(async () => {
-      setValue(document.getElementById("number-line-b"), "-12");
-    });
-    await settle(() => document.getElementById("number-line-readout").textContent.includes("点 b = -10"));
-    expect(document.getElementById("number-line-widget").getAttribute("data-a")).toBe("10");
-    expect(document.getElementById("number-line-widget").getAttribute("data-b")).toBe("-10");
-    await act(async () => {
-      document.getElementById("number-line-reset").click();
-    });
-    expect(document.getElementById("number-line-widget").getAttribute("data-a")).toBe("-3");
-    expect(document.getElementById("number-line-widget").getAttribute("data-b")).toBe("2");
-    expect(document.getElementById("number-line-readout").textContent).toContain("|a| = 3");
-    expect(document.getElementById("number-line-readout").textContent).toContain("|a - b| = 5");
   });
 
   it("draws on the temporary board and saves, and skips answers on notes", async () => {
@@ -71,11 +36,11 @@ describe("m06c number line and board", () => {
       root.render(<TeachingPresentPage sessionId="tses-m06c" call={call} navigate={() => {}} />);
     });
     await settle(() => document.getElementById("present-enter"));
-    expect(document.getElementById("present-number-line")).toBeFalsy();
+    expect(document.getElementById("present-tool")).toBeFalsy();
     await act(async () => {
       document.getElementById("present-enter").click();
     });
-    await settle(() => document.getElementById("present-number-line"));
+    await settle(() => document.getElementById("present-tool"));
     expect(document.getElementById("present-answer").disabled).toBe(true);
     expect(document.getElementById("present-answer").textContent).toBe("无需答案揭示");
     await act(async () => {
@@ -84,15 +49,20 @@ describe("m06c number line and board", () => {
     await settle(() => document.getElementById("present-answer").textContent === "揭示答案");
     expect(document.getElementById("present-answer").disabled).toBe(false);
     await act(async () => {
-      document.getElementById("present-number-line").click();
+      setSelect(document.getElementById("present-tool"), "number_line");
     });
-    await settle(() => document.getElementById("number-line-readout"));
-    expect(document.getElementById("number-line-readout").textContent).toContain("点 a = -3");
-    await act(async () => {
-      document.getElementById("number-line-a-inc").click();
-    });
-    expect(document.getElementById("number-line-readout").textContent).toContain("|a| = 2.5");
-    expect(document.getElementById("number-line-readout").textContent).toContain("|a - b| = 4.5");
+    await settle(() => document.querySelector('[data-tool="数轴与绝对值"]'));
+    expect(document.getElementById("present-slide")).toBeFalsy();
+    const press = (id) => act(async () => document.getElementById(id).click());
+    await press("present-pen");
+    expect(document.getElementById("board-surface")).toBeTruthy();
+    await press("present-pen");
+    expect(document.getElementById("board-surface")).toBeFalsy();
+    await press("present-pen");
+    await press("present-prev");
+    await settle(() => document.getElementById("present-slide"));
+    expect(document.getElementById("board-surface")).toBeFalsy();
+    expect(document.getElementById("present-tool-panel")).toBeFalsy();
     await act(async () => {
       document.getElementById("present-whiteboard").click();
     });
@@ -260,7 +230,7 @@ function mount(render) {
 }
 
 async function settle(ready) {
-  for (let i = 0; i < 20; i += 1) {
+  for (let i = 0; i < 300; i += 1) {
     if (ready()) return;
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));

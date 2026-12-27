@@ -145,9 +145,11 @@ M-14：`GET /api/admin/errors` 只读近 24 小时的 ERROR。`K12_ERROR_WEBHOOK
 
 2026-12-27：Batch N01～N06 已合入 main，依次是 PR #186、#187、#188、#189、#190、#191。只有 N02 新增迁移，是 V040。各批内容见 CHANGELOG。
 
-2026-12-27：Batch N07。V041 新建 `question_ability_tags`，每个题目版本最多一个主要能力，不回填。内存适配器 `MemoryTagger` 和持久适配器 `PgQuestionTagger` 增加 `ability_on_many` 与 `set_ability`。路由在 `backend/bootstrap/routes_tagging.py`，建议规则在 `backend/knowledge/tagging.py`，网页是 `/?view=tagging`。测试是 `tests/test_n07_batch_tagging.py` 与 `apps/web/tests/n07_tagging_desk.test.jsx`。PR #192，待合入。
+2026-12-27：Batch N07。V041 新建 `question_ability_tags`，每个题目版本最多一个主要能力，不回填。内存适配器 `MemoryTagger` 和持久适配器 `PgQuestionTagger` 增加 `ability_on_many` 与 `set_ability`。路由在 `backend/bootstrap/routes_tagging.py`，建议规则在 `backend/knowledge/tagging.py`，网页是 `/?view=tagging`。测试是 `tests/test_n07_batch_tagging.py` 与 `apps/web/tests/n07_tagging_desk.test.jsx`。PR #192，已合入 main `9b0a2a6`。
 
-2026-12-27：Batch N08。不新增迁移，步骤仍存在 `teaching_sessions` 的 jsonb 里，`course_id` 为空表示不带小班。排课规则在 `backend/practice/application/lesson_draft.py`，常错统计在 `class_mistakes.py`，路由在 `backend/bootstrap/routes_lesson_content.py`，网页是 `/teaching` 的「备课」。测试是 `tests/test_n08_lesson_from_content.py` 与 `apps/web/tests/n08_lesson_builder.test.jsx`。PR #193，待合入。
+2026-12-27：Batch N08。不新增迁移，步骤仍存在 `teaching_sessions` 的 jsonb 里，`course_id` 为空表示不带小班。排课规则在 `backend/practice/application/lesson_draft.py`，常错统计在 `class_mistakes.py`，路由在 `backend/bootstrap/routes_lesson_content.py`，网页是 `/teaching` 的「备课」。测试是 `tests/test_n08_lesson_from_content.py` 与 `apps/web/tests/n08_lesson_builder.test.jsx`。PR #193，已合入 main `1e80bc8`。
+
+2026-12-27：Batch N09。不新增迁移、接口或依赖。`WIDGETS` 登记 12 个互动组件，只用于数学。组件在 `apps/web/src/widgets/`，计算在 `maths.js`，拖动和版式在 `stage.jsx`。测试是 `tests/test_n09_widgets.py` 与 `apps/web/tests/n09_widgets.test.jsx`。PR #195，待合入。
 
 | 切片 | 端口 | 内存适配器 | 持久适配器 | core 测试 | 契约测试 | 端到端 | 文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
