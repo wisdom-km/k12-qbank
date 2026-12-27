@@ -15,12 +15,15 @@
 3. 拍照或选图收回。缺页要提醒，补传留下历史。
 4. AI 给出逐题建议和证据。老师确认、改判或手评。建议在确认之前不是正式结论。
 5. 已确认的记录可以回看。老师再选原题、同类题或综合题。
+6. 备课时按教材选知识点，系统排好知识卡、互动和例题，老师可以直接开讲。选了小班时，会列出常错的知识点。
+
+接下来要做的是课堂可视化、从错题打印巩固单、导入教案、多版本教材。需求和验收见 [PRD 的现行需求](PRD.md#current)，进度见 [学习闭环](docs/exec-plans/active/n01-review-2026-12-27/06-learning-loop.md)。
 
 已经发出的卷保留当时的题目和答案。后来改题库，不改旧卷。模型失败、看不清、缺页，都不是「学生做错」。
 
 ## 首批不做
 
-学生在线作答，家长账号，家长周报和月报，可编辑 PPT，iOS，跨机构，统一能力分，向量数据库，微服务，离线批改，平时绕过核验直接出卷，JWT、SSO、密码找回、双因素认证、自助注册，以及 SQLite 过渡。
+学生在线作答（学生网页 `/student` 已有，只能查看和复习），家长账号，家长周报和月报，可编辑 PPT，iOS，跨机构，统一能力分，向量数据库，微服务，离线批改，平时绕过核验直接出卷，JWT、SSO、密码找回、双因素认证、自助注册，以及 SQLite 过渡。
 
 ## 现在的开发顺序
 
@@ -58,7 +61,7 @@ job `review-import` 安装核对页 main，用合成页生成这两份草稿再�
 | --- | --- |
 | 文档（PRD、架构、规则、ADR、门禁） | 已完成 |
 | 业务代码 `catalog` / `practice` | 合成题目上可以拒绝未核准出卷，生成 PDF，并按操作键确认一条作答 |
-| 教学服务 | 本机合成 HTTP 已接上会话。默认不连库。还没有对外发布。页面是 `/login`、`/today`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}`、`/roster`、`/mistakes`、`/knowledge`、`/teaching`、学生网页 `/student` 和只读 `/share/{token}`。迁移已到 V041 |
+| 教学服务 | 本机合成 HTTP 已接上会话。默认不连库。还没有对外发布。页面是 `/login`、`/today`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}`、`/roster`、`/mistakes`、`/knowledge`、`/teaching`、投影页 `/teaching/sessions/{session_id}/present`、学生网页 `/student` 和只读 `/share/{token}`。迁移已到 V041 |
 | 登录 | 页面 `/login`。未登录打开 `/`、`/admin` 或 `/account` 会到登录页。会话 cookie 是 `k12_sid`。写操作带 `X-K12-CSRF` |
 | 管理员后台 | 页面 `/admin`。管理员可建老师和学生、授权和撤销、查看审计与错误，并一次吊销自己的活跃会话。也可以在这一页拖入或选择书文件夹，先预演再确认写入。同一页有只读的「识别率对账」、可视化卷面模板画布，以及逐题排版复核台。2.0 已落地：Excel/CSV 名册先预演再写入、三档分权、批量移交学生、四个加密 AI 槽位、US-12 数据治理（按学号确认后物理清理）、北京时间审计，以及 `.log` / `.jsonl` / `.csv` 脱敏排查日志导出。老师打开该页得到 permission_denied |
 | PostgreSQL 已连接 | 仅当 `K12_PG_DSN` 有值时连接并迁移 identity、审计、catalog 与 practice。页字节在 `K12_FILE_DIR`。`K12_ENV` 默认 development；production 缺少连接串或页字节目录时退出。默认进程和单测不连接。CI 的 `postgres` 作业包含 up、down、up，以及 identity、catalog/practice 契约和迁移锁 |
@@ -71,7 +74,9 @@ job `review-import` 安装核对页 main，用合成页生成这两份草稿再�
 | 契约校验 | JSON Schema 在 `backend/catalog/contracts/`。不新增包。见 [docs/adr/0017-contract-schema.md](docs/adr/0017-contract-schema.md) |
 | 发布、知识点和多题练习 | 列写在 ADR 0015。知识点的内存端口已接。V028 已建 `knowledge_points` 与 `question_knowledge_tags`。V006 已建 `practice_item`，V007 已建 `publication`，V008 已建 `publication_asset`，V009 已换上 `publication_one_active`。多题冻结在 `compose_multi_item_paper`。新卷按题型排版：选择题是字母框，填空题每空一个小框，解答题是大框。参数见 [docs/ops/paper-layout.md](docs/ops/paper-layout.md)。`K12_PAPER_QR` 默认印码，`off` 关闭。已发出的卷保留出卷时的题目、答案、是否印码、版式参数和答题框坐标 |
 | 解题方法与错因 | 列写在 [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md)。解题方法的内存端口已接。V028 已建 `knowledge_methods`。错因是建议。 |
-| 2.0 演进待办 | 方向 A：AI 批改台题卡与原图双向高亮联动，并按题智能裁切，服务 #103 真实样张实测。方向 B：局域网打印代理，当前暂缓，不做桌面封装。方向 C：390px 移动端老师收卷、批改、报告与家长门户。 |
+| 知识库与备课 | V033 建教材目录和带版本的知识卡片。V036–V038 建教案、小班、课次、出勤、课堂练习、投影和板书。V041 给题目标主要能力。备课可以从知识点自动排课，不带小班也能上课 |
+| 错题、掌握度和报告 | V034 建错题中心。V035 建掌握度和固定版报告。V039 建学生账号、门户授权和复习卡 |
+| 演进待办 | 按 N09–N14 做，见 [学习闭环](docs/exec-plans/active/n01-review-2026-12-27/06-learning-loop.md)。#103 真实样张实测待进行。局域网打印代理暂缓，不做桌面封装 |
 
 ## 命令
 
@@ -93,7 +98,7 @@ python -m uvicorn backend.bootstrap.http_app:app --host 127.0.0.1 --port 8765 --
 
 默认访问日志已关闭。带 `request_id` 的结构化日志仍打在标准输出。这个端口和核对页 md-json-review 相同。核对页开着时不要启动本服务。两个进程不要同时听 `127.0.0.1:8765`。
 
-浏览器打开 `http://127.0.0.1:8765/login`。未登录会到登录页。登录后老师在 `/`，管理员在 `/admin`。老师页有「修改我的口令」，打开 `/account`。出卷老师来自会话 cookie。停用、启用和重置口令会吊销尚未过期的会话。过期会话和登录尝试按保留天数清理。学情天数仍不写。引导创建的管理员必须先改掉启动口令，才能调用其他接口。合成账号仍是 `teacher-synth`。development 启动时读取 `docs/fixtures/rational-number-min.json`，并把题目和答案的核准标志改成未核准。不需要另跑装载命令。`K12_ENV=production` 时不加载这份合成夹具，也不创建合成账号。不带合成数据的本机试用库见 [docs/ops/local-trial.md](docs/ops/local-trial.md)。单机 HTTPS 试用、容器和联合加密备份见 [docs/ops/trial-deploy.md](docs/ops/trial-deploy.md)。交给机构前的勾选清单是 [docs/ops/trial-handoff-checklist.md](docs/ops/trial-handoff-checklist.md)，操作录屏分镜是 [docs/ops/trial-recording-script.md](docs/ops/trial-recording-script.md)。空库全链路演练是 `python scripts/drill_trial_pack.py`。开发用的 `docker/compose.yml` 仍只启动本机 PostgreSQL。第二名合成学生 `student-synth-2` 只在服务端授权里，不改夹具的六块。
+浏览器打开 `http://127.0.0.1:8765/login`。未登录会到登录页。登录后老师在 `/today`，管理员在 `/admin`。老师页有「修改我的口令」，打开 `/account`。出卷老师来自会话 cookie。停用、启用和重置口令会吊销尚未过期的会话。过期会话和登录尝试按保留天数清理。学情天数仍不写。引导创建的管理员必须先改掉启动口令，才能调用其他接口。合成账号仍是 `teacher-synth`。development 启动时读取 `docs/fixtures/rational-number-min.json`，并把题目和答案的核准标志改成未核准。不需要另跑装载命令。`K12_ENV=production` 时不加载这份合成夹具，也不创建合成账号。不带合成数据的本机试用库见 [docs/ops/local-trial.md](docs/ops/local-trial.md)。单机 HTTPS 试用、容器和联合加密备份见 [docs/ops/trial-deploy.md](docs/ops/trial-deploy.md)。交给机构前的勾选清单是 [docs/ops/trial-handoff-checklist.md](docs/ops/trial-handoff-checklist.md)，操作录屏分镜是 [docs/ops/trial-recording-script.md](docs/ops/trial-recording-script.md)。空库全链路演练是 `python scripts/drill_trial_pack.py`。开发用的 `docker/compose.yml` 仍只启动本机 PostgreSQL。第二名合成学生 `student-synth-2` 只在服务端授权里，不改夹具的六块。
 
 用 Edge 或 Chrome 打开站点后，点地址栏右侧的「安装应用」，即可生成独立桌面窗口。
 窗口没有地址栏，也不需要另装安装包。

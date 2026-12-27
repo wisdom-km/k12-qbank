@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-状态：采纳的结构规则。服务端和网页技术栈见 ADR 0012。安卓界面和部署地点仍未拍板。2026-11-14。
+状态：采纳的结构规则，2026-11-14。2026-12-27 按现有代码核对过。服务端和网页技术栈见 ADR 0012。安卓暂不立项，见 ADR 0055。
 产品范围见 [PRD.md](PRD.md)。协作见 [RULES.md](RULES.md)。
 
 ## 设计目标
@@ -44,9 +44,11 @@ flowchart LR
   worker --> vendor["模型适配器"]
 ```
 
+图里的安卓 App 和独立工作进程还没有。现在是一个进程，AI 识别在进程内的线程池里跑，照片用手机浏览器上传。
+
 图中的关系数据库：identity 与审计已在 PostgreSQL；catalog 与 practice 在 C 批次落库（见 [ADR 0039](docs/adr/0039-catalog-persistence.md)）。V001–V041 迁移与运行模式已落地，见 docs/implementation-matrix.md。试点部署地点未拍板，见 ADR 0010。默认计划是机构电脑上的服务，手机通过受控局域网访问。手机不使用电脑的 localhost。不把服务无控制地公开到公网。首版不承诺离线。
 
-上云时的最低顺序：暂停或控制写入，一起备份数据库和文件，在新环境恢复并核对数量、校验值和权限，用受控用例验证，再切换入口。已经产生的新写入不能被旧备份直接覆盖。这个顺序还没有演练。
+上云时的最低顺序：暂停或控制写入，一起备份数据库和文件，在新环境恢复并核对数量、校验值和权限，用受控用例验证，再切换入口。已经产生的新写入不能被旧备份直接覆盖。换机器的完整顺序还没有演练；同一台机器上的备份、升级和回退已在合成数据上演练，见 [演练记录](docs/evidence/upgrade-rollback-drill-2026-12-27.md)。
 
 ## 分层
 
@@ -80,8 +82,8 @@ backend/bootstrap/http_app.py   HTTP 入口。操作者来自服务端会话
 backend/bootstrap/health.py     GET /health 正文。只有 status，不表示数据库就绪
 backend/catalog/                核准快照、整书导入与课时配对。内存适配器与 PostgreSQL
 backend/identity/               登录、老师、学生和授权。含农历校历、1–12 年级升学、三档分权、Excel 导入、最多 5 个并发会话，以及北京时间排查日志导出。内存适配器与 PostgreSQL
-backend/practice/               多题与批量出卷、快照冻结、自然流排版与模板、收卷、批改确认、partial 按 0.5 折算、学期报告，以及家长分享门户 V029。内存适配器与 PostgreSQL。授权结果来自 Authorizer
-backend/knowledge/              知识点、解题方法与前置溯源。V028 落入 PostgreSQL 四表。只读接缝不变
+backend/practice/               多题与批量出卷、快照冻结、排版与模板、收卷、批改确认、错题、掌握度、固定版报告、备课和课堂、学生门户、家长分享。内存适配器与 PostgreSQL。授权结果来自 Authorizer
+backend/knowledge/              知识点与先修关系、解题方法、教材目录、知识卡片版本、题目标注和知识包。内存适配器与 PostgreSQL
 backend/ai/                     两步识别建议、对账，以及 V026 加密四槽位。`text_analysis` 槽位只产出脱敏评语草稿。默认 mock，可选火山方舟。见 ADR 0045
 backend/<slice>/api.py          其他切片唯一可以导入的入口
 apps/web/                       React 页面。只调用 HTTP，不导入 backend
@@ -179,8 +181,8 @@ core 怎么记：调用注入的 `backend.kernel.Logger.log`，参数是 `LogEve
 | 层 | 怎么测 | 现在 |
 | --- | --- | --- |
 | core | 只调用用例和假端口。不渲染 UI，不联网。内存日志要能断言失败事件带 request_id | `python -m unittest discover -s tests -v`。还不是契约测试或端到端 |
-| 契约 | 每个端口一套测试，假适配器和真实适配器都跑 | 未写 |
-| 端到端 | 少量。真机和付费模型不进每次提交的默认门禁，用单独命令 | 未写 |
+| 契约 | 每个端口一套测试，假适配器和真实适配器都跑 | 已有 11 个契约测试文件。CI 另在空的 PostgreSQL 上跑全部后端测试 |
+| 端到端 | 少量。真机和付费模型不进每次提交的默认门禁，用单独命令 | 有空库演练 `scripts/drill_trial_pack.py`。浏览器自动化测试未写 |
 | 文档冒烟 | `python scripts/smoke_docs.py` | 已有。不能代替 AC |
 
 修一个缺陷先加一条会失败的回归测试。skip 视为没通过。
@@ -210,7 +212,7 @@ ASVS L1 自查是 SHOULD，还没做。
 
 - 开发和正式数据分开。agent 不连接正式库。正式库的位置还没有。
 - 删除或覆盖真实学生数据之前要人确认，并且先有备份。红线 R-2。
-- 备份要同时包含数据库和文件。只拷一种不算备份。恢复演练还没有做。可丢失窗口待定标。
+- 备份要同时包含数据库和文件。只拷一种不算备份。联合备份和恢复已在合成数据上演练，见 [空库演练](docs/evidence/trial-pack-drill-v039-2026-12-17.md)。可丢失窗口待定标。
 - 迁移文件在第一次持久化时加入，并要能回退。identity 与审计的迁移是 `backend/identity/migrations/V001__init.sql`。题目表和答案表是 `backend/catalog/migrations/V004__questions_answers.sql`。子表是 `backend/catalog/migrations/V005__catalog_subtables.sql`。`figure_geometry` 和 `answer_decision` 仍未建。最新迁移是 V041：每个题目版本可以标一个主要能力。V040 是纸卷移交时记原出卷人，并补读取索引。V039 是学生账号、门户授权和复习调度。V029 是家长分享链接，只存哈希。V028 已把评语按学期归档，并建知识点表。
 
 ## 关口
@@ -273,3 +275,29 @@ CI 全绿也不等于上表里「未落地」的项目已经在拦。`M-02 RECOR
 ## 2026-12-13 目标架构评审附录
 
 [数据边界与演进](docs/exec-plans/active/qbank-2026-12-13/06-data.md) 和 [接口权限](docs/exec-plans/active/qbank-2026-12-13/07-contracts.md) 记录待评审方案。保留 R1～R6、切片公开端口与现行门禁。区分影像版、作答、教师修订和正式报告版，个人登录与投屏分离，学生账号内集成家庭功能。该附录不新增运行组件，不授权更改 ADR 0055 或打包桌面应用。
+
+
+## 2026-12-27 备课、知识库、题库和错题怎么连
+
+这一节说明现在的连接方式。需求见 [PRD 的现行需求](PRD.md#current)。
+
+**连接点是知识点标识。** 教材课时、知识卡、题目标注、错题统计都指向 `knowledge_points`，互相不复制内容。换教材只换目录，学生的错题和掌握情况不动。
+
+| 从哪到哪 | 怎么连 | 代码 |
+| --- | --- | --- |
+| 教材 → 知识点 | 课时和知识点多对多 | `textbook_nodes`、`textbook_lesson_points` |
+| 知识点 → 卡片 | 只取已核准的版本 | `knowledge_cards`、`knowledge_card_versions` |
+| 知识点 → 题 | 按题目版本标注，改题干时带到新版本 | `question_knowledge_tags`、`question_ability_tags` |
+| 错题 → 知识点 | 老师确认的错误作答 → 题目版本 → 标注 | `backend/practice/application/class_mistakes.py` |
+| 知识点 → 一节课 | 按教材顺序和先修关系排步骤，纯计算，不写库 | `backend/practice/application/lesson_draft.py` |
+| 跨切片取数 | 组合根把 knowledge、catalog 的只读结果交给 practice | `backend/bootstrap/routes_lesson_content.py` |
+
+守住的规则：
+
+1. 自动排出的课只是草稿，老师点「直接开讲」或保存时才写入。
+2. 课次保存步骤的副本。之后改卡片或教案，不改已经上过的课。
+3. 不带小班的课次 `course_id` 为空，只有创建它的老师能读，也不能写出勤和课堂练习。
+4. 投影只返回允许公开的字段。加新的步骤字段时，同时改 `teaching_presentation.py` 和它的字段名单测试。
+5. 互动组件用固定的键，登记在 `backend/practice/domain/teaching.py` 的 `WIDGETS`，未知的键拒绝。前端按键选择组件。
+6. 统计薄弱点前先过滤授权，只返回人数，不返回是哪几名学生。
+
