@@ -9,6 +9,8 @@ from datetime import datetime
 
 _STEP_TYPES = frozenset({"card", "question", "interactive", "note"})
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,80}\Z")
+# An imported question keeps its book and page in the id, so it carries a dot: qv-book.p0001-1-1.
+_QUESTION_ID = re.compile(r"^[A-Za-z0-9._:-]{1,80}\Z")
 CACT_ID = re.compile(r"^cact-[a-z0-9_-]{8,64}\Z")
 PLAN_KINDS = frozenset({"adhoc", "template"})
 SCOPES = frozenset({"org_standard", "teacher_private"})
@@ -167,11 +169,11 @@ def clean_steps(raw: object) -> tuple[tuple[dict[str, object], ...] | None, str]
         question_id = str(item.get("question_version_id") or "").strip()
         if kind == "card" and _ID.fullmatch(card_id) is None:
             return None, "步骤不合法"
-        if kind == "question" and _ID.fullmatch(question_id) is None:
+        if kind == "question" and _QUESTION_ID.fullmatch(question_id) is None:
             return None, "步骤不合法"
         if card_id and _ID.fullmatch(card_id) is None:
             return None, "步骤不合法"
-        if question_id and _ID.fullmatch(question_id) is None:
+        if question_id and _QUESTION_ID.fullmatch(question_id) is None:
             return None, "步骤不合法"
         version_no = item.get("card_version_no", 0)
         if isinstance(version_no, bool) or not isinstance(version_no, int) or version_no < 0:

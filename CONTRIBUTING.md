@@ -12,6 +12,6 @@
 | Windows 全量检查 | `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` |
 | 干净环境全量检查 | `bash scripts/check` |
 
-`main` 只经 pull request 合入。不要提交 `.env`。第一段不要新建 `catalog` 和 `practice` 以外的切片，不要建安卓工程或桌面壳。
+`main` 只经 pull request 合入。不要提交 `.env`。业务切片以 `scripts/check.conf` 的 `PHASE_SLICES` 为准，不要另建。不要建安卓工程或桌面壳。
 
 业务拒绝返回 `Ok` 或 `Err`，不要用异常表示拒绝。日志走注入的 `Logger`，不要在领域和用例里 `print`。

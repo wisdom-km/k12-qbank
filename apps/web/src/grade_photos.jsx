@@ -70,7 +70,7 @@ export function GradePhotos({ paperId, call, identity = "", papers = [], onSwitc
         if (stop) return;
         setPages([]);
         setCurrent("");
-        setNote(reason && reason.status === 410 ? "收卷原图已归档，仍可手评。" : "这张卷还没有收卷照片，请先收卷拍照后再批改。");
+        setNote(reason && reason.status === 410 ? "收卷原图已归档，仍可手评。" : "照片列表没有载入，请刷新重试。题目结论不受影响。");
       });
     return () => {
       stop = true;

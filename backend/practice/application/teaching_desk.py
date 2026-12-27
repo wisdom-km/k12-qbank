@@ -198,7 +198,8 @@ def open_session(actor: object, session_id: str, teaching: object) -> Ok[dict[st
     session, refused = _own_session(actor, session_id, teaching)
     if refused is not None:
         return refused
-    return Ok(_session_body(session))  # type: ignore[arg-type]
+    rows = teaching.attendance_of(session.session_id)  # type: ignore[attr-defined, union-attr]
+    return Ok({**_session_body(session), "attendance": [_attendance_body(row) for row in rows]})  # type: ignore[arg-type]
 
 
 def save_session(
@@ -704,7 +705,6 @@ def _now() -> datetime:
 
 def _new(prefix: str) -> str:
     return prefix + uuid.uuid4().hex[:16]
-
 
 
 

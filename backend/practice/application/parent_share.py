@@ -124,9 +124,13 @@ def revoke_link(
     refused = _guard(actor, grants, row.student_id, row.subject_id)
     if refused is not None:
         return refused
-    changed = row.revoked_at is None
-    if changed:
-        store.save(replace(row, revoked_at=now))  # type: ignore[attr-defined]
+
+    def close(current: ParentShare | None) -> tuple[ParentShare | None, bool]:
+        if current is None or current.revoked_at is not None:
+            return None, False
+        return replace(current, revoked_at=now), True
+
+    changed = store.change(share_id, close)  # type: ignore[attr-defined]
     return Ok(
         {
             "revoked": True,
@@ -151,36 +155,42 @@ def unlock_link(store: object, token: str, passcode: object, now: datetime) -> O
     code = code.strip()
     if len(code) != 4 or not code.isdigit():
         return Err("validation_failed", "请输入 4 位数字访问码")
-    row = store.find_token(hash_token(token))  # type: ignore[attr-defined]
-    if row is None:
+    found = store.find_token(hash_token(token))  # type: ignore[attr-defined]
+    if found is None:
         return Err("not_found", _MISSING)
+    # The count and the revocation are read under the lock, so guesses cannot share one count.
+    return store.change(found.share_id, lambda row: _attempt(row, code, now))  # type: ignore[attr-defined]
+
+
+def _attempt(
+    row: ParentShare | None,
+    code: str,
+    now: datetime,
+) -> tuple[ParentShare | None, Ok[dict[str, object]] | Err]:
+    if row is None:
+        return None, Err("not_found", _MISSING)
     state = link_state(row, now)
     if state in {"expired", "revoked"}:
-        return Err("share_unavailable", _UNAVAILABLE)
+        return None, Err("share_unavailable", _UNAVAILABLE)
     if state == "locked":
-        return Err("share_locked", _LOCKED)
+        return None, Err("share_locked", _LOCKED)
     if not passcode_matches(row.passcode_hash, code):
         base = row.failed_attempts
         if row.locked_until is not None and row.locked_until <= now:
             base = 0
         attempts = base + 1
         locked = now + timedelta(minutes=lock_minutes()) if attempts >= 5 else None
-        store.save(replace(row, failed_attempts=attempts, locked_until=locked))  # type: ignore[attr-defined]
-        if attempts >= 5:
-            return Err("share_locked", _LOCKED)
-        return Err("passcode_rejected", _REJECTED)
-    store.save(  # type: ignore[attr-defined]
-        replace(row, failed_attempts=0, locked_until=None, view_count=row.view_count + 1, last_viewed_at=now)
-    )
-    return Ok(
-        {
-            "student_id": row.student_id,
-            "subject_id": row.subject_id,
-            "scope": row.scope,
-            "term_key": row.term_key,
-            "include_name": row.include_name,
-        }
-    )
+        refused = Err("share_locked", _LOCKED) if attempts >= 5 else Err("passcode_rejected", _REJECTED)
+        return replace(row, failed_attempts=attempts, locked_until=locked), refused
+    opened = {
+        "student_id": row.student_id,
+        "subject_id": row.subject_id,
+        "scope": row.scope,
+        "term_key": row.term_key,
+        "include_name": row.include_name,
+    }
+    seen = replace(row, failed_attempts=0, locked_until=None, view_count=row.view_count + 1, last_viewed_at=now)
+    return seen, Ok(opened)
 
 
 def parent_document(flags: dict[str, object], report: dict[str, object], brand: dict[str, object]) -> dict[str, object]:

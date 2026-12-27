@@ -34,48 +34,22 @@ class PgParentShares:
         _run(self._pool, work)
 
     def save(self, row: ParentShare) -> None:
-        def work(conn: Any) -> None:
-            conn.execute(
-                """
-                UPDATE parent_share_links
-                SET token_hash = %s,
-                    passcode_hash = %s,
-                    student_id = %s,
-                    subject_id = %s,
-                    scope = %s,
-                    term_key = %s,
-                    include_name = %s,
-                    created_by = %s,
-                    created_at = %s,
-                    expires_at = %s,
-                    revoked_at = %s,
-                    failed_attempts = %s,
-                    locked_until = %s,
-                    last_viewed_at = %s,
-                    view_count = %s
-                WHERE share_id = %s
-                """,
-                (
-                    row.token_hash,
-                    row.passcode_hash,
-                    row.student_id,
-                    row.subject_id,
-                    row.scope,
-                    row.term_key,
-                    row.include_name,
-                    row.created_by,
-                    row.created_at,
-                    row.expires_at,
-                    row.revoked_at,
-                    row.failed_attempts,
-                    row.locked_until,
-                    row.last_viewed_at,
-                    row.view_count,
-                    row.share_id,
-                ),
-            )
+        _run(self._pool, lambda conn: _update(conn, row))
 
-        _run(self._pool, work)
+    def change(self, share_id: str, work: Callable[[ParentShare | None], tuple[ParentShare | None, T]]) -> T:
+        """Read and write one link under its row lock. A None row writes nothing."""
+
+        def locked(conn: Any) -> T:
+            found = conn.execute(
+                f"SELECT {_COLUMNS} FROM parent_share_links WHERE share_id = %s FOR UPDATE",
+                (share_id,),
+            ).fetchone()
+            row, result = work(None if found is None else _share(found))
+            if row is not None:
+                _update(conn, row)
+            return result
+
+        return _run(self._pool, locked)
 
     def find_token(self, token_hash: str) -> ParentShare | None:
         def work(conn: Any) -> ParentShare | None:
@@ -121,6 +95,48 @@ class PgParentShares:
             conn.execute("DELETE FROM parent_share_links WHERE student_id = %s", (student_id,))
 
         _run(self._pool, work)
+
+
+def _update(conn: Any, row: ParentShare) -> None:
+    conn.execute(
+        """
+        UPDATE parent_share_links
+        SET token_hash = %s,
+            passcode_hash = %s,
+            student_id = %s,
+            subject_id = %s,
+            scope = %s,
+            term_key = %s,
+            include_name = %s,
+            created_by = %s,
+            created_at = %s,
+            expires_at = %s,
+            revoked_at = %s,
+            failed_attempts = %s,
+            locked_until = %s,
+            last_viewed_at = %s,
+            view_count = %s
+        WHERE share_id = %s
+        """,
+        (
+            row.token_hash,
+            row.passcode_hash,
+            row.student_id,
+            row.subject_id,
+            row.scope,
+            row.term_key,
+            row.include_name,
+            row.created_by,
+            row.created_at,
+            row.expires_at,
+            row.revoked_at,
+            row.failed_attempts,
+            row.locked_until,
+            row.last_viewed_at,
+            row.view_count,
+            row.share_id,
+        ),
+    )
 
 
 def _values(row: ParentShare) -> tuple[object, ...]:

@@ -155,6 +155,7 @@ def _mount_web(app: FastAPI) -> None:
 
     for path in (
         "/",
+        "/today",
         "/login",
         "/student",
         "/admin",
@@ -214,7 +215,7 @@ def _middleware(app: FastAPI, wired: Loop) -> None:
         request_id = _request_id(request.headers.get("x-request-id"))
         request.state.request_id = request_id
         started = time.perf_counter()
-        token = _slot_threshold(wired)
+        token = _slot_threshold(wired, request.url.path, request_id)
         try:
             try:
                 blocked = gate(request)
@@ -247,11 +248,15 @@ def _middleware(app: FastAPI, wired: Loop) -> None:
             _reset_slot_threshold(token)
 
 
-def _slot_threshold(wired: Loop) -> object:
+def _slot_threshold(wired: Loop, path: str, request_id: str) -> object:
+    """Only API calls judge an answer. A page or a script must not wait for the database."""
     from backend.ai.api import push_slot_threshold
     from backend.ai.application.slots import active_confidence
 
     value = None
+    if not path.startswith("/api/"):
+        return push_slot_threshold(value)
+    started = time.perf_counter()
     try:
         slots = getattr(wired, "ai_slots", None)
         if slots is not None:
@@ -259,6 +264,15 @@ def _slot_threshold(wired: Loop) -> object:
             value = active_confidence(slots, moment)
     except Exception:
         value = None
+        emit(
+            wired.logger,
+            level="WARN",
+            event="use_case_failed",
+            request_id=request_id,
+            module="ai",
+            outcome="slot_threshold_default",
+            started=started,
+        )
     return push_slot_threshold(value)
 
 
@@ -288,14 +302,19 @@ def _headers(response: object, request_id: str, path: str = "") -> None:
     headers["X-Content-Type-Options"] = "nosniff"
     headers["X-Frame-Options"] = "DENY"
     headers["Referrer-Policy"] = "no-referrer"
-    headers["Cache-Control"] = _cache_control(path)
+    headers["Cache-Control"] = _cache_control(path, response.status_code)
     if os.environ.get("K12_SECURITY_HEADERS", "1") != "0":
         headers["Content-Security-Policy"] = _CSP
         headers["Permissions-Policy"] = _PERMISSIONS
 
 
-def _cache_control(path: str) -> str:
-    """Student pages and the session must not be replayed from a shared browser cache."""
+def _cache_control(path: str, status: int) -> str:
+    """Student pages and the session must not be replayed from a shared browser cache.
+
+    A built file under /assets carries its content hash in the name, so it never changes.
+    """
+    if path.startswith("/assets/") and status in {200, 206, 304}:
+        return "public, max-age=31536000, immutable"
     if path == "/api/session" or path == "/api/student" or path.startswith("/api/student/"):
         return "no-store, private"
     return "no-store"

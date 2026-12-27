@@ -14,6 +14,7 @@ from backend.bootstrap.synthetic import ACTOR_TEACHER_ID, SYNTH_SECRET
 from backend.catalog.domain.snapshot import ApprovalSnapshot
 from backend.knowledge.models import KnowledgeCard, KnowledgePoint, Method
 from backend.practice.domain.intake_page import IntakePage
+from backend.practice.domain.item import PracticeItem
 from backend.practice.domain.mastery import MasteryRecord
 from backend.practice.domain.mistake import MistakeRecord
 from backend.practice.domain.paper import Paper
@@ -216,7 +217,8 @@ class StudentPortalHttpTest(unittest.TestCase):
         self.assertEqual(opened.status_code, 200, opened.text)
         shown = student.get("/api/student/mistakes?subject_id=math")
         self.assertIn(_ANSWER, shown.text)
-        self.assertIn(_IMAGE, shown.text)
+        photos = {row["mistake_id"]: row.get("image_file_id") for row in shown.json()["mistakes"]}
+        self.assertEqual((photos["mis-m07-correct"], photos["mis-m07-verify"]), (_IMAGE, None))
         self.assertNotIn("内部观察", shown.text)
         shown_ids = [row["mistake_id"] for row in shown.json()["mistakes"]]
         self.assertIn("mis-m07-correct", shown_ids)
@@ -497,10 +499,18 @@ class StudentPortalHttpTest(unittest.TestCase):
             answer_text=_ANSWER,
         ))
         self.app.state.loop.practice.add_paper(_paper("paper-m07-issued", self.student_a, "已发放"))
+        # The first question sits on page 2, so a photo of page 1 is the wrong evidence.
+        self.app.state.loop.items.set_items("paper-m07-issued", tuple(
+            PracticeItem(
+                paper_id="paper-m07-issued", order_no=order_no, question_version_id="q-m07", answer_version_id="a-m07",
+                stem_text="题干", answer_text=_ANSWER, page_no=page_no,
+            )
+            for order_no, page_no in ((1, 2), (2, 3))
+        ))
         self.app.state.loop.intake.place(IntakePage(
             intake_id="in-m07",
             paper_id="paper-m07-issued",
-            page_no=1,
+            page_no=2,
             file_id=_IMAGE,
             checksum="sum",
             uploaded_by=ACTOR_TEACHER_ID,

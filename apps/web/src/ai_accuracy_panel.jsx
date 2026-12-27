@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { call } from "./auth.js";
+import { ErrorNote } from "./page_states.jsx";
 import { btnOutline, field } from "./ui_tone.js";
 
 export function AiAccuracyPanel() {
@@ -62,10 +63,7 @@ export function AiAccuracyPanel() {
         </button>
       </div>
       {error && (
-        <p className="error">
-          {error.code}：{error.message}
-          {error.request_id ? " " + error.request_id : ""}
-        </p>
+        <ErrorNote error={error} />
       )}
       {report && <Report report={report} />}
     </section>

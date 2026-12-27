@@ -183,6 +183,7 @@ def register_student(app: FastAPI) -> None:
                 loop.mistakes,
                 loop.approvals,
                 loop.intake,
+                loop.items,
             )
 
         return _json(request, run_use(request, work))

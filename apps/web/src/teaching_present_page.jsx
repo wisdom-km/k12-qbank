@@ -159,11 +159,11 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
         event.preventDefault();
         return;
       }
-      if (!entered || askStop) return;
-      if (event.key === "ArrowLeft") {
+      if (!entered || askStop || typing(event.target)) return;
+      if (event.key === "ArrowLeft" || event.key === "PageUp") {
         event.preventDefault();
         move(-1);
-      } else if (event.key === "ArrowRight") {
+      } else if (event.key === "ArrowRight" || event.key === "PageDown") {
         event.preventDefault();
         move(1);
       } else if (event.key === "b" || event.key === "B") {
@@ -282,4 +282,9 @@ function currentStep(held) {
   if (!steps.length) return null;
   const index = held.current_step_index || 0;
   return steps[index] || steps[0];
+}
+
+function typing(target) {
+  if (!target || !target.tagName) return false;
+  return target.isContentEditable === true || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }

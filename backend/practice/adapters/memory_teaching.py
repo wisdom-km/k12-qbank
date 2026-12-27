@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from dataclasses import replace
 
 from backend.practice.domain.teaching import (
     AttendanceRow,
@@ -97,6 +98,16 @@ class MemoryTeaching:
         rows.sort(key=lambda row: (row.scheduled_on, row.session_id), reverse=True)
         return tuple(rows)
 
+    def sessions_between(self, teacher_id: str, first: str, last: str) -> tuple[TeachingSession, ...]:
+        with self._lock:
+            rows = [
+                _session_copy(row)
+                for row in self._sessions.values()
+                if row.teacher_id == teacher_id and first <= row.scheduled_on <= last
+            ]
+        rows.sort(key=lambda row: (row.scheduled_on, row.session_id))
+        return tuple(rows)
+
     def save_attendance(self, rows: tuple[AttendanceRow, ...]) -> tuple[AttendanceRow, ...]:
         with self._lock:
             for row in rows:
@@ -173,14 +184,29 @@ class MemoryTeaching:
             self._boards[session_id] = stored
         return _board_copy(stored)
 
-    def drop_student(self, student_id: str) -> None:
+    def drop_student(self, student_id: str) -> tuple[str, ...]:
+        """Forget the student and return the classroom photo ids that lost their owner."""
         with self._lock:
+            photos = tuple(
+                row.evidence_file_id
+                for row in self._responses.values()
+                if row.student_id == student_id and row.evidence_file_id
+            )
+            self._courses = {
+                key: replace(row, student_ids=tuple(item for item in row.student_ids if item != student_id))
+                for key, row in self._courses.items()
+            }
+            self._activities = {
+                key: replace(row, target_student_ids=tuple(item for item in row.target_student_ids if item != student_id))
+                for key, row in self._activities.items()
+            }
             self._attendance = {
                 key: row for key, row in self._attendance.items() if key[1] != student_id
             }
             self._responses = {
                 key: row for key, row in self._responses.items() if row.student_id != student_id
             }
+        return photos
 
 
 def _plan_copy(plan: TeachingPlan) -> TeachingPlan:

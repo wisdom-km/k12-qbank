@@ -44,7 +44,7 @@ flowchart LR
   worker --> vendor["模型适配器"]
 ```
 
-图中的关系数据库：identity 与审计已在 PostgreSQL；catalog 与 practice 在 C 批次落库（见 [ADR 0039](docs/adr/0039-catalog-persistence.md)）。V001–V029 迁移与运行模式已落地，见 docs/implementation-matrix.md。试点部署地点未拍板，见 ADR 0010。默认计划是机构电脑上的服务，手机通过受控局域网访问。手机不使用电脑的 localhost。不把服务无控制地公开到公网。首版不承诺离线。
+图中的关系数据库：identity 与审计已在 PostgreSQL；catalog 与 practice 在 C 批次落库（见 [ADR 0039](docs/adr/0039-catalog-persistence.md)）。V001–V039 迁移与运行模式已落地，见 docs/implementation-matrix.md。试点部署地点未拍板，见 ADR 0010。默认计划是机构电脑上的服务，手机通过受控局域网访问。手机不使用电脑的 localhost。不把服务无控制地公开到公网。首版不承诺离线。
 
 上云时的最低顺序：暂停或控制写入，一起备份数据库和文件，在新环境恢复并核对数量、校验值和权限，用受控用例验证，再切换入口。已经产生的新写入不能被旧备份直接覆盖。这个顺序还没有演练。
 
@@ -168,7 +168,7 @@ core 怎么记：调用注入的 `backend.kernel.Logger.log`，参数是 `LogEve
 
 ## 数据连接管理
 
-测试和合成使用内存适配器。真实数据使用 PostgreSQL。连接只在组合根创建。用例和 domain 不见 `psycopg`。池是 `psycopg_pool.ConnectionPool`，大小来自 `K12_PG_POOL_MIN` 和 `K12_PG_POOL_MAX`。一个用例一个事务。跨切片不共享事务。失败返回 `Err`，不把业务拒绝抛成异常。`K12_PG_DSN` 为空时不连接数据库。有值但连不上时，标准输出一条 ERROR，进程以非 0 退出。见 ADR 0028 和 ADR 0029。
+测试和合成使用内存适配器。真实数据使用 PostgreSQL。连接只在组合根创建。用例和 domain 不见 `psycopg`。池是 `psycopg_pool.ConnectionPool`，大小来自 `K12_PG_POOL_MIN` 和 `K12_PG_POOL_MAX`（默认 10）。一个用例一个事务。事务打开之后，存储适配器还要再借一个连接，所以池总给它留一个，避免并发请求互相等待。`async def` 路由只读请求体，数据库、文件和模型调用放进线程池。跨切片不共享事务。失败返回 `Err`，不把业务拒绝抛成异常。`K12_PG_DSN` 为空时不连接数据库。有值但连不上时，标准输出一条 ERROR，进程以非 0 退出。见 ADR 0028 和 ADR 0029。
 
 ## 健康检查与错误上报
 
@@ -211,7 +211,7 @@ ASVS L1 自查是 SHOULD，还没做。
 - 开发和正式数据分开。agent 不连接正式库。正式库的位置还没有。
 - 删除或覆盖真实学生数据之前要人确认，并且先有备份。红线 R-2。
 - 备份要同时包含数据库和文件。只拷一种不算备份。恢复演练还没有做。可丢失窗口待定标。
-- 迁移文件在第一次持久化时加入，并要能回退。identity 与审计的迁移是 `backend/identity/migrations/V001__init.sql`。题目表和答案表是 `backend/catalog/migrations/V004__questions_answers.sql`。子表是 `backend/catalog/migrations/V005__catalog_subtables.sql`。`figure_geometry` 和 `answer_decision` 仍未建。最新迁移是 V029：家长分享链接只存哈希。V028 已把评语按学期归档，并建知识点表。
+- 迁移文件在第一次持久化时加入，并要能回退。identity 与审计的迁移是 `backend/identity/migrations/V001__init.sql`。题目表和答案表是 `backend/catalog/migrations/V004__questions_answers.sql`。子表是 `backend/catalog/migrations/V005__catalog_subtables.sql`。`figure_geometry` 和 `answer_decision` 仍未建。最新迁移是 V039：学生账号、门户授权和复习调度。V029 是家长分享链接，只存哈希。V028 已把评语按学期归档，并建知识点表。
 
 ## 关口
 
@@ -225,7 +225,7 @@ ASVS L1 自查是 SHOULD，还没做。
 | G3 发布 | 对外提供可访问的教学服务 | 真实 `GET /health` 在限时内就绪，并且把进程还在和依赖就绪分开。M-14 才算通过 | 不能发布 |
 | 真实学生试用前 | 老师要用真实学情，或真实模型要处理学生卷 | M-10 里已经适用的运行时安全验证。数据库和文件在同一个恢复点上的联合恢复演练 | 不开始试用，不把真实卷发给模型 |
 
-现在该做、但还没有证据的项：本机合成 HTTP 能在限时内就绪并被探针停掉，但没有公开到公网，错误上报接收接口也还没有，所以 M-10 的 8 条运行时都还不能证明。identity、审计、catalog 运行表和 practice 运行表已经在 PostgreSQL 里。规范化题目表和答案表仍未建。数据库和文件还没有同一次恢复点上的联合演练，所以 M-11 仍不能做。文件夹具演练的原始记录仍在 `docs/evidence/backup-drill-2026-11-14.md`。这两项现在不挡住合成数据上的第一条路径。真实学生试用前仍然挡住试用。M-14 的发布条件还没满足，不能对外发布。
+现在该做、但还没有证据的项：本机合成 HTTP 能在限时内就绪并被探针停掉，但没有公开到公网，错误上报接收接口也还没有，所以 M-10 的 8 条运行时都还不能证明。identity、审计、catalog 运行表和 practice 运行表已经在 PostgreSQL 里。规范化题目表和答案表由 V004 建立，子表由 V005 建立。数据库和文件还没有同一次恢复点上的联合演练，所以 M-11 仍不能做。文件夹具演练的原始记录仍在 `docs/evidence/backup-drill-2026-11-14.md`。这两项现在不挡住合成数据上的第一条路径。真实学生试用前仍然挡住试用。M-14 的发布条件还没满足，不能对外发布。
 
 ## 门禁现状
 

@@ -1,10 +1,12 @@
 /** Read-only recognition status. Adopting a suggestion is a later batch. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { collectItemCrops } from "./item_crops.js";
 import { btnOutline, btnPrimary } from "./ui_tone.js";
 
 const TEACHER_LOOK = 0.6;
+const POLL_MS = 1000;
+const POLL_TRIES = 5;
 
 const VERDICT = {
   correct: "对",
@@ -31,11 +33,14 @@ const REASON = {
   ai_run_in_progress: "识别中",
 };
 
-export function AiPanel({ intakeId, call, initialRun, paperId, pageNo }) {
+export function AiPanel({ intakeId, call, initialRun, paperId, pageNo, onFinished }) {
   const storageKey = "k12-ai-run:" + intakeId;
   const [run, setRun] = useState(initialRun || null);
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
+  const [stalled, setStalled] = useState(false);
+  const finished = useRef(onFinished);
+  finished.current = onFinished;
   const status = run ? run.status : "";
   const runId = run ? run.run_id : "";
 
@@ -58,14 +63,33 @@ export function AiPanel({ intakeId, call, initialRun, paperId, pageNo }) {
 
   useEffect(() => {
     if (status !== "queued" && status !== "running") return undefined;
-    if (!runId) return undefined;
-    const timer = setInterval(() => {
+    if (!runId || stalled) return undefined;
+    let stop = false;
+    let timer = 0;
+    let misses = 0;
+    /** The next question waits for the last answer, so a slow server is not asked twice. */
+    function ask() {
       call("/api/practice/ai-runs/" + runId)
-        .then((body) => setRun(body))
-        .catch((reason) => setNote(label(reason && reason.code)));
-    }, 400);
-    return () => clearInterval(timer);
-  }, [status, runId, call]);
+        .then((body) => {
+          if (stop) return;
+          misses = 0;
+          setRun(body);
+          if (body && (body.status === "queued" || body.status === "running")) timer = window.setTimeout(ask, POLL_MS);
+          else if (body && body.status === "succeeded" && finished.current) finished.current();
+        })
+        .catch(() => {
+          if (stop) return;
+          misses += 1;
+          if (misses >= POLL_TRIES) setStalled(true);
+          else timer = window.setTimeout(ask, POLL_MS);
+        });
+    }
+    timer = window.setTimeout(ask, POLL_MS);
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [status, runId, call, stalled]);
 
   function start() {
     if (pending) return;
@@ -102,6 +126,12 @@ export function AiPanel({ intakeId, call, initialRun, paperId, pageNo }) {
       {mismatch ? <p className="font-body text-body-md text-light-error">照片上的学号或页码和这张卷对不上，请核对</p> : null}
       {failed ? <p>{label(run.error_code)}</p> : null}
       {note ? <p>{note}</p> : null}
+      {stalled ? (
+        <div role="alert" className="flex flex-wrap items-center gap-gutter-sm">
+          <p className="font-body text-body-md text-light-error">识别进度没有读到，识别可能还在进行</p>
+          <button type="button" className={btnOutline} onClick={() => setStalled(false)}>继续查看</button>
+        </div>
+      ) : null}
       {status === "succeeded" ? (
         <ul className="divide-y divide-light-outline-variant list-none p-0 m-0">
           {(run.suggestions || []).map((item) => (

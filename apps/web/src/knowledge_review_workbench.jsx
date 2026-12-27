@@ -99,6 +99,7 @@ function ReviewPane({ item, subjectId, points, methods, onChanged, onError }) {
     setContentDirty(false);
     setBindingDirty(false);
     setCreating(false);
+    setReason("");
   }, [key]);
 
   function markContent(update) {

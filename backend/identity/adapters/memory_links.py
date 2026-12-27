@@ -33,6 +33,15 @@ class MemoryLinks:
             self._rows[link.student_id] = link
             self._by_user[link.user_id] = link.student_id
 
+    def drop_student(self, student_id: str) -> str:
+        """Remove the binding and return the login it pointed at."""
+        with self._lock:
+            row = self._rows.pop(student_id, None)
+            if row is None:
+                return ""
+            self._by_user.pop(row.user_id, None)
+            return row.user_id
+
     def set_status(self, student_id: str, status: str, at: datetime) -> None:
         with self._lock:
             current = self._rows.get(student_id)

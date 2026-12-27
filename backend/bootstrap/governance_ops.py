@@ -39,7 +39,9 @@ def purge_student(
     loop: object,
     deps: object,
     request_id: str,
+    freed: list[str],
 ) -> Ok[dict[str, object]] | Err:
+    """Delete the rows. The caller removes the freed files after the transaction commits."""
     refused = admin_only(actor)
     if refused is not None:
         return refused
@@ -50,11 +52,7 @@ def purge_student(
         return Err("validation_failed", "confirm_external_id mismatch")
     conn = getattr(db, "conn", None)
     if conn is not None:
-        file_ids = purge_student_sql(conn, student_id)
-        forget = getattr(getattr(loop, "files", None), "forget", None)
-        if forget is not None:
-            for file_id in file_ids:
-                forget(file_id)
+        freed.extend(purge_student_sql(conn, student_id))
     else:
         _erase_memory(loop, db, student_id)
     note(
@@ -69,6 +67,20 @@ def purge_student(
         detail=json.dumps({"student_id": student_id}, ensure_ascii=True),
     )
     return Ok({"purged": True, "student_id": student_id})
+
+
+def forget_files(loop: object, file_ids: list[str]) -> int:
+    """Remove bytes for rows that are already gone. Return how many could not be removed."""
+    forget = getattr(getattr(loop, "files", None), "forget", None)
+    if forget is None:
+        return len(file_ids)
+    left = 0
+    for file_id in file_ids:
+        try:
+            forget(file_id)
+        except OSError:
+            left += 1
+    return left
 
 
 def _erase_memory(loop: object, db: object, student_id: str) -> None:
@@ -94,11 +106,11 @@ def _erase_memory(loop: object, db: object, student_id: str) -> None:
         loop.intake.drop_paper(paper_id)  # type: ignore[attr-defined]
     file_ids.extend(loop.practice.drop_student(student_id))  # type: ignore[attr-defined]
     loop.reports.drop_student(student_id)  # type: ignore[attr-defined]
-    for store_name in ("mastery", "editions", "teaching"):
+    for store_name in ("mastery", "editions", "teaching", "mistakes", "student_portal"):
         store = getattr(loop, store_name, None)
         drop_store = getattr(store, "drop_student", None)
         if drop_store is not None:
-            drop_store(student_id)
+            file_ids.extend(drop_store(student_id) or ())
     shares = getattr(loop, "parent_shares", None)
     drop_shares = getattr(shares, "drop_student", None)
     if drop_shares is not None:
@@ -111,6 +123,10 @@ def _erase_memory(loop: object, db: object, student_id: str) -> None:
         if any(str(getattr(page, "file_id", "")) == file_id for page in loop.intake.all_pages()):  # type: ignore[attr-defined]
             continue
         loop.files.forget(file_id)  # type: ignore[attr-defined]
+    user_id = db.links.drop_student(student_id)  # type: ignore[attr-defined]
+    if user_id:
+        db.sessions.drop_user(user_id)  # type: ignore[attr-defined]
+        db.users.remove(user_id)  # type: ignore[attr-defined]
     db.grants.drop_student(student_id)  # type: ignore[attr-defined]
     db.subjects.drop_student(student_id)  # type: ignore[attr-defined]
     db.events.drop_student(student_id)  # type: ignore[attr-defined]

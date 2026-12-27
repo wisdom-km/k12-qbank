@@ -208,6 +208,16 @@ describe("grade page", () => {
     await act(async () => {
       save.click();
     });
+    expect(host.textContent).toContain("请先选一个结论再保存");
+    expect(calls.some((body) => body && body.includes("manual"))).toBe(false);
+    await act(async () => {
+      const select = host.querySelector('[aria-label="结论"]');
+      select.value = "correct";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
+      save.click();
+    });
     const sent = calls.find((body) => body && body.includes("manual"));
     expect(JSON.parse(sent).action).toBe("manual");
     expect(JSON.parse(sent).verdict).toBe("correct");

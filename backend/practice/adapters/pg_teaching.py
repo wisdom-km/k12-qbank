@@ -216,6 +216,23 @@ class PgTeaching:
 
         return _run(self._pool, work)
 
+    def sessions_between(self, teacher_id: str, first: str, last: str) -> tuple[TeachingSession, ...]:
+        def work(conn: Any) -> tuple[TeachingSession, ...]:
+            rows = conn.execute(
+                """
+                SELECT session_id, course_id, subject_id, teacher_id, source_plan_id, title,
+                       scheduled_on, duration_minutes, status, planned_steps_json, taught_step_ids,
+                       homework_paper_ids, summary, created_at, updated_at
+                FROM teaching_sessions
+                WHERE teacher_id = %s AND scheduled_on BETWEEN %s AND %s
+                ORDER BY scheduled_on, session_id
+                """,
+                (teacher_id, first, last),
+            ).fetchall()
+            return tuple(_session(row) for row in rows)
+
+        return _run(self._pool, work)
+
     def save_attendance(self, rows: tuple[AttendanceRow, ...]) -> tuple[AttendanceRow, ...]:
         def work(conn: Any) -> tuple[AttendanceRow, ...]:
             for row in rows:

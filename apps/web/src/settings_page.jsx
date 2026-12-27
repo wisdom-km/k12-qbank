@@ -30,7 +30,12 @@ export function SettingsPage() {
   const role = session && session.role === "admin" ? "管理员" : "老师";
 
   async function onLogout() {
-    await logout();
+    try {
+      await logout();
+    } catch {
+      window.alert("退出没有完成，请检查网络后再试。这台电脑上的登录还有效。");
+      return;
+    }
     navigate("/login", { replace: true });
   }
 

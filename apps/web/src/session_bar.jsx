@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { call, getSession, logout, subscribe } from "./auth.js";
+import { ErrorNote } from "./page_states.jsx";
 import { Icon } from "./icons.jsx";
 
 const menuClosed = "hidden max-lg:hidden absolute bottom-full left-0 right-0 mb-gutter-sm z-30 shadow-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs flex flex-col gap-gutter-xs";
@@ -73,10 +74,7 @@ export function SessionBar({ onAdmin, onNavigate }) {
         ) : null}
         <button type="button" className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-light-error hover:bg-light-error-container w-full max-lg:min-h-12" onClick={onLogout}><Icon name="logout" />退出登录</button>
         {error && (
-          <p className="px-gutter-sm py-gutter-xs text-light-error font-body text-body-md">
-            {error.code}：{error.message}
-            {error.request_id ? " " + error.request_id : ""}
-          </p>
+          <ErrorNote error={error} />
         )}
       </div>
       <div className="lg:hidden flex flex-col gap-gutter-xs">

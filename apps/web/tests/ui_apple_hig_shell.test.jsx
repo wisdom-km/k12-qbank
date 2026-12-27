@@ -198,7 +198,8 @@ describe("apple hig shell", () => {
     expect(primary.some((text) => text.includes("知识库"))).toBe(true);
     expect(primary.some((text) => text.includes("备课与课次"))).toBe(true);
     expect(primary.some((text) => text.includes("错题中心"))).toBe(true);
-    expect(primary).toHaveLength(8);
+    expect(primary.some((text) => text.includes("今日待办"))).toBe(true);
+    expect(primary).toHaveLength(9);
     expect(document.querySelector('nav[aria-label="主导航"] a[href="/"]').getAttribute("aria-current")).toBe("page");
     expect(document.body.textContent).not.toContain("工作台总览");
     expect(document.body.textContent).not.toContain("拍照或从相册选");
@@ -499,7 +500,7 @@ describe("u3 stitch parity", () => {
       return Boolean(link && link.textContent.includes("2"));
     });
     const tabs = [...document.querySelectorAll('nav[aria-label="快捷导航"] a')].map((item) => item.textContent);
-    expect(tabs).toEqual(["题库", "收卷", "批改", "学情"]);
+    expect(tabs).toEqual(["今日", "题库", "收卷", "批改", "学情"]);
     await act(async () => {
       document.querySelector('nav[aria-label="主导航"] a[href="/grading"]').click();
     });

@@ -62,7 +62,8 @@ class PgFiles:
 
     def forget(self, file_id: str) -> None:
         """Unlink bytes after the files row is already gone. A missing file is fine."""
-        path = self._path(file_id)
+        # A classroom photo has no files row, so its id is not a stored-file id.
+        path = self._dir / file_id if _CACT_ID.fullmatch(file_id) else self._path(file_id)
         if path is not None and path.is_file():
             path.unlink()
 

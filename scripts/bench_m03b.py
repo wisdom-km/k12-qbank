@@ -396,6 +396,7 @@ def plant_images(loop: object, paper_id: str) -> dict[str, object]:
         actor_id=TEACHER,
         actor_role="teacher",
         practice=loop.practice,  # type: ignore[attr-defined]
+        auth=loop.auth,  # type: ignore[attr-defined]
         files=loop.files,  # type: ignore[attr-defined]
         intake=loop.intake,  # type: ignore[attr-defined]
         logger=logger,  # type: ignore[arg-type]

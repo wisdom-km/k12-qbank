@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from backend.ai.application.accuracy import accuracy_report
@@ -47,9 +48,12 @@ def register_ai(app: FastAPI) -> None:
 
     @app.post("/api/practice/intake/{intake_id}/ai-runs", status_code=202)
     async def start_ai_run(intake_id: str, request: Request) -> JSONResponse:
+        raw = await request.body()
+        return await run_in_threadpool(_start, intake_id, raw, request)
+
+    def _start(intake_id: str, raw: bytes, request: Request) -> JSONResponse:
         loop = request.app.state.loop
         actor = request.state.actor
-        raw = await request.body()
         crops, code = parse_item_crops(raw, orders_on_page(loop, intake_id), intake_max_bytes())
         if code:
             return error_response(request.state.request_id, Err(code, code))

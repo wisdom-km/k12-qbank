@@ -109,7 +109,7 @@ describe("session pages", () => {
     vi.unstubAllGlobals();
   });
 
-  it("sends a teacher to the issue page after login", async () => {
+  it("sends a teacher to the today page after login", async () => {
     installFetch((path) => {
       if (path === "/api/login") return jsonResponse(200, teacher);
       if (path === "/api/session") return jsonResponse(200, teacher);
@@ -136,7 +136,7 @@ describe("session pages", () => {
     await act(async () => {
       document.querySelector("form").requestSubmit();
     });
-    await settle(() => document.body.textContent.includes("有理数出卷"));
+    await settle(() => document.querySelector("h1") && document.querySelector("h1").textContent === "今日待办");
     expect(document.body.textContent).toContain("退出登录");
     expect(document.body.textContent).toContain("teacher-synth");
     const loginCall = fetch.mock.calls.find((call) => call[0] === "/api/login");
@@ -159,9 +159,9 @@ describe("session pages", () => {
     await act(async () => {
       document.querySelector("form").requestSubmit();
     });
-    await settle(() => document.body.textContent.includes("unauthenticated：sign in"));
+    await settle(() => document.body.textContent.includes("账号或密码不正确"));
     expect(document.querySelector("h1").textContent).toBe("番茄教育");
-    expect(document.body.textContent).not.toContain("有理数出卷");
+    expect(document.body.textContent).not.toContain("今日待办");
   });
 
   it("sends an anonymous admin visit to login", async () => {
@@ -203,7 +203,7 @@ describe("session pages", () => {
       const button = [...document.querySelectorAll("button")].find((item) => item.textContent === "退出登录");
       button.click();
     });
-    await settle(() => document.body.textContent.includes("csrf：csrf"));
+    await settle(() => document.body.textContent.includes("页面停留太久，请刷新后再试"));
     expect(document.body.textContent).toContain("req-csrf");
     expect(document.body.textContent).toContain("退出登录");
     expect(document.body.textContent).toContain("teacher-synth");

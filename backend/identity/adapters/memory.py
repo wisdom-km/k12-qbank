@@ -67,6 +67,9 @@ class MemoryUsers:
     def list_role(self, role: str) -> tuple[User, ...]:
         return tuple(user for user in self._rows.values() if user.role == role)
 
+    def remove(self, user_id: str) -> None:
+        self._rows.pop(user_id, None)
+
 
 class MemoryStudents:
     def __init__(self) -> None:
@@ -162,6 +165,14 @@ class MemorySessions:
     def revoke_user(self, user_id: str, at: datetime) -> None:
         for session_id, session in list(self._rows.items()):
             if session.user_id == user_id and session.revoked_at is None:
+                self._rows[session_id] = replace(session, revoked_at=at)
+
+    def drop_user(self, user_id: str) -> None:
+        self._rows = {key: row for key, row in self._rows.items() if row.user_id != user_id}
+
+    def revoke_others(self, user_id: str, keep_session_id: str, at: datetime) -> None:
+        for session_id, session in list(self._rows.items()):
+            if session.user_id == user_id and session_id != keep_session_id and session.revoked_at is None:
                 self._rows[session_id] = replace(session, revoked_at=at)
 
     def revoke_unexpired(self, user_id: str, at: datetime) -> int:

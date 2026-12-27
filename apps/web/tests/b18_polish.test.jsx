@@ -226,7 +226,7 @@ describe("b18 polish", () => {
     await act(async () => {
       document.querySelector("form").requestSubmit();
     });
-    await settle(() => document.body.textContent.includes("invalid_credentials"));
+    await settle(() => document.body.textContent.includes("账号或密码不正确"));
     expect(window.localStorage.getItem(REMEMBER_KEY)).toBeNull();
     expect(dumpStorage()).not.toContain(PASS);
     expect(credentialStore).not.toHaveBeenCalled();

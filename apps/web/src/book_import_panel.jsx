@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { callWithId } from "./auth.js";
 import { filesFromDataTransfer, filesFromInput, packBook } from "./book_import_pack.js";
 import { btnOutline, btnPrimary, btnSoft } from "./ui_tone.js";
+import { ErrorNote } from "./page_states.jsx";
 
 export function importPreviewClean(report) {
   if (!report || typeof report !== "object") return false;
@@ -176,9 +177,7 @@ export function BookImportPanel({ onImported }) {
         </button>
       </div>
       {httpError && (
-        <p className="error">
-          {httpError.code}：{httpError.message} {httpError.request_id}
-        </p>
+        <ErrorNote error={httpError} />
       )}
       {data && (
         <div className="book-report">

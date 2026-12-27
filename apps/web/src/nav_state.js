@@ -89,3 +89,15 @@ export function setGradingBadge(value) {
   gradingBadge = next;
   emit(gradingListeners);
 }
+
+/** A saved decision or a new photo makes both badges stale. The shell reads them again. */
+const badgeRefreshListeners = new Set();
+
+export function subscribeBadgeRefresh(listener) {
+  badgeRefreshListeners.add(listener);
+  return () => badgeRefreshListeners.delete(listener);
+}
+
+export function requestBadgeRefresh() {
+  emit(badgeRefreshListeners);
+}

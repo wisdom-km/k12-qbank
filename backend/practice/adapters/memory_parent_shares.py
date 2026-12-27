@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
+from typing import TypeVar
 
 from backend.practice.domain.parent_share import ParentShare
+
+T = TypeVar("T")
 
 
 class MemoryParentShares:
@@ -20,6 +24,14 @@ class MemoryParentShares:
         with self._lock:
             self._rows[row.share_id] = row
             self._by_token[row.token_hash] = row.share_id
+
+    def change(self, share_id: str, work: Callable[[ParentShare | None], tuple[ParentShare | None, T]]) -> T:
+        """Read and write one link under the lock. A None row writes nothing."""
+        with self._lock:
+            row, result = work(self._rows.get(share_id))
+            if row is not None:
+                self._rows[row.share_id] = row
+            return result
 
     def find_token(self, token_hash: str) -> ParentShare | None:
         with self._lock:

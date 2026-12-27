@@ -255,7 +255,7 @@ describe("admin accuracy report", () => {
     });
     await renderAdmin();
     await settle(() => document.body.textContent.includes("req-accuracy"));
-    expect(document.body.textContent).toContain("permission_denied：permission_denied");
+    expect(document.body.textContent).toContain("没有权限做这件事");
     expect(button("刷新对账")).toBeTruthy();
   });
 

@@ -1094,6 +1094,18 @@ def main(argv: list[str] | None = None) -> int:
         )
         if len(aged) < 2:
             raise DrillFail("6", "age")
+        photos = _query(
+            dst_dsn,
+            """
+            UPDATE intake_page
+            SET uploaded_at = now() - interval '36 days'
+            WHERE paper_id = %s
+            RETURNING intake_id
+            """,
+            (paper_id,),
+        )
+        if not photos:
+            raise DrillFail("6", "age_photos")
         dry_archive = _run_script(
             [str(ROOT / "scripts" / "archive_intake.py"), "--dry-run", "--out-dir", str(archives)],
             restore_env,

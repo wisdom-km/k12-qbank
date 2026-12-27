@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { AiPanel } from "./ai_panel.jsx";
 import { Icon } from "./icons.jsx";
 import { preparePhoto, splitPayload } from "./intake_decode.js";
-import { setIntakeBadge } from "./nav_state.js";
+import { reasonText } from "./error_text.js";
+import { requestBadgeRefresh, setIntakeBadge } from "./nav_state.js";
 import { formatBeijingTime } from "./time_format.js";
 import { btnDangerOutline, btnDangerSolid, btnOutline, btnPrimary, field, segOff, segOn } from "./ui_tone.js";
 
-export function IntakePanel({ papers, call, initialShots, onPapersChanged, students, serverFilter = false, filter: filterProp = "missing", onFilter = null, hasMore = false, onMore = null, badgeCount = null }) {
+export function IntakePanel({ papers, call, initialShots, onPapersChanged, students, serverFilter = false, filter: filterProp = "missing", onFilter = null, hasMore = false, onMore = null, badgeCount = null, onOpen = null }) {
   const [shots, setShots] = useState(initialShots || []);
   const [progress, setProgress] = useState({});
   const [tick, setTick] = useState(0);
@@ -18,6 +19,9 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
   const [armedId, setArmedId] = useState("");
   const [deleteNote, setDeleteNote] = useState("");
   const busy = useRef(new Set());
+  const listTimer = useRef(0);
+  const papersChanged = useRef(onPapersChanged);
+  papersChanged.current = onPapersChanged;
   const camera = useRef(null);
   const album = useRef(null);
 
@@ -39,14 +43,20 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
   useEffect(() => {
     for (const shot of shots) {
       if (shot.phase !== "ready" || busy.current.has(shot.id)) continue;
-      const paper = papers.find((row) => row.paper_id === shot.paperId);
-      if (!paper) {
-        patch(setShots, shot.id, { phase: "missing" });
-        continue;
-      }
-      send(shot, paper.paper_id, shot.pageNo, "qr", false);
+      send(shot, shot.paperId, shot.pageNo, "qr", false);
     }
-  }, [shots, papers]);
+  }, [shots]);
+
+  useEffect(() => () => window.clearTimeout(listTimer.current), []);
+
+  /** One reload after a burst of photos, not one per photo. */
+  function listLater() {
+    requestBadgeRefresh();
+    window.clearTimeout(listTimer.current);
+    listTimer.current = window.setTimeout(() => {
+      if (busy.current.size === 0 && papersChanged.current) papersChanged.current();
+    }, 1500);
+  }
 
   function send(shot, paperId, pageNo, locatedBy, replace) {
     if (!shot.blob) return;
@@ -67,9 +77,14 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
           note: body && body.duplicate ? "这张照片已收过，未重复入库" : "已收",
         });
         setTick((value) => value + 1);
+        listLater();
       })
       .catch((reason) => {
         busy.current.delete(shot.id);
+        if (locatedBy === "qr" && reason && (reason.status === 404 || reason.status === 403)) {
+          patch(setShots, shot.id, { phase: "missing", note: "" });
+          return;
+        }
         if (reason && reason.code === "page_already_received") {
           patch(setShots, shot.id, {
             phase: "ask-replace",
@@ -84,7 +99,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
           patch(setShots, shot.id, { phase: "failed", note: "这张照片已归属其他试卷或页面，请核对归属" });
           return;
         }
-        patch(setShots, shot.id, { phase: "failed", note: (reason && reason.code) || "上传失败" });
+        patch(setShots, shot.id, { phase: "failed", note: reasonText(reason, "上传失败") });
       });
   }
 
@@ -92,10 +107,16 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
     const files = Array.from(event.target.files || []);
     event.target.value = "";
     for (const file of files) {
-      const prepared = await preparePhoto(file);
+      let prepared;
+      try {
+        prepared = await preparePhoto(file);
+      } catch {
+        setShots((rows) => [...rows, { id: shotId(file), thumb: "", blob: null, payload: "", paperId: "", pageNo: 0, manualPaperId: "", phase: "broken", note: file.name + " 打不开，请换成 JPG 或 PNG，或重新拍一张" }]);
+        continue;
+      }
       const parsed = splitPayload(prepared.payload);
       const shot = {
-        id: "shot-" + Date.now() + "-" + file.name,
+        id: shotId(file),
         thumb: prepared.thumb,
         blob: prepared.blob,
         payload: prepared.payload,
@@ -150,9 +171,9 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
     if (!visible.some((paper) => paper.paper_id === selectedId)) setSelectedId(visible[0].paper_id);
   }, [papers, progress, filter, selectedId]);
   useEffect(() => {
-    setIntakeBadge(typeof badgeCount === "number" ? badgeCount : totals.missing);
-    return () => setIntakeBadge(0);
-  }, [badgeCount, totals.missing]);
+    if (typeof badgeCount === "number") setIntakeBadge(badgeCount);
+    else if (!serverFilter) setIntakeBadge(totals.missing);
+  }, [badgeCount, serverFilter, totals.missing]);
   const selected = papers.find((paper) => paper.paper_id === selectedId) || null;
   const selectedPages = slotsOf(selected, selected ? progress[selected.paper_id] : null);
   const selectedReceived = receivedCards(selected ? [selected] : [], progress);
@@ -176,6 +197,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
         <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">缺页待补传</span><strong className="font-headline text-headline-lg tabular-nums text-light-error">{totals.missing}</strong></li>
         <li className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs"><span className="font-label text-label-md text-light-on-surface-variant">已收照片数</span><strong className="font-headline text-headline-lg tabular-nums text-light-primary">{totals.photos}</strong></li>
       </ul>
+      {hasMore ? <p className="font-body text-body-sm text-light-on-surface-variant">以上按已载入的 {papers.length} 份统计，下面可以加载更多。</p> : null}
       {deleteNote ? <p className="text-light-error font-body text-body-md">{deleteNote}</p> : null}
       <ul className="flex flex-col gap-gutter-sm list-none p-0 m-0">
         {visible.map((paper) => {
@@ -203,7 +225,16 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
                   </p>
                 </div>
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end gap-gutter-sm w-full lg:w-auto">
-                  <a className={btnPrimary + " max-lg:min-h-12 max-lg:w-full"} href={"/papers/" + paper.paper_id + "/grade"}>去批改</a>
+                  <a
+                    className={(counts.received > 0 ? btnPrimary : btnOutline) + " max-lg:min-h-12 max-lg:w-full"}
+                    href={"/papers/" + paper.paper_id + "/grade"}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (!onOpen || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                      event.preventDefault();
+                      onOpen("/papers/" + paper.paper_id + "/grade");
+                    }}
+                  >去批改</a>
                   {canDelete && (
                     <button type="button" className={(armedId === paper.paper_id ? btnDangerSolid : btnDangerOutline) + " max-lg:min-h-12 max-lg:w-full"} onClick={(event) => { event.stopPropagation(); removeEmpty(paper.paper_id); }}>
                       {armedId === paper.paper_id ? "再点一次确认删除" : "删除废卷"}
@@ -237,7 +268,7 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
             <li key={shot.id}>
               {shot.thumb ? <img src={shot.thumb} alt="" /> : null}
               <p>{caption(shot, papers, students)}</p>
-              {shot.phase === "unread" && (
+              {["unread", "missing", "failed"].includes(shot.phase) && (
                 <>
                   <label>
                     选择卷
@@ -263,7 +294,10 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
                   </label>
                 </>
               )}
-              {shot.note ? <p>{shot.note}</p> : null}
+              {shot.note ? <p className={shot.phase === "failed" || shot.phase === "broken" ? "text-light-error" : undefined}>{shot.note}</p> : null}
+              {shot.phase === "failed" && shot.holdPaper ? (
+                <button type="button" className={btnOutline} onClick={() => send(shot, shot.holdPaper, shot.holdPage, shot.holdBy, false)}>重试上传</button>
+              ) : null}
               {shot.phase === "ask-replace" && (
                 <button type="button" className={btnOutline} onClick={() => send(shot, shot.holdPaper, shot.holdPage, shot.holdBy, true)}>替换</button>
               )}
@@ -302,10 +336,18 @@ export function IntakePanel({ papers, call, initialShots, onPapersChanged, stude
   );
 }
 
+let shotCount = 0;
+
+function shotId(file) {
+  shotCount += 1;
+  return "shot-" + Date.now() + "-" + shotCount + "-" + file.name;
+}
+
 function caption(shot, papers, students) {
   if (!shot.payload) return "未识别";
   const paper = papers.find((row) => row.paper_id === shot.paperId);
-  if (!paper) return "读到码，但不在你出过的卷里";
+  if (!paper && shot.phase === "missing") return "读到码，但不在你出过的卷里";
+  if (!paper) return "#" + String(shot.paperId || "").slice(0, 8) + "，第 " + shot.pageNo + " 页";
   return numberOf(paper, students) + "，第 " + shot.pageNo + " / " + paper.page_count + " 页";
 }
 

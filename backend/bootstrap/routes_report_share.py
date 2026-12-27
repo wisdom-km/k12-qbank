@@ -8,6 +8,7 @@ import time
 from types import SimpleNamespace
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from backend.ai.adapters.config_cipher import AesSlotCipher
@@ -48,7 +49,10 @@ def register_report_share(app: FastAPI) -> None:
         payload = await _body(request)
         if not isinstance(payload, dict):
             return error_response(request.state.request_id, Err("validation_failed", "validation_failed"))
+        # The model may take 30 seconds. On the event loop that would stop every other request.
+        return await run_in_threadpool(_draft, student_id, payload, request)
 
+    def _draft(student_id: str, payload: dict[str, object], request: Request) -> JSONResponse:
         def work(db: object) -> Ok[object] | Err:
             scope = str(payload.get("scope") or "").strip()
             subject_id = str(payload.get("subject_id") or "").strip()
@@ -110,7 +114,9 @@ def register_report_share(app: FastAPI) -> None:
     @app.post("/api/practice/students/{student_id}/report/shares")
     async def create_share(student_id: str, request: Request) -> JSONResponse:
         payload = await _body(request)
+        return await run_in_threadpool(_create, student_id, payload, request)
 
+    def _create(student_id: str, payload: object, request: Request) -> JSONResponse:
         def work(db: object) -> Ok[object] | Err:
             body = dict(payload) if isinstance(payload, dict) else payload
             if isinstance(body, dict):
@@ -211,6 +217,9 @@ def register_report_share(app: FastAPI) -> None:
     @app.post("/api/public/shares/{token}/unlock")
     async def share_unlock(token: str, request: Request) -> JSONResponse:
         payload = await _body(request)
+        return await run_in_threadpool(_unlock, token, payload, request)
+
+    def _unlock(token: str, payload: object, request: Request) -> JSONResponse:
         code = payload.get("passcode") if isinstance(payload, dict) else None
         loop = request.app.state.loop
         opened = unlock_link(loop.parent_shares, token, code, request.app.state.deps.clock.now())

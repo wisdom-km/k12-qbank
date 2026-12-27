@@ -23,9 +23,11 @@ export function formatMathText(raw) {
     if (value >= 1 && value <= 20) return String.fromCodePoint(0x245f + value);
     return match;
   });
+  text = text.replace(/\\(?:left|right)(?![A-Za-z])\s*/g, "");
   text = replaceFractions(text);
   text = unwrapTextCommands(text);
-  for (const pair of SYMBOLS) text = text.split(pair[0]).join(pair[1]);
+  for (const [command, glyph] of SYMBOLS) text = text.replace(new RegExp(command.replace("\\", "\\\\") + "(?![A-Za-z])", "g"), glyph);
+  text = text.replace(/([\^_])\{([^{}]+)\}/g, (match, mark, body) => mark + (isAtom(body) ? body : "(" + body + ")"));
   let guard = 0;
   let previous = "";
   while (previous !== text && guard < 6) {
@@ -65,13 +67,30 @@ function unwrapTextCommands(text) {
   return text;
 }
 
+function isAtom(body) {
+  return /^[A-Za-z0-9.]+$/.test(body.trim());
+}
+
+/** A sum over a bar must keep its brackets: (a+b)/2 is not a+b/2. A leading sign stays outside. */
+function numerator(body) {
+  const text = body.trim();
+  return /[+\-−±]/.test(text.slice(1)) ? "(" + text + ")" : text;
+}
+
+function denominator(body) {
+  const text = body.trim();
+  return /^(?:\d+(?:\.\d+)?|[A-Za-z])$/.test(text) ? text : "(" + text + ")";
+}
+
 function replaceFractions(text) {
-  const pattern = /\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g;
+  const pattern = /(\d\s*)?\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}(?=(\s*[A-Za-z0-9(])?)/g;
   let guard = 0;
   let previous = "";
   while (previous !== text && guard < 8) {
     previous = text;
-    text = text.replace(pattern, "$1/$2");
+    text = text.replace(pattern, (match, whole, top, bottom, next) => (
+      (whole ? whole.trim() + " " : "") + numerator(top) + "/" + denominator(bottom) + (next ? " " : "")
+    ));
     guard += 1;
   }
   return text;

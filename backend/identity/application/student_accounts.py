@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from backend.identity.application.conflict import Conflict
 from backend.identity.application.deps import Deps
@@ -137,6 +138,17 @@ def set_student_account_status(
     _note(deps, request_id, mark, actor, link.user_id, "set_student_account_status", "")
     user = db.users.by_id(link.user_id)  # type: ignore[attr-defined]
     return Ok(_public(link.user_id, str(user.username), student_id, status))
+
+
+def suspend_student_login(db: object, student_id: str, at: datetime) -> None:
+    """Close the login of a student who left the roster. An admin opens it again by hand."""
+    links = getattr(db, "links", None)
+    link = None if links is None else links.by_student(student_id)
+    if link is None or link.status != "active":
+        return
+    db.users.set_status(link.user_id, "disabled", at, at)  # type: ignore[attr-defined]
+    links.set_status(student_id, "disabled", at)
+    db.sessions.revoke_user(link.user_id, at)  # type: ignore[attr-defined]
 
 
 def read_student_account(db: object, actor: object, student_id: str) -> Ok[dict[str, object]] | Err:

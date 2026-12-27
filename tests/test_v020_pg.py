@@ -12,6 +12,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
+from types import SimpleNamespace
 
 from backend.kernel.log_event import LogEvent
 from backend.kernel.result import Err, Ok
@@ -124,6 +125,7 @@ class IntakeArchivePgTest(unittest.TestCase):
         recent = self._upload(fresh, b"R10-FRESH")
         self._stamp(old["intake_id"], superseded=OLD)
         self._stamp(untouched["intake_id"], uploaded=OLD)
+        self._stamp(current["intake_id"], uploaded=OLD)
         self.decisions.replace(_decision("d-r10-done", done, OLD))
         self.decisions.replace(_decision("d-r10-fresh", fresh, _now()))
         self.decisions.replace(_decision("d-r10-pdf", pdf_paper, OLD))
@@ -282,6 +284,7 @@ class IntakeArchivePgTest(unittest.TestCase):
 
         paper_id = self._issue("paper-r10-bad")
         uploaded = self._upload(paper_id, b"R10-BAD")
+        self._stamp(uploaded["intake_id"], uploaded=OLD)
         self.decisions.replace(_decision("d-r10-bad", paper_id, OLD))
         path = Path(self.directory.name) / str(uploaded["file_id"])
         path.write_bytes(b"synth-r10-tamper")
@@ -363,6 +366,7 @@ class IntakeArchivePgTest(unittest.TestCase):
             actor_id="teacher-r10-pg",
             actor_role="teacher",
             practice=self.practice,
+            auth=SimpleNamespace(allow=lambda *_: True),
             items=self.items,
             files=self.files,
             intake=self.intake,

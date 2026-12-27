@@ -15,7 +15,7 @@ from backend.catalog.api import ApprovalPort
 from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
 from backend.kernel.use_log import emit, read_store
-from backend.practice.application.ports import PracticeItems, PracticeStore
+from backend.practice.application.ports import Authorizer, PracticeItems, PracticeStore
 from backend.practice.domain.box_norm import normalized_boxes
 from backend.practice.domain.decision import (
     PlannedDecision,
@@ -39,6 +39,7 @@ def review_paper(
     actor_id: str,
     actor_role: str,
     store: PracticeStore,
+    auth: Authorizer,
     items: PracticeItems,
     approvals: ApprovalPort,
     decisions: object,
@@ -47,7 +48,7 @@ def review_paper(
     request_id: str,
 ) -> Ok[dict[str, object]] | Err:
     started = time.perf_counter()
-    allowed = _paper(store, paper_id, actor_id, actor_role, logger, request_id, started)
+    allowed = _paper(store, auth, paper_id, actor_id, actor_role, logger, request_id, started)
     if isinstance(allowed, Err):
         return allowed
     threshold = _threshold()
@@ -129,6 +130,7 @@ def save_decision(
     actor_id: str,
     actor_role: str,
     store: PracticeStore,
+    auth: Authorizer,
     items: PracticeItems,
     decisions: object,
     facts: dict[str, object],
@@ -142,7 +144,7 @@ def save_decision(
     mistakes: object | None = None,
 ) -> Ok[dict[str, object]] | Err:
     started = time.perf_counter()
-    allowed = _paper(store, paper_id, actor_id, actor_role, logger, request_id, started)
+    allowed = _paper(store, auth, paper_id, actor_id, actor_role, logger, request_id, started)
     if isinstance(allowed, Err):
         return allowed
     target_item = next((item for item in items.items_of(paper_id) if item.order_no == order_no), None)
@@ -216,8 +218,8 @@ def save_decision(
     row, wrote = outcome.value
     if wrote:
         _audit(logger, request_id, started, actor_id, actor_role, row, action, planned.agrees)
-        if mistakes is not None:
-            _sync_rows(mistakes, store, items, (row,), actor_id, logger, request_id)
+    if mistakes is not None:
+        _sync_rows(mistakes, store, items, (row,), actor_id, logger, request_id, wrote)
     return Ok(_decision_body(row))
 
 
@@ -227,6 +229,7 @@ def adopt_confident(
     actor_id: str,
     actor_role: str,
     store: PracticeStore,
+    auth: Authorizer,
     items: PracticeItems,
     decisions: object,
     facts: dict[str, object],
@@ -241,7 +244,7 @@ def adopt_confident(
 ) -> Ok[dict[str, object]] | Err:
     """Adopt one exact preview. An empty preview writes nothing."""
     started = time.perf_counter()
-    allowed = _paper(store, paper_id, actor_id, actor_role, logger, request_id, started)
+    allowed = _paper(store, auth, paper_id, actor_id, actor_role, logger, request_id, started)
     if isinstance(allowed, Err):
         return allowed
     preview = list(preview_items or [])
@@ -259,7 +262,8 @@ def adopt_confident(
 
         retry = _batch_retry(view, paper_id, actor_id, operation_key.strip(), preview, paper_items, live_of)
         if retry == "retry":
-            return Ok((sorted(int(row["order_no"]) for row in preview), False, ()))
+            orders = sorted(int(row["order_no"]) for row in preview)
+            return Ok((orders, False, tuple(view.current(paper_id, order_no) for order_no in orders)))  # type: ignore[attr-defined]
         differences = _batch_differences(view, paper_id, paper_items, preview, facts, threshold, live_of)
         if differences:
             return Err(
@@ -303,8 +307,8 @@ def adopt_confident(
     if isinstance(outcome, Err):
         return outcome
     orders, wrote, rows = outcome.value
-    if wrote and mistakes is not None:
-        _sync_rows(mistakes, store, items, rows, actor_id, logger, request_id)
+    if mistakes is not None:
+        _sync_rows(mistakes, store, items, rows, actor_id, logger, request_id, wrote)
     return Ok({"paper_id": paper_id, "order_nos": orders, "threshold": threshold})
 
 
@@ -562,6 +566,7 @@ def _adopt_preview(
 
 def _paper(
     store: PracticeStore,
+    auth: Authorizer,
     paper_id: str,
     actor_id: str,
     actor_role: str,
@@ -583,7 +588,9 @@ def _paper(
     paper = loaded.value
     if paper is None:
         return _refuse(logger, request_id, started, "not_found")
-    if actor_role == "admin" or (actor_role == "teacher" and paper.teacher_id == actor_id):
+    if actor_role == "admin":
+        return Ok(paper)
+    if paper.teacher_id == actor_id and auth.allow(actor_id, paper.student_id, paper.subject_id):
         return Ok(paper)
     return _refuse(logger, request_id, started, "permission_denied")
 
@@ -728,8 +735,11 @@ def _sync_rows(
     actor_id: str,
     logger: Logger,
     request_id: str,
+    wrote: bool,
 ) -> None:
-    from backend.practice.application.mistake_sync import sync_written_decision
+    from backend.practice.application.mistake_sync import already_folded, sync_written_decision
 
     for row in rows:
+        if not wrote and already_folded(mistakes, row):
+            continue
         sync_written_decision(mistakes, store, items, row, actor_id, logger, request_id)

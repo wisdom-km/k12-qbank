@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import os
+import threading
+import time
 import unittest
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 from urllib.parse import urlsplit
 
+from backend.practice.application.parent_share import revoke_link, unlock_link
 from backend.practice.domain.parent_share import (
     ParentShare,
     hash_passcode,
@@ -69,8 +75,6 @@ class ParentShareMemoryTest(unittest.TestCase):
         self.assertIn("DROP TABLE IF EXISTS parent_share_links", down)
 
     def test_memory_round_trip_and_drop(self) -> None:
-        from dataclasses import replace
-
         from backend.practice.adapters.memory_parent_shares import MemoryParentShares
 
         store = MemoryParentShares()
@@ -85,6 +89,56 @@ class ParentShareMemoryTest(unittest.TestCase):
         self.assertEqual(link_state(store.find_id(row.share_id), NOW), "expired")
         store.drop_student("stu-contract")
         self.assertIsNone(store.find_id(row.share_id))
+
+
+    def test_guessing_is_locked_when_the_wrong_codes_arrive_together(self) -> None:
+        from backend.practice.adapters.memory_parent_shares import MemoryParentShares
+
+        _guess_together(self, MemoryParentShares(), "stu-n01-guess")
+
+    def test_link_stays_revoked_when_a_visitor_was_typing_the_code(self) -> None:
+        from backend.practice.adapters.memory_parent_shares import MemoryParentShares
+
+        _revoke_during_unlock(self, MemoryParentShares(), "stu-n01-revoke")
+
+
+def _guess_together(test: unittest.TestCase, store: object, student_id: str) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    row = replace(_row(student_id), share_id="ps-" + student_id, passcode_hash=hash_passcode("0428"), token_hash=hash_token(student_id))
+    store.drop_student(student_id)  # type: ignore[attr-defined]
+    store.add(row)  # type: ignore[attr-defined]
+    with ThreadPoolExecutor(12) as pool:
+        answers = list(pool.map(lambda _: unlock_link(store, student_id, "9999", NOW).code, range(12)))
+    test.assertEqual(answers.count("passcode_rejected"), 4, answers)
+    test.assertEqual(unlock_link(store, student_id, "0428", NOW).code, "share_locked")
+    store.drop_student(student_id)  # type: ignore[attr-defined]
+
+
+def _revoke_during_unlock(test: unittest.TestCase, store: object, student_id: str) -> None:
+    """The visitor has read the open link. The revocation lands before the visit is written."""
+    from backend.practice.application import parent_share
+
+    row = replace(_row(student_id), share_id="ps-" + student_id, passcode_hash=hash_passcode("0428"), token_hash=hash_token(student_id))
+    store.drop_student(student_id)  # type: ignore[attr-defined]
+    store.add(row)  # type: ignore[attr-defined]
+    reading, matches = threading.Event(), parent_share.passcode_matches
+
+    def slow(stored: str, code: str) -> bool:
+        reading.set()
+        time.sleep(0.2)
+        return matches(stored, code)
+
+    admin = SimpleNamespace(user_id="admin-n01", role="admin")
+    with mock.patch.object(parent_share, "passcode_matches", slow):
+        visit = threading.Thread(target=unlock_link, args=(store, student_id, "0428", NOW))
+        visit.start()
+        reading.wait(5)
+        revoked = revoke_link(admin, row.share_id, None, store, NOW)
+        visit.join()
+    test.assertTrue(revoked.value["changed"])  # type: ignore[union-attr]
+    test.assertIsNotNone(store.find_id(row.share_id).revoked_at)  # type: ignore[attr-defined]
+    store.drop_student(student_id)  # type: ignore[attr-defined]
 
 
 class ParentSharePgTest(unittest.TestCase):
@@ -104,9 +158,16 @@ class ParentSharePgTest(unittest.TestCase):
         if pool is not None:
             pool.close()
 
-    def test_pg_round_trip(self) -> None:
-        from dataclasses import replace
+    def test_pg_keeps_the_lock_and_the_revocation_when_requests_overlap(self) -> None:
+        from psycopg_pool import ConnectionPool
 
+        from backend.practice.adapters.pg_parent_shares import PgParentShares
+
+        with ConnectionPool(os.environ["K12_PG_DSN"], min_size=1, max_size=6, open=True) as pool:
+            _guess_together(self, PgParentShares(pool), "stu-n01-pg-guess")
+            _revoke_during_unlock(self, PgParentShares(pool), "stu-n01-pg-revoke")
+
+    def test_pg_round_trip(self) -> None:
         from backend.practice.adapters.pg_parent_shares import PgParentShares
 
         store = PgParentShares(self.pool)

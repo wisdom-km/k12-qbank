@@ -37,6 +37,7 @@ class ReviewBoxesTest(unittest.TestCase):
             actor_id="teacher-synth",
             actor_role="teacher",
             store=_Store(paper_id),
+            auth=SimpleNamespace(allow=lambda *_: True),
             items=_Items((boxed, plain)),
             approvals=_Approvals(),
             decisions=_Decisions(),
@@ -90,7 +91,9 @@ class ReviewBoxesTest(unittest.TestCase):
 
 class _Store:
     def __init__(self, paper_id: str) -> None:
-        self._paper = SimpleNamespace(paper_id=paper_id, teacher_id="teacher-synth")
+        self._paper = SimpleNamespace(
+            paper_id=paper_id, teacher_id="teacher-synth", student_id="student-synth", subject_id="math"
+        )
 
     def get_paper(self, paper_id: str) -> object:
         return self._paper

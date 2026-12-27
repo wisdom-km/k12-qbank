@@ -10,7 +10,16 @@ from backend.identity.domain.rules import password_ok
 from backend.kernel.result import Err, Ok
 
 
-def change_own_password(db: object, actor: object, old_secret: str, new_secret: str, deps: Deps, request_id: str) -> Ok[None] | Err:
+def change_own_password(
+    db: object,
+    actor: object,
+    old_secret: str,
+    new_secret: str,
+    deps: Deps,
+    request_id: str,
+    keep_session_id: str = "",
+) -> Ok[None] | Err:
+    """Every other device signs in again. The session that made the change stays."""
     mark = started()
     refused = signed_in(actor)
     if refused is not None:
@@ -26,6 +35,8 @@ def change_own_password(db: object, actor: object, old_secret: str, new_secret: 
     now = deps.clock.now()
     db.users.update_password(user.user_id, deps.hasher.hash(new_secret), "argon2id", now)  # type: ignore[attr-defined]
     db.users.set_must_change(user.user_id, False, now)  # type: ignore[attr-defined]
+    if keep_session_id:
+        db.sessions.revoke_others(user.user_id, keep_session_id, now)  # type: ignore[attr-defined]
     note(deps, request_id, mark, action="change_own_password", actor=actor, target_kind="user", target_id=user.user_id, outcome="ok")
     return Ok(None)
 

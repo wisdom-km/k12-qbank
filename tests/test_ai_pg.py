@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 from backend.ai.domain.records import Run, Suggestion
 from backend.kernel.log_event import LogEvent
@@ -103,6 +104,7 @@ class AiPgTest(unittest.TestCase):
             actor_id="teacher-r6-pg",
             actor_role="teacher",
             practice=self.practice,
+            auth=SimpleNamespace(allow=lambda *_: True),
             items=self.items,
             files=self.files,
             intake=self.intake,

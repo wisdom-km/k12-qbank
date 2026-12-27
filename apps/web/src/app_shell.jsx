@@ -5,7 +5,8 @@ import { call, getSession, subscribe } from "./auth.js";
 import { getBranding, loadBranding, subscribeBranding } from "./branding.js";
 import { BrandMark, Icon } from "./icons.jsx";
 import { applyPreferences } from "./preferences.js";
-import { getGradingBadge, getIntakeBadge, setGradingBadge, setIntakeBadge, subscribeGradingBadge, subscribeIntakeBadge, subscribeShellClose } from "./nav_state.js";
+import { getGradingBadge, getIntakeBadge, setGradingBadge, setIntakeBadge, subscribeBadgeRefresh, subscribeGradingBadge, subscribeIntakeBadge, subscribeShellClose } from "./nav_state.js";
+import { PageBoundary } from "./page_states.jsx";
 import { SessionBar } from "./session_bar.jsx";
 import { navOff, navOn, sideClosed, sideOpen, tabOff, tabOn } from "./ui_tone.js";
 
@@ -48,6 +49,7 @@ export function AppShell({ children }) {
   const showRoster = admin || rosterScope === "own" || rosterScope === "school";
   const path = location.pathname;
   const onAdmin = path === "/admin";
+  const onToday = path === "/today";
   const onCompose = path === "/";
   const onKnowledge = path === "/knowledge" || path.startsWith("/knowledge/");
   const onTeaching = path === "/teaching" || path.startsWith("/teaching/");
@@ -67,22 +69,32 @@ export function AppShell({ children }) {
       return undefined;
     }
     let live = true;
+    let timer = 0;
     setGradingBadge(0);
     setIntakeBadge(0);
-    call("/api/practice/papers?limit=1")
-      .then((body) => {
-        if (!live) return;
-        const badges = body && body.nav_badges ? body.nav_badges : null;
-        setGradingBadge(badges ? Number(badges.grading_ready_papers) || 0 : 0);
-        setIntakeBadge(badges ? Number(badges.intake_missing_papers) || 0 : 0);
-      })
-      .catch(() => {
-        if (!live) return;
-        setGradingBadge(0);
-        setIntakeBadge(0);
-      });
+    function read() {
+      call("/api/practice/papers?limit=1")
+        .then((body) => {
+          if (!live) return;
+          const badges = body && body.nav_badges ? body.nav_badges : null;
+          setGradingBadge(badges ? Number(badges.grading_ready_papers) || 0 : 0);
+          setIntakeBadge(badges ? Number(badges.intake_missing_papers) || 0 : 0);
+        })
+        .catch(() => {
+          if (!live) return;
+          setGradingBadge(0);
+          setIntakeBadge(0);
+        });
+    }
+    read();
+    const unsubscribe = subscribeBadgeRefresh(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, 800);
+    });
     return () => {
       live = false;
+      window.clearTimeout(timer);
+      unsubscribe();
     };
   }, [session, sessionUser]);
 
@@ -126,6 +138,7 @@ export function AppShell({ children }) {
             <>
               <p className="font-label text-label-sm text-light-on-surface-variant">教学闭环</p>
               <nav className="flex flex-col gap-gutter-xs" aria-label="主导航">
+                <NavLink to="/today" on={onToday} icon="home" label="今日待办" onClick={close} />
                 <NavLink to="/" on={onCompose} icon="book" label="题库与组卷" onClick={close} />
                 <NavLink to="/knowledge" on={onKnowledge} icon="database" label="知识库" onClick={close} />
                 <NavLink to="/teaching" on={onTeaching} icon="timeline" label="备课与课次" onClick={close} />
@@ -150,9 +163,10 @@ export function AppShell({ children }) {
           <SessionBar onAdmin={onAdmin} onNavigate={close} />
         </div>
       </aside>
-      <div className="lg:pl-[240px] min-h-screen pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
+      <div className="lg:pl-[240px] min-h-screen pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0"><PageBoundary resetKey={path}>{children}</PageBoundary></div>
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant pb-[env(safe-area-inset-bottom)]" aria-label="快捷导航">
-        <div className="grid grid-cols-4 h-16 max-h-16">
+        <div className="grid grid-cols-5 h-16 max-h-16">
+          <Tab to="/today" on={onToday} icon="home" label="今日" onClick={close} />
           <Tab to="/" on={onCompose} icon="book" label="题库" onClick={close} />
           <Tab to="/intake" on={onIntake} icon="inbox" label="收卷" badge={intakeBadge} onClick={close} />
           <Tab to="/grading" on={onGrade} icon="grade" label="批改" badge={gradingBadge} onClick={close} />

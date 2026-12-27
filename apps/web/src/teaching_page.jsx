@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { ALL_SUBJECTS, isoToday, loadEnabledSubjects } from "./academic_subjects.js";
 import { call as apiCall } from "./auth.js";
+import { formatMathText } from "./math_text.js";
+import { studentLabel } from "./student_label.js";
 import { TeachingBoardRecovery } from "./teaching_board_recovery.jsx";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 
@@ -25,6 +28,7 @@ const MODES = [
   ["individual", "个人"],
   ["personalized", "个性化"],
 ];
+const STEP_TYPES = { note: "讲解", card: "知识卡", question: "例题", interactive: "互动" };
 const KINDS = [
   ["answered", "本人实作"],
   ["observed_oral", "口头观察"],
@@ -45,15 +49,17 @@ const ATTEND = [
 ];
 
 export function TeachingPage({ call = apiCall, navigate = null }) {
-  const [view, setView] = useState("plans");
-  const [subject, setSubject] = useState("math");
+  const [opened] = useState(openedFromLink);
+  const [view, setView] = useState(opened.sessionId ? "sessions" : "plans");
+  const [subject, setSubject] = useState(opened.subject || "math");
+  const [subjects, setSubjects] = useState(ALL_SUBJECTS);
   const [plans, setPlans] = useState([]);
   const [courses, setCourses] = useState([]);
   const [students, setStudents] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [sessions, setSessions] = useState([]);
-  const [courseId, setCourseId] = useState("");
-  const [sessionId, setSessionId] = useState("");
+  const [courseId, setCourseId] = useState(opened.courseId);
+  const [sessionId, setSessionId] = useState(opened.sessionId);
   const [preview, setPreview] = useState(null);
   const [activity, setActivity] = useState(null);
   const [fileId, setFileId] = useState("");
@@ -63,18 +69,50 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
   const [courseTitle, setCourseTitle] = useState("");
   const [picked, setPicked] = useState([]);
   const [sessionTitle, setSessionTitle] = useState("");
-  const [sessionDate, setSessionDate] = useState("2026-12-16");
+  const [sessionDate, setSessionDate] = useState(isoToday);
   const [sourcePlan, setSourcePlan] = useState("");
   const [stepTitle, setStepTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [taught, setTaught] = useState([]);
   const [attendance, setAttendance] = useState({});
+  const [attendanceReady, setAttendanceReady] = useState("");
   const [activityTitle, setActivityTitle] = useState("课堂练习");
   const [delivery, setDelivery] = useState("common");
   const [questionId, setQuestionId] = useState("");
   const [kind, setKind] = useState("answered");
   const [verdict, setVerdict] = useState("");
   const [studentId, setStudentId] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    loadEnabledSubjects().then((rows) => {
+      if (live && rows.length) setSubjects(rows);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  /** Attendance is per lesson. Saved rows come back first, so an untouched student keeps the saved status. */
+  useEffect(() => {
+    setAttendance({});
+    setAttendanceReady("");
+    if (!sessionId) return undefined;
+    let live = true;
+    call("/api/practice/teaching/sessions/" + sessionId)
+      .then((body) => {
+        if (!live) return;
+        const rows = body && Array.isArray(body.attendance) ? body.attendance : [];
+        setAttendance(Object.fromEntries(rows.map((row) => [row.student_id, { status: row.attendance_status, note: row.observation_note || "" }])));
+        setAttendanceReady(sessionId);
+      })
+      .catch((reason) => {
+        if (live) setError(reason.message || "出勤记录没有载入，请重新选择这节课");
+      });
+    return () => {
+      live = false;
+    };
+  }, [call, sessionId]);
 
   useEffect(() => {
     let live = true;
@@ -95,7 +133,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
           (item) => item.subject_id === subject && item.question_approved && item.answer_approved && !item.retired,
         );
         setQuestions(approved);
-        if (!questionId && approved[0]) setQuestionId(approved[0].question_version_id);
+        setQuestionId(approved[0] ? approved[0].question_version_id : "");
       })
       .catch((reason) => {
         if (live) setError(reason.message || "请求被拒绝");
@@ -113,7 +151,13 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
     let live = true;
     call("/api/practice/teaching/sessions?course_id=" + courseId + "&subject_id=" + subject)
       .then((body) => {
-        if (live) setSessions(body.sessions || []);
+        if (!live) return;
+        const rows = body.sessions || [];
+        setSessions(rows);
+        if (opened.sessionId && rows.some((item) => item.session_id === opened.sessionId)) {
+          pickSession(opened.sessionId, rows);
+          opened.sessionId = "";
+        }
       })
       .catch((reason) => {
         if (live) setError(reason.message || "请求被拒绝");
@@ -123,28 +167,59 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
     };
   }, [call, courseId, subject]);
 
+  function changeSubject(next) {
+    setSubject(next);
+    setCourseId("");
+    setPicked([]);
+    setSourcePlan("");
+    setPlanForm(emptyPlan());
+    pickSession("", []);
+    setNotice("");
+  }
+
+  function pickSession(id, rows) {
+    const next = rows.find((item) => item.session_id === id);
+    setSessionId(id);
+    setStepTitle((next && next.planned_steps[0] && next.planned_steps[0].title) || "");
+    setSummary((next && next.summary) || "");
+    setTaught((next && next.taught_step_ids) || []);
+    setPreview(null);
+    setActivity(null);
+    setFileId("");
+  }
+
+  function patchStep(index, fields) {
+    setPlanForm((current) => ({ ...current, steps: current.steps.map((step, at) => (at === index ? { ...step, ...fields } : step)) }));
+  }
+
+  function moveStep(index, by) {
+    setPlanForm((current) => {
+      const steps = current.steps.slice();
+      const [taken] = steps.splice(index, 1);
+      steps.splice(index + by, 0, taken);
+      return { ...current, steps };
+    });
+  }
+
+  const nameOf = (id) => studentLabel(id, students);
   const session = sessions.find((item) => item.session_id === sessionId) || null;
   const course = courses.find((item) => item.course_id === courseId) || null;
 
   async function savePlan(event) {
     event.preventDefault();
     setError("");
-    const step = {
-      step_id: planForm.stepId,
-      step_type: "note",
-      title: planForm.stepTitle || planForm.title,
-      public_body: planForm.publicBody,
-      teacher_note: planForm.teacherNote,
-      reveal_answer: false,
-    };
+    const steps = planForm.steps.map((step, index) => ({ ...step, title: step.title.trim() || planForm.title + (index ? " " + (index + 1) : "") }));
     const payload = {
       subject_id: subject,
       title: planForm.title,
-      plan_kind: "template",
+      plan_kind: planForm.source ? planForm.source.plan_kind : "template",
+      textbook_node_ids: (planForm.source && planForm.source.textbook_node_ids) || [],
+      point_ids: (planForm.source && planForm.source.point_ids) || [],
+      method_ids: (planForm.source && planForm.source.method_ids) || [],
       scope: planForm.scope,
       path_mode: planForm.pathMode,
-      steps: [step],
-      status: "active",
+      steps,
+      status: (planForm.source && planForm.source.status) || "active",
     };
     try {
       const path = planForm.planId
@@ -192,11 +267,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
         }),
       });
       setSessions((current) => [saved, ...current.filter((item) => item.session_id !== saved.session_id)]);
-      setSessionId(saved.session_id);
-      setStepTitle((saved.planned_steps[0] && saved.planned_steps[0].title) || "");
-      setSummary(saved.summary || "");
-      setTaught(saved.taught_step_ids || []);
-      setPreview(null);
+      pickSession(saved.session_id, [saved]);
       setNotice("已创建课次。调整本节课不影响原模板");
     } catch (reason) {
       setError(reason.message || "请求被拒绝");
@@ -260,10 +331,11 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
     event.preventDefault();
     if (!session || !course) return;
     setError("");
+    if (attendanceReady !== session.session_id) return;
     const items = course.student_ids.map((id) => ({
       student_id: id,
-      attendance_status: attendance[id] || "planned",
-      observation_note: "",
+      attendance_status: (attendance[id] && attendance[id].status) || "planned",
+      observation_note: (attendance[id] && attendance[id].note) || "",
     }));
     try {
       await call("/api/practice/teaching/sessions/" + session.session_id + "/attendance", {
@@ -364,10 +436,8 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
       </div>
       <label className={label}>
         学科
-        <select id="teaching-subject" className={field} value={subject} onChange={(event) => setSubject(event.target.value)}>
-          <option value="math">数学</option>
-          <option value="chinese">语文</option>
-          <option value="english">英语</option>
+        <select id="teaching-subject" className={field} value={subject} onChange={(event) => changeSubject(event.target.value)}>
+          {subjects.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
         </select>
       </label>
       {error ? <p role="alert" className="font-body text-body-md text-light-error">{error}</p> : null}
@@ -389,10 +459,27 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                 {PATHS.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
               </select>
             </label>
-            <label className={label}>步骤标题<input id="plan-step" className={field} value={planForm.stepTitle} onChange={(event) => setPlanForm({ ...planForm, stepTitle: event.target.value })} /></label>
-            <label className={label}>公开展示<textarea id="plan-public" className={field} value={planForm.publicBody} onChange={(event) => setPlanForm({ ...planForm, publicBody: event.target.value })} /></label>
-            <label className={label}>教师私评<textarea id="plan-note" className={field} value={planForm.teacherNote} onChange={(event) => setPlanForm({ ...planForm, teacherNote: event.target.value })} /></label>
+            {planForm.steps.map((step, index) => {
+              const tail = index ? "-" + index : "";
+              return (
+                <fieldset key={index} className="border border-light-outline-variant rounded-md p-gutter-sm flex flex-col gap-gutter-sm min-w-0">
+                  <legend className={label}>第 {index + 1} 步 · {STEP_TYPES[step.step_type] || step.step_type}</legend>
+                  <label className={label}>步骤标题<input id={"plan-step" + tail} className={field} value={step.title} onChange={(event) => patchStep(index, { title: event.target.value })} /></label>
+                  <label className={label}>公开展示<textarea id={"plan-public" + tail} className={field} value={step.public_body} onChange={(event) => patchStep(index, { public_body: event.target.value })} /></label>
+                  <label className={label}>教师私评<textarea id={"plan-note" + tail} className={field} value={step.teacher_note} onChange={(event) => patchStep(index, { teacher_note: event.target.value })} /></label>
+                  {planForm.steps.length > 1 ? (
+                    <div className="flex flex-wrap gap-gutter-xs">
+                      <button type="button" className={btnOutline} disabled={index === 0} onClick={() => moveStep(index, -1)}>上移</button>
+                      <button type="button" className={btnOutline} disabled={index === planForm.steps.length - 1} onClick={() => moveStep(index, 1)}>下移</button>
+                      <button type="button" className={btnOutline} onClick={() => setPlanForm((current) => ({ ...current, steps: current.steps.filter((_, at) => at !== index) }))}>删除这一步</button>
+                    </div>
+                  ) : null}
+                </fieldset>
+              );
+            })}
+            <button type="button" className={btnOutline} disabled={planForm.steps.length >= 30} onClick={() => setPlanForm((current) => ({ ...current, steps: [...current.steps, emptyStep()] }))}>添加一步</button>
             <button type="submit" className={btnPrimary}>保存教案</button>
+            {planForm.planId ? <button type="button" className={btnOutline} onClick={() => setPlanForm(emptyPlan())}>放弃修改，新建教案</button> : null}
           </form>
           <ul className="flex flex-col gap-gutter-xs">
             {plans.map((plan) => (
@@ -401,16 +488,13 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                   type="button"
                   className={btnOutline}
                   onClick={() => {
-                    const step = (plan.steps && plan.steps[0]) || {};
                     setPlanForm({
                       planId: plan.plan_id,
                       title: plan.title,
                       scope: plan.scope,
                       pathMode: plan.path_mode,
-                      stepId: step.step_id || "",
-                      stepTitle: step.title || "",
-                      publicBody: step.public_body || "",
-                      teacherNote: step.teacher_note || "",
+                      source: plan,
+                      steps: plan.steps && plan.steps.length ? plan.steps.map((step) => ({ ...step })) : [emptyStep()],
                     });
                   }}
                 >
@@ -449,7 +533,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
           <ul className="flex flex-col gap-gutter-xs">
             {courses.map((item) => (
               <li key={item.course_id}>
-                <button type="button" className={item.course_id === courseId ? btnPrimary : btnOutline} onClick={() => setCourseId(item.course_id)}>
+                <button type="button" className={item.course_id === courseId ? btnPrimary : btnOutline} onClick={() => { setCourseId(item.course_id); pickSession("", []); }}>
                   {item.title}
                 </button>
               </li>
@@ -464,7 +548,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
             <p className="font-body text-body-md">调整本节课不影响原模板</p>
             <label className={label}>
               小班
-              <select id="session-course" className={field} value={courseId} onChange={(event) => setCourseId(event.target.value)}>
+              <select id="session-course" className={field} value={courseId} onChange={(event) => { setCourseId(event.target.value); pickSession("", []); }}>
                 <option value="">选择小班</option>
                 {courses.map((item) => <option key={item.course_id} value={item.course_id}>{item.title}</option>)}
               </select>
@@ -481,22 +565,15 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
               </select>
             </label>
             <label className={label}>课次标题<input id="session-title" className={field} value={sessionTitle} onChange={(event) => setSessionTitle(event.target.value)} /></label>
-            <label className={label}>日期<input id="session-date" className={field} value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} /></label>
+            <label className={label}>日期<input id="session-date" type="date" className={field} value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} /></label>
             <button type="submit" className={btnPrimary}>从教案创建课次</button>
           </form>
           {sessions.length ? (
             <label className={label}>
               已有课次
-              <select id="session-pick" className={field} value={sessionId} onChange={(event) => {
-                const next = sessions.find((item) => item.session_id === event.target.value);
-                setSessionId(event.target.value);
-                setStepTitle((next && next.planned_steps[0] && next.planned_steps[0].title) || "");
-                setSummary((next && next.summary) || "");
-                setTaught((next && next.taught_step_ids) || []);
-                setPreview(null);
-              }}>
+              <select id="session-pick" className={field} value={sessionId} onChange={(event) => pickSession(event.target.value, sessions)}>
                 <option value="">选择课次</option>
-                {sessions.map((item) => <option key={item.session_id} value={item.session_id}>{item.title}</option>)}
+                {sessions.map((item) => <option key={item.session_id} value={item.session_id}>{[item.scheduled_on, item.title].filter(Boolean).join(" · ")}</option>)}
               </select>
             </label>
           ) : null}
@@ -542,13 +619,13 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                   <h2 className="font-title text-title-md">出勤</h2>
                   {course.student_ids.map((id) => (
                     <label key={id} className={label}>
-                      {id}
-                      <select id={"attend-" + id} className={field} value={attendance[id] || "planned"} onChange={(event) => setAttendance({ ...attendance, [id]: event.target.value })}>
+                      {nameOf(id)}
+                      <select id={"attend-" + id} className={field} disabled={attendanceReady !== sessionId} value={(attendance[id] && attendance[id].status) || "planned"} onChange={(event) => setAttendance({ ...attendance, [id]: { note: "", ...attendance[id], status: event.target.value } })}>
                         {ATTEND.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                       </select>
                     </label>
                   ))}
-                  <button type="submit" className={btnPrimary}>保存出勤</button>
+                  <button type="submit" className={btnPrimary} disabled={attendanceReady !== sessionId}>保存出勤</button>
                 </form>
               ) : null}
               <form className={card} onSubmit={startActivity}>
@@ -563,7 +640,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                 <label className={label}>
                   已核准题目
                   <select id="activity-question" className={field} value={questionId} onChange={(event) => setQuestionId(event.target.value)}>
-                    {questions.map((item) => <option key={item.question_version_id} value={item.question_version_id}>{item.stem}</option>)}
+                    {questions.map((item) => <option key={item.question_version_id} value={item.question_version_id}>{formatMathText(item.stem)}</option>)}
                   </select>
                 </label>
                 <button type="submit" className={btnPrimary}>发起课堂练习</button>
@@ -574,7 +651,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                   <label className={label}>
                     学生
                     <select id="response-student" className={field} value={studentId} onChange={(event) => setStudentId(event.target.value)}>
-                      {activity.target_student_ids.map((id) => <option key={id} value={id}>{id}</option>)}
+                      {activity.target_student_ids.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
                     </select>
                   </label>
                   <label className={label}>
@@ -602,14 +679,15 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
 }
 
 function emptyPlan() {
-  return {
-    planId: "",
-    title: "",
-    scope: "teacher_private",
-    pathMode: "textbook",
-    stepId: "",
-    stepTitle: "",
-    publicBody: "",
-    teacherNote: "",
-  };
+  return { planId: "", title: "", scope: "teacher_private", pathMode: "textbook", source: null, steps: [emptyStep()] };
+}
+
+function emptyStep() {
+  return { step_id: "", step_type: "note", title: "", public_body: "", teacher_note: "", reveal_answer: false };
+}
+
+/** The today page links straight to one lesson. */
+function openedFromLink() {
+  const query = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  return { sessionId: query.get("session") || "", courseId: query.get("course") || "", subject: query.get("subject") || "" };
 }

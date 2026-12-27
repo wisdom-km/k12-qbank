@@ -37,7 +37,7 @@ def start_run(
     if page is None:
         return _refuse(logger, request_id, started, "not_found")
     paper = getattr(stores, "practice").get_paper(page.paper_id)
-    if paper is None or not _allows(actor_role, actor_id, paper):
+    if paper is None or not _allows(stores, actor_role, actor_id, paper):
         return _refuse(logger, request_id, started, "permission_denied")
     if page.archived_at:
         emit(
@@ -104,7 +104,7 @@ def read_run(
         return _refuse(logger, request_id, started, "not_found")
     page = getattr(stores, "intake").get(run.intake_id)
     paper = None if page is None else getattr(stores, "practice").get_paper(page.paper_id)
-    if paper is None or not _allows(actor_role, actor_id, paper):
+    if paper is None or not _allows(stores, actor_role, actor_id, paper):
         return _refuse(logger, request_id, started, "permission_denied")
     return Ok(run_body(run))
 
@@ -417,10 +417,13 @@ def _audit(
     )
 
 
-def _allows(actor_role: str, actor_id: str, paper: object) -> bool:
+def _allows(stores: object, actor_role: str, actor_id: str, paper: object) -> bool:
     if actor_role == "admin":
         return True
-    return actor_role == "teacher" and str(getattr(paper, "teacher_id", "")) == actor_id
+    if actor_role != "teacher" or str(getattr(paper, "teacher_id", "")) != actor_id:
+        return False
+    auth = getattr(stores, "auth")
+    return bool(auth.allow(actor_id, getattr(paper, "student_id"), getattr(paper, "subject_id")))
 
 
 def _refuse(logger: Logger, request_id: str, started: float, code: str) -> Err:

@@ -20,6 +20,7 @@ _STATUS = {
     "base_url_rejected": 400,
     "config_key_missing": 409,
     "weak_password": 400,
+    "current_password_wrong": 400,
     "not_found": 404,
     "snapshot_not_found": 404,
     "paper_not_found": 404,

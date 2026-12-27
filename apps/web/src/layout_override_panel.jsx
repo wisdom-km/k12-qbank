@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { call, getSession } from "./auth.js";
 import { formatPtCm } from "./layout_canvas_math.js";
 import { btnDangerOutline, btnOutline, btnPrimary, btnSoft, field } from "./ui_tone.js";
+import { ErrorNote } from "./page_states.jsx";
 
 const reviewControl = "h-11 min-h-11 w-auto min-w-[9.5rem] px-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface";
 
@@ -322,9 +323,7 @@ export function LayoutOverridePanel() {
       <h2>逐题排版复核台</h2>
       {notice && <p className="note">{notice}</p>}
       {error && (
-        <p className="error">
-          {error.code}：{error.message}
-        </p>
+        <ErrorNote error={error} />
       )}
       <div className="review-bar flex flex-wrap items-end gap-gutter-sm">
         <label className="flex flex-col justify-end gap-gutter-xs font-label text-label-md">

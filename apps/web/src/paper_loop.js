@@ -56,7 +56,7 @@ export function createPaperActions(io) {
       const code = (reason && reason.code) || "";
       const text = (reason && reason.message) || "";
       io.setErrorCode(code);
-      io.setError(code ? code + "：" + text : text);
+      io.setError(text);
     }
   }
 
@@ -96,6 +96,7 @@ export function createPaperActions(io) {
   }
 
   function issue() {
+    if (issuingNow.current) return undefined;
     const snap = io.get();
     const picked = selectedIds(snap);
     if (picked.length >= 2) return issueMany(picked);
@@ -110,7 +111,10 @@ export function createPaperActions(io) {
           body: JSON.stringify(issueBody(live, io.reviewVersionId, studentId)),
         });
         const posted = acceptResponse(token, generation.current, opened);
-        if (!posted.apply || !posted.body) return;
+        if (!posted.apply || !posted.body) {
+          noteLateIssue(opened);
+          return;
+        }
         rememberPaper(posted.body);
         finishDraft("single");
         if (legacyOff(io.get())) {
@@ -132,7 +136,14 @@ export function createPaperActions(io) {
     });
   }
 
+  /** The teacher moved on while the server was issuing. The paper exists, so it must show in the list. */
+  function noteLateIssue(paper) {
+    if (!paper || !paper.paper_id) return;
+    io.setPapers((rows) => ((rows || []).some((row) => row && row.paper_id === paper.paper_id) ? rows : [paper, ...(rows || [])]));
+  }
+
   function issueMany(studentIds) {
+    if (issuingNow.current) return undefined;
     const token = beginSwitch();
     setIssuing(true);
     return run(async () => {
@@ -389,6 +400,7 @@ function freshKey() {
 
 function unknownResult(reason) {
   if (!reason || reason.status) return !reason;
+  if (reason.code === "network") return true;
   const text = String(reason.message || "");
   return reason.name === "TypeError" || text === "Failed to fetch" || text.indexOf("NetworkError") >= 0;
 }

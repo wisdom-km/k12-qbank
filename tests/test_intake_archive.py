@@ -17,6 +17,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
@@ -533,6 +534,7 @@ class ArchivedReadTest(unittest.TestCase):
         class _Stores:
             intake = _Intake()
             practice = _Practice()
+            auth = SimpleNamespace(allow=lambda *_: True)
             items = None
             files = None
 
@@ -542,6 +544,7 @@ class ArchivedReadTest(unittest.TestCase):
             actor_id=ACTOR_TEACHER_ID,
             actor_role="teacher",
             practice=_Practice(),
+            auth=SimpleNamespace(allow=lambda *_: True),
             files=_Files(),
             intake=_Intake(),
             logger=logger,

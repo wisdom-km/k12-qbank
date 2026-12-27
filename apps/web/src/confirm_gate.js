@@ -64,7 +64,7 @@ export function takeHandOut(view, token, currentGeneration, outcome, currentPape
         ...view,
         message: "",
         errorCode: code,
-        error: code ? code + "：" + text : text,
+        error: text,
       },
     };
   }

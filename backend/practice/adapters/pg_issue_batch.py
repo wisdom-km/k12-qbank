@@ -1,4 +1,4 @@
-"""PostgreSQL batch intent. The lock is held until the batch transaction commits."""
+"""PostgreSQL batch intent. Each student is saved at once, so a restart keeps what was already issued."""
 
 from __future__ import annotations
 
@@ -13,14 +13,17 @@ class PgIssueBatches:
         self._pool = pool
 
     def run(self, teacher_id: str, operation_key: str, work: Callable[[object], T]) -> T:
-        def body(conn: Any) -> T:
-            conn.execute(
-                "SELECT pg_advisory_xact_lock(hashtext(%s), hashtext(%s))",
-                ("k12.issue.batch", teacher_id + "\n" + operation_key),
-            )
-            return work(_PgSession(conn, teacher_id, operation_key))
-
-        return _run(self._pool, body)
+        """A session lock outlives each small commit. A dropped connection releases it."""
+        name = ("k12.issue.batch", teacher_id + "\n" + operation_key)
+        with self._pool.connection() as conn:  # type: ignore[attr-defined]
+            conn.execute("SELECT pg_advisory_lock(hashtext(%s), hashtext(%s))", name)
+            conn.commit()
+            try:
+                return work(_PgSession(conn, teacher_id, operation_key))
+            finally:
+                conn.rollback()
+                conn.execute("SELECT pg_advisory_unlock(hashtext(%s), hashtext(%s))", name)
+                conn.commit()
 
     def list_owners(self, operation_key: str) -> list[str]:
         def body(conn: Any) -> list[str]:
@@ -64,6 +67,7 @@ class _PgSession:
             """,
             (self._teacher_id, self._operation_key, intent_digest, batch_id, status),
         )
+        self._conn.commit()
 
     def items(self) -> list[dict[str, str]]:
         rows = self._conn.execute(
@@ -116,6 +120,7 @@ class _PgSession:
                 error_message,
             ),
         )
+        self._conn.commit()
 
 
 def _run(pool: object, work: Callable[[Any], T]) -> T:

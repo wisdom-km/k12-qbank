@@ -289,11 +289,11 @@ describe("admin layout templates", () => {
     await act(async () => {
       button("预览模板 PDF").click();
     });
-    await settle(() => document.body.textContent.includes("validation_failed：页眉与二维码重叠"));
+    await settle(() => document.body.textContent.includes("页眉与二维码重叠"));
     await act(async () => {
       button("删除模板").click();
     });
-    await settle(() => document.body.textContent.includes("default_template_protected：当前默认模板不能删除"));
+    await settle(() => document.body.textContent.includes("当前默认模板不能删除"));
   });
 
   it("keeps is_default when saving the current default template", async () => {
@@ -350,12 +350,12 @@ describe("admin layout templates", () => {
     await act(async () => {
       button("预览模板 PDF").click();
     });
-    await settle(() => document.body.textContent.includes("validation_failed：box_top_gap 不能为空"));
+    await settle(() => document.body.textContent.includes("box_top_gap 不能为空"));
     expect(sent).toBe(0);
     await act(async () => {
       button("保存模板").click();
     });
-    expect(document.body.textContent).toContain("validation_failed：box_top_gap 不能为空");
+    expect(document.body.textContent).toContain("box_top_gap 不能为空");
     expect(sent).toBe(0);
   });
 

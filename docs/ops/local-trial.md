@@ -71,7 +71,7 @@ python -m uvicorn backend.bootstrap.http_app:app --host 127.0.0.1 --port 8775 --
 
 Python 用 conda 环境 `k12-qbank`（3.12）。首启会把这个库迁到仓库里的最新版本。窗口留着。
 
-浏览器打开 `http://127.0.0.1:8775/login`，用引导管理员登录。登录后打开 `http://127.0.0.1:8775/account`。原口令填启动口令，新口令仍要至少 10 位并且同时有字母和数字。看到「口令已更新」之后，其他页面才能写入。没改之前，其他写入会返回 `password_change_required`。
+浏览器打开 `http://127.0.0.1:8775/login`，用引导管理员登录。登录后打开 `http://127.0.0.1:8775/account`。原口令填启动口令，新口令仍要至少 10 位并且同时有字母和数字。看到「密码已更新」之后，其他页面才能写入。没改之前，其他写入会返回 `password_change_required`。
 
 改完之后，把 `K12_BOOTSTRAP_ADMIN_USERNAME` 和 `K12_BOOTSTRAP_ADMIN_PASSWORD` 从窗口里删掉。库里已经有管理员，下次启动不会再创建。
 

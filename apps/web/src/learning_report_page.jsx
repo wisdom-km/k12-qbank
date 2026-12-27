@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ALL_SUBJECTS, loadEnabledSubjects } from "./academic_subjects.js";
 import { call } from "./auth.js";
+import { reasonText } from "./error_text.js";
 import { AbilityRadar, ScoreTrend } from "./report_charts.jsx";
 import { GrowthPanel, PdfExportDialog } from "./report_panels.jsx";
 import { AiDraftButton } from "./report_ai_draft.jsx";
@@ -27,6 +28,10 @@ function labelOf(row) {
   const name = String((row && row.name) || "").trim();
   if (external && name) return external + " · " + name;
   return external || name || String((row && row.student_id) || "");
+}
+
+function emptyScore() {
+  return { title: "", source: "institution", score: "", max: "100", date: "" };
 }
 
 function scoreText(value) {
@@ -71,13 +76,32 @@ export function LearningReportPage() {
   const [entryOpen, setEntryOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [tick, setTick] = useState(0);
-  const [form, setForm] = useState({ title: "", source: "institution", score: "", max: "100", date: "" });
+  const [form, setForm] = useState(emptyScore);
   const [draft, setDraft] = useState(null);
   const [scope, setScope] = useState("term");
   const [termKey, setTermKey] = useState("");
   const [pdfOpen, setPdfOpen] = useState(false);
   const [aiBanner, setAiBanner] = useState(false);
   const [phase, setPhase] = useState("loading");
+  const [actionError, setActionError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [armedScore, setArmedScore] = useState("");
+  const context = [studentId, subject, scope, termKey].join("|");
+  const contextNow = useRef(context);
+  const loadedContext = useRef("");
+  contextNow.current = context;
+
+  /** A draft belongs to one student, subject, and term. It never follows the teacher to the next one. */
+  useEffect(() => {
+    setEditing(false);
+    setDraft(null);
+    setAiBanner(false);
+    setEntryOpen(false);
+    setForm(emptyScore());
+    setActionError("");
+    setArmedScore("");
+    setSaving(false);
+  }, [context]);
 
   useEffect(() => {
     let live = true;
@@ -94,7 +118,7 @@ export function LearningReportPage() {
 
   useEffect(() => {
     let live = true;
-    setPhase("loading");
+    if (loadedContext.current !== context) setPhase("loading");
     setError("");
     const listUrl = "/api/practice/reports/students?subject_id=" + encodeURIComponent(subject);
     call(listUrl)
@@ -120,6 +144,7 @@ export function LearningReportPage() {
           if (!live) return;
           setReport(body);
           setError("");
+          loadedContext.current = context;
           setPhase("ready");
         } catch (reason) {
           if (!live) return;
@@ -175,9 +200,18 @@ export function LearningReportPage() {
       term_key: termKey,
       include_name: includeName ? "1" : "0",
     });
-    const response = await fetch("/api/practice/students/" + studentId + "/report.pdf?" + params.toString(), { credentials: "same-origin" });
+    setActionError("");
+    let response;
+    try {
+      response = await fetch("/api/practice/students/" + studentId + "/report.pdf?" + params.toString(), { credentials: "same-origin" });
+    } catch (reason) {
+      setPdfOpen(false);
+      setActionError(reasonText({ code: "network", message: String(reason) }));
+      return;
+    }
     if (!response.ok) {
-      setError("导出失败");
+      setPdfOpen(false);
+      setActionError("报告没有导出，请稍后重试");
       return;
     }
     const blob = await response.blob();
@@ -194,7 +228,10 @@ export function LearningReportPage() {
 
   async function submitScore(event) {
     event.preventDefault();
-    setError("");
+    if (saving) return;
+    const started = context;
+    setSaving(true);
+    setActionError("");
     try {
       await call("/api/practice/students/" + studentId + "/exam-scores", {
         method: "POST",
@@ -207,11 +244,14 @@ export function LearningReportPage() {
           taken_on: form.date,
         }),
       });
+      if (contextNow.current !== started) return;
       setEntryOpen(false);
-      setForm({ title: "", source: "institution", score: "", max: "100", date: "" });
+      setForm(emptyScore());
       setTick((value) => value + 1);
     } catch (reason) {
-      setError(reason && reason.message ? reason.message : "录入失败");
+      if (contextNow.current === started) setActionError(reasonText(reason, "成绩没有保存"));
+    } finally {
+      if (contextNow.current === started) setSaving(false);
     }
   }
 
@@ -230,6 +270,8 @@ export function LearningReportPage() {
   }
 
   function applyAiDraft(body) {
+    if (contextNow.current !== context) return;
+    if (editing && !window.confirm("正在编辑的评价会被 AI 草稿替换，继续吗？")) return;
     const scores = {};
     for (const row of dimensions) scores[row.key] = row.score === null || row.score === undefined ? "" : String(row.score);
     setDraft({
@@ -255,6 +297,10 @@ export function LearningReportPage() {
 
   async function saveReview(event) {
     event.preventDefault();
+    if (saving || !draft) return;
+    const started = context;
+    setSaving(true);
+    setActionError("");
     const ability = {};
     for (const key of ABILITY_KEYS) {
       const raw = String(draft[key] ?? "").trim();
@@ -274,23 +320,31 @@ export function LearningReportPage() {
           term_key: scope === "term" ? termKey : "",
         }),
       });
+      if (contextNow.current !== started) return;
       setEditing(false);
       setAiBanner(false);
       setTick((value) => value + 1);
     } catch (reason) {
-      setError(reason && reason.message ? reason.message : "保存失败");
+      if (contextNow.current === started) setActionError(reasonText(reason, "评价没有保存，内容还在下面"));
+    } finally {
+      if (contextNow.current === started) setSaving(false);
     }
   }
 
   async function removeScore(scoreId) {
-    setError("");
+    if (armedScore !== scoreId) {
+      setArmedScore(scoreId);
+      return;
+    }
+    setArmedScore("");
+    setActionError("");
     try {
       await call("/api/practice/students/" + studentId + "/exam-scores/" + scoreId + "?subject_id=" + encodeURIComponent(subject), {
         method: "DELETE",
       });
       setTick((value) => value + 1);
     } catch (reason) {
-      setError(reason && reason.message ? reason.message : "删除失败");
+      setActionError(reasonText(reason, "成绩没有删除"));
     }
   }
 
@@ -353,6 +407,7 @@ export function LearningReportPage() {
           </div>
         </div>
         {phase === "failed" && error ? <p className="font-body text-body-md text-light-error" role="alert">{error}</p> : null}
+        {actionError ? <p className="font-body text-body-md text-light-error" role="alert">{actionError}</p> : null}
         {phase === "empty" ? (
           <section className={card} aria-label="学科空态">
             <h2 className="font-title text-title-lg">当前学科暂无已授权学生或学习数据</h2>
@@ -399,7 +454,7 @@ export function LearningReportPage() {
             <label className="font-label text-label-md">满分<input name="exam-max" className={field} inputMode="decimal" value={form.max} onChange={(event) => setForm({ ...form, max: event.target.value })} /></label>
             <label className="font-label text-label-md">测试日期<input name="exam-date" type="date" className={field} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /></label>
             <div className="flex flex-wrap items-center gap-gutter-sm">
-              <button type="submit" className={btnPrimary}>保存成绩</button>
+              <button type="submit" className={btnPrimary} disabled={saving}>保存成绩</button>
               <button type="button" className={btnOutline} onClick={() => setEntryOpen(false)}>取消</button>
             </div>
           </form>
@@ -467,7 +522,7 @@ export function LearningReportPage() {
                 <label className="font-label text-label-md">薄弱<input name="review-weaknesses" className={field} value={draft.weaknesses} onChange={(event) => setDraft({ ...draft, weaknesses: event.target.value })} /></label>
                 <label className="font-label text-label-md">建议<input name="review-suggestions" className={field} value={draft.suggestions} onChange={(event) => setDraft({ ...draft, suggestions: event.target.value })} /></label>
                 <div className="flex flex-wrap items-center gap-gutter-sm">
-                  <button type="submit" className={btnPrimary}>保存评价</button>
+                  <button type="submit" className={btnPrimary} disabled={saving}>保存评价</button>
                   <button type="button" className={btnOutline} onClick={() => setDraft({ ...draft, strengths: auto.strengths || "", weaknesses: auto.weaknesses || "", suggestions: auto.suggestions || "" })}>一键填入数据摘要</button>
                   {draft.suggested && Object.keys(draft.suggested).length ? <button type="button" className={btnOutline} onClick={adoptSuggested}>采用参考六维分</button> : null}
                   <button type="button" className={btnOutline} onClick={() => setEditing(false)}>取消</button>
@@ -493,7 +548,7 @@ export function LearningReportPage() {
                   </span>
                   <span className="flex items-center gap-gutter-xs shrink-0">
                     <span className="font-mono text-mono-md tabular-nums">{scoreText(row.score)} / {scoreText(row.max_score)}</span>
-                    {row.score_id ? <button type="button" className="font-label text-label-sm text-light-error" onClick={() => removeScore(row.score_id)}>删除</button> : null}
+                    {row.score_id ? <button type="button" className="font-label text-label-sm text-light-error" onClick={() => removeScore(row.score_id)}>{armedScore === row.score_id ? "再点一次删除" : "删除"}</button> : null}
                   </span>
                 </div>
               ))}

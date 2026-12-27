@@ -1,6 +1,7 @@
 /** Standalone intake desk. The teacher page no longer stacks this panel underneath compose. */
 
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { call } from "./auth.js";
 import { IntakePanel } from "./intake_panel.jsx";
 import { isAbortError, trackRequest } from "./stale_request.js";
@@ -8,6 +9,7 @@ import { isAbortError, trackRequest } from "./stale_request.js";
 const PAGE = 30;
 
 export function IntakePage() {
+  const navigate = useNavigate();
   const [papers, setPapers] = useState([]);
   const [students, setStudents] = useState([]);
   const [error, setError] = useState("");
@@ -69,6 +71,7 @@ export function IntakePage() {
         students={students}
         call={call}
         serverFilter
+        onOpen={navigate}
         filter={filter}
         onFilter={chooseFilter}
         hasMore={hasMore}

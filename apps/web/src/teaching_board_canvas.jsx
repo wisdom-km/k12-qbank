@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { reasonText } from "./error_text.js";
 import { btnOutline, btnPrimary, field } from "./ui_tone.js";
 
 const WHITE = "absolute inset-0 z-30 bg-white text-black p-gutter-sm flex flex-col gap-gutter-sm min-w-0";
@@ -11,7 +12,10 @@ export function useTeachingBoard(sessionId, call, active) {
   const [strokes, setStrokes] = useState([]);
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState("");
+  const [wet, setWet] = useState(null);
   const dirty = useRef(false);
+  const version = useRef(0);
+  const sending = useRef(false);
   const drawing = useRef(null);
   const svgRef = useRef(null);
   const strokesRef = useRef([]);
@@ -44,37 +48,75 @@ export function useTeachingBoard(sessionId, call, active) {
   useEffect(() => {
     if (!dirty.current) return undefined;
     const handle = setTimeout(() => {
-      persist(call, url, strokesRef.current, noteRef.current, dirty, setStrokes, setNote, setProblem);
+      persist();
     }, 400);
     return () => clearTimeout(handle);
   }, [strokes, note, call, url]);
 
-  function changeNote(value) {
+  function touch() {
     dirty.current = true;
+    version.current += 1;
+  }
+
+  /** One request at a time. Ink drawn while it is on the way is kept and sent next. */
+  async function persist() {
+    if (sending.current) return;
+    sending.current = true;
+    const sent = version.current;
+    try {
+      const body = await call(url, {
+        method: "PUT",
+        body: JSON.stringify({ strokes: strokesRef.current, board_note: noteRef.current }),
+      });
+      setProblem("");
+      if (version.current === sent) {
+        dirty.current = false;
+        if (body && Array.isArray(body.strokes)) {
+          setStrokes(body.strokes);
+          setNote(typeof body.board_note === "string" ? body.board_note : "");
+        }
+      }
+    } catch (reason) {
+      setProblem(reasonText(reason, "板书没有保存") + "，笔迹还在，请点「暂存板书」重试");
+      return;
+    } finally {
+      sending.current = false;
+    }
+    if (version.current !== sent) persist();
+  }
+
+  function changeNote(value) {
+    touch();
     setNote(String(value || "").slice(0, 1000));
   }
 
   function save() {
-    persist(call, url, strokesRef.current, noteRef.current, dirty, setStrokes, setNote, setProblem);
+    persist();
   }
 
   function clear() {
-    dirty.current = false;
+    if ((strokesRef.current.length || noteRef.current) && !window.confirm("清空后不能恢复，确定清空板书？")) return;
+    touch();
     drawing.current = null;
+    setWet(null);
     setStrokes([]);
     setNote("");
-    persist(call, url, [], "", dirty, setStrokes, setNote, setProblem);
+    strokesRef.current = [];
+    noteRef.current = "";
+    persist();
   }
 
   function locate(event) {
     const node = svgRef.current;
     if (!node) return null;
+    /** The drawing keeps its 5:3 shape inside a wider screen, so the browser's own matrix is the only exact map. */
+    const matrix = typeof node.getScreenCTM === "function" && typeof DOMPoint === "function" ? node.getScreenCTM() : null;
+    if (matrix) return within(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()));
     const box = node.getBoundingClientRect();
     if (!box.width || !box.height) return null;
     const x = ((event.clientX - box.left) / box.width) * 1000;
     const y = ((event.clientY - box.top) / box.height) * 600;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    return within({ x, y });
   }
 
   function pointerDown(event) {
@@ -87,6 +129,7 @@ export function useTeachingBoard(sessionId, call, active) {
       drawing.current = { tool, points: [point] };
     }
     if (tool === "eraser") eraseAt(point);
+    else setWet([point]);
   }
 
   function pointerMove(event) {
@@ -99,13 +142,15 @@ export function useTeachingBoard(sessionId, call, active) {
     }
     if (drawing.current.points.length >= 500) return;
     drawing.current.points.push(point);
+    setWet(drawing.current.points.slice());
   }
 
   function pointerUp() {
     const draft = drawing.current;
     drawing.current = null;
+    setWet(null);
     if (!draft || draft.tool !== "pen" || !draft.points.length) return;
-    dirty.current = true;
+    touch();
     setStrokes((current) => {
       if (current.length >= 200) return current;
       return current.concat([{ ...PEN, points: draft.points }]);
@@ -113,7 +158,7 @@ export function useTeachingBoard(sessionId, call, active) {
   }
 
   function eraseAt(point) {
-    dirty.current = true;
+    touch();
     setStrokes((current) => current.filter((stroke) => !hits(stroke, point)));
   }
 
@@ -122,6 +167,7 @@ export function useTeachingBoard(sessionId, call, active) {
     tool,
     surface,
     strokes,
+    wet,
     note,
     problem,
     svgRef,
@@ -193,6 +239,7 @@ export function TeachingBoardLayer({ board }) {
             strokeLinejoin="round"
           />
         ))}
+        {board.wet ? <polyline points={board.wet.map((point) => point.x + "," + point.y).join(" ")} fill="none" stroke={PEN.color} strokeWidth={PEN.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
       </svg>
     </div>
   );
@@ -207,18 +254,8 @@ function hits(stroke, point) {
   });
 }
 
-function persist(call, url, nextStrokes, nextNote, dirty, setStrokes, setNote, setProblem) {
-  call(url, {
-    method: "PUT",
-    body: JSON.stringify({ strokes: nextStrokes, board_note: nextNote }),
-  }).then((body) => {
-    dirty.current = false;
-    setProblem("");
-    if (!body || !Array.isArray(body.strokes)) return;
-    setStrokes(body.strokes);
-    setNote(typeof body.board_note === "string" ? body.board_note : "");
-  }).catch((reason) => {
-    dirty.current = false;
-    setProblem((reason && reason.message) || "板书暂存失败");
-  });
+function within(point) {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  if (point.x < 0 || point.x > 1000 || point.y < 0 || point.y > 600) return null;
+  return { x: Math.round(point.x * 10) / 10, y: Math.round(point.y * 10) / 10 };
 }

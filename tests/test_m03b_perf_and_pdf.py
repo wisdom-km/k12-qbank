@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unittest
+from types import SimpleNamespace
 
 from backend.catalog.adapters.memory import MemoryApprovals
 from backend.catalog.adapters.memory_publications import MemoryPublications
@@ -221,6 +222,7 @@ class M03bPdfAndReuseTest(unittest.TestCase):
             actor_id=_TEACHER,
             actor_role="teacher",
             practice=_Practice(),
+            auth=SimpleNamespace(allow=lambda *_: True),
             files=self.files,
             intake=_Intake(),
             logger=self.logger,

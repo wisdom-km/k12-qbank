@@ -18,7 +18,7 @@ def sync_written_decision(
     logger: Logger,
     request_id: str,
 ) -> None:
-    """Idempotent. A retry that did not insert must not call this."""
+    """Call once per decision. A retry asks already_folded first."""
     if str(getattr(decision, "voided_at", "") or ""):
         return
     started = time.perf_counter()
@@ -64,6 +64,23 @@ def sync_written_decision(
         paper_id,
         str(getattr(decision, "decision_id", "") or ""),
     )
+
+
+def already_folded(mistakes: object, decision: object) -> bool:
+    """The conclusion commits first. When the mistake write then failed, the teacher's retry must finish it."""
+    paper_id = str(getattr(decision, "paper_id", "") or "")
+    order_no = int(getattr(decision, "order_no", 0) or 0)
+    decision_id = str(getattr(decision, "decision_id", "") or "")
+    record = (
+        mistakes.find_by_verification(paper_id, order_no)  # type: ignore[attr-defined]
+        or mistakes.find_by_correction(paper_id, order_no)  # type: ignore[attr-defined]
+        or mistakes.get_by_source(paper_id, order_no)  # type: ignore[attr-defined]
+    )
+    if record is None:
+        return False
+    if record.source_decision_id == decision_id:
+        return True
+    return any(row.decision_id == decision_id for row in mistakes.events(record.mistake_id))  # type: ignore[attr-defined]
 
 
 def _question_version(items: object, paper: object, paper_id: str, order_no: int) -> str:
