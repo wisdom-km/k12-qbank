@@ -136,8 +136,11 @@ def chrome_of(params: LayoutParams) -> dict[str, object]:
     }
 
 
-def dump_layout(params: LayoutParams) -> str:
-    return json.dumps(chrome_of(params), ensure_ascii=False, separators=(",", ":"))
+def dump_layout(params: LayoutParams, heading: list[list[object]] | None = None) -> str:
+    chrome = chrome_of(params)
+    if heading:
+        chrome["heading"] = heading
+    return json.dumps(chrome, ensure_ascii=False, separators=(",", ":"))
 
 
 def flow_place(

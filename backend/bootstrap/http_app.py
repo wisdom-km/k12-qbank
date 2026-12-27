@@ -29,6 +29,7 @@ from backend.bootstrap.stdout_log import StdoutLogger
 from backend.bootstrap.http_errors import error_response
 from backend.bootstrap.http_gate import gate, unsized_body
 from backend.bootstrap.routes_admin import register_admin
+from backend.bootstrap.routes_consolidation import register_consolidation
 from backend.bootstrap.routes_lesson_content import register_lesson_content
 from backend.bootstrap.routes_layout import register_layout
 from backend.bootstrap.routes_layout_templates import register_layout_templates
@@ -121,6 +122,7 @@ def create_app(
     register_personalized(app)
     register_report_share(app)
     register_decision(app)
+    register_consolidation(app)
     register_mistakes(app)
     register_intake(app)
     register_ai(app)

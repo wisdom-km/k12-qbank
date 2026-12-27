@@ -76,7 +76,7 @@ job `review-import` 安装核对页 main，用合成页生成这两份草稿再�
 | 解题方法与错因 | 列写在 [docs/adr/0016-knowledge-and-methods.md](docs/adr/0016-knowledge-and-methods.md)。解题方法的内存端口已接。V028 已建 `knowledge_methods`。错因是建议。 |
 | 知识库与备课 | V033 建教材目录和带版本的知识卡片。V036–V038 建教案、小班、课次、出勤、课堂练习、投影和板书。V041 给题目标主要能力。备课可以从知识点自动排课，不带小班也能上课 |
 | 错题、掌握度和报告 | V034 建错题中心。V035 建掌握度和固定版报告。V039 建学生账号、门户授权和复习卡 |
-| 演进待办 | 按 N10–N14 做，见 [学习闭环](docs/exec-plans/active/n01-review-2026-12-27/06-learning-loop.md)。#103 真实样张实测待进行。局域网打印代理暂缓，不做桌面封装 |
+| 演进待办 | 按 N11–N14 做，见 [学习闭环](docs/exec-plans/active/n01-review-2026-12-27/06-learning-loop.md)。#103 真实样张实测待进行。局域网打印代理暂缓，不做桌面封装 |
 
 ## 命令
 

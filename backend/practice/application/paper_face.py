@@ -62,4 +62,5 @@ def face_kwargs(face: dict[str, str] | None) -> dict[str, str]:
         "grade_snapshot": str(raw.get("grade_snapshot") or ""),
         "term_key": str(raw.get("term_key") or ""),
         "class_name_snapshot": str(raw.get("class_name_snapshot") or ""),
+        "heading": str(raw.get("heading") or ""),
     }

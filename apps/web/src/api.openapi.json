@@ -3500,7 +3500,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DraftBody"
+                "$ref": "#/components/schemas/backend__bootstrap__routes_lesson_content__DraftBody"
               }
             }
           },
@@ -7547,6 +7547,116 @@
         }
       }
     },
+    "/api/practice/consolidation/weak-points": {
+      "get": {
+        "summary": "Weak Points",
+        "operationId": "weak_points_api_practice_consolidation_weak_points_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "math",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/consolidation/preview": {
+      "post": {
+        "summary": "Preview",
+        "operationId": "preview_api_practice_consolidation_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/backend__bootstrap__routes_consolidation__DraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/consolidation/papers": {
+      "post": {
+        "summary": "Papers",
+        "operationId": "papers_api_practice_consolidation_papers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueSheetsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/practice/mistakes": {
       "get": {
         "summary": "Index",
@@ -7660,6 +7770,16 @@
               "type": "string",
               "default": "",
               "title": "Cause Category"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Q"
             }
           },
           {
@@ -9576,40 +9696,6 @@
         ],
         "title": "DecisionBody"
       },
-      "DraftBody": {
-        "properties": {
-          "subject_id": {
-            "type": "string",
-            "title": "Subject Id"
-          },
-          "course_id": {
-            "type": "string",
-            "title": "Course Id",
-            "default": ""
-          },
-          "student_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Student Ids",
-            "default": []
-          },
-          "point_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Point Ids"
-          }
-        },
-        "type": "object",
-        "required": [
-          "subject_id",
-          "point_ids"
-        ],
-        "title": "DraftBody"
-      },
       "ExamScoreBody": {
         "properties": {
           "subject_id": {
@@ -9854,6 +9940,50 @@
           "question_version_id"
         ],
         "title": "IssueItem"
+      },
+      "IssueSheetsBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/SheetBody"
+            },
+            "type": "array",
+            "title": "Students"
+          },
+          "operation_key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Operation Key"
+          },
+          "paper_title": {
+            "type": "string",
+            "title": "Paper Title",
+            "default": ""
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "students",
+          "operation_key"
+        ],
+        "title": "IssueSheetsBody"
       },
       "ItemOverview": {
         "properties": {
@@ -11281,6 +11411,87 @@
         "type": "object",
         "title": "SessionBody"
       },
+      "SheetAsk": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "title": "Student Id"
+          },
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids",
+            "default": []
+          },
+          "mistake_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mistake Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_id"
+        ],
+        "title": "SheetAsk"
+      },
+      "SheetBody": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "title": "Student Id"
+          },
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SheetItemBody"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_id",
+          "point_ids",
+          "items"
+        ],
+        "title": "SheetBody"
+      },
+      "SheetItemBody": {
+        "properties": {
+          "question_version_id": {
+            "type": "string",
+            "title": "Question Version Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "practice"
+          },
+          "mistake_id": {
+            "type": "string",
+            "title": "Mistake Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_version_id"
+        ],
+        "title": "SheetItemBody"
+      },
       "SourceCounts": {
         "properties": {
           "adopted": {
@@ -12064,6 +12275,37 @@
         ],
         "title": "GrantBody"
       },
+      "backend__bootstrap__routes_consolidation__DraftBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/SheetAsk"
+            },
+            "type": "array",
+            "title": "Students"
+          },
+          "per_point": {
+            "type": "integer",
+            "title": "Per Point",
+            "default": 2
+          },
+          "include_redo": {
+            "type": "boolean",
+            "title": "Include Redo",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "students"
+        ],
+        "title": "DraftBody"
+      },
       "backend__bootstrap__routes_layout__PreviewBody": {
         "properties": {
           "question_version_ids": {
@@ -12111,6 +12353,40 @@
           "question_version_ids"
         ],
         "title": "PreviewBody"
+      },
+      "backend__bootstrap__routes_lesson_content__DraftBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "course_id": {
+            "type": "string",
+            "title": "Course Id",
+            "default": ""
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids",
+            "default": []
+          },
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "point_ids"
+        ],
+        "title": "DraftBody"
       },
       "backend__bootstrap__routes_personalized__PreviewBody": {
         "properties": {

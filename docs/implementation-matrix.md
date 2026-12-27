@@ -149,7 +149,9 @@ M-14：`GET /api/admin/errors` 只读近 24 小时的 ERROR。`K12_ERROR_WEBHOOK
 
 2026-12-27：Batch N08。不新增迁移，步骤仍存在 `teaching_sessions` 的 jsonb 里，`course_id` 为空表示不带小班。排课规则在 `backend/practice/application/lesson_draft.py`，常错统计在 `class_mistakes.py`，路由在 `backend/bootstrap/routes_lesson_content.py`，网页是 `/teaching` 的「备课」。测试是 `tests/test_n08_lesson_from_content.py` 与 `apps/web/tests/n08_lesson_builder.test.jsx`。PR #193，已合入 main `1e80bc8`。
 
-2026-12-27：Batch N09。不新增迁移、接口或依赖。`WIDGETS` 登记 12 个互动组件，只用于数学。组件在 `apps/web/src/widgets/`，计算在 `maths.js`，拖动和版式在 `stage.jsx`。测试是 `tests/test_n09_widgets.py` 与 `apps/web/tests/n09_widgets.test.jsx`。PR #195，待合入。
+2026-12-27：Batch N09。不新增迁移、接口或依赖。`WIDGETS` 登记 12 个互动组件，只用于数学。组件在 `apps/web/src/widgets/`，计算在 `maths.js`，拖动和版式在 `stage.jsx`。测试是 `tests/test_n09_widgets.py` 与 `apps/web/tests/n09_widgets.test.jsx`。PR #195，已合入 `f7a91bc`。
+
+2026-12-27：Batch N10。不新增迁移或依赖。汇总和排题在 `consolidation.py`，出卷后和错题相连在 `consolidation_link.py`，卷头文字在 `paper_heading.py`，路由是 `routes_consolidation.py`。出卷沿用逐人题单，同一操作标识不重复出卷。测试是 `tests/test_n10_consolidation.py` 与 `apps/web/tests/n10_consolidation.test.jsx`。PR #196，待合入。
 
 | 切片 | 端口 | 内存适配器 | 持久适配器 | core 测试 | 契约测试 | 端到端 | 文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- |

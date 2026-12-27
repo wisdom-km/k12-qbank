@@ -260,6 +260,8 @@ def _flow_faces(paper: Paper, items: tuple[PracticeItem, ...]) -> tuple[PaperPag
         lines: list[tuple[str, float, float, float]] = [
             (header_text(paper.printed_external_id, page_no, count), header_x, header_y, header_size)
         ]
+        if page_no == 1:
+            lines.extend((str(text), float(x), float(y), float(size)) for text, x, y, size in chrome.get("heading") or ())
         boxes: list[tuple[float, float, float, float]] = []
         rules: list[tuple[float, float, float, float]] = []
         for item in group:

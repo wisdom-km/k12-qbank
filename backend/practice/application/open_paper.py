@@ -83,7 +83,7 @@ def open_paper(
         resolved = effective_layout(template_id, templates)
         if isinstance(resolved, Err):
             return _refuse(logger, request_id, time.perf_counter(), resolved.code, resolved.message)
-        flowed = place_flow((seed,), (snapshot,), found, resolved.value)
+        flowed = place_flow((seed,), (snapshot,), found, resolved.value, command.heading)
         if isinstance(flowed, Err):
             return _refuse(logger, request_id, time.perf_counter(), flowed.code, flowed.message)
         copied = flowed[0][0]

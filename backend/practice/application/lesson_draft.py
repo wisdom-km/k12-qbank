@@ -111,7 +111,7 @@ def draft_lesson(
         widget = widget_for(point.name, subject_id)
         if widget in used or budget < 3:
             widget = ""
-        wanted = _spread(fresh_questions, _WEAK_QUESTIONS if weak.get(point_id) else _QUESTIONS)
+        wanted = spread(fresh_questions, _WEAK_QUESTIONS if weak.get(point_id) else _QUESTIONS)
         room = budget - (1 if widget else 0)
         keep_questions = min(len(wanted), max(1, room - len(fresh_cards)))
         keep_cards = min(len(fresh_cards), room - keep_questions)
@@ -139,7 +139,7 @@ def draft_lesson(
     }
 
 
-def _spread(rows: Sequence[DraftQuestion], limit: int) -> list[DraftQuestion]:
+def spread(rows: Sequence[DraftQuestion], limit: int) -> list[DraftQuestion]:
     """One of each difficulty first, easy to hard, then fill up."""
     picked: list[DraftQuestion] = []
     seen: set[str] = set()

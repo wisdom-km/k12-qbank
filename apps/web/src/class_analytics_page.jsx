@@ -80,6 +80,13 @@ export function ClassAnalyticsPage() {
     navigate("/");
   }
 
+  /** The students on screen and their weak points come along. The teacher can still change both. */
+  function practise() {
+    const query = new URLSearchParams({ view: "points" });
+    focus.forEach((row) => query.append("student", row.student_id));
+    navigate("/mistakes?" + query.toString());
+  }
+
   return (
     <main className="w-full min-h-screen p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md lg:gap-gutter-lg bg-light-surface min-w-0">
       <AnalyticsTabs current={knowledgeFocus ? "knowledge" : "class"} />
@@ -119,7 +126,7 @@ export function ClassAnalyticsPage() {
             <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md min-w-0">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <h2 className="font-title text-title-lg text-light-on-surface">{knowledgeFocus ? "班级课时与知识点掌握" : "课时掌握度"}</h2>
-                <button type="button" className={btnText + " whitespace-nowrap"} onClick={compose}>针对薄弱项组卷</button>
+                <button type="button" className={btnText + " whitespace-nowrap"} onClick={practise}>针对薄弱项组卷</button>
               </div>
               {lessons.length === 0 ? <EmptyHint onCompose={compose} /> : (
                 <div className="flex flex-col gap-gutter-sm">

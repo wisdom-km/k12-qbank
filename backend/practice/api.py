@@ -66,6 +66,7 @@ class IssuePaperCommand:
     slots_per_page: int = 1
     layout_kind: str = "slots"
     paper_title: str = ""
+    heading: str = ""
     batch_id: str = ""
     grade_snapshot: str = ""
     term_key: str = ""

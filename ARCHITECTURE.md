@@ -289,6 +289,8 @@ CI 全绿也不等于上表里「未落地」的项目已经在拦。`M-02 RECOR
 | 知识点 → 卡片 | 只取已核准的版本 | `knowledge_cards`、`knowledge_card_versions` |
 | 知识点 → 题 | 按题目版本标注，改题干时带到新版本 | `question_knowledge_tags`、`question_ability_tags` |
 | 错题 → 知识点 | 老师确认的错误作答 → 题目版本 → 标注 | `backend/practice/application/class_mistakes.py` |
+| 知识点 → 巩固单 | 未解决的错题 → 知识点 → 按前置关系和难度排题，纯计算，不写库 | `backend/practice/application/consolidation.py` |
+| 巩固单 → 错题 | 出卷后把原题记作订正、新题记作验证，批改时推进错题状态 | `backend/practice/application/consolidation_link.py` |
 | 知识点 → 一节课 | 按教材顺序和先修关系排步骤，纯计算，不写库 | `backend/practice/application/lesson_draft.py` |
 | 跨切片取数 | 组合根把 knowledge、catalog 的只读结果交给 practice | `backend/bootstrap/routes_lesson_content.py` |
 
@@ -299,5 +301,6 @@ CI 全绿也不等于上表里「未落地」的项目已经在拦。`M-02 RECOR
 3. 不带小班的课次 `course_id` 为空，只有创建它的老师能读，也不能写出勤和课堂练习。
 4. 投影只返回允许公开的字段。加新的步骤字段时，同时改 `teaching_presentation.py` 和它的字段名单测试。
 5. 互动组件用固定的键，登记在 `backend/practice/domain/teaching.py` 的 `WIDGETS`，未知的键拒绝。前端在 `apps/web/src/widgets/index.jsx` 按键选择组件，`tests/test_n09_widgets.py` 比对两边。键不能改名，已存的教案会引用它。目前的组件都是数学的，其他学科不返回。
-6. 统计薄弱点前先过滤授权，只返回人数，不返回是哪几名学生。
+6. 备课统计薄弱点前先过滤授权，只返回人数，不返回是哪几名学生。
+7. 巩固单要列出学生，所以只列当前有授权的。它走现有的逐人批量出卷，不另建一套出卷流程。重复提交不重复出卷，也不重复关联错题。
 

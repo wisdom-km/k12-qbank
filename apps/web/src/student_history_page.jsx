@@ -202,6 +202,7 @@ export function StudentHistoryPage() {
                 <h1 className="font-headline text-headline-lg">{labelOf(history.student)}</h1>
                 <p className="font-body text-body-md text-light-on-surface-variant">{[history.student.grade || "未填年级", history.student.subject_id ? subjectLabel(history.student.subject_id) : "未填学科"].join(" · ")}</p>
               </div>
+              <Link to={"/mistakes?view=points&student=" + encodeURIComponent(studentId)} className={btnText}>出巩固单</Link>
               <Link to={"/reports/" + studentId} className={btnText}>查看学习报告</Link>
             </header>
             {notice ? <p className="font-body text-body-md" role="status">{notice}</p> : null}
