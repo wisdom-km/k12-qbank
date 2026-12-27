@@ -4,7 +4,8 @@
 
 ## 一句话
 
-- 产品：机构老师用网页，把已核验的数学题发给学生、收回纸卷、确认 AI 建议，并安排再练。
+- 产品：机构老师用网页备课上课，把已核验的题发给学生、收回纸卷、确认 AI 建议，再按错题安排巩固。
+- 现在做什么：先看 [PRD 的现行需求](PRD.md#current)，再看 [学习闭环](docs/exec-plans/active/n01-review-2026-12-27/06-learning-loop.md) 的批次表。
 - 范围外：学生在线作答、可登录的家长周报、可编辑 PPT、iOS、跨机构。安卓和桌面壳暂不立项，见 ADR 0055。只读门户是 `/share/{token}`，不建家长账号。见 [PRD.md](PRD.md) 的范围外。
 
 ## 开工前必读
@@ -34,12 +35,13 @@
 | --- | --- |
 | 改界面，不改规则 | [DESIGN.md](DESIGN.md)；ARCHITECTURE 的依赖规则 |
 | 改业务规则 | PRD 里对应的 US 和 AC；ARCHITECTURE 的不变量 R1–R6 |
+| 备课、知识库、题目标注、错题巩固（N07–N14） | [PRD 的现行需求](PRD.md#current)；ARCHITECTURE 末尾「备课、知识库、题库和错题怎么连」；[学习闭环](docs/exec-plans/active/n01-review-2026-12-27/06-learning-loop.md) |
 | 加适配器或换模型 | ARCHITECTURE 的端口；[docs/adr/0005-analysis-ports.md](docs/adr/0005-analysis-ports.md) |
 | 识别建议 | [docs/adr/0045-ai-suggestions.md](docs/adr/0045-ai-suggestions.md)。运行步骤见 [docs/ops/ai.md](docs/ops/ai.md)。测试和 CI 只用 mock |
 | 排查 bug | 先按 request_id 看日志，命令见下；再读 ARCHITECTURE 的运行日志 |
 | 第一段：网页核验、出卷、确认 | [docs/exec-plans/active/rational-number-loop.md](docs/exec-plans/active/rational-number-loop.md)。该计划停在 main `aa629cd`。其后的草稿导入和 ADR 0016 已在 main。产品顺序见 [docs/adr/0015-publication-and-practice.md](docs/adr/0015-publication-and-practice.md) |
 | 登录、授权和审计 | [docs/exec-plans/active/identity-and-audit.md](docs/exec-plans/active/identity-and-audit.md)。`PHASE_SLICES` 含 identity。会话见 [docs/adr/0025-roles-and-session.md](docs/adr/0025-roles-and-session.md)。库见 [docs/adr/0028-postgres-and-memory.md](docs/adr/0028-postgres-and-memory.md) |
-| 拍卷、安卓 | 排在第一段网页之后。PRD 的 US-03、AC-03、AC-06 |
+| 拍卷 | 手机浏览器拍照，步骤见 [docs/ops/intake.md](docs/ops/intake.md)。PRD 的 US-03、AC-03。安卓暂不立项 |
 | 桌面壳 | [docs/adr/0055-web-first-and-lan-print-agent.md](docs/adr/0055-web-first-and-lan-print-agent.md)。Windows 端统一走网页端，放弃打包桌面壳。打印演进走机构单主机轻量打印代理，当前暂缓。0011 原文不改，文末有 2026-12-06 修订 |
 | 改门禁或 `scripts/check*` | 停下问人。读 [docs/gates/HOW-TO-FIX.md](docs/gates/HOW-TO-FIX.md) |
 | 补测试 | ARCHITECTURE 的测试策略；对应 AC |
@@ -87,7 +89,7 @@
 
 ## 容易误导
 
-`catalog` 和 `practice` 在合成数据上出卷并确认。本机 HTTP 使用 FastAPI，页面使用 React，见 [docs/adr/0012-adopt-stack.md](docs/adr/0012-adopt-stack.md)。不设置 `K12_PG_DSN` 时不连接数据库；设置后连接并迁移。HTTP 上的老师来自会话 cookie。页面路径是 `/login`、`/today`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}`、`/roster`、`/mistakes`、`/knowledge`、`/teaching`、`/student` 和 `/share/{token}`。安卓界面仍未选定，见 [docs/adr/0010-stack-and-deploy.md](docs/adr/0010-stack-and-deploy.md)。
+`catalog` 和 `practice` 在合成数据上出卷并确认。本机 HTTP 使用 FastAPI，页面使用 React，见 [docs/adr/0012-adopt-stack.md](docs/adr/0012-adopt-stack.md)。不设置 `K12_PG_DSN` 时不连接数据库；设置后连接并迁移。HTTP 上的老师来自会话 cookie。页面路径是 `/login`、`/today`、`/`、`/intake`、`/grading`、`/papers/{paper_id}/grade`、`/admin`、`/account`、`/settings`、`/analytics`、`/students`、`/students/{student_id}`、`/reports`、`/reports/{student_id}`、`/roster`、`/mistakes`、`/knowledge`、`/teaching`、`/teaching/sessions/{session_id}/present`、`/student` 和 `/share/{token}`。安卓界面仍未选定，见 [docs/adr/0010-stack-and-deploy.md](docs/adr/0010-stack-and-deploy.md)。
 
 契约是 `k12-question-draft` 第 1 版和 `k12-answer-draft` 第 1 版。契约文件有 `$id` 和 `version`，草稿有 `schema_version`。未知版本仍是 `not_draft`，说明里写出收到的版本。见 [docs/adr/0018-schema-version.md](docs/adr/0018-schema-version.md)。核对页 `contracts/` 复制的是这里的同一份 JSON Schema。导入失败的 `code` 是 `not_draft` 或 `answer_conflict`，说明里带字段。核对页写入前的同一类失败是 `CONTRACT`。两边的失败都有 `code`、`message`、`request_id`。草稿不能出卷。
 

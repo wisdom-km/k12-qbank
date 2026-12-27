@@ -2,6 +2,30 @@
 
 分层、不变量和禁止项仍在 [ARCHITECTURE.md](../../ARCHITECTURE.md)。
 
+## 现在有哪些表
+
+2026-12-27 按迁移文件 V001–V041 整理。表结构以迁移文件为准。**再往下是早期各阶段的原文，里面「还不建表」的说法已经过时。**
+
+| 用途 | 表 | 迁移 |
+| --- | --- | --- |
+| 账号和授权 | `users`、`sessions`、`students`、`teacher_grants`、`login_attempts`、`student_subjects`、`student_enrollment_events` | V001、V027 |
+| 审计 | `audit_events` | V001 |
+| 机构设置 | `institution_settings`、`ai_slot_configs` | V023、V026 |
+| 题目和答案 | `approvals`、`questions`、`answers`、`sub_question`、`question_option`、`question_asset`、`answer_part`、`answer_asset` | V002、V004、V005 |
+| 发布和练习册 | `publication`、`publication_asset`、`book`、`book_lesson` | V007、V008、V018 |
+| 知识库 | `knowledge_points`、`knowledge_methods`、`textbook_nodes`、`textbook_lesson_points`、`knowledge_cards`、`knowledge_card_versions`、`knowledge_pack_apply` | V028、V033 |
+| 题目标注 | `question_knowledge_tags`、`question_method_tags`、`question_ability_tags` | V028、V041 |
+| 出卷 | `papers`、`paper_pages`、`practice_item`、`practice_item_box`、`paper_layout_template`、`question_layout_override`、`paper_issue_batch`、`paper_issue_batch_item` | V002、V006、V013、V021、V032 |
+| 收卷和批改 | `files`、`intake_page`、`attempts`、`confirmations`、`ai_run`、`ai_suggestion`、`teacher_decision` | V002、V014、V015、V017 |
+| 错题、掌握度、报告 | `mistake_records`、`mistake_events`、`student_mastery_records`、`student_exam_scores`、`student_report_reviews`、`report_publications`、`parent_share_links` | V025、V029、V034、V035 |
+| 备课和课堂 | `teaching_plans`、`teaching_courses`、`teaching_sessions`、`teaching_attendance`、`classroom_activities`、`classroom_responses`、`teaching_presentation_states`、`teaching_board_drafts` | V036–V038 |
+| 学生网页 | `student_account_links`、`student_portal_grants`、`student_review_cards`、`student_review_events` | V039 |
+| 防重复提交 | `student_create_key`、`roster_import_apply` | V032 |
+
+`figure_geometry` 和 `answer_decision` 仍未建。教案和课次的步骤存在 jsonb 里，每一步有类型、标题，以及卡片、题目版本或互动组件的标识。
+
+## 早期原文
+
 关系数据和文件分开，见 ADR 0009。数据库产品定为 PostgreSQL（ADR 0012）。identity 与审计已有迁移 `V001__init.sql`。不设置 `K12_PG_DSN` 时不连接。题目和答案这一段仍不建表。
 
 核心对象：来源与页、题目版本、答案版本、发布记录、知识点、题目和知识点的关系、学生、老师、负责关系、学生卷、页、照片版本、作答、建议、确认。

@@ -143,9 +143,11 @@ M-14：`GET /api/admin/errors` 只读近 24 小时的 ERROR。`K12_ERROR_WEBHOOK
 
 2026-12-17：Batch M08-A。不新增迁移，迁移仍是 V001–V039。不新增依赖。不新增产品路由。五人一课两轮走现有 HTTP：临时小班不改行政班，备课预览只读，公开投影在揭示前不返回答案且不含教师私有字段，课后板书只追加到课次、不改机构标准教案。共同加个性的五份卷不全相同。未上传的卷不补造收卷证据。换图后的待复核不进班级正式趋势，两个行政班的分母分开。AI 超时后人工批改仍可完成。原题订正不到掌握，独立验证必须换题。学生主动回忆不升级正式掌握。学生 A 读学生 B 或教师接口为 403。退出和停用都使旧会话 401。最后一名管理员不能通过停用或改角色离开管理员。审计正文不含明文密码和学生姓名、学号。正式报告 v1 被 v2 取代后，学生端只见已发布版，既有 parent_share_links 不自动撤销。空库演练证据是 `docs/evidence/trial-pack-drill-v039-2026-12-17.md`。`scripts/drill_trial_v2.py` 只在批量卷手评前补一张校验和不同的合成页，因为无图不能写正式结论，同一字节也不能归到第二张卷。`scripts/drill_trial_pack.py` 未改。当前待合入。M08-B 未实施。实机与运营验证未做。
 
-2026-12-27：Batch N07。V041 新建 `question_ability_tags`，每个题目版本最多一个主要能力，不回填。内存适配器 `MemoryTagger` 和持久适配器 `PgQuestionTagger` 增加 `ability_on_many` 与 `set_ability`。路由在 `backend/bootstrap/routes_tagging.py`，建议规则在 `backend/knowledge/tagging.py`，网页是 `/?view=tagging`。测试是 `tests/test_n07_batch_tagging.py` 与 `apps/web/tests/n07_tagging_desk.test.jsx`。当前待合入。
+2026-12-27：Batch N01～N06 已合入 main，依次是 PR #186、#187、#188、#189、#190、#191。只有 N02 新增迁移，是 V040。各批内容见 CHANGELOG。
 
-2026-12-27：Batch N08。不新增迁移，步骤仍存在 `teaching_sessions` 的 jsonb 里，`course_id` 为空表示不带小班。排课规则在 `backend/practice/application/lesson_draft.py`，常错统计在 `class_mistakes.py`，路由在 `backend/bootstrap/routes_lesson_content.py`，网页是 `/teaching` 的「备课」。测试是 `tests/test_n08_lesson_from_content.py` 与 `apps/web/tests/n08_lesson_builder.test.jsx`。当前待合入。
+2026-12-27：Batch N07。V041 新建 `question_ability_tags`，每个题目版本最多一个主要能力，不回填。内存适配器 `MemoryTagger` 和持久适配器 `PgQuestionTagger` 增加 `ability_on_many` 与 `set_ability`。路由在 `backend/bootstrap/routes_tagging.py`，建议规则在 `backend/knowledge/tagging.py`，网页是 `/?view=tagging`。测试是 `tests/test_n07_batch_tagging.py` 与 `apps/web/tests/n07_tagging_desk.test.jsx`。PR #192，待合入。
+
+2026-12-27：Batch N08。不新增迁移，步骤仍存在 `teaching_sessions` 的 jsonb 里，`course_id` 为空表示不带小班。排课规则在 `backend/practice/application/lesson_draft.py`，常错统计在 `class_mistakes.py`，路由在 `backend/bootstrap/routes_lesson_content.py`，网页是 `/teaching` 的「备课」。测试是 `tests/test_n08_lesson_from_content.py` 与 `apps/web/tests/n08_lesson_builder.test.jsx`。PR #193，待合入。
 
 | 切片 | 端口 | 内存适配器 | 持久适配器 | core 测试 | 契约测试 | 端到端 | 文档 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
