@@ -52,6 +52,7 @@ _STEP_KEYS = {
     "substeps",
     "answer_revealed",
     "answer_text",
+    "widget",
 }
 _ROOT_KEYS = {
     "session_id",

@@ -54,7 +54,7 @@ export function NumberLineWidget() {
         ref={svgRef}
         id="number-line-svg"
         viewBox="0 0 640 140"
-        className="w-full max-w-full h-36 touch-none"
+        className="block w-full h-auto touch-none"
         onPointerMove={move}
         onPointerUp={() => { drag.current = ""; }}
         onPointerCancel={() => { drag.current = ""; }}

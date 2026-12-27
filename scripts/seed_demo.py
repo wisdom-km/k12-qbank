@@ -69,6 +69,28 @@ POINTS = (
     ("kp-demo-multiply", "有理数乘除", ("kp-demo-abs",)),
     ("kp-demo-power", "乘方与混合运算", ("kp-demo-multiply", "kp-demo-subtract")),
 )
+TEXTBOOKS = (
+    ("demo-book-a", "演示教材甲", "七年级上册", "第一章 有理数", (
+        ("正数和负数", ("kp-demo-sign", "kp-demo-class")),
+        ("数轴、相反数与绝对值", ("kp-demo-line", "kp-demo-opposite", "kp-demo-abs")),
+        ("有理数的加减法", ("kp-demo-add", "kp-demo-subtract")),
+        ("有理数的乘除与乘方", ("kp-demo-multiply", "kp-demo-power")),
+    )),
+    ("demo-book-b", "Demo Textbook B", "Grade 7", "Unit 1 Rational Numbers", (
+        ("Numbers on a line", ("kp-demo-line", "kp-demo-abs")),
+        ("Adding and subtracting", ("kp-demo-opposite", "kp-demo-add", "kp-demo-subtract")),
+    )),
+)
+# point, card type, title, sections. Written for the demo, not copied from a book.
+CARDS = (
+    ("kp-demo-sign", "concept", "正数和负数", (("意义", "用正数和负数表示一对意义相反的量。"), ("注意", "0 既不是正数，也不是负数。"))),
+    ("kp-demo-line", "concept", "数轴的三要素", (("定义", "规定了原点、正方向和单位长度的直线叫做数轴。"), ("画法", "先画直线，再定原点和正方向，最后取单位长度。"))),
+    ("kp-demo-opposite", "concept", "相反数", (("定义", "只有符号不同的两个数互为相反数。0 的相反数是 0。"), ("数轴上看", "两个点在原点两侧，到原点的距离相等。"))),
+    ("kp-demo-abs", "formula", "绝对值的意义", (("定义", "一个数在数轴上到原点的距离，叫做这个数的绝对值。"), ("分类", r"$|a| = a\ (a \ge 0)$，$|a| = -a\ (a < 0)$"), ("易错", "$-|-3| = -3$，先求绝对值，再看外面的负号。"))),
+    ("kp-demo-add", "method", "有理数加法的步骤", (("先定符号", "同号取原来的符号，异号取绝对值较大的数的符号。"), ("再算大小", "同号相加，异号用大的绝对值减小的绝对值。"))),
+    ("kp-demo-subtract", "method", "减法变加法", (("法则", "减去一个数，等于加上这个数的相反数。"), ("例", "$4 - (-3) = 4 + 3 = 7$"))),
+    ("kp-demo-multiply", "method", "乘除先定符号", (("法则", "同号得正，异号得负，再把绝对值相乘除。"),)),
+)
 # lesson -> point, difficulty, ability. Lesson 4 and 5 stay unlabeled, so the tagging desk has work to show.
 LABELS = {
     1: ("kp-demo-sign", "basic", "conceptual_understanding"),
@@ -155,7 +177,32 @@ def _labels(admin: Http, teacher: Http) -> int:
         found = LABELS.get(int(row["lesson_order"] or 0))
         if found:
             items.append({"question_version_id": row["question_version_id"], "point_ids": [found[0]], "difficulty": found[1], "ability_key": found[2]})
+    _textbook(admin)
     return int(teacher.send("PUT", "/api/tagging/questions", {"items": items})["saved"])
+
+
+def _textbook(admin: Http) -> None:
+    """Two books cite the same points, and every point but one gets a short card."""
+    for book, edition, volume, chapter, lessons in TEXTBOOKS:
+        top = {"subject_id": "math", "edition": edition, "volume": volume}
+        admin.send("POST", "/api/knowledge/textbook/nodes", {**top, "node_id": book, "node_type": "chapter", "title": chapter})
+        for index, (title, points) in enumerate(lessons, 1):
+            node_id = f"{book}-{index}"
+            body = {**top, "node_id": node_id, "parent_id": book, "node_type": "lesson", "title": title, "sort_order": index}
+            admin.send("POST", "/api/knowledge/textbook/nodes", body)
+            admin.send("PUT", f"/api/knowledge/textbook/nodes/{node_id}/points", {"point_ids": list(points)})
+    for point_id, kind, title, sections in CARDS:
+        card_id = "card-" + point_id
+        body = {
+            "card_id": card_id,
+            "card_type": kind,
+            "subject_id": "math",
+            "title": title,
+            "point_ids": [point_id],
+            "sections": [{"heading": heading, "body": text} for heading, text in sections],
+        }
+        admin.send("POST", "/api/knowledge/cards", body)
+        admin.send("POST", f"/api/knowledge/cards/{card_id}/versions/1/approve", {})
 
 
 def _page(number: int, rows: list[tuple]) -> dict:

@@ -167,6 +167,7 @@ describe("teaching page", () => {
 
   it("keeps every step, its type, and the plan links when an old plan is saved", async () => {
     const log = [];
+    window.history.replaceState(null, "", "/teaching?view=sessions");
     await render(<TeachingPage call={fake(log)} />);
     await click(button("教案"));
     await settle(() => [...document.querySelectorAll("button")].some((item) => item.textContent.includes("两步教案")));
@@ -182,6 +183,7 @@ describe("teaching page", () => {
 
   it("keeps saved attendance for a student the teacher did not touch", async () => {
     const log = [];
+    window.history.replaceState(null, "", "/teaching?view=sessions");
     await render(<TeachingPage call={fake(log)} />);
     await settle(() => document.querySelector('#session-course option[value="tcrs-1"]'));
     await type(document.getElementById("session-course"), "tcrs-1");

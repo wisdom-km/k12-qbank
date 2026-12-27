@@ -281,6 +281,7 @@ def _step_public(
         "substeps": {"items": shown, "total_substeps": len(texts)},
         "answer_revealed": show_answer,
         "answer_text": answer if show_answer else "",
+        "widget": str(step.get("widget") or "") if kind == "interactive" else "",
     }
 
 

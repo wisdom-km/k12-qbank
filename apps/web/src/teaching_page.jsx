@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { ALL_SUBJECTS, isoToday, loadEnabledSubjects } from "./academic_subjects.js";
 import { call as apiCall } from "./auth.js";
+import { LessonBuilder } from "./lesson_builder.jsx";
+import { SOLO } from "./lesson_builder_state.js";
 import { formatMathText } from "./math_text.js";
 import { studentLabel } from "./student_label.js";
 import { TeachingBoardRecovery } from "./teaching_board_recovery.jsx";
 import { btnOutline, btnPrimary, btnText, btnTextDanger, chipOff, chipOn, field, segOff, segOn } from "./ui_tone.js";
 
 const VIEWS = [
+  ["prep", "备课"],
   ["sessions", "上课"],
-  ["courses", "小班"],
   ["plans", "教案"],
+  ["courses", "小班"],
 ];
 const card = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md min-w-0 flex flex-col gap-gutter-sm";
 const cardBox = "bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md min-w-0";
@@ -50,7 +53,7 @@ const ATTEND = [
 
 export function TeachingPage({ call = apiCall, navigate = null }) {
   const [opened] = useState(openedFromLink);
-  const [view, setView] = useState("sessions");
+  const [view, setView] = useState(opened.view);
   const [subject, setSubject] = useState(opened.subject || "math");
   const [subjects, setSubjects] = useState(ALL_SUBJECTS);
   const [plans, setPlans] = useState([]);
@@ -97,6 +100,24 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
       live = false;
     };
   }, []);
+
+  /** A link that names only the lesson, for example on the way back from the classroom screen. */
+  useEffect(() => {
+    if (!opened.sessionId || opened.courseId) return undefined;
+    let live = true;
+    call("/api/practice/teaching/sessions/" + opened.sessionId)
+      .then((body) => {
+        if (!live) return;
+        if (body.subject_id) setSubject(body.subject_id);
+        setCourseId(body.course_id || SOLO);
+      })
+      .catch((reason) => {
+        if (live) setError(reason.message || "没有找到这节课");
+      });
+    return () => {
+      live = false;
+    };
+  }, [call, opened]);
 
   /** Attendance is per lesson. Saved rows come back first, so an untouched student keeps the saved status. */
   useEffect(() => {
@@ -158,7 +179,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
       return undefined;
     }
     let live = true;
-    call("/api/practice/teaching/sessions?course_id=" + courseId + "&subject_id=" + subject)
+    call("/api/practice/teaching/sessions?course_id=" + (courseId === SOLO ? "" : courseId) + "&subject_id=" + subject)
       .then((body) => {
         if (!live) return;
         const rows = body.sessions || [];
@@ -461,7 +482,28 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
 
   const showPlanForm = planOpen || Boolean(planForm.planId) || (loaded && plans.length === 0);
   const showCourseForm = courseOpen || (loaded && courses.length === 0);
-  const showLessonForm = Boolean(courseId) && (lessonOpen || (lessonsOf === courseId && sessions.length === 0));
+  const solo = courseId === SOLO;
+  const showLessonForm = Boolean(courseId) && !solo && (lessonOpen || (lessonsOf === courseId && sessions.length === 0));
+
+  /** The builder saved something. Show it where it now lives. */
+  function planKept(saved) {
+    setPlans((current) => [saved, ...current.filter((item) => item.plan_id !== saved.plan_id)]);
+    setView("plans");
+    setNotice("已存成教案，下次上课可以直接用");
+  }
+
+  function sessionKept(saved) {
+    const nextCourse = saved.course_id || SOLO;
+    opened.sessionId = saved.session_id;
+    if (nextCourse === courseId) {
+      setSessions((current) => [saved, ...current]);
+      pickSession(saved.session_id, [saved]);
+      opened.sessionId = "";
+    } else setCourseId(nextCourse);
+    setView("sessions");
+    setNotice("已排到 " + saved.scheduled_on);
+  }
+
   const stemOf = (id) => {
     const found = questions.find((item) => item.question_version_id === id);
     return (found && formatMathText(found.stem)) || id;
@@ -469,11 +511,11 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
   const planLabel = (plan) => plan.title + (plan.scope === "org_standard" ? "（机构共享）" : "");
 
   return (
-    <main className="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md max-w-4xl min-w-0 overflow-x-hidden">
+    <main className={"p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md min-w-0 " + (view === "prep" ? "" : "max-w-4xl overflow-x-hidden")}>
       <header className="flex flex-wrap items-end justify-between gap-gutter-sm min-w-0">
         <div className="min-w-0">
           <h1 className="font-headline text-headline-lg">备课与课次</h1>
-          <p className="font-body text-body-md text-light-on-surface-variant">选小班，选这节课，开始上。课堂练习不计入考试成绩。</p>
+          <p className="font-body text-body-md text-light-on-surface-variant">选好讲什么，就能上课。课堂练习不计入考试成绩。</p>
         </div>
         {subjects.length > 1 ? (
           <select id="teaching-subject" aria-label="学科" className={field + " !w-28"} value={subject} onChange={(event) => changeSubject(event.target.value)}>
@@ -488,6 +530,10 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
       </div>
       {error ? <p role="alert" className="font-body text-body-md text-light-error">{error}</p> : null}
       {notice ? <p role="status" className="font-body text-body-md text-light-on-surface">{notice}</p> : null}
+
+      {view === "prep" ? (
+        <LessonBuilder key={subject} call={call} subject={subject} courses={courses} students={students} questions={questions} navigate={navigate} onPlan={planKept} onSession={sessionKept} />
+      ) : null}
 
       {view === "plans" ? (
         <>
@@ -630,16 +676,17 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
           {loaded && courses.length === 0 ? (
             <div className={card + " items-start"}>
               <h2 className="font-title text-title-md">先建一个小班</h2>
-              <p className="font-body text-body-md text-light-on-surface-variant">选好一起上课的学生，之后每节课都从这里开始。</p>
+              <p className="font-body text-body-md text-light-on-surface-variant">点名、课堂练习和看薄弱点要用到小班。只想讲课，可以在「备课」里选好内容直接开讲。</p>
               <button type="button" className={btnPrimary} onClick={() => setView("courses")}>新建小班</button>
             </div>
           ) : null}
-          {courses.length ? (
+          {loaded ? (
             <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-gutter-sm items-end min-w-0">
               <label className={label + " min-w-0"}>
                 小班
                 <select id="session-course" className={field} value={courseId} onChange={(event) => { setCourseId(event.target.value); pickSession("", []); setLessonOpen(false); }}>
                   <option value="">选择小班</option>
+                  <option value={SOLO}>不带小班的课</option>
                   {courses.map((item) => <option key={item.course_id} value={item.course_id}>{item.title}</option>)}
                 </select>
               </label>
@@ -652,7 +699,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                   </select>
                 </label>
               ) : null}
-              {sessions.length ? <button type="button" className={btnText} onClick={() => setLessonOpen((open) => !open)}>{lessonOpen ? "收起" : "新建课次"}</button> : null}
+              {sessions.length && !solo ? <button type="button" className={btnText} onClick={() => setLessonOpen((open) => !open)}>{lessonOpen ? "收起" : "新建课次"}</button> : null}
             </div>
           ) : null}
           {showLessonForm ? (
@@ -681,7 +728,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                     <p className={label}>{[session.scheduled_on, course && course.title, course && course.student_ids.length + " 人"].filter(Boolean).join(" · ")}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-gutter-xs">
-                    <button type="button" className={btnText} onClick={loadPreview}>看学生薄弱点</button>
+                    {solo ? null : <button type="button" className={btnText} onClick={loadPreview}>看学生薄弱点</button>}
                     <button type="button" id="start-present" className={btnPrimary} onClick={startPresent}>开始课堂演示</button>
                   </div>
                 </div>
@@ -721,7 +768,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                   <button type="submit" className={btnOutline + " self-start"} disabled={attendanceReady !== sessionId}>保存出勤</button>
                 </form>
               ) : null}
-              <details className={cardBox} open={Boolean(activity) || undefined}>
+              {solo ? null : <details className={cardBox} open={Boolean(activity) || undefined}>
                 <summary className="cursor-pointer font-title text-title-md">课堂练习</summary>
                 <form className="flex flex-col gap-gutter-sm pt-gutter-sm" onSubmit={startActivity}>
                   {questions.length ? (
@@ -770,7 +817,7 @@ export function TeachingPage({ call = apiCall, navigate = null }) {
                     <button type="submit" className={btnOutline + " self-start"}>保存课堂记录</button>
                   </form>
                 ) : null}
-              </details>
+              </details>}
               <details className={cardBox}>
                 <summary className="cursor-pointer font-title text-title-md">课后记录</summary>
                 <form className="flex flex-col gap-gutter-sm pt-gutter-sm" onSubmit={saveSession}>
@@ -816,5 +863,7 @@ function emptyStep() {
 /** The today page links straight to one lesson. */
 function openedFromLink() {
   const query = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-  return { sessionId: query.get("session") || "", courseId: query.get("course") || "", subject: query.get("subject") || "" };
+  const sessionId = query.get("session") || "";
+  const view = VIEWS.some(([id]) => id === query.get("view")) ? query.get("view") : "";
+  return { sessionId, courseId: query.get("course") || "", subject: query.get("subject") || "", view: view || (sessionId ? "sessions" : "prep") };
 }

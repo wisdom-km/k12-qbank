@@ -155,7 +155,7 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
   async function confirmStop() {
     try {
       await call(base + "/stop", { method: "POST", body: JSON.stringify({ confirmed: true }) });
-      if (navigate) navigate("/teaching");
+      if (navigate) navigate("/teaching?session=" + sessionId);
     } catch {
       setEntered(false);
       setHeld(null);
@@ -205,7 +205,7 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
         ) : null}
         {waiting ? <p id="present-waiting" role="status" className="font-label text-label-md m-0">正在重新连接…</p> : null}
       </header>
-      {entered && !black && showLine ? (
+      {entered && !black && showLine && !(step && step.widget === "number_line") ? (
         <div id="present-number-line-panel" className="shrink-0 max-h-64 overflow-auto border-b border-light-outline-variant min-w-0">
           <NumberLineWidget />
         </div>
@@ -228,6 +228,7 @@ export function TeachingPresentPage({ sessionId, call = apiCall, navigate }) {
           >
             <h2 className="font-title text-[1.5em] font-semibold leading-tight mt-0 mb-[0.6em]">{step.title}</h2>
             <MathRichText text={step.public_content || ""} />
+            {step.widget === "number_line" ? <NumberLineWidget /> : null}
             {(step.substeps && step.substeps.items ? step.substeps.items : []).map((item, itemIndex) => (
               <div key={step.step_id + "-" + itemIndex} className="mt-gutter-sm">
                 <MathRichText text={item} />
