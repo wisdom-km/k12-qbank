@@ -82,6 +82,12 @@ class QuestionTagger(Protocol):
     def methods_on_many(self, question_version_ids: Sequence[str]) -> dict[str, tuple[QuestionMethod, ...]]:
         """methods_on for many versions in one read. A version without links is absent."""
 
+    def ability_on_many(self, question_version_ids: Sequence[str]) -> dict[str, str]:
+        """The one main ability of each version. An unlabeled version is absent."""
+
+    def set_ability(self, question_version_id: str, subject_id: str, ability_key: str) -> None:
+        """Replace the label. An empty key removes it. A key of another subject is refused."""
+
     def versions_for_point(self, knowledge_point_id: str) -> tuple[str, ...]:
         """Approved versions that cite this point. Untagged versions are absent."""
 

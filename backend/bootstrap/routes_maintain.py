@@ -16,6 +16,7 @@ from backend.catalog.application.option_lines import option_parts_from_lines
 from backend.catalog.application.publish_version import restore_version, retire_version, revise_text
 from backend.identity.application.guard import signed_in
 from backend.identity.application.notes import note, started
+from backend.kernel.abilities import abilities_of, ability_known
 from backend.kernel.result import Err
 from backend.knowledge.models import GRADE_BANDS, KnowledgeFault, KnowledgePoint
 
@@ -26,6 +27,7 @@ class MaintainBody(BaseModel):
     options: list[str] | None = None
     point_ids: list[str] | None = None
     difficulty: str | None = None
+    ability_key: str | None = None
 
 
 class PointBody(BaseModel):
@@ -75,6 +77,8 @@ def _revise(question_version_id: str, body: MaintainBody, request: Request) -> J
         return error_response(request.state.request_id, Err("not_found", "the question version does not exist"))
     if body.difficulty is not None and body.difficulty not in DIFFICULTIES:
         return error_response(request.state.request_id, Err("validation_failed", "validation_failed"))
+    if body.ability_key and not ability_known(snapshot.subject_id, body.ability_key):
+        return error_response(request.state.request_id, Err("validation_failed", "这个学科没有这项能力"))
     option_parts = None
     if body.options is not None:
         built = option_parts_from_lines(body.options)
@@ -99,13 +103,27 @@ def _revise(question_version_id: str, body: MaintainBody, request: Request) -> J
     if body.difficulty is not None and saved.difficulty != body.difficulty:
         loop.approvals.set_difficulty(saved.question_version_id, body.difficulty)
         saved = loop.approvals.read_snapshot(saved.question_version_id) or saved
-    if body.point_ids is not None and loop.knowledge_tagger is not None:
+    if loop.knowledge_tagger is not None:
         try:
-            loop.knowledge_tagger.force_points(saved.question_version_id, tuple(body.point_ids), saved.subject_id)
+            carry_tags(loop, question_version_id, saved.question_version_id, saved.subject_id)
+            if body.point_ids is not None:
+                loop.knowledge_tagger.force_points(saved.question_version_id, tuple(body.point_ids), saved.subject_id)
+            if body.ability_key is not None:
+                loop.knowledge_tagger.set_ability(saved.question_version_id, saved.subject_id, body.ability_key)
         except KnowledgeFault as exc:
             return error_response(request.state.request_id, Err(exc.code, exc.code))
     _audit(request, "question_revised", saved.question_version_id)
     return JSONResponse(_detail(loop, saved))
+
+
+def carry_tags(loop: object, old_id: str, new_id: str, subject_id: str) -> None:
+    """Editing the text makes a new version. It still tests the same thing, so the labels follow."""
+    tagger = getattr(loop, "knowledge_tagger", None)
+    if tagger is None or old_id == new_id:
+        return
+    tagger.force_points(new_id, tuple(link.knowledge_point_id for link in tagger.points_on(old_id)), subject_id)
+    tagger.force_methods(new_id, tuple(link.method_id for link in tagger.methods_on(old_id)))
+    tagger.set_ability(new_id, subject_id, tagger.ability_on_many((old_id,)).get(old_id, ""))
 
 
 def _points_problem(loop: object, point_ids: list[str] | None, subject_id: str) -> Err | None:
@@ -199,6 +217,9 @@ def _detail(loop: object, snapshot: object) -> dict[str, object]:
     tagger = getattr(loop, "knowledge_tagger", None)
     links = () if tagger is None else tagger.points_on(snapshot.question_version_id)  # type: ignore[attr-defined]
     body["point_ids"] = [link.knowledge_point_id for link in links]
+    version_id = snapshot.question_version_id  # type: ignore[attr-defined]
+    body["ability_key"] = "" if tagger is None else tagger.ability_on_many((version_id,)).get(version_id, "")
+    body["abilities"] = [{"key": key, "label": label} for key, label in abilities_of(str(body["subject_id"]))]
     image = _image_bytes(loop, snapshot)
     version = snapshot.question_version_id  # type: ignore[attr-defined]
     body["source_image_url"] = None if image is None else "/api/catalog/" + version + "/source-image"

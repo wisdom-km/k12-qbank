@@ -52,6 +52,7 @@ from backend.bootstrap.routes_roster import register_roster
 from backend.bootstrap.routes_session import register_session
 from backend.bootstrap.routes_setup import register_setup
 from backend.bootstrap.routes_student import register_student
+from backend.bootstrap.routes_tagging import register_tagging
 from backend.bootstrap.routes_upkeep import register_upkeep
 from backend.bootstrap.routes_student_accounts import register_student_accounts
 from backend.bootstrap.routes_teaching import register_teaching
@@ -106,6 +107,7 @@ def create_app(
     register_layout_templates(app)
     register_catalog(app)
     register_maintain(app)
+    register_tagging(app)
     register_knowledge(app)
     register_import(app)
     register_governance(app)

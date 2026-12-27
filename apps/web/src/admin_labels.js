@@ -15,6 +15,7 @@ export const ACTION_LABELS = {
   papers_reassigned: "移交没批完的卷",
   question_published: "发布题目",
   question_revised: "修订题目",
+  question_tagged: "标注题目",
   grant_teacher: "授权老师",
   revoke_grant: "撤销授权",
   create_teacher: "创建老师",

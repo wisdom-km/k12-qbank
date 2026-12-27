@@ -3310,6 +3310,114 @@
         }
       }
     },
+    "/api/tagging/questions": {
+      "get": {
+        "summary": "Tagging Questions",
+        "operationId": "tagging_questions_api_tagging_questions_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "math",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Tagging Save",
+        "operationId": "tagging_save_api_tagging_questions_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tagging/suggest": {
+      "post": {
+        "summary": "Tagging Suggest",
+        "operationId": "tagging_suggest_api_tagging_suggest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/knowledge/crop-images": {
       "post": {
         "summary": "Crop Upload",
@@ -9078,6 +9186,11 @@
             "type": "array",
             "title": "Point Ids",
             "default": []
+          },
+          "ability_key": {
+            "type": "string",
+            "title": "Ability Key",
+            "default": ""
           }
         },
         "type": "object",
@@ -9948,6 +10061,17 @@
               }
             ],
             "title": "Difficulty"
+          },
+          "ability_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ability Key"
           }
         },
         "type": "object",
@@ -11212,6 +11336,74 @@
           "student_id"
         ],
         "title": "StudentIssueItems"
+      },
+      "SuggestBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "question_version_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Question Version Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "question_version_ids"
+        ],
+        "title": "SuggestBody"
+      },
+      "TagRow": {
+        "properties": {
+          "question_version_id": {
+            "type": "string",
+            "title": "Question Version Id"
+          },
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids",
+            "default": []
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty",
+            "default": ""
+          },
+          "ability_key": {
+            "type": "string",
+            "title": "Ability Key",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_version_id"
+        ],
+        "title": "TagRow"
+      },
+      "TagsBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TagRow"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TagsBody"
       },
       "TeacherBody": {
         "properties": {
