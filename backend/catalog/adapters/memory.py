@@ -33,6 +33,16 @@ class MemoryApprovals:
             rows = sorted(self._items.values(), key=lambda item: item.question_version_id)
         return tuple(rows)
 
+    def count_by_subject(self) -> dict[str, tuple[int, int]]:
+        """Questions per subject, and how many of them can go on a paper. Retired ones do not count."""
+        found: dict[str, tuple[int, int]] = {}
+        for row in self.list_snapshots():
+            if row.retired:
+                continue
+            total, ready = found.get(row.subject_id, (0, 0))
+            found[row.subject_id] = (total + 1, ready + int(row.question_approved and row.answer_approved))
+        return found
+
     def require_snapshot(self, question_version_id: str) -> ApprovalSnapshot:
         found = self.read_snapshot(question_version_id)
         if found is None:

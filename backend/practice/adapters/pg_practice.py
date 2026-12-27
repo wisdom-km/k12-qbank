@@ -72,6 +72,11 @@ class PgPractice:
         statement = f"SELECT {_PAPER} FROM papers ORDER BY paper_id"
         return _run(self._pool, lambda conn: _paper_rows(conn, statement, ()))
 
+    def has_papers(self, teacher_id: str = "") -> bool:
+        """Any paper at all, or any paper of this teacher."""
+        statement = "SELECT 1 FROM papers WHERE %s = '' OR teacher_id = %s LIMIT 1"
+        return _run(self._pool, lambda conn: conn.execute(statement, (teacher_id, teacher_id)).fetchone()) is not None
+
     def list_papers_for_students(self, student_ids: Sequence[str]) -> tuple[Paper, ...]:
         """Papers for these students only, in the same paper_id order as list_papers."""
         ids = [str(item) for item in student_ids if str(item).strip()]

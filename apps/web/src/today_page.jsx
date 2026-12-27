@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { isoToday, subjectLabel } from "./academic_subjects.js";
 import { call as apiCall, getSession } from "./auth.js";
 import { reasonText } from "./error_text.js";
+import { TeacherFirstRun } from "./first_run.jsx";
 import { Icon } from "./icons.jsx";
 import { LoadingNote } from "./page_states.jsx";
 import { studentLabel } from "./student_label.js";
@@ -24,6 +25,7 @@ const LESSON_STATUS = { planned: "待上课", in_progress: "上课中", complete
 export function TodayPage({ call = apiCall, today = isoToday() }) {
   const [parts, setParts] = useState({});
   const [tick, setTick] = useState(0);
+  const [guided, setGuided] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -56,8 +58,9 @@ export function TodayPage({ call = apiCall, today = isoToday() }) {
             {today}{session && session.display_name ? " · " + session.display_name : ""}
           </p>
         </div>
-        <Link className={btnPrimary} to="/"><Icon name="plus" />组一份新卷</Link>
+        <Link className={guided ? btnOutline : btnPrimary} to="/"><Icon name="plus" />组一份新卷</Link>
       </header>
+      <TeacherFirstRun call={call} version={tick} onStep={setGuided} admin={Boolean(session && session.role === "admin")} />
       {failed ? <button type="button" className={btnOutline + " self-start"} onClick={() => setTick((value) => value + 1)}><Icon name="refresh" />重新载入</button> : null}
       <ul className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm list-none p-0 m-0" aria-label="待办数量">
         <Tile to="/grading" icon="grade" title="待批改" value={badges ? badges.grading_ready_papers : null} hint="已收到照片，还有题没确认" />

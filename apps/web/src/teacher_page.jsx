@@ -17,6 +17,7 @@ import { catalogQuery, chapterOptions, filtersActive } from "./catalog_search.js
 import { Icon } from "./icons.jsx";
 import { groupCatalog, lessonChoiceIds } from "./lesson_groups.js";
 import { formatMathText } from "./math_text.js";
+import { focusAdminView } from "./nav_state.js";
 import { QuestionDesk } from "./question_desk.jsx";
 import { createPaperActions, layoutIssueText } from "./paper_loop.js";
 import { initialPaperState, paperReducer } from "./paper_state.js";
@@ -27,6 +28,11 @@ import { btnOutline, btnPrimary, btnSoft, btnText, btnWide, field, questionCard,
 const REVIEW_VERSION_ID = "rev-1";
 
 const RECENT_PAPERS = 12;
+
+function isAdmin() {
+  const session = getSession();
+  return Boolean(session && session.role === "admin");
+}
 
 export function TeacherPage() {
   const [state, dispatch] = useReducer(paperReducer, initialPaperState);
@@ -465,7 +471,10 @@ export function TeacherPage() {
           }}
         />
         {loadPhase === "ready" && filtered.length === 0 ? (
-          <p className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg font-body text-body-md text-light-on-surface-variant">{items.length || searching ? "没有符合条件的题，换个条件试试。" : "题库还是空的。请管理员先导入整书，再来核验和组卷。"}</p>
+          <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col items-start gap-gutter-sm">
+            <p className="m-0 font-body text-body-md text-light-on-surface-variant">{items.length || searching ? "没有符合条件的题，换个条件试试。" : isAdmin() ? "题库还是空的。先导入教材题目，再来核验和组卷。" : "题库还是空的。请管理员先导入整书，再来核验和组卷。"}</p>
+            {!items.length && !searching && isAdmin() ? <a className={btnPrimary} href="/admin" onClick={() => focusAdminView("import")}>导入教材题目</a> : null}
+          </div>
         ) : null}
         {filtered.length > 0 && (
           <div className="catalog-tree flex flex-col gap-gutter-md">

@@ -4,6 +4,7 @@
 
 自 v0.3.0（2026-11-23）以来，main 上还没有新的对外标签。当前仍是内部试用和真机人工验收。未触发 G3 对外发布。未移动 git tag `draft-contract-1`、`v0.2.0`、`v0.3.0`。下面先写 M00～M08-A，对应 PR #161 至 PR #184，迁移从 V031 到 V039。再往下是 PR #137 至 PR #161 的原文，那些句子本批不改。
 
+- Batch N05（待评审，未合入）：首次使用引导。初始管理员先改密码，管理后台和今日待办各提示一步，出过第一份卷后消失。整书导入用一句中文说明结果。新增只读接口 `GET /api/setup`，`GET /api/session` 增加 `must_change_secret`。不新增迁移，不新增依赖。
 - Batch N04（待评审，未合入）：一条命令完成备份、升级和检查，失败时自动恢复数据和旧版本，也可以事后手动回退。不新增迁移，不新增依赖。见 [试用部署](docs/ops/trial-deploy.md) 和 [演练记录](docs/evidence/upgrade-rollback-drill-2026-12-27.md)。
 - Batch N03（待评审，未合入）：学生账号按班级批量发放，打印一次性密码单，也可以批量重发。不新增迁移，不新增依赖。见 [PRD-11](docs/exec-plans/active/n01-review-2026-12-27/01-product.md#prd-11-学生账号批量发放)。
 - Batch N02（PR #187，合并 `93fc8b394942870fa78416162fdae01d98c2ae01`）：界面重构、业务规则修正和机构部署。新增迁移 V040，不新增依赖。说明见 [N02 界面重构](docs/exec-plans/active/n01-review-2026-12-27/05-interface-rework.md)。

@@ -1065,6 +1065,22 @@
         }
       }
     },
+    "/api/setup": {
+      "get": {
+        "summary": "Setup",
+        "operationId": "setup_api_setup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/institution/academic": {
       "get": {
         "summary": "Academic Public",
