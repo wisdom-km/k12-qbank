@@ -9,6 +9,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+from backend.bootstrap import http_gate
 from backend.bootstrap.http_app import create_app
 
 FIRST, NEXT, TEACH = "admin-pass1", "admin-pass2", "teach-pass1"
@@ -55,8 +56,14 @@ class FirstRunTest(unittest.TestCase):
         seen = teacher.get("/api/setup").json()
         self.assertEqual(seen, {"students": 0, "questions": 0, "ready_questions": 0, "has_paper": False})
 
-    def test_signed_out_is_refused(self) -> None:
+    def test_signed_out_and_students_are_refused(self) -> None:
         self.assertEqual(self.admin.get("/api/setup").status_code, 401)
+        student = mock.Mock(role="student")
+        request = mock.Mock(method="GET")
+        request.url.path = "/api/setup"
+        self.assertTrue(http_gate._student_forbidden(request, student))
+        request.url.path = "/api/session"
+        self.assertFalse(http_gate._student_forbidden(request, student))
 
 
 class CountsTest(unittest.TestCase):
