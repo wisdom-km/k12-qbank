@@ -1228,6 +1228,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tagging/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tagging Questions */
+        get: operations["tagging_questions_api_tagging_questions_get"];
+        /** Tagging Save */
+        put: operations["tagging_save_api_tagging_questions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tagging/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tagging Suggest */
+        post: operations["tagging_suggest_api_tagging_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge/crop-images": {
         parameters: {
             query?: never;
@@ -3512,6 +3547,11 @@ export interface components {
              * @default []
              */
             point_ids: string[];
+            /**
+             * Ability Key
+             * @default
+             */
+            ability_key: string;
         };
         /** CatalogListResponse */
         CatalogListResponse: {
@@ -3863,6 +3903,8 @@ export interface components {
             point_ids?: string[] | null;
             /** Difficulty */
             difficulty?: string | null;
+            /** Ability Key */
+            ability_key?: string | null;
         };
         /** MasteryBody */
         MasteryBody: {
@@ -4456,6 +4498,38 @@ export interface components {
              * @default []
              */
             items: components["schemas"]["IssueItem"][];
+        };
+        /** SuggestBody */
+        SuggestBody: {
+            /** Subject Id */
+            subject_id: string;
+            /** Question Version Ids */
+            question_version_ids: string[];
+        };
+        /** TagRow */
+        TagRow: {
+            /** Question Version Id */
+            question_version_id: string;
+            /**
+             * Point Ids
+             * @default []
+             */
+            point_ids: string[];
+            /**
+             * Difficulty
+             * @default
+             */
+            difficulty: string;
+            /**
+             * Ability Key
+             * @default
+             */
+            ability_key: string;
+        };
+        /** TagsBody */
+        TagsBody: {
+            /** Items */
+            items: components["schemas"]["TagRow"][];
         };
         /** TeacherBody */
         TeacherBody: {
@@ -7448,6 +7522,103 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tagging_questions_api_tagging_questions_get: {
+        parameters: {
+            query?: {
+                subject_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tagging_save_api_tagging_questions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tagging_suggest_api_tagging_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestBody"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

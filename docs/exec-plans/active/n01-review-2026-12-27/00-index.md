@@ -17,6 +17,7 @@
 | 代码和架构的问题，怎么改 | [03-architecture.md](03-architecture.md) |
 | 接下来按什么顺序做，怎么保持可维护 | [04-roadmap.md](04-roadmap.md) |
 | 界面重构、机构部署缺什么、业务逻辑查到的问题 | [05-interface-rework.md](05-interface-rework.md) |
+| 题目标注、巩固单、卡片、讲义和图表的批次与决定 | [06-learning-loop.md](06-learning-loop.md) |
 
 ## 每条建议的写法
 

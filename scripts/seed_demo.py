@@ -57,6 +57,24 @@ QUESTIONS = (
     (5, "worked", r"计算：-1^{4} - (1 - 0.5) \times \frac{1}{3} \times [2 - (-3)^{2}]。", r"\frac{1}{6}", ()),
 )
 LESSONS = ("正数和负数", "数轴", "绝对值", "有理数的加减法", "有理数的乘除与乘方")
+# id, name, prerequisite ids. The catalog refuses a point whose prerequisite is not stored yet, so order matters.
+POINTS = (
+    ("kp-demo-sign", "正数和负数", ()),
+    ("kp-demo-class", "有理数的分类", ("kp-demo-sign",)),
+    ("kp-demo-line", "数轴", ("kp-demo-sign",)),
+    ("kp-demo-opposite", "相反数", ("kp-demo-line",)),
+    ("kp-demo-abs", "绝对值", ("kp-demo-line", "kp-demo-opposite")),
+    ("kp-demo-add", "有理数加法", ("kp-demo-abs",)),
+    ("kp-demo-subtract", "有理数减法", ("kp-demo-add", "kp-demo-opposite")),
+    ("kp-demo-multiply", "有理数乘除", ("kp-demo-abs",)),
+    ("kp-demo-power", "乘方与混合运算", ("kp-demo-multiply", "kp-demo-subtract")),
+)
+# lesson -> point, difficulty, ability. Lesson 4 and 5 stay unlabeled, so the tagging desk has work to show.
+LABELS = {
+    1: ("kp-demo-sign", "basic", "conceptual_understanding"),
+    2: ("kp-demo-line", "basic", "spatial_intuition"),
+    3: ("kp-demo-abs", "medium", "logical_reasoning"),
+}
 KINDS = {"choice": "single_choice", "blank": "fill_blank", "worked": "solution"}
 
 
@@ -93,10 +111,11 @@ def main() -> int:
     admin = Http(base, ACTOR_ADMIN_ID)
     teacher = Http(base, ACTOR_TEACHER_ID)
     questions = _book(admin, teacher)
+    labeled = _labels(admin, teacher)
     students = _students(admin)
     counts = _rounds(teacher, students, questions, rng)
     _teaching(teacher, students, questions)
-    print(f"SEED DEMO PASS: questions={len(questions)} students={len(students)} " + counts)
+    print(f"SEED DEMO PASS: questions={len(questions)} labeled={labeled} students={len(students)} " + counts)
     return 0
 
 
@@ -121,6 +140,22 @@ def _book(admin: Http, teacher: Http) -> list[dict]:
     for row in ready:
         teacher.send("POST", f"/api/catalog/{row['question_version_id']}/publish", {})
     return ready
+
+
+def _labels(admin: Http, teacher: Http) -> int:
+    for point_id, name, prior in POINTS:
+        admin.send(
+            "POST",
+            "/api/knowledge/points",
+            {"point_id": point_id, "subject_id": "math", "name": name, "chapter_name": "第一章 有理数", "prerequisite_ids": list(prior)},
+        )
+    rows = teacher.send("GET", "/api/tagging/questions?subject_id=math")["items"]
+    items = []
+    for row in rows:
+        found = LABELS.get(int(row["lesson_order"] or 0))
+        if found:
+            items.append({"question_version_id": row["question_version_id"], "point_ids": [found[0]], "difficulty": found[1], "ability_key": found[2]})
+    return int(teacher.send("PUT", "/api/tagging/questions", {"items": items})["saved"])
 
 
 def _page(number: int, rows: list[tuple]) -> dict:

@@ -23,6 +23,8 @@ import { createPaperActions, layoutIssueText } from "./paper_loop.js";
 import { initialPaperState, paperReducer } from "./paper_state.js";
 import { PersonalizedComposePanel } from "./personalized_compose_panel.jsx";
 import { filterItems, studentLabel } from "./student_label.js";
+import { TaggingDesk } from "./tagging_desk.jsx";
+import { isComplete } from "./tagging_state.js";
 import { btnOutline, btnPrimary, btnSoft, btnText, btnWide, field, questionCard, questionCardOn, segOff, segOn } from "./ui_tone.js";
 
 const REVIEW_VERSION_ID = "rev-1";
@@ -84,6 +86,14 @@ export function TeacherPage() {
   const [loadNotice, setLoadNotice] = useState("");
   const [loadRequestId, setLoadRequestId] = useState("");
   const [reloadTick, setReloadTick] = useState(0);
+  const [tagging, setTagging] = useState(() => new URLSearchParams(window.location.search).get("view") === "tagging");
+
+  function showTagging(open) {
+    window.history.replaceState(null, "", open ? "/?view=tagging" : "/");
+    setTagging(open);
+    window.scrollTo(0, 0);
+    if (!open) setReloadTick((value) => value + 1);
+  }
 
   useEffect(() => {
     let live = true;
@@ -373,6 +383,7 @@ export function TeacherPage() {
   const grouped = groupCatalog(filtered);
   const readyCount = filterItems(items, "", "ready", "").length;
   const pendingCount = filterItems(items, "", "pending", "").length;
+  const openTags = items.filter((row) => !row.retired && !isComplete(row)).length;
   const showLegacy = Boolean(session && session.legacy_confirm_enabled !== false);
   const writesLocked = loadPhase !== "ready";
   const searching = Boolean(query.trim()) || statusFilter === "pending" || filtersActive({ pointId, chapter: chapterFilter, questionType: typeFilter, difficulty: difficultyFilter });
@@ -396,6 +407,8 @@ export function TeacherPage() {
     const ready = row.question_approved && row.answer_approved && !row.retired;
     if (!ready) setInspector("verify");
   }
+
+  if (tagging) return <TaggingDesk onBack={() => showTagging(false)} />;
 
   return (
     <main className="w-full min-h-screen bg-light-surface">
@@ -427,6 +440,12 @@ export function TeacherPage() {
           </div>
           ) : null}
         </div>
+        {loadPhase === "ready" && openTags ? (
+          <div className="rounded-lg bg-light-on-primary-container p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+            <p className="m-0 font-body text-body-md">有 {openTags} 道题还没标全知识点、难度和能力，错题分析和自动选题用不上它们。</p>
+            <button type="button" className={btnOutline} onClick={() => showTagging(true)}><Icon name="tag" />批量标注</button>
+          </div>
+        ) : null}
         {loadPhase === "ready" ? (
           <PersonalizedComposePanel
             students={studentRows}

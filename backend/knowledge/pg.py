@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any, TypeVar
 
+from backend.kernel.abilities import ability_known
 from backend.knowledge.memory import MemoryKnowledgePoints, MemoryMethods, MemoryTagger
 from backend.knowledge.models import KnowledgeFault, KnowledgePoint, Method, QuestionKnowledge, QuestionMethod
 from backend.knowledge.ports import CatalogReader
@@ -318,6 +319,38 @@ class PgQuestionTagger:
             link = QuestionMethod(str(row[0]), str(row[1]))
             found[link.question_version_id] = (*found.get(link.question_version_id, ()), link)
         return found
+
+    def ability_on_many(self, question_version_ids: Sequence[str]) -> dict[str, str]:
+        rows = _many(
+            self._pool,
+            "SELECT question_version_id, ability_key FROM question_ability_tags WHERE question_version_id = ANY(%s)",
+            (list(question_version_ids),),
+        )
+        return {str(row[0]): str(row[1]) for row in rows}
+
+    def set_ability(self, question_version_id: str, subject_id: str, ability_key: str) -> None:
+        if not ability_key:
+            _run(
+                self._pool,
+                lambda conn: conn.execute(
+                    "DELETE FROM question_ability_tags WHERE question_version_id = %s", (question_version_id,)
+                ),
+            )
+            return
+        if not ability_known(subject_id, ability_key):
+            raise KnowledgeFault("validation_failed")
+        _run(
+            self._pool,
+            lambda conn: conn.execute(
+                """
+                INSERT INTO question_ability_tags (question_version_id, subject_id, ability_key, created_at)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (question_version_id) DO UPDATE
+                SET subject_id = EXCLUDED.subject_id, ability_key = EXCLUDED.ability_key, created_at = EXCLUDED.created_at
+                """,
+                (question_version_id, subject_id, ability_key, _now()),
+            ),
+        )
 
     def versions_for_point(self, knowledge_point_id: str) -> tuple[str, ...]:
         rows = _many(

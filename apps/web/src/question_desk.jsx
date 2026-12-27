@@ -54,6 +54,7 @@ export function QuestionDesk({ item, onPublish, onChanged, onPointCreated }) {
   const options = editing && draft ? draft.options : detail.options || [];
   const lesson = detail.lesson && detail.lesson.lesson_title ? detail.lesson.lesson_title : "";
   const image = detail.source_image_url || "";
+  const ability = (detail.abilities || []).find((option) => option.key === detail.ability_key);
 
   function beginEdit() {
     const lines = Array.isArray(detail.options) && detail.options.length
@@ -64,6 +65,7 @@ export function QuestionDesk({ item, onPublish, onChanged, onPointCreated }) {
       answer: detail.answer_text || "",
       options: lines,
       difficulty: detail.difficulty || "",
+      ability: detail.ability_key || "",
     });
     setPicked(Array.isArray(detail.point_ids) ? detail.point_ids : []);
     setEditing(true);
@@ -80,6 +82,7 @@ export function QuestionDesk({ item, onPublish, onChanged, onPointCreated }) {
         options: draft.options.map((line) => line.trim()).filter(Boolean),
         point_ids: picked,
         difficulty: draft.difficulty || "",
+        ability_key: draft.ability || "",
       }),
     });
     setDetail(next);
@@ -150,6 +153,14 @@ export function QuestionDesk({ item, onPublish, onChanged, onPointCreated }) {
                 ))}
               </select>
             </label>
+            {(detail.abilities || []).length ? (
+              <label className="font-label text-label-md">主要能力
+                <select className={field} name="revise-ability" aria-label="主要能力" value={draft.ability || ""} onChange={(event) => setDraft({ ...draft, ability: event.target.value })}>
+                  <option value="">还没标</option>
+                  {detail.abilities.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+                </select>
+              </label>
+            ) : null}
             <div className="flex flex-wrap gap-gutter-xs">
               {points.map((point) => (
                 <label key={point.point_id} className="inline-flex items-center gap-gutter-xs min-h-11 font-label text-label-sm">
@@ -199,6 +210,7 @@ export function QuestionDesk({ item, onPublish, onChanged, onPointCreated }) {
           </div>
           {lesson ? <p className="font-label text-label-md text-light-on-surface-variant">课时 {lesson}</p> : null}
           {difficultyLabel(detail.difficulty) ? <p className="font-label text-label-md">难度 {difficultyLabel(detail.difficulty)}</p> : null}
+          {ability ? <p className="font-label text-label-md">主要能力 {ability.label}</p> : null}
           <div className="flex flex-wrap gap-gutter-xs">
             {(detail.point_ids || []).map((pointId) => {
               const found = points.find((point) => point.point_id === pointId);

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
+from backend.kernel.abilities import ability_known
 from backend.knowledge.models import (
     COMPOSITE,
     PRIMARY,
@@ -169,6 +170,7 @@ class MemoryTagger:
         self._catalog = catalog
         self._point_links: list[QuestionKnowledge] = []
         self._method_links: list[QuestionMethod] = []
+        self._abilities: dict[str, str] = {}
         watch_points = getattr(points, "watch", None)
         watch_methods = getattr(methods, "watch", None)
         if watch_points is not None:
@@ -208,6 +210,17 @@ class MemoryTagger:
 
     def methods_on_many(self, question_version_ids: Sequence[str]) -> dict[str, tuple[QuestionMethod, ...]]:
         return {version: found for version in question_version_ids if (found := self.methods_on(version))}
+
+    def ability_on_many(self, question_version_ids: Sequence[str]) -> dict[str, str]:
+        return {version: self._abilities[version] for version in question_version_ids if version in self._abilities}
+
+    def set_ability(self, question_version_id: str, subject_id: str, ability_key: str) -> None:
+        if not ability_key:
+            self._abilities.pop(question_version_id, None)
+            return
+        if not ability_known(subject_id, ability_key):
+            raise KnowledgeFault("validation_failed")
+        self._abilities[question_version_id] = ability_key
 
     def versions_for_point(self, knowledge_point_id: str) -> tuple[str, ...]:
         seen: list[str] = []

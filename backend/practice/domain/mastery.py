@@ -6,20 +6,15 @@ import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 
+from backend.kernel.abilities import abilities_of
+
 LEVELS = ("L1", "L2", "L3", "L4", "L5", "insufficient_evidence")
 CONFIRMED_LEVELS = ("", *LEVELS)
 KINDS = ("point", "method")
 RANK = {"insufficient_evidence": 0, "L1": 1, "L2": 2, "L3": 3, "L4": 4, "L5": 5}
 METRICS_VERSION = "2026.12.13"
 PERIODS = ("single", "weekly", "monthly", "term")
-ABILITY_V2 = (
-    ("math_computation", "数学运算"),
-    ("conceptual_understanding", "概念理解"),
-    ("logical_reasoning", "逻辑推理"),
-    ("spatial_intuition", "空间与直观"),
-    ("math_modeling", "数学建模"),
-    ("transfer_synthesis", "综合迁移"),
-)
+ABILITY_V2 = abilities_of("math")
 HABITS = (
     ("homework", "作业"),
     ("correction", "订正"),

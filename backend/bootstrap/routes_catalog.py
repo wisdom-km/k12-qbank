@@ -47,6 +47,7 @@ class CatalogItem(BaseModel):
     type: str = ""
     difficulty: str = ""
     point_ids: list[str] = []
+    ability_key: str = ""
 
 
 class CatalogListResponse(BaseModel):
@@ -130,6 +131,10 @@ def register_catalog(app: FastAPI) -> None:
         loop = request.app.state.loop
         tagged = _tagged_versions(loop, query.point_id) if query.restricts_point else None
         rows = loop.approvals.list_snapshots()
+        ids = [row.question_version_id for row in rows]
+        tagger = getattr(loop, "knowledge_tagger", None)
+        links = {} if tagger is None else tagger.points_on_many(ids)
+        abilities = {} if tagger is None else tagger.ability_on_many(ids)
         cached: dict[str, tuple[object, ...]] = {}
         items = []
         for row in rows:
@@ -159,7 +164,8 @@ def register_catalog(app: FastAPI) -> None:
                     pdf_page=int(placed["pdf_page"]),
                     type=row.type,
                     difficulty=row.difficulty,
-                    point_ids=_point_ids(loop, row.question_version_id),
+                    point_ids=[link.knowledge_point_id for link in links.get(row.question_version_id, ())],
+                    ability_key=abilities.get(row.question_version_id, ""),
                 )
             )
         return JSONResponse(CatalogListResponse(items=items).model_dump())
@@ -253,7 +259,11 @@ def register_catalog(app: FastAPI) -> None:
             option_parts=option_parts,
         )
         if not isinstance(result, Err):
-            audit_question(request, "question_revised", result.value.question_version_id)
+            from backend.bootstrap.routes_maintain import carry_tags
+
+            saved = result.value
+            carry_tags(request.app.state.loop, question_version_id, saved.question_version_id, saved.subject_id)
+            audit_question(request, "question_revised", saved.question_version_id)
         return _finish(request, result)
 
     @app.post("/api/catalog/{question_version_id}/retire")
@@ -310,13 +320,6 @@ def _tagged_versions(loop: object, point_id: str) -> frozenset[str]:
     if tagger is None:
         return frozenset()
     return frozenset(tagger.versions_for_point(point_id))
-
-
-def _point_ids(loop: object, question_version_id: str) -> list[str]:
-    tagger = getattr(loop, "knowledge_tagger", None)
-    if tagger is None:
-        return []
-    return [link.knowledge_point_id for link in tagger.points_on(question_version_id)]
 
 
 def _formula_note(snapshot: ApprovalSnapshot) -> str:
