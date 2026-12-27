@@ -9,6 +9,7 @@ import { LayoutTemplatePanel } from "./layout_template_panel.jsx";
 import { AdminStudentAccounts } from "./admin_student_accounts.jsx";
 import { HandoverPanel } from "./admin_handover.jsx";
 import { AdminFirstRun } from "./first_run.jsx";
+import { UpkeepBanner, UpkeepCard } from "./upkeep.jsx";
 import { TeacherList, subjectText, tone } from "./admin_people.jsx";
 import { AdminRoster } from "./admin_roster.jsx";
 import { GovernanceCard } from "./governance_card.jsx";
@@ -174,6 +175,12 @@ export function AdminPage() {
           if (tab) setPeople(tab);
         }}
       />
+      {current === "people" && people === "data" ? null : <UpkeepBanner
+        onOpen={() => {
+          focusAdminView("people");
+          setPeople("data");
+        }}
+      />}
       {current === "brand" && <BrandWorkspace />}
       {current === "ai" && <AiWorkspace />}
       {current === "general" && <AppearanceWorkspace />}
@@ -269,6 +276,7 @@ export function AdminPage() {
       <RosterImportCard onImported={() => reload().catch(setError)} />
       </div>
       <div className={people === "data" ? "contents" : "hidden"}>
+      {people === "data" ? <UpkeepCard /> : null}
       <GovernanceCard students={rosterActive || students} onPurged={() => reload().catch(setError)} />
       </div>
       </>}

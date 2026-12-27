@@ -381,8 +381,10 @@ class BackupRestoreTest(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         logged = log.read_text(encoding="utf-8")
-        self.assertEqual(logged.count("--env-file"), 2)
-        self.assertEqual(logged.count(str(env_file)), 2)
+        # The dump, the files, and the note for the admin page.
+        self.assertEqual(logged.count("--env-file"), 3)
+        self.assertEqual(logged.count(str(env_file)), 3)
+        self.assertIn("app:/data/logs/last-backup.json", logged)
         self.assertNotIn("synth-pg", logged)
         archive = self._one_archive()
         log.unlink()

@@ -1081,6 +1081,22 @@
         }
       }
     },
+    "/api/admin/upkeep": {
+      "get": {
+        "summary": "Upkeep",
+        "operationId": "upkeep_api_admin_upkeep_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/institution/academic": {
       "get": {
         "summary": "Academic Public",

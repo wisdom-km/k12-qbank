@@ -40,7 +40,7 @@ class Stack:
         if not self._id("postgres") or not self._id("app"):
             raise UpgradeError("网站没有在运行，请先启动它")
         if self._try("exec", "-T", "app", "curl", "-fsS", _READY) is None:
-            raise UpgradeError("当前网站或数据库不正常，请先修好再升级")
+            raise UpgradeError("当前网站或数据库不正常，请先修好再试")
         self._load()
         used = int(self._sql("postgres", f"SELECT pg_database_size('{self._database}')").strip() or 0)
         listed = self._try("exec", "-T", "app", "du", "-sb", "/data/files")
