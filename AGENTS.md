@@ -35,7 +35,7 @@
 | --- | --- |
 | 改界面，不改规则 | [DESIGN.md](DESIGN.md)；ARCHITECTURE 的依赖规则 |
 | 改业务规则 | PRD 里对应的 US 和 AC；ARCHITECTURE 的不变量 R1–R6 |
-| 备课、知识库、题目标注、错题巩固（N07–N14） | [PRD 的现行需求](PRD.md#current)；ARCHITECTURE 末尾「备课、知识库、题库和错题怎么连」；[学习闭环](docs/exec-plans/active/n01-review-2026-12-27/06-learning-loop.md) |
+| 备课、知识库、题目标注、错题巩固、课前课后闭环和互动课件（N07–N16） | [PRD 的现行需求](PRD.md#current)；ARCHITECTURE 末尾「备课、知识库、题库和错题怎么连」；[学习闭环](docs/exec-plans/active/n01-review-2026-12-27/06-learning-loop.md) |
 | 加适配器或换模型 | ARCHITECTURE 的端口；[docs/adr/0005-analysis-ports.md](docs/adr/0005-analysis-ports.md) |
 | 识别建议 | [docs/adr/0045-ai-suggestions.md](docs/adr/0045-ai-suggestions.md)。运行步骤见 [docs/ops/ai.md](docs/ops/ai.md)。测试和 CI 只用 mock |
 | 排查 bug | 先按 request_id 看日志，命令见下；再读 ARCHITECTURE 的运行日志 |
