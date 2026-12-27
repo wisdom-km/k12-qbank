@@ -37,6 +37,7 @@ class StepBody(BaseModel):
     public_body: str = ""
     teacher_note: str = ""
     reveal_answer: bool = False
+    widget: str = ""
 
 
 class PlanBody(BaseModel):
@@ -61,6 +62,7 @@ class CourseBody(BaseModel):
 
 class SessionBody(BaseModel):
     course_id: str = ""
+    subject_id: str = ""
     source_plan_id: str = ""
     title: str = ""
     scheduled_on: str = ""

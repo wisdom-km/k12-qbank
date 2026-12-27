@@ -12,6 +12,8 @@ _ID = re.compile(r"^[A-Za-z0-9_-]{1,80}\Z")
 # An imported question keeps its book and page in the id, so it carries a dot: qv-book.p0001-1-1.
 _QUESTION_ID = re.compile(r"^[A-Za-z0-9._:-]{1,80}\Z")
 CACT_ID = re.compile(r"^cact-[a-z0-9_-]{8,64}\Z")
+# An interactive step names the tool the classroom screen opens. Blank is an older text-only step.
+WIDGETS = {"number_line": "数轴与绝对值"}
 PLAN_KINDS = frozenset({"adhoc", "template"})
 SCOPES = frozenset({"org_standard", "teacher_private"})
 PATH_MODES = frozenset({"textbook", "logic", "custom"})
@@ -175,6 +177,9 @@ def clean_steps(raw: object) -> tuple[tuple[dict[str, object], ...] | None, str]
             return None, "步骤不合法"
         if question_id and _QUESTION_ID.fullmatch(question_id) is None:
             return None, "步骤不合法"
+        widget = str(item.get("widget") or "").strip()
+        if widget and (kind != "interactive" or widget not in WIDGETS):
+            return None, "没有这个互动工具"
         version_no = item.get("card_version_no", 0)
         if isinstance(version_no, bool) or not isinstance(version_no, int) or version_no < 0:
             return None, "步骤不合法"
@@ -191,6 +196,7 @@ def clean_steps(raw: object) -> tuple[tuple[dict[str, object], ...] | None, str]
                 "public_body": public_body,
                 "teacher_note": teacher_note,
                 "reveal_answer": reveal,
+                **({"widget": widget} if widget else {}),
             }
         )
     return tuple(found), ""

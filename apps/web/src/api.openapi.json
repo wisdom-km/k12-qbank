@@ -3418,6 +3418,116 @@
         }
       }
     },
+    "/api/practice/teaching/content": {
+      "get": {
+        "summary": "Lesson Content",
+        "operationId": "lesson_content_api_practice_teaching_content_get",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "math",
+              "title": "Subject Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/weak-points": {
+      "post": {
+        "summary": "Lesson Weak Points",
+        "operationId": "lesson_weak_points_api_practice_teaching_weak_points_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AudienceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/practice/teaching/draft": {
+      "post": {
+        "summary": "Lesson Draft",
+        "operationId": "lesson_draft_api_practice_teaching_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/knowledge/crop-images": {
       "post": {
         "summary": "Crop Upload",
@@ -8644,6 +8754,32 @@
         "type": "object",
         "title": "AttendanceItem"
       },
+      "AudienceBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "course_id": {
+            "type": "string",
+            "title": "Course Id",
+            "default": ""
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id"
+        ],
+        "title": "AudienceBody"
+      },
       "BatchIssueBody": {
         "properties": {
           "student_ids": {
@@ -9439,6 +9575,40 @@
           "action"
         ],
         "title": "DecisionBody"
+      },
+      "DraftBody": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id"
+          },
+          "course_id": {
+            "type": "string",
+            "title": "Course Id",
+            "default": ""
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids",
+            "default": []
+          },
+          "point_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Point Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "point_ids"
+        ],
+        "title": "DraftBody"
       },
       "ExamScoreBody": {
         "properties": {
@@ -11031,6 +11201,11 @@
             "title": "Course Id",
             "default": ""
           },
+          "subject_id": {
+            "type": "string",
+            "title": "Subject Id",
+            "default": ""
+          },
           "source_plan_id": {
             "type": "string",
             "title": "Source Plan Id",
@@ -11266,6 +11441,11 @@
             "type": "boolean",
             "title": "Reveal Answer",
             "default": false
+          },
+          "widget": {
+            "type": "string",
+            "title": "Widget",
+            "default": ""
           }
         },
         "type": "object",

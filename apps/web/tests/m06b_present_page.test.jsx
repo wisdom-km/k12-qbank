@@ -229,7 +229,7 @@ describe("m06b classroom presentation", () => {
     });
     await settle(() => gone.length === 2);
     expect(gone[0]).toEqual({ confirmed: true });
-    expect(gone[1]).toBe("/teaching");
+    expect(gone[1]).toBe("/teaching?session=tses-1");
   });
 
   it("starts the presentation from the teaching desk", async () => {
@@ -260,6 +260,7 @@ describe("m06b classroom presentation", () => {
     document.body.appendChild(host);
     const root = createRoot(host);
     cleanup = () => act(() => root.unmount());
+    window.history.replaceState(null, "", "/teaching?view=sessions");
     await act(async () => {
       root.render(<TeachingPage call={call} navigate={(path) => gone.push(path)} />);
     });

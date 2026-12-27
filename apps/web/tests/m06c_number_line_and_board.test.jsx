@@ -107,6 +107,7 @@ describe("m06c number line and board", () => {
     await act(async () => {
       setValue(document.getElementById("board-note"), "临时一句");
     });
+    window.history.replaceState(null, "", "/teaching?view=sessions");
     await act(async () => {
       document.getElementById("present-board-save").click();
     });

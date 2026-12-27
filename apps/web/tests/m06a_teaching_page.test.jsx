@@ -96,6 +96,7 @@ describe("m06a teaching page", () => {
       return Promise.resolve({});
     }
 
+    window.history.replaceState(null, "", "/teaching?view=sessions");
     await act(async () => {
       root.render(<TeachingPage call={fake} />);
     });

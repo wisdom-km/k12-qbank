@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from backend.kernel.logger import Logger
 from backend.kernel.result import Err, Ok
 from backend.kernel.use_log import emit
+from backend.practice.application.class_mistakes import common_mistakes
 from backend.practice.application.learning_report import SUBJECTS
 from backend.practice.domain.teaching import (
     ATTENDANCE,
@@ -184,6 +185,8 @@ def list_sessions(
     subject_id: str,
     teaching: object,
 ) -> Ok[dict[str, object]] | Err:
+    if not course_id.strip():
+        return _solo_sessions(actor, subject_id, teaching)
     course, refused = _own_course(actor, course_id, teaching)
     if refused is not None:
         return refused
@@ -192,6 +195,23 @@ def list_sessions(
         return Err("validation_failed", "学科不合法")
     rows = teaching.sessions_for(course.course_id, subject)  # type: ignore[attr-defined, union-attr]
     return Ok({"course_id": course.course_id, "sessions": [_session_body(row) for row in rows]})  # type: ignore[union-attr]
+
+
+def _solo_sessions(actor: object, subject_id: str, teaching: object) -> Ok[dict[str, object]] | Err:
+    """Lessons taught without a class. The store keeps them under a blank course id, so the owner is checked here."""
+    refused = _signed(actor)
+    if refused is not None:
+        return refused
+    subject = _subject(subject_id)
+    if subject is None:
+        return Err("validation_failed", "学科不合法")
+    rows = teaching.sessions_for("", subject)  # type: ignore[attr-defined]
+    return Ok({"course_id": "", "sessions": [_session_body(row) for row in rows if row.teacher_id == _actor_id(actor)]})
+
+
+def _solo_course(actor: object, subject_id: str) -> TeachingCourse:
+    """Stands in for the class. It has no students, so attendance and scoring stay closed."""
+    return TeachingCourse("", subject_id, "", _actor_id(actor), (), "active", _now(), None)
 
 
 def open_session(actor: object, session_id: str, teaching: object) -> Ok[dict[str, object]] | Err:
@@ -215,7 +235,14 @@ def save_session(
 ) -> Ok[dict[str, object]] | Err:
     if session_id:
         return _update_session(actor, session_id, body, teaching, approvals, bank, logger, request_id)
-    course, refused = _own_course(actor, str(body.get("course_id") or ""), teaching)
+    course_id = str(body.get("course_id") or "").strip()
+    if course_id:
+        course, refused = _own_course(actor, course_id, teaching)
+    else:
+        refused, solo = _signed(actor), _subject(str(body.get("subject_id") or ""))
+        if refused is None and (solo is None or not body.get("planned_steps")):
+            return Err("validation_failed", "请选择小班，或者先选好这节课讲什么")
+        course = _solo_course(actor, solo or "")
     if refused is not None:
         return refused
     subject = course.subject_id  # type: ignore[union-attr]
@@ -238,7 +265,9 @@ def save_session(
             return Err("permission_denied", "permission_denied")
         if plan.status != "active":
             return Err("validation_failed", "教案已归档")
-        frozen = _lock_steps(plan.steps, subject, actor, approvals, bank)
+        steps = plan.steps
+    if source_id or body.get("planned_steps"):
+        frozen = _lock_steps(body.get("planned_steps") or steps, subject, actor, approvals, bank)
         if isinstance(frozen, Err):
             return frozen
         steps = frozen.value
@@ -318,7 +347,7 @@ def prep_preview(
     plan = teaching.plan(session.source_plan_id) if session.source_plan_id else None  # type: ignore[attr-defined, union-attr]
     point_ids = () if plan is None or _plan_read(actor, plan) is not None else plan.point_ids
     method_ids = () if plan is None or _plan_read(actor, plan) is not None else plan.method_ids
-    common, pending = _weakness(
+    common, pending = common_mistakes(
         practice,
         decisions,
         items,
@@ -503,84 +532,6 @@ def _question_ok(approvals: object, question_id: str, subject_id: str) -> Ok[str
     return Ok(question_id)
 
 
-def _weakness(
-    practice: object,
-    decisions: object,
-    items: object,
-    student_ids: set[str],
-    subject_id: str,
-) -> tuple[list[dict[str, object]], int]:
-    papers = _class_papers(practice, student_ids, subject_id)
-    paper_ids = [str(paper.paper_id) for paper in papers]
-    students = {str(paper.paper_id): str(paper.student_id) for paper in papers}
-    versions = _question_by_order(items, paper_ids)
-    decided = _grouped(decisions, ("currents_for_papers", "currents_of_many"), "currents", paper_ids)
-    wrong: dict[str, set[str]] = {}
-    pending = 0
-    for paper_id in paper_ids:
-        for decision in decided.get(paper_id, ()):
-            if bool(getattr(decision, "needs_recheck", False)):
-                pending += 1
-                continue
-            if str(getattr(decision, "verdict", "") or "") not in {"incorrect", "partial", "blank"}:
-                continue
-            question_id = versions.get((paper_id, int(getattr(decision, "order_no", 0) or 0)), "")
-            if question_id:
-                wrong.setdefault(question_id, set()).add(students[paper_id])
-    common = [
-        {"question_version_id": question_id, "student_count": len(found)}
-        for question_id, found in sorted(wrong.items())
-    ]
-    return common, pending
-
-
-def _class_papers(practice: object, student_ids: set[str], subject_id: str) -> tuple[object, ...]:
-    batch = getattr(practice, "list_papers_for_students", None)
-    if batch is not None:
-        rows = tuple(batch(sorted(student_ids)))
-    else:
-        rows = tuple(practice.list_papers())  # type: ignore[attr-defined]
-    return tuple(
-        paper
-        for paper in rows
-        if str(getattr(paper, "student_id", "") or "") in student_ids
-        and str(getattr(paper, "subject_id", "") or "") == subject_id
-    )
-
-
-def _question_by_order(items: object, paper_ids: list[str]) -> dict[tuple[str, int], str]:
-    found = _grouped(items, ("items_for_papers", "items_of_many"), "items_of", paper_ids)
-    versions: dict[tuple[str, int], str] = {}
-    for paper_id, rows in found.items():
-        for item in rows:
-            question_id = str(getattr(item, "question_version_id", "") or "").strip()
-            if question_id:
-                versions[(paper_id, int(getattr(item, "order_no", 0) or 0))] = question_id
-    return versions
-
-
-def _grouped(
-    store: object,
-    batch_names: tuple[str, ...],
-    one_name: str,
-    paper_ids: list[str],
-) -> dict[str, tuple[object, ...]]:
-    if store is None or not paper_ids:
-        return {}
-    batch = None
-    for name in batch_names:
-        batch = getattr(store, name, None)
-        if batch is not None:
-            break
-    if batch is not None:
-        found = dict(batch(paper_ids))
-        return {paper_id: tuple(found.get(paper_id, ())) for paper_id in paper_ids}
-    one = getattr(store, one_name, None)
-    if one is None:
-        return {paper_id: () for paper_id in paper_ids}
-    return {paper_id: tuple(one(paper_id)) for paper_id in paper_ids}
-
-
 def _targets_ok(points: object, point_ids: tuple[str, ...], subject_id: str) -> bool:
     finder = getattr(points, "by_id", None)
     if finder is None:
@@ -631,7 +582,10 @@ def _session_course(
     session = teaching.session(session_id)  # type: ignore[attr-defined]
     if session is None:
         return None, None, Err("not_found", "not_found")
-    course = teaching.course(session.course_id)  # type: ignore[attr-defined]
+    if session.course_id:
+        course = teaching.course(session.course_id)  # type: ignore[attr-defined]
+    else:
+        course = _solo_course(actor, session.subject_id)
     if course is None or course.teacher_id != _actor_id(actor) or session.teacher_id != _actor_id(actor):
         return None, None, Err("permission_denied", "permission_denied")
     return session, course, None
